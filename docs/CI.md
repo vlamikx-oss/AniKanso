@@ -25,8 +25,8 @@ rewriting the two workflow files, nothing else.
   desktop app folder (`desktop-app-linux-x64`).
   The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).
 - `smoke`: `./gradlew :app:android:ciAssemble`, then `./gradlew ciSmoke` on an Android 15 (API 35) emulator, after
-  `scripts/ci/enable-kvm.sh` and `scripts/ci/install-tool.sh maestro`. It uploads `app/android/build/smoke/`
-  (`smoke`). See docs/RELEASING.md.
+  `scripts/ci/free-disk-space.sh`, `scripts/ci/enable-kvm.sh` and `scripts/ci/install-tool.sh maestro`. It uploads
+  `app/android/build/smoke/` (`smoke`). See docs/RELEASING.md.
 - `rules`: `scripts/ci/selftest-rules.sh`, which proves that every rule in docs/RULES.md still fails (ADR-0035).
 - `scaffolder`: `scripts/ci/check-scaffolder.sh`, which checks in a copy of the repository that
   `scripts/new-feature.sh` refuses bad names and leaves the copy as it was, then generates a Feature and a second
@@ -123,5 +123,8 @@ Two scripts also write GitHub's files when GitHub runs them: `release-keystore.s
   variables too.
   `publish-release.sh` publishes every file under `build/release/` and requires the six kinds it lists.
 - **Emulator:** the smoke job runs API 35 with Google APIs. Change `api-level` to test another version, or add a
-  matrix.
+  matrix. The emulator wants about 7.2 GB free for its data partition, 6 GiB and a fifth, and checks it before it
+  boots: some runners have less, and it then exits with "Not enough space to create userdata partition". The image
+  raises a smaller `disk-size` or `-partition-size` back to 6 GiB, so `scripts/ci/free-disk-space.sh` deletes
+  toolchains the job doesn't use first. If it reports too little space, add another to its list.
 - **Required checks:** renaming a job changes its check's name, so update the branch protection with it.

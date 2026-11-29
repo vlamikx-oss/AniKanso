@@ -97,6 +97,8 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # The emulator needs about 7.2 GB free, more than some runners have (docs/CI.md).
+      - run: scripts/ci/free-disk-space.sh
       - run: scripts/ci/enable-kvm.sh
       - run: scripts/ci/install-tool.sh maestro
       # Built before the emulator starts, so the emulator only waits for the flow. The APK only, no desktop app.
