@@ -107,6 +107,9 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # API 35's default data partition, about 7.2 GB, doesn't fit on every runner (docs/CI.md). The smoke test
+          # installs one APK.
+          disk-size: 3G
           script: ./gradlew ciSmoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
