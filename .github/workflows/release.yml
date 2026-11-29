@@ -1,5 +1,5 @@
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # A pushed version tag becomes a GitHub Release: the signed APK and AAB, the SBOM, the Linux .deb, .rpm and .tar.gz,
 # git-cliff's notes and a build provenance attestation. No store upload (ADR-0020). docs/RELEASING.md cuts the

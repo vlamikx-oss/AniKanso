@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.buildlogic
+
+import org.gradle.api.DefaultTask
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.register
+import org.gradle.kotlin.dsl.withType
+import org.gradle.work.DisableCachingByDefault
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+
+/**
+ * `:architecture-tests`: the source rules, as Konsist tests on the JVM (ADR-0036). They read every module's Kotlin
+ * files, manifests and build scripts, and the convention plugins, so those files are the tests' inputs, and Gradle runs
+ * them again when one changes.
+ *
+ * The tests format their failures with a generated copy of [AgentRule], so the IDs, fixes and ADRs they print are the
+ * ones `docs/RULES.md` lists.
+ */
+class ArchitectureTestsConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply("org.jetbrains.kotlin.jvm")
+        configureJvmToolchain()
+        configureModuleChecks()
+        tasks.withType<KotlinJvmCompile>().configureEach { compilerOptions.restrictJdkApiTo(jvmTargetVersion) }
+        tasks.withType<JavaCompile>().configureEach { restrictJdkApiTo(jvmTargetVersion) }
+
+        val generateRules = tasks.register<GenerateAgentRulesSourceTask>("generateAgentRules") {
+            content.set(renderAgentRulesSource())
+            outputDirectory.set(layout.buildDirectory.dir("generated/agentRules"))
+        }
+        extensions.configure<KotlinJvmProjectExtension> {
+            sourceSets.getByName("main").kotlin.srcDir(generateRules)
+        }
+
+        dependencies.add("testImplementation", libs.library("konsist"))
+        dependencies.add("testImplementation", "org.jetbrains.kotlin:kotlin-test")
+
+        val root = isolated.rootProject.projectDirectory
+        val scanned = root.asFileTree.matching {
+            include("**/src/**/*.kt", "**/src/**/AndroidManifest.xml", "**/*.gradle.kts")
+            exclude("**/build/**", ".*/**", "**/.*/**", "architecture-tests/**")
+        }
+        tasks.withType<Test>().configureEach {
+            useJUnit()
+            // A failure's message is the list of `[AF-…]` lines; the stack trace says nothing more.
+            testLogging {
+                events(TestLogEvent.FAILED)
+                exceptionFormat = TestExceptionFormat.FULL
+                showStackTraces = false
+                showCauses = false
+            }
+            inputs.files(scanned).withPropertyName("scannedSources").withPathSensitivity(PathSensitivity.RELATIVE)
+            systemProperty("anikanso.rootDir", root.asFile.absolutePath)
+            inputs.property("strictExperimentalApis", strictExperimentalApis)
+            systemProperty(STRICT_EXPERIMENTAL_APIS_PROPERTY, strictExperimentalApis)
+        }
+        ciCheck("test")
+    }
+}
+
+/**
+ * The Gradle property that confines the four experimental Compose APIs of ADR-0014 to `core:designsystem`
+ * (`[AF-UI-01]`): `anikanso.strictExperimentalApis=true` in `gradle.properties`. The template leaves it
+ * off; a production app may turn it on.
+ */
+internal const val STRICT_EXPERIMENTAL_APIS_PROPERTY = "anikanso.strictExperimentalApis"
+
+private val Project.strictExperimentalApis: Boolean
+    get() = providers.gradleProperty(STRICT_EXPERIMENTAL_APIS_PROPERTY).map { it.toBoolean() }.getOrElse(false)
+
+/** Writes the Kotlin copy of [AgentRule] for `:architecture-tests`. */
+@DisableCachingByDefault(because = "It writes one small source file.")
+abstract class GenerateAgentRulesSourceTask : DefaultTask() {
+    @get:Input
+    abstract val content: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val file = outputDirectory.get().file("$ARCHITECTURE_PACKAGE_PATH/AgentRule.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(content.get())
+    }
+}
+
+private const val ARCHITECTURE_PACKAGE = "$BASE_PACKAGE.architecture"
+private val ARCHITECTURE_PACKAGE_PATH = ARCHITECTURE_PACKAGE.replace('.', '/')
+
+/** An `AgentRule` enum with the same entries, IDs, fixes and ADRs as [AgentRule], and the same message format. */
+internal fun renderAgentRulesSource(): String = buildString {
+    appendLine("// Generated by build-logic from AgentRules.kt. Don't edit; change the rule there.")
+    appendLine("package $ARCHITECTURE_PACKAGE")
+    appendLine()
+    appendLine("enum class AgentRule(val id: String, val fix: String, val why: String) {")
+    for (rule in AgentRule.entries) {
+        appendLine("    ${rule.name}(${rule.id.literal()}, ${rule.fix.literal()}, ${rule.why.literal()}),")
+    }
+    appendLine("    ;")
+    appendLine()
+    appendLine("    /** The failure line: `[ID] what, at where. Fix: … . Why: docs/adr/….md`. */")
+    appendLine("    fun message(what: String, where: String, fix: String = this.fix): String =")
+    appendLine("        \"[\$id] \$what, at \$where. Fix: \$fix. Why: \$why\"")
+    appendLine("}")
+}
+
+private fun String.literal(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""

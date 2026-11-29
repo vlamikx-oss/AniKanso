@@ -1,13 +1,13 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
-    id("agentfoss.android.application")
+    id("anikanso.android.application")
 }
 
-// The deep links this app opens: `agentfoss://app/<path>`, where `DeepLinkCodec` maps the path to a screen (ADR-0033).
+// The deep links this app opens: `anikanso://app/<path>`, where `DeepLinkCodec` maps the path to a screen (ADR-0033).
 // The manifest's intent filter and `MainActivity` both read them from here.
-val deepLinkScheme = "agentfoss"
+val deepLinkScheme = "anikanso"
 val deepLinkHost = "app"
 
 android {

@@ -1,10 +1,10 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Checks that the release APK is reproducible (ADR-0034): builds it a second time, in a copy of the source tree at
 # another path and without Gradle's build cache, and compares it with the APK given, the way a store that rebuilds
-# from source verifies a release. `./gradlew ciRelease -Pagentfoss.reproducible=true` runs it through
+# from source verifies a release. `./gradlew ciRelease -Panikanso.reproducible=true` runs it through
 # `checkReproducibleRelease`.
 #
 #   scripts/ci/reproducible-compare.sh <release APK>
@@ -15,7 +15,7 @@
 set -eu
 
 if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-    echo "usage: $0 <release APK>, built with -Pagentfoss.reproducible=true" >&2
+    echo "usage: $0 <release APK>, built with -Panikanso.reproducible=true" >&2
     exit 2
 fi
 first=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
@@ -33,7 +33,7 @@ if [ "$signed" = true ] && ! command -v apksigcopier >/dev/null 2>&1; then
     exit 1
 fi
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/agentfoss-reproducible.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/anikanso-reproducible.XXXXXX")
 copy="$work/source"
 mkdir "$copy"
 # Only a match deletes the copy; after a failure it is kept to look at.
@@ -55,7 +55,7 @@ fi
 echo "reproducible-compare: building the release again in $copy"
 # Unsigned, and without the signing secrets: a signed first APK lends its signature for the compare.
 (cd "$copy" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
-    ./gradlew --no-build-cache --no-configuration-cache -Pagentfoss.reproducible=true :app:android:assembleRelease)
+    ./gradlew --no-build-cache --no-configuration-cache -Panikanso.reproducible=true :app:android:assembleRelease)
 second="$copy/app/android/build/outputs/apk/release/android-release-unsigned.apk"
 
 if [ "$signed" = true ]; then

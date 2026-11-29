@@ -1,6 +1,6 @@
 # Sourced by the scripts in scripts/ci, never run: finds the Android SDK's tools when they aren't on the PATH.
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 #
 #   . "$root/scripts/ci/android-sdk.sh"

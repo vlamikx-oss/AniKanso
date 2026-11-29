@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Copies the repository into a new folder for a generator's self-test, so the working tree isn't touched: the tracked
 # and new files, as a commit of the working tree would hold them, plus local.properties. The copy is its own git

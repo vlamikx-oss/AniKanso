@@ -5,14 +5,14 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 
 ## Plugin map (registered in `build-logic/convention/build.gradle.kts`)
 
-- `agentfoss.kmp.library`: Android and JVM targets, common tests on the JVM (ADR-0003, ADR-0044).
-- `agentfoss.kmp.compose`: Compose Multiplatform and its resources. `agentfoss.android.hosttest`: Android host tests.
-- `agentfoss.feature.api`, `.domain`, `.data`, `.presentation`: one per Layer, each with what that Layer may use.
-- `agentfoss.screenshots`: Roborazzi with accessibility checks. `agentfoss.metro`: Metro DI.
-- `agentfoss.apollo`: GraphQL operations. `agentfoss.room`: Room, with KSP.
-- `agentfoss.android.application`, `agentfoss.desktop.application`, `agentfoss.baselineprofile`: the apps.
-- `agentfoss.quality`, root only: the checks across modules, `ciCheck` and the Layer rules.
-- `agentfoss.architecture.tests`: the Konsist source rules in `architecture-tests`.
+- `anikanso.kmp.library`: Android and JVM targets, common tests on the JVM (ADR-0003, ADR-0044).
+- `anikanso.kmp.compose`: Compose Multiplatform and its resources. `anikanso.android.hosttest`: Android host tests.
+- `anikanso.feature.api`, `.domain`, `.data`, `.presentation`: one per Layer, each with what that Layer may use.
+- `anikanso.screenshots`: Roborazzi with accessibility checks. `anikanso.metro`: Metro DI.
+- `anikanso.apollo`: GraphQL operations. `anikanso.room`: Room, with KSP.
+- `anikanso.android.application`, `anikanso.desktop.application`, `anikanso.baselineprofile`: the apps.
+- `anikanso.quality`, root only: the checks across modules, `ciCheck` and the Layer rules.
+- `anikanso.architecture.tests`: the Konsist source rules in `architecture-tests`.
 
 ## Rules and checks
 

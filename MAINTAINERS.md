@@ -7,9 +7,6 @@ listed by their GitHub account, with no other contact.
 
 | GitHub account | Role |
 | :--- | :--- |
-<!-- template:begin -->
-| [@vlamikx](https://github.com/vlamikx) | lead maintainer |
-<!-- template:end -->
 
 `.github/CODEOWNERS` names the same accounts, so GitHub asks them to review every pull request.
 

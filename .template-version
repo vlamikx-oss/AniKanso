@@ -1,0 +1,15 @@
+# Written by scripts/init-template.sh. docs/TEMPLATE-UPDATES.md reads it to merge later template versions.
+# The template's version, its commit when this project was cloned from it, and its files' tree, which finds that
+# commit when the project started from a copy without the template's history.
+version=0.1.0
+commit=bdfc367f559c6054841b04ff204066c24c123934
+tree=5b71e869c3bf1e07e30aa1639e2b0f57bbe537a2
+# The names init gave the project, and the template's names it replaced.
+name=AniKanso
+package=dev.vlamikx.anikanso
+app_id=dev.vlamikx.anikanso
+template_name=AgentFoss
+template_slug=agentfoss
+template_package=com.example.agentfoss
+license=gpl3
+sample=removed

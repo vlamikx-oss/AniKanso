@@ -10,7 +10,7 @@ happen, and the recipes were long, unchecked in CI and dated quickly.
 ## Decision
 - The F-Droid and Flathub recipes are removed from `docs/RELEASING.md`, and nothing says the app is or will be listed
   in a store. The template's releases are the files of a GitHub Release (ADR-0020).
-- What any app made from the template can use stays: reproducible APKs (`-Pagentfoss.reproducible=true`,
+- What any app made from the template can use stays: reproducible APKs (`-Panikanso.reproducible=true`,
   `checkReproducibleRelease`, ADR-0034), no encrypted dependency block, the baseline profile compiled on the device,
   universal APKs, the fastlane metadata layout (ADR-0032) and the store changelog. Their docs and comments speak of
   stores in general.

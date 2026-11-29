@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Lets the runner's user open /dev/kvm, so the Android emulator runs with hardware acceleration on GitHub's Linux
 # runners, for `./gradlew ciSmoke`. Needs sudo; on your own machine, join the kvm group instead.

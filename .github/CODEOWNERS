@@ -1,8 +1,5 @@
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # The maintainers of MAINTAINERS.md own every path, so GitHub asks them to review each pull request. Add your GitHub
 # account, or team, here and there: * @<account>
-# template:begin
-* @vlamikx
-# template:end

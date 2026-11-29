@@ -1,31 +1,15 @@
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # The Android smoke test: the main flow on the minified release APK, against the live API. `./gradlew ciSmoke` runs
 # it; why: docs/adr/0060-minified-smoke-test.md. Its selectors are the sample's data, not UI strings, so it passes in
 # any device language; Maestro matches them as a regular expression, hence the escaped brackets.
-appId: com.example.agentfoss
+appId: dev.vlamikx.anikanso
 ---
 - launchApp:
     clearState: true
-# sample:begin
-# The list: the first page came through Apollo and was stored in Room.
+# The app opened on its first screen, Settings, which read the stored theme through DataStore.
 - extendedWaitUntil:
-    visible: "Rick Sanchez"
+    visible: "Settings|Einstellungen"
     timeout: 30000
-- tapOn: "Rick Sanchez"
-# The detail: the character from Apollo, then the episodes from the REST API, which kotlinx.serialization reads.
-- extendedWaitUntil:
-    visible: "Earth \\(C-137\\)"
-    timeout: 30000
-- scrollUntilVisible:
-    element: "Pilot"
-    timeout: 30000
-# Kept with the report, so a passing run shows what it saw too.
-- takeScreenshot: detail
-# sample:end
-# sample:else # The app opened on its first screen, Settings, which read the stored theme through DataStore.
-# sample:else - extendedWaitUntil:
-# sample:else     visible: "Settings|Einstellungen"
-# sample:else     timeout: 30000
-# sample:else - takeScreenshot: start
+- takeScreenshot: start

@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The Android smoke test: installs the minified release APK on the connected device or emulator and runs the Maestro
 # flow .maestro/smoke.yaml on it, failing with [AF-RELEASE-05]. `./gradlew ciSmoke` builds the APK and runs it; why it
@@ -60,7 +60,7 @@ for tool in adb apksigner keytool maestro; do
 done
 
 # An unsigned APK, from a build without the SIGNING_* variables, is signed in a copy with a throwaway key.
-key_name="CN=AgentFoss smoke test"
+key_name="CN=AniKanso smoke test"
 if ! apksigner verify "$apk" >/dev/null 2>&1; then
     key="$work/smoke-key.p12"
     if [ ! -f "$key" ]; then

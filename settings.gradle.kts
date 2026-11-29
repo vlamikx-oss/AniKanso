@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 pluginManagement {
     includeBuild("build-logic")
@@ -43,7 +43,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AgentFoss"
+rootProject.name = "AniKanso"
 
 include(":app:shared")
 include(":app:android")
@@ -64,13 +64,6 @@ include(":core:network")
 include(":core:resources")
 include(":core:testing")
 include(":core:ui")
-
-// sample:begin
-include(":features:characters:api")
-include(":features:characters:domain")
-include(":features:characters:data")
-include(":features:characters:presentation")
-// sample:end
 
 include(":features:settings:api")
 include(":features:settings:domain")

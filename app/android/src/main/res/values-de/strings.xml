@@ -2,5 +2,5 @@
 <resources>
     <!-- Each locale here is one the app offers in the system's language settings. checkLocales keeps them equal to
          the locales of the Compose resources (ADR-0015). -->
-    <string name="app_name">AgentFoss</string>
+    <string name="app_name">AniKanso</string>
 </resources>

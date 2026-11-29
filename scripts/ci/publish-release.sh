@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Publishes the GitHub Release of a tag: the notes are git-cliff's section for that version (cliff.toml), and the
 # files are everything `./gradlew ciRelease` put under build/release/ (ADR-0020: GitHub Releases only, no store).

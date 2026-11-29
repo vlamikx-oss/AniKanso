@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display with
 # `--smoke-test`. The app must draw its first frame, print the line below and exit with code 0; otherwise this fails
@@ -19,7 +19,7 @@ if [ "$#" -ne 2 ] || [ ! -d "$1" ]; then
 fi
 app=$(cd "$1" && pwd)
 work=$2
-# The app's start script, the one file in bin/: the app folder Gradle builds, or /opt/agentfoss after installing.
+# The app's start script, the one file in bin/: the app folder Gradle builds, or /opt/anikanso after installing.
 launcher=$(find "$app/bin" -maxdepth 1 -type f -perm -u+x 2>/dev/null | head -n 2)
 if [ -z "$launcher" ] || [ "$(printf '%s\n' "$launcher" | wc -l)" -ne 1 ]; then
     echo "desktop-smoke: $app/bin doesn't hold exactly one start script; build the app folder with" \
@@ -34,7 +34,7 @@ case "$seconds" in
         ;;
 esac
 # The line DesktopShell.kt prints once the window has drawn (SMOKE_TEST_PASSED): change both.
-passed="agentfoss: smoke test: the first frame was drawn"
+passed="anikanso: smoke test: the first frame was drawn"
 
 # A first start, as a new user's: empty data, config and cache folders.
 mkdir -p "$work"

@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Proves that the scaffolder can't rot (ADR-0024). In a copy of the repository it first checks that
 # scripts/new-feature.sh refuses what it can't generate and leaves the copy as it was. Then it generates a Feature
@@ -48,10 +48,6 @@ refuse "The Feature name 'object' is a Kotlin keyword" object
 refuse "The screen name 'demo' isn't PascalCase" demo --screen demo
 refuse "Feature 'settings' already exists" settings
 refuse "Screen 'Settings' already exists in Feature 'settings'" settings --screen Settings
-# sample:begin
-# CharacterDetailKey's link is already `/character`.
-refuse "The deep link '/character' is taken" character
-# sample:end
 
 # Run directly, so a lost executable bit fails here as it would for an agent.
 scripts/new-feature.sh demo --screen Demo

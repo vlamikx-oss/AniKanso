@@ -12,6 +12,6 @@ A release attaches `.deb`, `.rpm` and a `.tar.gz` of the app folder (packed by a
 Linux arm64, Windows and macOS are adaptation points. Desktop packages aren't checked for reproducibility in v1.
 
 ## Amendment (2026-11-28): what the files hold
-The files are `<applicationId>-<versionName>-linux-x64.deb`, `.rpm` and `.tar.gz` in `build/release/desktop/`. Both packages install the app to `/opt/agentfoss` (package `agentfoss`) with a launcher entry, `AgentFoss` with the app icon in the Utility menu, through `xdg-desktop-menu`. The `.tar.gz` holds the same `AgentFoss/` folder. The maintainer and vendor fields name the app, never a person or an address.
+The files are `<applicationId>-<versionName>-linux-x64.deb`, `.rpm` and `.tar.gz` in `build/release/desktop/`. Both packages install the app to `/opt/anikanso` (package `anikanso`) with a launcher entry, `AniKanso` with the app icon in the Utility menu, through `xdg-desktop-menu`. The `.tar.gz` holds the same `AniKanso/` folder. The maintainer and vendor fields name the app, never a person or an address.
 
 The `.deb` depends on the X11, OpenGL and font libraries the runtime links (`libxi6`, `libxtst6`, `libgl1` and others). jpackage's `.rpm` lists only `xdg-utils`, so a minimal system without an X session can lack `libXi` and the app stops at start. Every desktop with X or XWayland has them; Fedora 43 with `libXi libXtst libXrender libXext libX11 fontconfig freetype mesa-libGL` runs it. Declaring them in the `.rpm` needs jpackage's spec template overridden, an adaptation point.

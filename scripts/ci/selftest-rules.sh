@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Proves that every rule in docs/RULES.md still fails (ADR-0035): plants one violation of each in a copy of the
 # repository, runs the checks there, and expects each rule's own `[AF-…]` line, naming the planted violation.
@@ -36,7 +36,7 @@ depend() {
         >>"$work/$(printf '%s' "$1" | sed 's/^://; s/:/\//g')/build.gradle.kts"
 }
 
-pkg=src/commonMain/kotlin/com/example/agentfoss
+pkg=src/commonMain/kotlin/dev/vlamikx/anikanso
 
 # --- The Layer rules over the module graph ----------------------------------------------------------------------------
 depend :features:settings:domain commonMain :features:settings:api
@@ -60,19 +60,19 @@ expect AF-ARCH-09 ":features:settings:data depends on :core:testing"
 
 # --- The source rules -------------------------------------------------------------------------------------------------
 put features/settings/data/$pkg/feature/settings/data/SelftestPublic.kt \
-    'package com.example.agentfoss.feature.settings.data
+    'package dev.vlamikx.anikanso.feature.settings.data
 
 class SelftestPublicThing'
 expect AF-ARCH-10 "class SelftestPublicThing in a data Layer isn't internal"
 
 put features/settings/domain/$pkg/feature/settings/domain/SelftestDto.kt \
-    'package com.example.agentfoss.feature.settings.domain
+    'package dev.vlamikx.anikanso.feature.settings.domain
 
 data class SelftestDto(val id: String)'
 expect AF-ARCH-11 "SelftestDto is declared in features/settings/domain"
 
 put features/settings/domain/$pkg/feature/settings/domain/SelftestViewModel.kt \
-    'package com.example.agentfoss.feature.settings.domain
+    'package dev.vlamikx.anikanso.feature.settings.domain
 
 import androidx.lifecycle.ViewModel
 
@@ -80,7 +80,7 @@ class SelftestViewModel : ViewModel()'
 expect AF-ARCH-12 "ViewModel SelftestViewModel is declared in features/settings/domain"
 
 put features/settings/presentation/$pkg/feature/settings/presentation/SelftestKtor.kt \
-    'package com.example.agentfoss.feature.settings.presentation
+    'package dev.vlamikx.anikanso.feature.settings.presentation
 
 import io.ktor.client.HttpClient
 
@@ -88,13 +88,13 @@ internal fun selftestClient(): HttpClient = HttpClient()'
 expect AF-ARCH-13 "features/settings/presentation imports io.ktor.client.HttpClient"
 
 put features/settings/domain/$pkg/feature/settings/domain/SelftestCompose.kt \
-    'package com.example.agentfoss.feature.settings.domain
+    'package dev.vlamikx.anikanso.feature.settings.domain
 
 import androidx.compose.runtime.Immutable'
 expect AF-ARCH-14 "features/settings/domain imports androidx.compose.runtime.Immutable"
 
 put features/settings/api/$pkg/feature/settings/api/SelftestKey.kt \
-    'package com.example.agentfoss.feature.settings.api
+    'package dev.vlamikx.anikanso.feature.settings.api
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
@@ -108,11 +108,11 @@ expect AF-NAV-01 "NavKey SelftestKey isn't registered"
 put features/settings/presentation/$pkg/feature/settings/presentation/SelftestGrid.kt \
     '@file:OptIn(ExperimentalGridApi::class)
 
-package com.example.agentfoss.feature.settings.presentation'
+package dev.vlamikx.anikanso.feature.settings.presentation'
 expect AF-UI-01 "features/settings/presentation uses ExperimentalGridApi"
 
 put features/settings/presentation/$pkg/feature/settings/presentation/SelftestSideEffects.kt \
-    'package com.example.agentfoss.feature.settings.presentation
+    'package dev.vlamikx.anikanso.feature.settings.presentation
 
 internal class SelftestSideEffectsViewModel :
     ContractViewModel<SettingsState, SettingsEvent, SettingsEvent>(SettingsState())
@@ -125,7 +125,7 @@ internal fun SelftestSideEffectsRoute(viewModel: SelftestSideEffectsViewModel) {
 expect AF-UI-02 "SelftestSideEffectsRoute collects the side effects of SelftestSideEffectsViewModel 2 times"
 
 put features/settings/domain/$pkg/feature/settings/domain/SelftestUseCase.kt \
-    'package com.example.agentfoss.feature.settings.domain
+    'package dev.vlamikx.anikanso.feature.settings.domain
 
 class SelftestUseCase {
     fun run() = Unit
@@ -133,19 +133,19 @@ class SelftestUseCase {
 expect AF-DOMAIN-01 "SelftestUseCase's public functions are run, not one operator fun invoke"
 
 put features/settings/data/$pkg/feature/settings/data/SelftestCoroutine.kt \
-    'package com.example.agentfoss.feature.settings.data
+    'package dev.vlamikx.anikanso.feature.settings.data
 
 internal suspend fun selftestLoad(): Result<Int> = runCatching { 1 }'
 expect AF-COROUTINE-01 "runCatching in suspend fun selftestLoad"
 
-put core/database/src/jvmMain/kotlin/com/example/agentfoss/core/database/SelftestActual.jvm.kt \
-    'package com.example.agentfoss.core.database
+put core/database/src/jvmMain/kotlin/dev/vlamikx/anikanso/core/database/SelftestActual.jvm.kt \
+    'package dev.vlamikx.anikanso.core.database
 
 actual fun selftestPlatformName(): String = "jvm"'
 expect AF-DB-01 "actual selftestPlatformName in core:database"
 
-put features/settings/data/src/commonTest/kotlin/com/example/agentfoss/feature/settings/data/SelftestMockTest.kt \
-    'package com.example.agentfoss.feature.settings.data
+put features/settings/data/src/commonTest/kotlin/dev/vlamikx/anikanso/feature/settings/data/SelftestMockTest.kt \
+    'package dev.vlamikx.anikanso.feature.settings.data
 
 import io.mockk.mockk'
 expect AF-TEST-01 "features/settings/data imports io.mockk.mockk"
@@ -166,7 +166,7 @@ put features/settings/presentation/src/commonMain/composeResources/values-eo/str
 expect AF-L10N-01 "Locale 'eo' is translated"
 
 put features/settings/presentation/$pkg/feature/settings/presentation/SelftestText.kt \
-    'package com.example.agentfoss.feature.settings.presentation
+    'package dev.vlamikx.anikanso.feature.settings.presentation
 
 @Composable
 internal fun SelftestText() {
@@ -207,11 +207,11 @@ expect AF-RELEASE-05 "the minified release app failed the smoke flow"
 # The desktop smoke test's plant is an app that dies at start, as one with a module missing from its runtime would.
 # A stand-in xvfb-run starts it with no display.
 desktop="$work/.selftest-desktop"
-mkdir -p "$desktop/bin" "$desktop/AgentFoss/bin"
+mkdir -p "$desktop/bin" "$desktop/AniKanso/bin"
 printf '#!/bin/sh\nshift 2\nexec "$@"\n' >"$desktop/bin/xvfb-run"
 printf '#!/bin/sh\necho "java.lang.NoClassDefFoundError: java/sql/Date" >&2\nexit 1\n' \
-    >"$desktop/AgentFoss/bin/AgentFoss"
-chmod +x "$desktop/bin/xvfb-run" "$desktop/AgentFoss/bin/AgentFoss"
+    >"$desktop/AniKanso/bin/AniKanso"
+chmod +x "$desktop/bin/xvfb-run" "$desktop/AniKanso/bin/AniKanso"
 expect AF-RELEASE-06 "the packaged desktop app exited with code 1"
 
 # The workflow rules: a step with inline logic and an unpinned action, planted in verify.yml.
@@ -253,7 +253,7 @@ done
 log="$work/selftest.log"
 echo "Running the checks in $work …"
 if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
-    RELEASE_TAG=v9.9.9 ./gradlew --continue --console=plain -Pagentfoss.strictExperimentalApis=true \
+    RELEASE_TAG=v9.9.9 ./gradlew --continue --console=plain -Panikanso.strictExperimentalApis=true \
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings checkRulesDoc \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
@@ -262,7 +262,7 @@ fi
 echo "Building the release twice in $repro …"
 # The compare keeps its second build when the APKs differ; TMPDIR puts it in the first copy, which cleanup deletes.
 if (cd "$repro" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
-    TMPDIR="$work" ./gradlew --console=plain -Pagentfoss.reproducible=true :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
+    TMPDIR="$work" ./gradlew --console=plain -Panikanso.reproducible=true :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
     echo "FAIL  the release was reproducible with a time stamp in it"
     exit 1
 fi
@@ -274,7 +274,7 @@ if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 "$work/scripts/ci/android-smoke.sh" 
     exit 1
 fi
 echo "Running the desktop smoke test against an app that dies at start …"
-if PATH="$desktop/bin:$PATH" "$work/scripts/ci/desktop-smoke.sh" "$desktop/AgentFoss" "$desktop/work" \
+if PATH="$desktop/bin:$PATH" "$work/scripts/ci/desktop-smoke.sh" "$desktop/AniKanso" "$desktop/work" \
     >>"$log" 2>&1; then
     echo "FAIL  the desktop smoke test passed with an app that dies at start"
     exit 1

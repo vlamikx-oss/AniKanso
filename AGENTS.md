@@ -23,14 +23,11 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 - `./gradlew :app:desktop:run`: the fast loop. Opens the desktop window, no emulator. Use it to try every UI change.
 - `./gradlew ciCheck`: every check CI runs on a pull request. Green before you call anything done.
 - `./gradlew :app:android:installDebug`: the Android app, on the connected device or emulator.
-- `./gradlew -Pagentfoss.sample.offline=true :app:desktop:run`: the bundled sample data, no network.
+- `./gradlew -Panikanso.sample.offline=true :app:desktop:run`: the bundled sample data, no network.
 - `./gradlew recordRoborazziAndroidHostTest`: re-record the screenshot goldens; review the diff of `screenshots/`.
 - `scripts/new-feature.sh <feature> [--screen <Screen>]`: a new Feature, or a screen in one (skills below).
 - `scripts/ci/explain-failure.sh <build log>`: turns a third-party error (manifest merger, Gradle) into an AF fix.
 - `scripts/ci/check-agent-context.sh`: after editing any AGENTS.md (`[AF-AGENT-02]`, `[AF-AGENT-03]`).
-<!-- template:begin -->
-- `scripts/init-template.sh --name <Name> --package <package>`: turn the template into your app (ADR-0025).
-<!-- template:end -->
 
 `docs/CI.md` lists how to run every CI job locally.
 
@@ -52,7 +49,7 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 ## Gotchas
 
 - Prefer `core/designsystem`'s wrappers to the experimental Styles, `mediaQuery`, Grid and FlexBox; opt in where
-  needed (ADR-0014). `agentfoss.strictExperimentalApis=true` makes it a rule (`[AF-UI-01]`).
+  needed (ADR-0014). `anikanso.strictExperimentalApis=true` makes it a rule (`[AF-UI-01]`).
 - Register every NavKey in its `api`'s `SerializersModule`: a missing one crashes the desktop app (`[AF-NAV-01]`).
 - The GraphQL schema of the whole app is in `core/network`; a `data` Layer adds only its operations.
 - Kotlin, KSP, Metro and the Compose compiler move together (Renovate group `kotlin`); never bump one alone.

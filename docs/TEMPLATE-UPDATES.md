@@ -92,7 +92,7 @@ Then check by hand what a rename can't know:
 
 - **The app ID**, when it differs from the package: a new place that names it, beyond `APPLICATION_ID`,
   `APP_PACKAGE` and the Maestro `appId`, got the package; give it `app_id`.
-- **The license**, after `--license gpl3`: new files with `SPDX-License-Identifier: MIT` become `GPL-3.0-or-later`.
+- **The license**, after `--license gpl3`: new files with `SPDX-License-Identifier: GPL-3.0-or-later` become `GPL-3.0-or-later`.
 - **The version**: `version.properties` is your app's. Keep yours where the template's changed.
 
 Finish with `./gradlew spotlessApply ciCheck`, set `version` and `commit` in `.template-version` to the template's

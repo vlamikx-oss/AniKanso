@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Validates renovate.json5 with Renovate's own validator, in strict mode, so a broken config fails the pull request
 # instead of silently stopping the dependency updates (ADR-0029).

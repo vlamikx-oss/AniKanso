@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Keeps the workflows thin (ADR-0019, ADR-0023): every piece of CI logic lives in a `./gradlew ci…` task or a
 # scripts/ci script, so moving to another forge means rewriting only the YAML that calls them (docs/CI.md).

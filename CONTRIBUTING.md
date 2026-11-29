@@ -54,8 +54,8 @@ Every file states its license and copyright, as the [REUSE specification](https:
 
 <!-- REUSE-IgnoreStart -->
 ```kotlin
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 ```
 
 In a shell script it goes after the `#!` line; in XML, after the `<?xml …?>` line, as `<!-- … -->` comments; in YAML,

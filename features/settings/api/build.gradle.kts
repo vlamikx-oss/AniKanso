@@ -1,6 +1,6 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
-    id("agentfoss.feature.api")
+    id("anikanso.feature.api")
 }

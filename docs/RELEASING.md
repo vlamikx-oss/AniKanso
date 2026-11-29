@@ -38,13 +38,13 @@ The outputs, in `build/release/android/`, which the release workflow publishes a
 
 The desktop outputs, for Linux x64, are in `build/release/desktop/` (ADR-0045):
 
-- `<applicationId>-<versionName>-linux-x64.deb` and `.rpm`: install the app to `/opt/agentfoss` with a launcher entry
-  and icon; the package is called `agentfoss`;
-- `<applicationId>-<versionName>-linux-x64.tar.gz`: the same app folder, `AgentFoss/`, for distributions that take
-  neither; start it with `AgentFoss/bin/AgentFoss`.
+- `<applicationId>-<versionName>-linux-x64.deb` and `.rpm`: install the app to `/opt/anikanso` with a launcher entry
+  and icon; the package is called `anikanso`;
+- `<applicationId>-<versionName>-linux-x64.tar.gz`: the same app folder, `AniKanso/`, for distributions that take
+  neither; start it with `AniKanso/bin/AniKanso`.
 
 `./gradlew ciAssemble`, which `verify` runs on every pull request, builds the release APK, unsigned without the
-signing variables, and the desktop app folder, `app/desktop/build/compose/binaries/main-release/app/AgentFoss/`.
+signing variables, and the desktop app folder, `app/desktop/build/compose/binaries/main-release/app/AniKanso/`.
 
 ## Desktop packages
 
@@ -59,16 +59,16 @@ packaging uses `JAVA_HOME` instead, if that is a full JDK 25 or newer. Otherwise
 `'jpackage' is missing` and names the JDK: set `JAVA_HOME` to a JDK 25. Building the `.deb` needs `dpkg-deb` and
 `fakeroot`, the `.rpm` needs `rpmbuild`; each package task fails without its tool, the app folder and `.tar.gz` don't.
 
-**Installing.** `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm` puts the app in `/opt/agentfoss`
-and `AgentFoss` in the launcher. The `.rpm` doesn't list the X11 libraries the app needs, which every desktop has; on
+**Installing.** `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm` puts the app in `/opt/anikanso`
+and `AniKanso` in the launcher. The `.rpm` doesn't list the X11 libraries the app needs, which every desktop has; on
 a minimal system, install `libXi libXtst libXrender libXext libX11 fontconfig freetype mesa-libGL` (ADR-0045).
 
 The `.tar.gz` unpacks anywhere, so it can't carry a launcher entry with the right path. In the folder it was
 unpacked into, this adds one for the current user:
 
 ```sh
-printf '[Desktop Entry]\nType=Application\nName=AgentFoss\nExec=%s/AgentFoss/bin/AgentFoss\nIcon=%s/AgentFoss/lib/AgentFoss.png\nCategories=Utility;\n' \
-    "$PWD" "$PWD" >~/.local/share/applications/agentfoss.desktop
+printf '[Desktop Entry]\nType=Application\nName=AniKanso\nExec=%s/AniKanso/bin/AniKanso\nIcon=%s/AniKanso/lib/AniKanso.png\nCategories=Utility;\n' \
+    "$PWD" "$PWD" >~/.local/share/applications/anikanso.desktop
 ```
 
 **Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it with `--smoke-test` under `xvfb-run`
@@ -108,15 +108,15 @@ emulator unless you add
 Some app stores build the APK again from source and publish yours, signed with your key, only if the two are
 byte-identical. The ART profile
 compiled into the APK (`assets/dexopt/baseline.prof`) is known not to be identical between machines, so
-`-Pagentfoss.reproducible=true` builds without it: every `*ArtProfile*` task is skipped, and its output from an
+`-Panikanso.reproducible=true` builds without it: every `*ArtProfile*` task is skipped, and its output from an
 earlier build is deleted. An APK built this way works the same; it just starts without the profile until Android has
 profiled it on the device (ADR-0034).
 
-`./gradlew ciRelease -Pagentfoss.reproducible=true` builds the signed APK, then runs `checkReproducibleRelease`
+`./gradlew ciRelease -Panikanso.reproducible=true` builds the signed APK, then runs `checkReproducibleRelease`
 (`scripts/ci/reproducible-compare.sh`). The script copies the source tree to another folder, builds the APK there
 again without Gradle's build cache, and checks with `apksigcopier compare` that the signature of the first fits the
 second. It needs `apksigcopier` (`pip install apksigcopier`) and `apksigner` from the Android build tools. Without the
-signing variables, `./gradlew :app:android:checkReproducibleRelease -Pagentfoss.reproducible=true` compares two
+signing variables, `./gradlew :app:android:checkReproducibleRelease -Panikanso.reproducible=true` compares two
 unsigned builds byte for byte instead, with no keys and no apksigcopier. When the APKs differ, it fails with
 `[AF-RELEASE-04]`, keeps the second build and names the `diffoscope` command that shows where.
 
@@ -147,10 +147,10 @@ that ships the rule over a rule of our own.
 The flow runs against the live API, because the bundled sample skips Apollo, the REST call and their JSON parsing.
 A failed flow runs once more (`SMOKE_ATTEMPTS`, default 2) to ride out a failing request; a missing keep rule fails
 both attempts. CI always runs it against the live API. To narrow a failure down on your own machine,
-`./gradlew ciSmoke -Pagentfoss.sample.offline=true` runs the flow on the bundled sample, which skips the network: a
+`./gradlew ciSmoke -Panikanso.sample.offline=true` runs the flow on the bundled sample, which skips the network: a
 failure there is outside the network code; a pass leaves the API or a rule for its parsing, which the screenshots tell
 apart. A copy installed with an earlier smoke key, as after a `clean`, is reinstalled; a copy signed with any other
-key has to be removed first: `adb uninstall com.example.agentfoss`.
+key has to be removed first: `adb uninstall dev.vlamikx.anikanso`.
 
 **Maestro.** The smoke test is checked with Maestro CLI 2.12.1. Install it from its GitHub release, not with a piped
 script: `scripts/ci/install-tool.sh maestro` downloads `maestro.zip`, compares it with the release's

@@ -1,5 +1,5 @@
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # The license and copyright of the files that carry no SPDX header (ADR-0061). Code and configuration that people write
 # carry their own header; these are documents, translations, generated files and binaries. `override` makes this file
@@ -27,8 +27,8 @@ path = [
     "core/network/src/commonMain/graphql/schema.graphqls",
 ]
 precedence = "override"
-SPDX-FileCopyrightText = "The AgentFoss contributors"
-SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = "The AniKanso contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 # The Contributor Covenant 3.0, adapted.
 [[annotations]]
@@ -44,11 +44,3 @@ precedence = "override"
 SPDX-FileCopyrightText = "The original authors of Gradle"
 SPDX-License-Identifier = "Apache-2.0"
 
-# template:begin
-# The GPL text that `init-template.sh --license gpl3` copies. Init deletes it, and this entry.
-[[annotations]]
-path = "scripts/templates/init/GPL-3.0-or-later.txt"
-precedence = "override"
-SPDX-FileCopyrightText = "Free Software Foundation, Inc."
-SPDX-License-Identifier = "GPL-3.0-or-later"
-# template:end

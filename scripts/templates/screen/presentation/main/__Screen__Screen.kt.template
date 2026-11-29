@@ -1,12 +1,12 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 package __PACKAGE__.feature.__feature__.presentation
 
 import __PACKAGE__.core.designsystem.component.ScreenScaffold
-import __PACKAGE__.core.designsystem.preview.AgentFossPreview
+import __PACKAGE__.core.designsystem.preview.AniKansoPreview
 import __PACKAGE__.core.designsystem.preview.FormFactorPreviews
-import __PACKAGE__.core.designsystem.theme.AgentFossTheme
+import __PACKAGE__.core.designsystem.theme.AniKansoTheme
 import __PACKAGE__.core.ui.BackButton
 import __PACKAGE__.feature.__feature__.presentation.generated.resources.Res
 import __PACKAGE__.feature.__feature__.presentation.generated.resources.__screen_key___text
@@ -45,7 +45,7 @@ internal fun __Screen__Screen(
             label = { Text(stringResource(Res.string.__screen_key___text)) },
             modifier = Modifier
                 .padding(contentPadding)
-                .padding(AgentFossTheme.spacing.medium)
+                .padding(AniKansoTheme.spacing.medium)
                 .fillMaxWidth(),
         )
     }
@@ -54,7 +54,7 @@ internal fun __Screen__Screen(
 @FormFactorPreviews
 @Composable
 internal fun __Screen__ScreenPreview() {
-    AgentFossPreview {
+    AniKansoPreview {
         __Screen__Screen(state = __Screen__State(), onEvent = {})
     }
 }

@@ -12,7 +12,7 @@ documents change often, and several quote SPDX lines as examples.
 ## Decision
 - **Headers** on the code and configuration people write: Kotlin, Gradle scripts, the scaffolder's `.kt.template`
   files, shell scripts, YAML, TOML, Gradle properties, XML other than `strings.xml`, SVG, GraphQL operations and the
-  dotfiles. Two SPDX lines, `SPDX-FileCopyrightText: The AgentFoss contributors` and `SPDX-License-Identifier: MIT`, in
+  dotfiles. Two SPDX lines, `SPDX-FileCopyrightText: The AniKanso contributors` and `SPDX-License-Identifier: GPL-3.0-or-later`, in
   the file's comment syntax. Spotless writes and checks the header of Kotlin files and Gradle scripts (`licenseHeader`
   in `Formatting.kt`), so `spotlessApply` fixes a new file and `ciCheck` fails without it.
 - **`REUSE.toml`**, with `precedence = "override"`, for documents (`**/*.md`), translations, generated files, images,
