@@ -79,7 +79,9 @@ Done once, by the owner, in the repository's settings:
 4. **Private vulnerability reporting** (Settings → Advanced Security): SECURITY.md names it as the only channel for
    security reports (ADR-0037).
 5. **Reported content** (Settings → Moderation options): accept reports from collaborators and prior contributors, at
-   least. The Code of Conduct sends reports there, to the maintainers.
+   least. The Code of Conduct sends reports there, to the maintainers. GitHub offers it only for repositories that an
+   organization owns; a repository of a personal account has no such setting, so create a free organization and
+   transfer the repository to it first.
 6. **Attestations:** GitHub attests releases of public repositories on every plan, but those of private and internal
    repositories only on GitHub Enterprise Cloud. On a private repository without it, `release` skips the attestation
    and publishes the rest.
