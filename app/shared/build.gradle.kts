@@ -1,9 +1,9 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
-    id("agentfoss.kmp.compose")
-    id("agentfoss.metro")
+    id("anikanso.kmp.compose")
+    id("anikanso.metro")
 }
 
 kotlin {
@@ -19,11 +19,6 @@ kotlin {
             implementation(project(":core:resources"))
             // The app-wide keyboard shortcuts.
             implementation(project(":core:ui"))
-            // sample:begin
-            implementation(project(":features:characters:api"))
-            implementation(project(":features:characters:data"))
-            implementation(project(":features:characters:presentation"))
-            // sample:end
             implementation(project(":features:settings:api"))
             implementation(project(":features:settings:data"))
             implementation(project(":features:settings:presentation"))

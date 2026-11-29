@@ -1,10 +1,10 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 // The settings file: one Preferences DataStore, read and written through typed settings (ADR-0008).
 plugins {
-    id("agentfoss.kmp.library")
-    id("agentfoss.metro")
+    id("anikanso.kmp.library")
+    id("anikanso.metro")
 }
 
 kotlin {

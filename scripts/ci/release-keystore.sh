@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Writes the release keystore from the SIGNING_KEYSTORE_BASE64 secret into a file and points SIGNING_STORE_FILE at it,
 # for `./gradlew ciRelease` in the release workflow (docs/RELEASING.md, docs/CI.md).

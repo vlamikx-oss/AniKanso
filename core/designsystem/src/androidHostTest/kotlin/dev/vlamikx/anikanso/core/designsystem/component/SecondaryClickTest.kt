@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.designsystem.component
+
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * A right click on Android, where `clickable` takes a press of any mouse button as a click. On the JVM, desktop's
+ * `clickable` ignores the secondary button, so only this test catches a right click that also clicks the area.
+ */
+@RunWith(RobolectricTestRunner::class)
+class SecondaryClickTest {
+
+    @Test
+    fun aRightClickDoesNotClickTheArea() {
+        val clicks = mutableListOf<String>()
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent {
+            AniKansoTheme(dynamicColor = false) {
+                ClickableSurface(
+                    onClick = { clicks += "the area" },
+                    contextMenu = persistentListOf(ContextMenuItem("Copy") { clicks += "Copy" }),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Text("Row")
+                }
+            }
+        }
+        idle()
+
+        activity.window.decorView.rightClick(x = 100f, y = 100f)
+        idle()
+
+        assertEquals(emptyList(), clicks)
+    }
+}
+
+private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+/** Presses and releases the secondary button of a mouse at ([x], [y]), as Android reports a right click. */
+private fun View.rightClick(x: Float, y: Float) {
+    val downTime = SystemClock.uptimeMillis()
+    dispatchTouchEvent(mouseEvent(downTime, MotionEvent.ACTION_DOWN, x, y, MotionEvent.BUTTON_SECONDARY))
+    dispatchTouchEvent(mouseEvent(downTime, MotionEvent.ACTION_UP, x, y, buttonState = 0))
+}
+
+private fun mouseEvent(downTime: Long, action: Int, x: Float, y: Float, buttonState: Int): MotionEvent {
+    val properties = MotionEvent.PointerProperties().apply {
+        id = 0
+        toolType = MotionEvent.TOOL_TYPE_MOUSE
+    }
+    val coords = MotionEvent.PointerCoords().apply {
+        this.x = x
+        this.y = y
+    }
+    return MotionEvent.obtain(
+        downTime,
+        SystemClock.uptimeMillis(),
+        action,
+        1,
+        arrayOf(properties),
+        arrayOf(coords),
+        0,
+        buttonState,
+        1f,
+        1f,
+        0,
+        0,
+        InputDevice.SOURCE_MOUSE,
+        0,
+    )
+}

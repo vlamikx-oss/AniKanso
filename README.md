@@ -1,38 +1,9 @@
-# AgentFoss
+# AniKanso
 
-<!-- template:begin -->
-A Kotlin Multiplatform app template for Android and the Linux desktop, built so that people and coding agents alike
-can write most of the code and be told exactly what they broke. One command turns it into your app: build logic, dependency injection,
-networking, an offline cache, navigation, adaptive layouts, quality gates, CI, signed releases and the FOSS
-paperwork are done. A sample Feature, Rick and Morty's characters, shows each piece at work; init removes it if you
-don't want it.
 
-## Use the template
-
-1. On GitHub, **Use this template**, then clone your new repository.
-2. Turn it into your app, in one commit:
-
-   ```sh
-   scripts/init-template.sh --name Notes --package org.example.notes [--app-id org.example.notes.app] \
-       [--license gpl3] [--remove-sample]
-   ```
-
-   `--license gpl3` relicenses the app to GPL-3.0-or-later; without it the app stays MIT. `--remove-sample` leaves
-   Settings as the only screen. The script explains each option: `scripts/init-template.sh --help`.
-3. Set up the repository: [docs/CI.md](docs/CI.md#setting-up-a-repository).
-4. Later template versions arrive as a git merge: [docs/TEMPLATE-UPDATES.md](docs/TEMPLATE-UPDATES.md).
-
-The template itself is MIT-licensed, and every dependency it brings is Apache-2.0 or MIT.
-<!-- template:end -->
-
-AgentFoss is a free and open-source app for Android phones, foldables, tablets and Googlebooks, and for the Linux
+AniKanso is a free and open-source app for Android phones, foldables, tablets and Googlebooks, and for the Linux
 desktop. It collects no data ([PRIVACY.md](PRIVACY.md)).
 
-<!-- sample:begin -->
-| Phone | Tablet | Desktop, dark |
-| :---: | :---: | :---: |
-| ![The list of characters on a phone](features/characters/presentation/screenshots/CharactersScreen_Phone.png) | ![A character's details beside the list on a tablet](features/characters/presentation/screenshots/CharacterDetailScreen_Tablet.png) | ![The list of characters on the desktop, in the dark theme](features/characters/presentation/screenshots/CharactersScreen_Desktop_dark.png) |
-<!-- sample:end -->
 
 ## Tech stack
 
@@ -141,8 +112,8 @@ sudo apt install ./<file>.deb        # Debian, Ubuntu
 sudo dnf install ./<file>.rpm        # Fedora
 ```
 
-Both put the app in `/opt/agentfoss` and add it to the launcher. The `.tar.gz` unpacks anywhere and runs from
-`AgentFoss/bin/AgentFoss`; [docs/RELEASING.md](docs/RELEASING.md#desktop-packages) shows how to give it a launcher
+Both put the app in `/opt/anikanso` and add it to the launcher. The `.tar.gz` unpacks anywhere and runs from
+`AniKanso/bin/AniKanso`; [docs/RELEASING.md](docs/RELEASING.md#desktop-packages) shows how to give it a launcher
 entry, and which libraries a minimal system needs.
 
 ### Known limits on the Linux desktop

@@ -2,7 +2,7 @@
 
 Every rule a check enforces. A failure prints the rule's ID, where it broke, the fix and the ADR.
 
-Generated from `build-logic/convention/src/main/kotlin/com/example/agentfoss/buildlogic/AgentRules.kt` by `./gradlew generateRulesDoc`. Don't edit it by hand: `checkRulesDoc` fails when it is stale (`[AF-DOCS-01]`).
+Generated from `build-logic/convention/src/main/kotlin/dev/vlamikx/anikanso/buildlogic/AgentRules.kt` by `./gradlew generateRulesDoc`. Don't edit it by hand: `checkRulesDoc` fails when it is stale (`[AF-DOCS-01]`).
 Third-party errors that can't print an ID are mapped to one by `scripts/ci/explain-failure.sh <build log>`.
 
 ## AF-ARCH-01
@@ -127,7 +127,7 @@ Every `NavKey` is registered with `subclass(…)` in its `api`'s `SerializersMod
 
 ## AF-UI-01
 
-With `agentfoss.strictExperimentalApis=true` in `gradle.properties`, only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, `ExperimentalGridApi` and `ExperimentalFlexBoxApi`. The template leaves it off.
+With `anikanso.strictExperimentalApis=true` in `gradle.properties`, only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, `ExperimentalGridApi` and `ExperimentalFlexBoxApi`. The template leaves it off.
 
 - Fix: remove the opt-in and use, or add, a core:designsystem component that wraps the experimental API.
 - Checked by: `:architecture-tests:test` (Konsist).
@@ -231,10 +231,10 @@ A release is signed: `SIGNING_STORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KE
 
 ## AF-RELEASE-04
 
-Two release builds with `-Pagentfoss.reproducible=true` give the same APK, byte for byte.
+Two release builds with `-Panikanso.reproducible=true` give the same APK, byte for byte.
 
 - Fix: find the difference with diffoscope and keep it out of the APK, such as a time stamp or an absolute path.
-- Checked by: `checkReproducibleRelease` in `:app:android` (`scripts/ci/reproducible-compare.sh`), which `ciRelease -Pagentfoss.reproducible=true` runs.
+- Checked by: `checkReproducibleRelease` in `:app:android` (`scripts/ci/reproducible-compare.sh`), which `ciRelease -Panikanso.reproducible=true` runs.
 - Why: [adr/0034-reproducible-builds.md](adr/0034-reproducible-builds.md)
 
 ## AF-RELEASE-05

@@ -17,7 +17,7 @@ One ADR covers experimental use, not one per bump. API churn is absorbed in one 
 
 ## Amendment (2026-11-28): the rule is opt-in
 - For a template, confining the four APIs costs contributors more than it saves. `[AF-UI-01]` now runs only with
-  `agentfoss.strictExperimentalApis=true` in `gradle.properties`; the template sets it to `false`. Any module may opt
+  `anikanso.strictExperimentalApis=true` in `gradle.properties`; the template sets it to `false`. Any module may opt
   in to any experimental API where it needs it.
 - The design system's wrappers stay and remain the recommended way: a breaking Compose Multiplatform bump then
   touches one module. The screens keep using them.

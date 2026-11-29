@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDX-FileCopyrightText: The AgentFoss contributors -->
-<!-- SPDX-License-Identifier: MIT -->
+<!-- SPDX-FileCopyrightText: The AniKanso contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- A Googlebook or a Chromebook without a touchscreen can install the app: it works with a keyboard and a
@@ -10,11 +10,11 @@
         android:required="false" />
 
     <application
-        android:name=".AgentFossApplication"
+        android:name=".AniKansoApplication"
         android:label="@string/app_name"
         android:resizeableActivity="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AgentFoss">
+        android:theme="@style/Theme.AniKanso">
 
         <activity
             android:name=".MainActivity"
@@ -24,7 +24,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Deep links, such as agentfoss://app/character/42. The scheme and host are set in build.gradle.kts. -->
+            <!-- Deep links, such as anikanso://app/character/42. The scheme and host are set in build.gradle.kts. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

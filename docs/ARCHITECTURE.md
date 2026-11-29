@@ -81,7 +81,7 @@ Things the template leaves out on purpose, and how to add them:
 
 - **Login and a session:** [recipes/session.md](recipes/session.md) (ADR-0010).
 - **Crash reports:** the app collects nothing (ADR-0018). To add reports, use ACRA with a dialog, so the user sends
-  each one: add it in `app/android` only, initialize it in `AgentFossApplication`, send by email or to your own
+  each one: add it in `app/android` only, initialize it in `AniKansoApplication`, send by email or to your own
   server, and update `PRIVACY.md` and the store listing. The desktop app would need its own handler.
 - **ABI splits:** the APK is universal (`docs/RELEASING.md`), which is what source-building stores and the
   reproducible-build check expect. Splitting by ABI needs a `splits { abi { … } }` block in `app/android`, a version code per ABI (which the

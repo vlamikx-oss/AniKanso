@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Checks that every file of the repository states its license and copyright, as REUSE 3.3 asks (ADR-0061):
 #

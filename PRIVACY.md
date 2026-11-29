@@ -10,16 +10,13 @@
 - **Logs** of warnings and errors, in the system log of Android (logcat) or in the console on Linux. They stay on the
   device.
 
-On Android, uninstalling the app deletes them. On Linux they stay in your home folder, under `agentfoss` in
+On Android, uninstalling the app deletes them. On Linux they stay in your home folder, under `anikanso` in
 `~/.local/share`, `~/.config` and `~/.cache` (or where `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`
 point); delete those folders to remove them.
 
 ## What goes over the network
 
 The app downloads the data it shows, and nothing else, from the service it displays:
-<!-- sample:begin -->
-the [Rick and Morty API](https://rickandmortyapi.com/) (`rickandmortyapi.com`), for the characters and their pictures.
-<!-- sample:end -->
 Like any web server, that service sees your device's IP address when the app asks it for data. The app sends no
 identifier of you or of your device.
 

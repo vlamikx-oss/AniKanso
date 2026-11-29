@@ -24,8 +24,6 @@ elsewhere, is pointed at them by its user, in a file of their own that git ignor
 - It is a script, not a Gradle task, because it asks Gradle about the tasks with a dry run of them (`./gradlew tasks
   --all` fails on a Compose Preview task of `:app:android`). `--no-gradle` skips that part; `check-init.sh` runs it
   after init, so the files stay right without the sample.
-- A line the template repository alone needs, such as the init command, sits between `template:begin` and
-  `template:end`, which init removes.
 
 ## Amendment (2026-11-28): agent-agnostic
 - `[AF-AGENT-01]`, which rejected one vendor's context file, is gone, and its ID isn't reused. The template no longer

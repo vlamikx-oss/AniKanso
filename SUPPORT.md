@@ -1,6 +1,6 @@
 # Support
 
-AgentFoss is maintained by volunteers, on a best-effort basis. There is no paid support and no guaranteed response
+AniKanso is maintained by volunteers, on a best-effort basis. There is no paid support and no guaranteed response
 time.
 
 - **How do I install or build it?** The [README](README.md); for the checks and releases, [docs/CI.md](docs/CI.md) and

@@ -1,11 +1,11 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
     `kotlin-dsl`
 }
 
-group = "com.example.agentfoss.buildlogic"
+group = "dev.vlamikx.anikanso.buildlogic"
 
 dependencies {
     implementation(libs.gradlePlugin.android)
@@ -36,31 +36,31 @@ tasks.test {
     // The throwaway projects of the TestKit builds read the real catalog, as the root project does.
     val catalog = layout.settingsDirectory.file("../gradle/libs.versions.toml").asFile
     inputs.file(catalog).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)
-    systemProperty("agentfoss.versionCatalog", catalog.absolutePath)
+    systemProperty("anikanso.versionCatalog", catalog.absolutePath)
 }
 
 gradlePlugin {
     plugins {
         fun convention(id: String, implementation: String) = register(id) {
             this.id = id
-            implementationClass = "com.example.agentfoss.buildlogic.$implementation"
+            implementationClass = "dev.vlamikx.anikanso.buildlogic.$implementation"
         }
 
-        convention("agentfoss.kmp.library", "KmpLibraryConventionPlugin")
-        convention("agentfoss.kmp.compose", "KmpComposeConventionPlugin")
-        convention("agentfoss.android.hosttest", "AndroidHostTestConventionPlugin")
-        convention("agentfoss.screenshots", "ScreenshotTestConventionPlugin")
-        convention("agentfoss.metro", "MetroConventionPlugin")
-        convention("agentfoss.apollo", "ApolloConventionPlugin")
-        convention("agentfoss.room", "RoomConventionPlugin")
-        convention("agentfoss.feature.api", "FeatureApiConventionPlugin")
-        convention("agentfoss.feature.domain", "FeatureDomainConventionPlugin")
-        convention("agentfoss.feature.data", "FeatureDataConventionPlugin")
-        convention("agentfoss.feature.presentation", "FeaturePresentationConventionPlugin")
-        convention("agentfoss.android.application", "AndroidApplicationConventionPlugin")
-        convention("agentfoss.baselineprofile", "BaselineProfileConventionPlugin")
-        convention("agentfoss.desktop.application", "DesktopApplicationConventionPlugin")
-        convention("agentfoss.quality", "QualityConventionPlugin")
-        convention("agentfoss.architecture.tests", "ArchitectureTestsConventionPlugin")
+        convention("anikanso.kmp.library", "KmpLibraryConventionPlugin")
+        convention("anikanso.kmp.compose", "KmpComposeConventionPlugin")
+        convention("anikanso.android.hosttest", "AndroidHostTestConventionPlugin")
+        convention("anikanso.screenshots", "ScreenshotTestConventionPlugin")
+        convention("anikanso.metro", "MetroConventionPlugin")
+        convention("anikanso.apollo", "ApolloConventionPlugin")
+        convention("anikanso.room", "RoomConventionPlugin")
+        convention("anikanso.feature.api", "FeatureApiConventionPlugin")
+        convention("anikanso.feature.domain", "FeatureDomainConventionPlugin")
+        convention("anikanso.feature.data", "FeatureDataConventionPlugin")
+        convention("anikanso.feature.presentation", "FeaturePresentationConventionPlugin")
+        convention("anikanso.android.application", "AndroidApplicationConventionPlugin")
+        convention("anikanso.baselineprofile", "BaselineProfileConventionPlugin")
+        convention("anikanso.desktop.application", "DesktopApplicationConventionPlugin")
+        convention("anikanso.quality", "QualityConventionPlugin")
+        convention("anikanso.architecture.tests", "ArchitectureTestsConventionPlugin")
     }
 }

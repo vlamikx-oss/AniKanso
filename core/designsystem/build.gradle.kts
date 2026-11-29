@@ -1,13 +1,13 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 // Tokens, the theme, adaptive primitives and stateless components. The only module that may opt in to the
 // experimental Styles, mediaQuery, Grid and FlexBox APIs (ADR-0014).
 plugins {
-    id("agentfoss.kmp.compose")
+    id("anikanso.kmp.compose")
     // The Android side reads `mediaQuery` and dynamic colour, and its mapping is tested on the Android host. The
     // components and the adaptive chrome have screenshot tests there too.
-    id("agentfoss.screenshots")
+    id("anikanso.screenshots")
 }
 
 kotlin {

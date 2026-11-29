@@ -1,5 +1,5 @@
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # The same line endings on every platform. Windows batch files need CRLF.
 * text=auto eol=lf

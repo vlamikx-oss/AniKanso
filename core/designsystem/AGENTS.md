@@ -4,7 +4,7 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
 
 ## Tokens first
 
-- Colors, type and shapes come from `MaterialTheme` inside `AgentFossTheme`, spacing from `AgentFossTheme.spacing`.
+- Colors, type and shapes come from `MaterialTheme` inside `AniKansoTheme`, spacing from `AniKansoTheme.spacing`.
   A Feature uses no literal color or `dp` where a token exists: add the token here instead.
 - The theme follows the user's setting (`ThemeMode`); on Linux "system" falls back to light (ADR-0048).
 
@@ -12,7 +12,7 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
 
 Styles, `mediaQuery`, Grid and FlexBox are experimental. Prefer wrapping what a Feature needs in a stable composable
 here, so an API change touches one module; a Feature may still opt in where it needs to (ADR-0014). A production app
-can confine them here with `agentfoss.strictExperimentalApis=true` (`[AF-UI-01]`).
+can confine them here with `anikanso.strictExperimentalApis=true` (`[AF-UI-01]`).
 
 ## Reuse before you build
 

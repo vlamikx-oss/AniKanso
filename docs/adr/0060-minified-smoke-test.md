@@ -8,7 +8,7 @@ ADR-0038 relies on the libraries' own R8 rules and has a Maestro flow on the min
 - `benchmarkRelease`, which `androidx.baselineprofile` creates from `release` and signs with the debug key. Its R8 rules are the release's, but it also reads `startup-prof.txt` from the copied release sources, so R8 lays out the dex for startup: two dex files where the release has one, and its R8 mapping lists 5,337 classes against the release's 5,244.
 - The release APK itself, signed in a copy with a throwaway key.
 
-The app can also run on its bundled sample (`-Pagentfoss.sample.offline=true`, ADR-0009), which doesn't depend on the API being up but skips Apollo, the REST call and their JSON parsing.
+The app can also run on its bundled sample (`-Panikanso.sample.offline=true`, ADR-0009), which doesn't depend on the API being up but skips Apollo, the REST call and their JSON parsing.
 
 ## Decision
 - `./gradlew ciSmoke` (`:app:android`) builds the release APK with `assembleRelease` and runs `scripts/ci/android-smoke.sh`, which signs an unsigned APK in a copy with a throwaway key it keeps in `app/android/build/smoke/`, installs it on the connected device and runs `.maestro/smoke.yaml`. A signed APK is installed as it is. Gradle passes the variant's APK folder, whose `output-metadata.json` names the one APK to install (never an older file left in the folder), and the R8 mapping. `checkRelease` and `ciRelease` don't change.

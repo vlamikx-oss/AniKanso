@@ -1,8 +1,1 @@
-AgentFoss is a free and open-source sample app for phones, tablets, foldables and Linux desktops.
-
-• Browse every character of Rick and Morty, page by page.
-• Open a character to see their details and the episodes they appear in, beside the list on large screens.
-• Keep browsing offline: the characters you have seen stay on your device.
-• Light and dark themes, and full keyboard and mouse support.
-
-The data comes from the public Rick and Morty API. The app collects no data, shows no ads and needs no account.
+AniKanso is a free and open-source app for Android and Linux.

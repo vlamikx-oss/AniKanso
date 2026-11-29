@@ -1,5 +1,5 @@
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 # git-cliff: CHANGELOG.md in the Keep a Changelog format, from Conventional Commits (ADR-0022).
 # Run it through scripts/ci/changelog.sh, which also writes the store changelog with its own short template.

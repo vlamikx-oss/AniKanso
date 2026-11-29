@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.buildlogic
+
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
+import org.jetbrains.compose.ComposeExtension
+import org.jetbrains.compose.desktop.DesktopExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+
+/**
+ * The desktop entry point, `:app:desktop`. `./gradlew :app:desktop:run` opens the window (ADR-0041); `ciAssemble`,
+ * `ciRelease` and `ciDesktopSmoke` build, package and smoke-test it (ADR-0045, ADR-0049).
+ */
+class DesktopApplicationConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply("org.jetbrains.kotlin.jvm")
+        pluginManager.apply("org.jetbrains.compose")
+        pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+
+        configureJvmToolchain()
+        configureModuleChecks()
+        tasks.withType<KotlinJvmCompile>().configureEach { compilerOptions.restrictJdkApiTo(jvmTargetVersion) }
+        tasks.withType<JavaCompile>().configureEach { restrictJdkApiTo(jvmTargetVersion) }
+
+        val compose = extensions.getByType<ComposeExtension>()
+        // The Compose runtime for the operating system that runs the build. Linux x64 is the supported one.
+        dependencies.add("implementation", compose.dependencies.desktop.currentOs)
+        (compose as ExtensionAware).extensions.configure<DesktopExtension> {
+            application {
+                mainClass = "$modulePackage.MainKt"
+                // Reaches `run` and every packaged app alike. `main()` hands it to the graph's `BuildInfo`.
+                if (offlineSample) jvmArgs += "-D$OFFLINE_SAMPLE_PROPERTY=true"
+            }
+            configureDesktopPackaging(this, versionProperties().getProperty("versionName"))
+        }
+        val shellLocaleName = MESSAGES_LOCALE_VARIABLES
+            .map { name -> providers.environmentVariable(name).filter(String::isNotEmpty) }
+            .reduce { first, next -> first.orElse(next) }
+        tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+            // `run` starts a debug build, which logs what it does. A packaged app never gets this property, so it logs
+            // warnings and errors only (ADR-0018).
+            systemProperty("anikanso.debug", true)
+            // Gradle starts the app with its own locale, not the shell's, so `run` would stay English under a German
+            // system. A packaged app reads the system's. Pass the shell's on, so `run` shows the language a user
+            // would see (ADR-0015).
+            jvmArgumentProviders += ShellLocaleArguments(shellLocaleName)
+        }
+
+        ciCheck("test")
+    }
+}

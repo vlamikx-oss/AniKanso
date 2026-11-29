@@ -1,9 +1,9 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
-    id("agentfoss.room")
-    id("agentfoss.metro")
+    id("anikanso.room")
+    id("anikanso.metro")
 }
 
 kotlin {

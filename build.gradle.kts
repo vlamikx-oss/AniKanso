@@ -1,8 +1,8 @@
-// SPDX-FileCopyrightText: The AgentFoss contributors
-// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 // The checks that look across modules, such as `checkLocales`. Each module's own checks come from its convention
 // plugin, and `./gradlew ciCheck` runs them all.
 plugins {
-    id("agentfoss.quality")
+    id("anikanso.quality")
 }

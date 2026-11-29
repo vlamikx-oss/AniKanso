@@ -31,14 +31,6 @@ rewriting the two workflow files, nothing else.
 - `scaffolder`: `scripts/ci/check-scaffolder.sh`, which checks in a copy of the repository that
   `scripts/new-feature.sh` refuses bad names and leaves the copy as it was, then generates a Feature and a second
   screen in it and runs `ciCheck` there, which must be green with no edits (ADR-0024).
-<!-- template:begin -->
-- `init-remove` and `init-keep`, in the template repository only: `scripts/ci/check-init.sh remove` and `keep`,
-  which check in a copy of the repository that `scripts/init-template.sh` refuses bad arguments and leaves the copy as
-  it was, then init it, check its one commit (no name of the template left, the app ID, the window title and launcher
-  name, the license swap, `.template-version`) and run `ciCheck` and `ciAssemble` there (ADR-0025). `remove` takes
-  `--remove-sample --license gpl3` and an app ID of its own, with the longest name and package init takes; `keep`
-  keeps the sample and the license. Init deletes both jobs, with itself.
-<!-- template:end -->
 
 **release:** `scripts/ci/release-keystore.sh`, `./gradlew ciRelease` (the Android files and the Linux `.deb`, `.rpm`
 and `.tar.gz`), `actions/attest` over every file in `build/release/`, then `scripts/ci/publish-release.sh`, which
@@ -71,9 +63,6 @@ Done once, by the owner, in the repository's settings:
    Renovate's automerge needs. Allow squash merging only, with the pull request's title as the commit's subject: the
    release notes are made from the subjects of `main`, so only the title has to be a Conventional Commit
    (CONTRIBUTING.md).
-<!-- template:begin -->
-   The template repository requires `init, sample removed` and `init, sample kept` too.
-<!-- template:end -->
 2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
    `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
    and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never
@@ -108,9 +97,6 @@ scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle ski
 ./gradlew ciSmoke                         # with an emulator running
 scripts/ci/selftest-rules.sh              # about five minutes
 scripts/ci/check-scaffolder.sh            # a generated Feature, then ciCheck on it
-# template:begin
-scripts/ci/check-init.sh remove           # init without the sample, then ciCheck ciAssemble; or keep
-# template:end
 ```
 
 `scripts/ci/install-tool.sh` installs Maestro, git-cliff and actionlint from their GitHub releases, checked against the

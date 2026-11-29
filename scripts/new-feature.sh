@@ -1,6 +1,6 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Generates a Feature, or a screen in one, that is green in `./gradlew ciCheck` with no edits (ADR-0024).
 #
@@ -79,7 +79,7 @@ link=$(printf '%s' "$screen" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1-\2/g' | tr '[:upp
 string_prefix=$(printf '%s' "$link" | tr '-' '_')
 title=$(printf '%s' "$screen" | sed 's/\([a-z0-9]\)\([A-Z]\)/\1 \2/g')
 
-project_ext=build-logic/convention/src/main/kotlin/com/example/agentfoss/buildlogic/ProjectExt.kt
+project_ext=build-logic/convention/src/main/kotlin/dev/vlamikx/anikanso/buildlogic/ProjectExt.kt
 [ -f "$project_ext" ] ||
     project_ext=$(grep -rl 'const val BASE_PACKAGE' build-logic --include=ProjectExt.kt 2>/dev/null | head -n 1 || true)
 package=

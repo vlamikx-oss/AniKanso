@@ -1,13 +1,13 @@
 #!/bin/sh
-# SPDX-FileCopyrightText: The AgentFoss contributors
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Installs one of the tools CI runs besides Gradle, from its GitHub release, Linux x64:
 #
 #   scripts/ci/install-tool.sh <maestro | git-cliff | actionlint>
 #
 # The download is checked against the checksum file the same release publishes, and unpacked into
-# TOOLS_DIR (default ~/.local/share/agentfoss-tools)/<tool>-<version>. In GitHub Actions the folder is added to
+# TOOLS_DIR (default ~/.local/share/anikanso-tools)/<tool>-<version>. In GitHub Actions the folder is added to
 # GITHUB_PATH, so the later steps find the tool; elsewhere the script prints the folder to put on the PATH. The
 # versions are pinned below, and Renovate bumps them (renovate.json5, customManagers).
 set -eu
@@ -55,7 +55,7 @@ case "$tool" in
         ;;
 esac
 
-dir=${TOOLS_DIR:-$HOME/.local/share/agentfoss-tools}/$tool-$version
+dir=${TOOLS_DIR:-$HOME/.local/share/anikanso-tools}/$tool-$version
 if [ ! -d "$dir" ]; then
     download=$(mktemp -d)
     trap 'rm -rf "$download"' EXIT
