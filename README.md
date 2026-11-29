@@ -160,3 +160,8 @@ The license is in [LICENSE](LICENSE). Every file states its own license and copy
 [REUSE.toml](REUSE.toml), as the [REUSE specification](https://reuse.software/) asks; `scripts/ci/reuse-lint.sh`
 checks it. The Code of Conduct is the Contributor Covenant, CC BY-SA 4.0; the Gradle wrapper and the Material Symbols
 icons are Apache-2.0. The license texts are in [LICENSES/](LICENSES).
+
+## Acknowledgements
+
+Thanks to [Axel](https://github.com/axiel7) and the contributors of [AniHyou](https://github.com/axiel7/AniHyou-android),
+the AniList client that inspired this app.
