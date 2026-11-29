@@ -123,5 +123,7 @@ Two scripts also write GitHub's files when GitHub runs them: `release-keystore.s
   variables too.
   `publish-release.sh` publishes every file under `build/release/` and requires the six kinds it lists.
 - **Emulator:** the smoke job runs API 35 with Google APIs. Change `api-level` to test another version, or add a
-  matrix.
+  matrix. Its data partition is 3 GB (`disk-size`): the image's default, about 7.2 GB, is more than some runners
+  have free, and the emulator then exits with "Not enough space to create userdata partition". Raise it only if the
+  smoke test needs room for more apps or data.
 - **Required checks:** renaming a job changes its check's name, so update the branch protection with it.
