@@ -150,8 +150,9 @@ privately, as [SECURITY.md](SECURITY.md) explains, never in a public issue.
 
 **Repository owners:** turn on **private vulnerability reporting** (Settings → Advanced Security), which
 SECURITY.md relies on, and **reported content** for collaborators and prior contributors (Settings → Moderation
-options), which the Code of Conduct relies on. [docs/CI.md](docs/CI.md#setting-up-a-repository) lists the other
-settings.
+options), which the Code of Conduct relies on. GitHub offers reported content only for repositories that an
+organization owns, so put the repository in a (free) organization.
+[docs/CI.md](docs/CI.md#setting-up-a-repository) lists the other settings.
 
 ## License
 

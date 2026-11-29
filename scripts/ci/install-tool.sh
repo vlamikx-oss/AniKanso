@@ -13,7 +13,7 @@
 set -eu
 
 # renovate: datasource=github-releases depName=mobile-dev-inc/maestro extractVersion=^cli-(?<version>.+)$
-maestro_version=2.12.1
+maestro_version=2.13.0
 # renovate: datasource=github-releases depName=orhun/git-cliff extractVersion=^v(?<version>.+)$
 git_cliff_version=2.14.2
 # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.+)$
