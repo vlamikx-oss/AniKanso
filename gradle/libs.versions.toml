@@ -11,10 +11,10 @@ android-targetSdk = "37"
 jdk-toolchain = "25"
 jvm-target = "25"
 
-agp = "9.5.1"
+agp = "9.5.3"
 # Kotlin, Metro and the Compose compiler plugin move together.
 kotlin = "2.4.21"
-metro = "1.5.2"
+metro = "1.6.0"
 compose-multiplatform = "1.12.2"
 compose-material3 = "1.9.0"
 # `currentWindowAdaptiveInfo()`: the window size class, on Android and desktop alike.
@@ -40,13 +40,13 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 # KSP 2 no longer follows Kotlin's version numbers, but it still moves with Kotlin (Renovate group `kotlin`).
 ksp = "2.3.14"
-ktor = "3.6.1"
+ktor = "3.6.2"
 # The JetBrains multiplatform builds of AndroidX Lifecycle.
 lifecycle = "2.11.0"
 # Builds the seed colour scheme where dynamic colour isn't available. Only the core artifact: `material-kolor` and
 # `material-kolor-material3` need an alpha Material 3.
 materialkolor = "6.0.0"
-navigation3-runtime = "1.2.1"
+navigation3-runtime = "1.2.2"
 # DataStore reads and writes its file through Okio. Only tests name it, for the fake file system.
 okio = "3.18.2"
 navigation3-ui = "1.2.0"
