@@ -64,7 +64,7 @@ turbine = "1.2.1"
 # Pre-release: detekt 1.23 can't analyse Kotlin 2.4 or AGP 9. Move to detekt 2.0.0 when it's stable (ADR-0017).
 detekt = "2.0.0-alpha.6"
 # Built against the detekt above, so it moves with it.
-compose-rules = "0.6.8"
+compose-rules = "0.6.10"
 spotless = "8.12.0"
 # Spotless runs it (`Formatting.kt`); `.editorconfig` holds its settings.
 ktlint = "1.8.0"
