@@ -31,7 +31,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             }
             androidLibrary {
                 namespace = modulePackage
-                compileSdk = libs.version("android-compileSdk").toInt()
+                compileSdk { fromCatalog(libs) }
                 minSdk = libs.version("android-minSdk").toInt()
                 lint { configureLint() }
             }

@@ -42,11 +42,14 @@ class MediaQueryDeviceTraitsTest {
 
     @Test
     fun aHalfFoldedFoldableReportsItsPosture() {
-        assertEquals(
-            Posture.Tabletop,
-            FakeUiMediaScope(posture = UiMediaScope.Posture.Tabletop).toDeviceTraits().posture,
-        )
-        assertEquals(Posture.Book, FakeUiMediaScope(posture = UiMediaScope.Posture.Book).toDeviceTraits().posture)
+        val halfOpened = UiMediaScope.FoldState.HalfOpened
+        val tabletop = UiMediaScope.WindowFold(halfOpened, UiMediaScope.FoldOrientation.Horizontal)
+        val book = UiMediaScope.WindowFold(halfOpened, UiMediaScope.FoldOrientation.Vertical)
+        val openFlat = UiMediaScope.WindowFold(UiMediaScope.FoldState.Flat, UiMediaScope.FoldOrientation.Vertical)
+
+        assertEquals(Posture.Tabletop, FakeUiMediaScope(tabletop).toDeviceTraits().posture)
+        assertEquals(Posture.Book, FakeUiMediaScope(book).toDeviceTraits().posture)
+        assertEquals(Posture.Flat, FakeUiMediaScope(openFlat).toDeviceTraits().posture)
     }
 
     @Test
@@ -70,9 +73,11 @@ class MediaQueryDeviceTraitsTest {
 private class FakeUiMediaScope(
     override val pointerPrecision: UiMediaScope.PointerPrecision = UiMediaScope.PointerPrecision.Coarse,
     override val keyboardKind: UiMediaScope.KeyboardKind = UiMediaScope.KeyboardKind.Virtual,
-    override val windowPosture: UiMediaScope.Posture = UiMediaScope.Posture.Flat,
+    override val windowPosture: UiMediaScope.WindowPosture = UiMediaScope.WindowPosture(emptyList()),
 ) : UiMediaScope {
-    constructor(posture: UiMediaScope.Posture) : this(windowPosture = posture)
+    constructor(
+        vararg folds: UiMediaScope.WindowFold,
+    ) : this(windowPosture = UiMediaScope.WindowPosture(folds.toList()))
 
     override val windowWidth: Dp = 411.dp
     override val windowHeight: Dp = 914.dp

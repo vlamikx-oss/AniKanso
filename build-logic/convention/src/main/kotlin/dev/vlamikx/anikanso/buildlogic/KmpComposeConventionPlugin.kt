@@ -49,10 +49,8 @@ class KmpComposeConventionPlugin : Plugin<Project> {
             sourceSets.commonTest.dependencies {
                 implementation(libs.library("compose-ui-test"))
             }
+            // The desktop renderer's native library comes with `compose-ui`, for every desktop operating system.
             sourceSets.jvmTest.dependencies {
-                // The desktop renderer's native library, for the operating system that runs the tests. CI runs
-                // Linux x64.
-                implementation(compose.dependencies.desktop.currentOs)
                 // `Dispatchers.Main` on the JVM, the Swing event thread the desktop app uses too. It runs without a
                 // display.
                 implementation(libs.library("kotlinx-coroutines-swing"))

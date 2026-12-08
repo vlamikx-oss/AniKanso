@@ -9,7 +9,9 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 - `anikanso.kmp.compose`: Compose Multiplatform and its resources. `anikanso.android.hosttest`: Android host tests.
 - `anikanso.feature.api`, `.domain`, `.data`, `.presentation`: one per Layer, each with what that Layer may use.
 - `anikanso.screenshots`: Roborazzi with accessibility checks. `anikanso.metro`: Metro DI.
-- `anikanso.apollo`: GraphQL operations. `anikanso.room`: Room, with KSP.
+- `anikanso.apollo`: GraphQL operations. `anikanso.apollo.schema`: the schema, in `core:network`.
+- `anikanso.serialization`: kotlinx.serialization outside a Feature. `anikanso.room`: Room, with KSP.
+- A module applies only these, never a third-party plugin by its ID: the plugins are on this build's classpath.
 - `anikanso.android.application`, `anikanso.desktop.application`, `anikanso.baselineprofile`: the apps.
 - `anikanso.quality`, root only: the checks across modules, `ciCheck` and the Layer rules.
 - `anikanso.architecture.tests`: the Konsist source rules in `architecture-tests`.

@@ -15,7 +15,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 class FeatureApiConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(KmpLibraryConventionPlugin::class.java)
-        pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
+        pluginManager.apply(SerializationConventionPlugin::class.java)
         applyMetro()
 
         extensions.configure<KotlinMultiplatformExtension> {
@@ -47,7 +47,7 @@ class FeatureDataConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(KmpLibraryConventionPlugin::class.java)
         // A REST call reads its response into `@Serializable` DTOs.
-        pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
+        pluginManager.apply(SerializationConventionPlugin::class.java)
         applyMetro()
         measureCoverage()
 

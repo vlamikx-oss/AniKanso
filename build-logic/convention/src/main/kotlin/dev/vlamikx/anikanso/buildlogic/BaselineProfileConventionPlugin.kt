@@ -25,7 +25,7 @@ class BaselineProfileConventionPlugin : Plugin<Project> {
 
         extensions.configure<TestExtension> {
             namespace = "$BASE_PACKAGE.baselineprofile"
-            compileSdk = libs.version("android-compileSdk").toInt()
+            compileSdk { fromCatalog(libs) }
             targetProjectPath = PROFILED_APP_PATH
 
             defaultConfig {

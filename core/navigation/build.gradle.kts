@@ -4,10 +4,9 @@
 plugins {
     // Compose, for the list-detail scene.
     id("anikanso.kmp.compose")
+    // The tests declare their own serializable navigation keys.
+    id("anikanso.serialization")
 }
-
-// The tests declare their own serializable navigation keys.
-apply(plugin = "org.jetbrains.kotlin.plugin.serialization")
 
 kotlin {
     sourceSets {
