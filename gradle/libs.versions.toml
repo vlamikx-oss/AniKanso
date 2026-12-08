@@ -13,8 +13,8 @@ jvm-target = "25"
 
 agp = "9.5.3"
 # Kotlin, Metro and the Compose compiler plugin move together.
-kotlin = "2.4.21"
-metro = "1.6.0"
+kotlin = "2.5.0"
+metro = "1.6.1"
 compose-multiplatform = "1.12.2"
 compose-material3 = "1.9.0"
 # `currentWindowAdaptiveInfo()`: the window size class, on Android and desktop alike.
