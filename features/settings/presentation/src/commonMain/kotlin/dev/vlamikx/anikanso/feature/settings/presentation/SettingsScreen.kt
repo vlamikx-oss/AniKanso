@@ -71,10 +71,9 @@ internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Un
 @Composable
 private fun ThemeOption(label: StringResource, selected: Boolean, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(stringResource(label)) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
-    )
+    ) { Text(stringResource(label)) }
 }
 
 @FormFactorPreviews

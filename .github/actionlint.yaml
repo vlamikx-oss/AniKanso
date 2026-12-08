@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# actionlint's configuration, read by scripts/ci/lint-workflows.sh.
+self-hosted-runner:
+  # GitHub-hosted runner labels that actionlint 1.7.12 doesn't know yet (rhysd/actionlint#682). They aren't
+  # self-hosted; this is actionlint's only way to accept extra labels. Remove them once a release knows them.
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm

@@ -31,8 +31,9 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         tasks.withType<JavaCompile>().configureEach { restrictJdkApiTo(jvmTargetVersion) }
 
         val compose = extensions.getByType<ComposeExtension>()
-        // The Compose runtime for the operating system that runs the build. Linux x64 is the supported one.
-        dependencies.add("implementation", compose.dependencies.desktop.currentOs)
+        // Since Compose 1.13, `compose-ui` carries the renderer's native libraries for every desktop operating system,
+        // and packaging keeps only the target's, so there is no `currentOs` runtime to add.
+        dependencies.add("implementation", libs.library("compose-ui"))
         (compose as ExtensionAware).extensions.configure<DesktopExtension> {
             application {
                 mainClass = "$modulePackage.MainKt"

@@ -4,7 +4,7 @@
 # Newest stable versions, always (ADR-0004). minSdk is the highest minSdk any dependency needs.
 
 [versions]
-android-compileSdk = "37"
+android-compileSdk = "37.1"
 android-minSdk = "26"
 android-targetSdk = "37"
 # The JDK that runs the compilers, and the bytecode they produce. D8 and R8 take bytecode 25 (spike S12, ADR-0005).
@@ -13,10 +13,10 @@ jvm-target = "25"
 
 agp = "9.5.3"
 # Kotlin, Metro and the Compose compiler plugin move together.
-kotlin = "2.4.21"
-metro = "1.6.0"
-compose-multiplatform = "1.12.2"
-compose-material3 = "1.9.0"
+kotlin = "2.5.0"
+metro = "1.6.1"
+compose-multiplatform = "1.13.0"
+compose-material3 = "1.13.0"
 # `currentWindowAdaptiveInfo()`: the window size class, on Android and desktop alike.
 compose-material3-adaptive = "1.3.0"
 androidx-activity = "1.13.0"
@@ -45,7 +45,7 @@ ktor = "3.6.2"
 lifecycle = "2.11.0"
 # Builds the seed colour scheme where dynamic colour isn't available. Only the core artifact: `material-kolor` and
 # `material-kolor-material3` need an alpha Material 3.
-materialkolor = "6.0.0"
+materialkolor = "6.1.0"
 navigation3-runtime = "1.2.2"
 # DataStore reads and writes its file through Okio. Only tests name it, for the fake file system.
 okio = "3.18.2"
@@ -55,21 +55,21 @@ paging = "3.5.3"
 # A simulated Android for the Android host tests, on which the screenshots are drawn (ADR-0016).
 robolectric = "4.18.1"
 # Screenshot goldens and accessibility checks in the Android host tests (ADR-0016).
-roborazzi = "1.79.0"
+roborazzi = "1.81.0"
 room3 = "3.0.3"
 sqlite = "2.7.1"
 turbine = "1.2.1"
 
 # Quality gates, applied by `anikanso.quality` and the module convention plugins.
 # Pre-release: detekt 1.23 can't analyse Kotlin 2.4 or AGP 9. Move to detekt 2.0.0 when it's stable (ADR-0017).
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 # Built against the detekt above, so it moves with it.
-compose-rules = "0.6.8"
+compose-rules = "0.6.10"
 spotless = "8.12.0"
 # Spotless runs it (`Formatting.kt`); `.editorconfig` holds its settings.
 ktlint = "1.8.0"
 kover = "0.9.11"
-dependency-analysis = "3.20.4"
+dependency-analysis = "3.21.0"
 module-graph-assert = "2.9.1"
 # The release SBOM (ADR-0023). Published only on the Gradle plugin portal.
 cyclonedx = "3.6.1"

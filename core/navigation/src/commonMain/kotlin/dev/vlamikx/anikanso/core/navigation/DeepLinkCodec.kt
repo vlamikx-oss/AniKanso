@@ -86,7 +86,6 @@ class DeepLinkCodec(navKeySerializers: Set<SerializersModule>) {
     }
 }
 
-@OptIn(ExperimentalSerializationApi::class)
 private fun requireLinkable(key: SerialDescriptor) {
     require(key.kind == StructureKind.OBJECT || key.kind == StructureKind.CLASS) {
         "${key.serialName} isn't a class or an object, so a deep link can't name it."
@@ -151,7 +150,6 @@ private class PathDecoder(private val segments: List<String>) : AbstractDecoder(
 }
 
 /** The `NavKey` subclasses that [module] registers. */
-@OptIn(ExperimentalSerializationApi::class)
 private fun registeredKeys(module: SerializersModule): Map<KClass<out NavKey>, KSerializer<out NavKey>> {
     val keys = mutableMapOf<KClass<out NavKey>, KSerializer<out NavKey>>()
     module.dumpTo(

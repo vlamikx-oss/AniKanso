@@ -10,9 +10,9 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
 
 ## Experimental APIs
 
-Styles, `mediaQuery`, Grid and FlexBox are experimental. Prefer wrapping what a Feature needs in a stable composable
-here, so an API change touches one module; a Feature may still opt in where it needs to (ADR-0014). A production app
-can confine them here with `anikanso.strictExperimentalApis=true` (`[AF-UI-01]`).
+Styles and `mediaQuery` are experimental; Grid and FlexBox are stable since CMP 1.13. Prefer wrapping what a Feature
+needs in a stable composable here, so an API change touches one module; a Feature may still opt in where it needs to
+(ADR-0014). A production app can confine them here with `anikanso.strictExperimentalApis=true` (`[AF-UI-01]`).
 
 ## Reuse before you build
 

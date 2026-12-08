@@ -32,7 +32,7 @@ CI runs init with and without `--remove-sample` and then `ciCheck`. Conflicts ap
   commit after GitHub's "Use this template", which drops the history), the new names and the replaced ones, the
   license and whether the sample stayed. The app starts at version 0.1.0 without the template's changelogs.
 - `--license gpl3` copies the GPL text from `scripts/templates/init/` to LICENSE, replaces `LICENSES/MIT.txt`, and turns
-  every MIT SPDX identifier (headers and `REUSE.toml`) and the RPM licence into `GPL-3.0-or-later`. With MIT it
+  every MIT SPDX identifier (headers and `REUSE.toml`) and the RPM license into `GPL-3.0-or-later`. With MIT it
   deletes `LICENSES/GPL-3.0-or-later.txt`, which only the template's copy of the GPL text used. `check-init.sh` runs
   `reuse lint` on both results (amended 2026-11-28, ADR-0061; it planted a stand-in until the REUSE data existed).
 - `docs/TEMPLATE-UPDATES.md` records the template commit as merged once (`git merge -s ours`) when the project has no

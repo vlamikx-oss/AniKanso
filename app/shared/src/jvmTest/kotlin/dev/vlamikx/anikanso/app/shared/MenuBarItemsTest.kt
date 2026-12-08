@@ -9,7 +9,6 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,7 +28,7 @@ class MenuBarItemsTest {
         }
         waitForIdle()
 
-        val items = menuBarItems(runBlocking { namedKeyboardShortcuts() }, state).associateBy { it.name }
+        val items = menuBarItems(namedKeyboardShortcuts(), state).associateBy { it.name }
         items.getValue("Settings").action?.invoke()
         items.getValue("Back").action?.invoke()
 

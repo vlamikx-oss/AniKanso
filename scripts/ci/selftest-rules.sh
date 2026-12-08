@@ -105,11 +105,11 @@ sealed interface SelftestKeys : NavKey
 data object SelftestKey : SelftestKeys'
 expect AF-NAV-01 "NavKey SelftestKey isn't registered"
 
-put features/settings/presentation/$pkg/feature/settings/presentation/SelftestGrid.kt \
-    '@file:OptIn(ExperimentalGridApi::class)
+put features/settings/presentation/$pkg/feature/settings/presentation/SelftestMediaQuery.kt \
+    '@file:OptIn(ExperimentalMediaQueryApi::class)
 
 package dev.vlamikx.anikanso.feature.settings.presentation'
-expect AF-UI-01 "features/settings/presentation uses ExperimentalGridApi"
+expect AF-UI-01 "features/settings/presentation uses ExperimentalMediaQueryApi"
 
 put features/settings/presentation/$pkg/feature/settings/presentation/SelftestSideEffects.kt \
     'package dev.vlamikx.anikanso.feature.settings.presentation

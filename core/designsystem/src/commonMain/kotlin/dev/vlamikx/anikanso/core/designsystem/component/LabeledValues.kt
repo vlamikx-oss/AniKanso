@@ -1,11 +1,8 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-@file:OptIn(ExperimentalGridApi::class)
-
 package dev.vlamikx.anikanso.core.designsystem.component
 
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.material3.MaterialTheme
