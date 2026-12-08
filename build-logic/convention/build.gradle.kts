@@ -52,6 +52,8 @@ gradlePlugin {
         convention("anikanso.screenshots", "ScreenshotTestConventionPlugin")
         convention("anikanso.metro", "MetroConventionPlugin")
         convention("anikanso.apollo", "ApolloConventionPlugin")
+        convention("anikanso.apollo.schema", "ApolloSchemaConventionPlugin")
+        convention("anikanso.serialization", "SerializationConventionPlugin")
         convention("anikanso.room", "RoomConventionPlugin")
         convention("anikanso.feature.api", "FeatureApiConventionPlugin")
         convention("anikanso.feature.domain", "FeatureDomainConventionPlugin")

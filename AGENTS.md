@@ -48,7 +48,7 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 
 ## Gotchas
 
-- Prefer `core/designsystem`'s wrappers to the experimental Styles, `mediaQuery`, Grid and FlexBox; opt in where
+- Prefer `core/designsystem`'s wrappers to the experimental Styles and `mediaQuery`; opt in where
   needed (ADR-0014). `anikanso.strictExperimentalApis=true` makes it a rule (`[AF-UI-01]`).
 - Register every NavKey in its `api`'s `SerializersModule`: a missing one crashes the desktop app (`[AF-NAV-01]`).
 - The GraphQL schema of the whole app is in `core/network`; a `data` Layer adds only its operations.

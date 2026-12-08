@@ -13,7 +13,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 /**
  * The app's one database. Repositories read it to work offline (ADR-0007).
  *
- * Changing an entity changes the schema: raise [version] and add a migration, or users lose what is stored.
+ * Changing an entity changes the schema: raise `version` in `@Database` and add a migration, or users lose what is stored.
  */
 @Database(
     entities = [

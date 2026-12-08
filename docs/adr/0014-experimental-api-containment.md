@@ -1,6 +1,6 @@
 # 0014. Experimental Compose APIs confined to core:designsystem
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-11-16 by the owner's ruling on other opt-ins, amended 2026-11-28 (the rule is opt-in)
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-11-16 by the owner's ruling on other opt-ins, amended 2026-11-28 (the rule is opt-in), amended 2026-12-07 (Grid and FlexBox are stable)
 
 ## Context
 Styles (`@ExperimentalFoundationStyleApi`), `mediaQuery`, `Grid` and `FlexBox` are experimental. Styles' shape changes in CMP 1.13. Styles is a user requirement. CMP 1.12.2 declares `mediaQuery` on desktop but ships no implementation.
@@ -23,3 +23,12 @@ One ADR covers experimental use, not one per bump. API churn is absorbed in one 
   touches one module. The screens keep using them.
 - A production app that wants the containment back sets the property to `true`; `ciCheck` then fails on each opt-in
   outside `core:designsystem`. `scripts/ci/selftest-rules.sh` runs with it on, so the check is proven either way.
+
+## Amendment (2026-12-07): Grid and FlexBox are stable
+- Compose Multiplatform 1.13 makes `Grid` and `FlexBox` stable: `ExperimentalGridApi` and `ExperimentalFlexBoxApi` no
+  longer exist. `[AF-UI-01]` now checks the two opt-ins left, `ExperimentalFoundationStyleApi` and
+  `ExperimentalMediaQueryApi`, and its self-test plants a `mediaQuery` opt-in.
+- `WrappingRow` and `LabeledValues` stay in the design system as its components; they need no opt-in now.
+- `mediaQuery`'s posture changed shape in the same release: `UiMediaScope.WindowPosture` lists the window's folds, so
+  `rememberDeviceTraits()` reads book posture as a half-opened fold with an upright hinge. The change stayed in
+  `core:designsystem`, as this ADR intended.

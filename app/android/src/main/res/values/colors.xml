@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The AniKanso contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <!-- The design system's seed colour (SeedColor in core:designsystem), as on the desktop icon. -->
+    <color name="ic_launcher_background">#3F7D20</color>
+</resources>
