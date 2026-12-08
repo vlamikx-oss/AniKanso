@@ -138,8 +138,8 @@ internal enum class AgentRule(
     UI_01(
         "AF-UI-01",
         "With `anikanso.strictExperimentalApis=true` in `gradle.properties`, only " +
-            "`core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, " +
-            "`ExperimentalGridApi` and `ExperimentalFlexBoxApi`. The template leaves it off.",
+            "`core:designsystem` opts in to `ExperimentalFoundationStyleApi` and `ExperimentalMediaQueryApi`. The " +
+            "template leaves it off.",
         "remove the opt-in and use, or add, a core:designsystem component that wraps the experimental API",
         SOURCE_CHECK,
         "0014-experimental-api-containment.md",

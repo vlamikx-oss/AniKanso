@@ -83,7 +83,7 @@ class ContextMenuTest {
         setContent { RowWithMenu(onPick = { picked += it }) }
 
         val actions = onNodeWithText("Row").fetchSemanticsNode().config[SemanticsActions.CustomActions]
-        actions.single { it.label == "Share" }.action()
+        assertTrue(actions.single { it.label == "Share" }.action())
 
         assertEquals(listOf("Share"), picked)
     }

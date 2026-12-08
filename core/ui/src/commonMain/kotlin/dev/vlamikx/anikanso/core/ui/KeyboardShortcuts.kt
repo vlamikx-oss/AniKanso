@@ -260,7 +260,7 @@ private val FocusDirections: Map<KeyboardShortcut, FocusDirection> = mapOf(
     KeyboardShortcut(Key.DirectionRight) to FocusDirection.Right,
 )
 
-/** The shortcut that [event] presses, or null when it releases a key. */
+/** The shortcut that this key event presses, or null when it releases a key. */
 private fun KeyEvent.toShortcut(): KeyboardShortcut? = if (type != KeyEventType.KeyDown || isMetaPressed) {
     null
 } else {

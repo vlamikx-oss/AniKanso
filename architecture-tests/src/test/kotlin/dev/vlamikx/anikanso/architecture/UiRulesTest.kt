@@ -103,8 +103,6 @@ class UiRulesTest {
 private val ExperimentalApiNames = listOf(
     "ExperimentalFoundationStyleApi",
     "ExperimentalMediaQueryApi",
-    "ExperimentalGridApi",
-    "ExperimentalFlexBoxApi",
 ).joinToString("|")
 
 private val ExperimentalApi = Regex("""\b($ExperimentalApiNames)\b""")

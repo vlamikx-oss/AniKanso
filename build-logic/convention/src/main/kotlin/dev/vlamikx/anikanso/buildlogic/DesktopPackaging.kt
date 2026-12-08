@@ -15,6 +15,7 @@ import org.gradle.kotlin.dsl.register
 import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.compose.desktop.DesktopExtension
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractCreateDistributableTask
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import java.io.File
 
@@ -73,7 +74,7 @@ internal fun Project.configureDesktopPackaging(desktop: DesktopExtension, versio
                 shortcut = true
                 menuGroup = "Utility"
                 appCategory = "utils"
-                // The project's licence (ADR-0001). Relicensing the project changes it here too.
+                // The project's license (ADR-0001). Relicensing the project changes it here too.
                 rpmLicenseType = "GPL-3.0-or-later"
                 // jpackage writes `Maintainer: <vendor> <this>`, where Debian expects an address. The app's name stands
                 // in for it, so the package names no person and no address.
@@ -88,7 +89,8 @@ internal fun Project.configureDesktopPackaging(desktop: DesktopExtension, versio
 }
 
 private fun Project.registerDesktopReleaseTasks(versionName: String) {
-    val appFolder = tasks.named<AbstractJPackageTask>("createReleaseDistributable").flatMap { it.destinationDir }
+    val appFolder =
+        tasks.named<AbstractCreateDistributableTask>("createReleaseDistributable").flatMap { it.destinationDir }
     val baseName = "$APPLICATION_ID-$versionName-linux-x64"
     val tarGz = tasks.register<Tar>("packageReleaseTarGz") {
         group = "compose desktop"

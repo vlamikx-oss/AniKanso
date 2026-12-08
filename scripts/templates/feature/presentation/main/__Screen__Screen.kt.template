@@ -56,7 +56,7 @@ internal fun __Screen__Screen(
 
             is __Screen__State.Loaded -> LazyColumn(contentPadding = contentPadding) {
                 items(state.items, key = { it.id }) { item ->
-                    ListItem(headlineContent = { Text(item.name) })
+                    ListItem { Text(item.name) }
                 }
             }
         }

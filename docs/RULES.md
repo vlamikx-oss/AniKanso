@@ -127,7 +127,7 @@ Every `NavKey` is registered with `subclass(…)` in its `api`'s `SerializersMod
 
 ## AF-UI-01
 
-With `anikanso.strictExperimentalApis=true` in `gradle.properties`, only `core:designsystem` opts in to `ExperimentalFoundationStyleApi`, `ExperimentalMediaQueryApi`, `ExperimentalGridApi` and `ExperimentalFlexBoxApi`. The template leaves it off.
+With `anikanso.strictExperimentalApis=true` in `gradle.properties`, only `core:designsystem` opts in to `ExperimentalFoundationStyleApi` and `ExperimentalMediaQueryApi`. The template leaves it off.
 
 - Fix: remove the opt-in and use, or add, a core:designsystem component that wraps the experimental API.
 - Checked by: `:architecture-tests:test` (Konsist).

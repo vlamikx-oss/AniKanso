@@ -9,7 +9,6 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -81,8 +80,6 @@ class PagedList<T : Any> internal constructor(
      * Runs everything that waits on the test's dispatcher, so the pages it loads arrive. Work on another thread, such
      * as Apollo's, needs [awaitLoadStates] first.
      */
-    // `advanceUntilIdle` has been experimental since kotlinx-coroutines 1.6. Opting in here spares every test.
-    @OptIn(ExperimentalCoroutinesApi::class)
     fun runUntilIdle() = scheduler.advanceUntilIdle()
 }
 

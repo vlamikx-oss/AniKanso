@@ -61,15 +61,15 @@ class AppDirsTest {
         val dirs = AppDirs.resolve(
             folderName = "anikanso",
             env = mapOf(
-                "APPDATA" to "C:\\Users\\ada\\AppData\\Roaming",
-                "LOCALAPPDATA" to "C:\\Users\\ada\\AppData\\Local",
+                "APPDATA" to """C:\Users\ada\AppData\Roaming""",
+                "LOCALAPPDATA" to """C:\Users\ada\AppData\Local""",
             )::get,
             systemProperty = mapOf("os.name" to "Windows 11", "user.home" to "C:\\Users\\ada")::get,
         )
 
-        assertEquals(Path.of("C:\\Users\\ada\\AppData\\Roaming", "anikanso", "data"), dirs.data)
-        assertEquals(Path.of("C:\\Users\\ada\\AppData\\Roaming", "anikanso", "config"), dirs.config)
-        assertEquals(Path.of("C:\\Users\\ada\\AppData\\Local", "anikanso", "cache"), dirs.cache)
+        assertEquals(Path.of("""C:\Users\ada\AppData\Roaming""", "anikanso", "data"), dirs.data)
+        assertEquals(Path.of("""C:\Users\ada\AppData\Roaming""", "anikanso", "config"), dirs.config)
+        assertEquals(Path.of("""C:\Users\ada\AppData\Local""", "anikanso", "cache"), dirs.cache)
     }
 
     @Test

@@ -56,9 +56,13 @@ internal fun UiMediaScope.toDeviceTraits(): DeviceTraits = DeviceTraits(
         UiMediaScope.KeyboardKind.None -> KeyboardKind.None
         else -> KeyboardKind.Virtual
     },
-    posture = when (windowPosture) {
-        UiMediaScope.Posture.Tabletop -> Posture.Tabletop
-        UiMediaScope.Posture.Book -> Posture.Book
+    posture = when {
+        windowPosture.isTabletop -> Posture.Tabletop
+        windowPosture.folds.any { it.isBookFold() } -> Posture.Book
         else -> Posture.Flat
     },
 )
+
+/** Jetpack WindowManager's book posture: half opened, with the hinge upright between two side-by-side halves. */
+private fun UiMediaScope.WindowFold.isBookFold(): Boolean =
+    state == UiMediaScope.FoldState.HalfOpened && orientation == UiMediaScope.FoldOrientation.Vertical

@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.buildlogic
 
+import com.android.build.api.dsl.CompileSdkSpec
 import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.VersionCatalog
@@ -22,6 +23,15 @@ internal val Project.libs: VersionCatalog
 internal fun VersionCatalog.version(alias: String): String = findVersion(alias).get().requiredVersion
 
 internal fun VersionCatalog.library(alias: String): Provider<MinimalExternalModuleDependency> = findLibrary(alias).get()
+
+/**
+ * The Android platform to compile against, from `android-compileSdk` in the version catalog: `37`, or `37.1` for a
+ * minor API level, which libraries such as Compose 1.13 require.
+ */
+internal fun CompileSdkSpec.fromCatalog(libs: VersionCatalog) {
+    val levels = libs.version("android-compileSdk").split('.').map(String::toInt)
+    version = release(levels[0]) { minorApiLevel = levels.getOrElse(1) { 0 } }
+}
 
 /**
  * Whether the app is built to run on the bundled sample data instead of the live API: `-Panikanso.sample.offline=true`
