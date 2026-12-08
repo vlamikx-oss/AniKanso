@@ -2,7 +2,7 @@
 # The template's version, its commit when this project was cloned from it, and its files' tree, which finds that
 # commit when the project started from a copy without the template's history.
 version=0.1.0
-commit=d6b07c3512a7c51d088a8832067b91209de44b98
+commit=526089cd9c1a5eb6ab34a778f059a7ca516ea748
 tree=5b71e869c3bf1e07e30aa1639e2b0f57bbe537a2
 # The names init gave the project, and the template's names it replaced.
 name=AniKanso
