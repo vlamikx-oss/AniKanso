@@ -47,6 +47,12 @@
       matchCurrentVersion: '/-/',
       automerge: false,
     },
+    // Renovate's own image, which only `check-renovate.sh` runs, releases several times a week. One pull request a
+    // week, on Monday before 04:00 UTC, keeps it current without the noise.
+    {
+      matchPackageNames: ['ghcr.io/renovatebot/renovate'],
+      schedule: ['* 0-3 * * 1'],
+    },
   ],
   // The tools CI downloads besides Gradle: the `# renovate:` comment above each version in the CI scripts.
   customManagers: [
