@@ -74,6 +74,18 @@ _Avoid_: list, collection, MediaList
 One media in the Library, with its status, progress and score.
 _Avoid_: list entry, media list
 
+**Pending edit**:
+A change to a Library entry made in the app that AniList doesn't have yet. A Library entry has at most one.
+_Avoid_: unsynced change, queue item, draft
+
+**Outbox**:
+Where Pending edits wait until AniList has them.
+_Avoid_: queue, sync queue
+
+**Conflict**:
+A field of a Library entry changed both in a Pending edit and on AniList since the edit began.
+_Avoid_: sync error, clash
+
 **Catalogue**:
 The public AniList data anyone can browse: media, characters, staff and studios.
 _Avoid_: cache, browse data
