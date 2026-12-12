@@ -98,3 +98,13 @@ _Avoid_: sync error, clash
 **Catalogue**:
 The public AniList data anyone can browse: media, characters, staff and studios.
 _Avoid_: cache, browse data
+
+**Chart**:
+A ranked list of Catalogue media of one type that answers a fixed question, such as Trending or Top 100, or lists one
+Season: the seasonal chart.
+_Avoid_: ranking, top list
+
+**Season**:
+A quarter of the anime year (Winter, Spring, Summer or Fall) with its year, as AniList files anime. Only anime have
+Seasons.
+_Avoid_: cour (a broadcast run of about 12 episodes)
