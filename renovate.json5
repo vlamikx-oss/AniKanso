@@ -6,6 +6,13 @@
   // by commit SHA (ADR-0023), and Renovate moves the SHA and its version comment together.
   extends: ['config:recommended', 'helpers:pinGitHubActionDigests'],
   packageRules: [
+    // AniKanso: every dependency the template also has arrives with a template update (docs/TEMPLATE-UPDATES.md), so
+    // Renovate leaves them alone here instead of opening the same update twice. It updates only this app's own
+    // libraries, in `gradle/app.versions.toml`, which holds the first library the template doesn't have.
+    {
+      matchFileNames: ['!gradle/app.versions.toml'],
+      enabled: false,
+    },
     // Low-risk updates land unattended once `verify` is green: minor and patch versions, and the pinned digests of the
     // GitHub Actions. The branch protection of `main` makes `verify`'s jobs required checks, so platform automerge
     // waits for them (docs/CI.md).
