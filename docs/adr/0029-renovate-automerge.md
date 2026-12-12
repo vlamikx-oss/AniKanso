@@ -20,3 +20,8 @@ Low-risk updates land unattended. Coupled updates get human review.
 - `scripts/ci/check-renovate.sh` runs `renovate-config-validator` in the pinned `ghcr.io/renovatebot/renovate` image
   through Docker or Podman, not through `npx`: the runner's Node.js was older than Renovate supports, and installing
   Renovate from npm on every run printed engine and deprecation warnings.
+
+## Amendment (2026-12-12): Renovate's image once a week
+- The `ghcr.io/renovatebot/renovate` image releases several times a week, and each release was a pull request of its
+  own. Its updates now wait for Monday before 04:00 UTC (`schedule`), so there is at most one a week. Only
+  `check-renovate.sh` runs the image, so a week behind costs nothing.
