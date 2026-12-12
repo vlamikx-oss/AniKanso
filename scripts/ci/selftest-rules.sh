@@ -250,10 +250,14 @@ for id in $(sed -n 's/^## \(AF-[A-Z0-9]*-[0-9]*\)$/\1/p' "$repo/docs/RULES.md");
 done
 
 # --- Run the checks ---------------------------------------------------------------------------------------------------
+# The builds run one after another in two copies, and each would leave a Gradle daemon and a Kotlin daemon of up to
+# 4 GB behind: together more than a private repository's runner has (7 GB), which kills the job without a message.
+# Kotlin compiles in Gradle's own JVM, and that JVM exits after each build.
+gradle_memory="--no-daemon -Pkotlin.compiler.execution.strategy=in-process"
 log="$work/selftest.log"
 echo "Running the checks in $work …"
 if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
-    RELEASE_TAG=v9.9.9 ./gradlew --continue --console=plain -Panikanso.strictExperimentalApis=true \
+    RELEASE_TAG=v9.9.9 ./gradlew $gradle_memory --continue --console=plain -Panikanso.strictExperimentalApis=true \
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings checkRulesDoc \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
@@ -262,7 +266,8 @@ fi
 echo "Building the release twice in $repro …"
 # The compare keeps its second build when the APKs differ; TMPDIR puts it in the first copy, which cleanup deletes.
 if (cd "$repro" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
-    TMPDIR="$work" ./gradlew --console=plain -Panikanso.reproducible=true :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
+    TMPDIR="$work" ./gradlew $gradle_memory --console=plain -Panikanso.reproducible=true \
+    :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
     echo "FAIL  the release was reproducible with a time stamp in it"
     exit 1
 fi
@@ -305,7 +310,8 @@ done <"$expectations"
 
 # --- The failure explainer turns the manifest merger's minSdk error into AF-BUILD-01 -----------------------------------
 merger_log="$work/selftest-merger.log"
-(cd "$work" && ./gradlew --console=plain :app:android:processDebugMainManifest -x :app:android:checkMinSdkFloor) \
+(cd "$work" && ./gradlew $gradle_memory --console=plain :app:android:processDebugMainManifest \
+    -x :app:android:checkMinSdkFloor) \
     >"$merger_log" 2>&1 || true
 # The merger names the library it met first, checkMinSdkFloor the first by name, so the library is left out.
 any_library() { sed 's/that [^ ]* needs/that <library> needs/; s/(required by [^)]*)/(required by <library>)/'; }
