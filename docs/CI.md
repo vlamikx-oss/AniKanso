@@ -65,8 +65,8 @@ Done once, by the owner, in the repository's settings:
    (CONTRIBUTING.md).
 2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
    `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
-   and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never
-   (ADR-0029).
+   and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never,
+   and Renovate's own image once a week (ADR-0029).
 3. **Release secrets** (Settings → Secrets and variables → Actions):
 
    | Secret | Value |
