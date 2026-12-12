@@ -55,3 +55,25 @@ _Avoid_: interactor
 **Version code**:
 The integer that identifies a release to stores. It always follows the version formula.
 _Avoid_: build number
+
+## AniList
+
+**Viewer**:
+The AniList user signed in to the app. There is at most one.
+_Avoid_: account, me, current user
+
+**Guest**:
+Someone using the app with no Viewer signed in. A Guest sees only the Catalogue, never adult content.
+_Avoid_: anonymous user, logged-out user
+
+**Library**:
+The Viewer's anime and manga lists on AniList.
+_Avoid_: list, collection, MediaList
+
+**Library entry**:
+One media in the Library, with its status, progress and score.
+_Avoid_: list entry, media list
+
+**Catalogue**:
+The public AniList data anyone can browse: media, characters, staff and studios.
+_Avoid_: cache, browse data
