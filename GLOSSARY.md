@@ -95,6 +95,12 @@ _Avoid_: queue, sync queue
 A field of a Library entry changed both in a Pending edit and on AniList since the edit began.
 _Avoid_: sync error, clash
 
+**Stats**:
+AniList's figures about the Viewer's Library, per media type: totals, how entries spread over scores, formats,
+statuses and years, and the genres, tags, staff and studios with the most titles. AniList works them out; the app
+shows them.
+_Avoid_: statistics (in UI copy), analytics
+
 **Catalogue**:
 The public AniList data anyone can browse: media, characters, staff and studios.
 _Avoid_: cache, browse data
@@ -108,3 +114,7 @@ _Avoid_: ranking, top list
 A quarter of the anime year (Winter, Spring, Summer or Fall) with its year, as AniList files anime. Only anime have
 Seasons.
 _Avoid_: cour (a broadcast run of about 12 episodes)
+
+**Favourite**:
+A media, character, staff member or studio the Viewer marked on AniList, kept in the order the Viewer chose.
+_Avoid_: like, star, bookmark
