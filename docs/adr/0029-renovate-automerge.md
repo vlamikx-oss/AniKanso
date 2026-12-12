@@ -25,3 +25,9 @@ Low-risk updates land unattended. Coupled updates get human review.
 - The `ghcr.io/renovatebot/renovate` image releases several times a week, and each release was a pull request of its
   own. Its updates now wait for Monday before 04:00 UTC (`schedule`), so there is at most one a week. Only
   `check-renovate.sh` runs the image, so a week behind costs nothing.
+
+## Amendment (2026-12-12): AniKanso leaves the template's dependencies to template updates
+- Renovate opens no pull request here for a dependency the template also has: each template update brings it, and
+  Renovate here would only open the same update a second time. A fix in one of them waits for the next template update.
+- It updates only `gradle/app.versions.toml`, a second version catalog, created with the first library AniKanso has and
+  the template doesn't.
