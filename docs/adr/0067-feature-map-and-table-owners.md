@@ -1,0 +1,62 @@
+# 0067. The Feature map: nine Features, one writer per Viewer table
+
+Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057
+
+## Context
+AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
+Feature's `data` can reach any table, and the module graph says nothing about who may write one. A `data` Layer sees
+only its own `api` (ADR-0058), so work that spans Features (the sync, the logout wipe, Home's +1 on a Library entry)
+can't call from one Feature's `data` into another's. Every write to a Library entry goes through the one Outbox
+(ADR-0066). Android can't verify anilist.co links, because that domain's `assetlinks.json` isn't ours, and their paths
+carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
+
+## Decision
+- **Nine Features.**
+  - `auth`: login, the token, logout and the `viewer` row.
+  - `home`.
+  - `library`: the Library, custom lists, the edit-entry sheet, the Outbox, library sync and the airing schedule of
+    Library media.
+  - `discover`.
+  - `media`: Media details and its "See all" lists.
+  - `credits`: character, staff and studio pages.
+  - `profile`: the Viewer's profile, stats and favourites.
+  - `notifications`: the inbox and airing notifications.
+  - `settings`, which becomes a screen inside Profile.
+- **One writer per Viewer-owned table.** Only the owner's `data` writes a Viewer-owned table:
+  - `library`: `library_entry`, the Outbox and `airing_schedule`.
+  - `auth`: `viewer`.
+  - `profile`: `favourite` and the stats snapshots.
+  - `notifications`: `notification`.
+
+  Catalogue tables are a shared cache: any `data` fills them with what it fetched. Any `data` reads any table. A write
+  to another Feature's table goes through a contract in that Feature's `api`, called from the caller's `presentation`.
+  `:architecture-tests` checks that only the owner's `data` imports its write DAO.
+- **The contracts.**
+  - `library:api`: `LibraryEntryActions` (`incrementProgress`, `add`), which apply the Library's rules for completing
+    and starting an entry, and `LibraryOutbox.flush()`.
+  - `profile:api`: `Favourites.toggle(kind, id)`, online-only (ADR-0066).
+  - `auth:api`: `ViewerOptions.update(…)`, online-only (ADR-0066).
+  - `settings:api`: the device settings that several Features use, starting with the list layout.
+
+  Their shared types live in `core:model`, created now with only these: `MediaType`, `MediaListStatus`,
+  `ScoreFormat`, `TitleLanguage`, `MediaTitle`, the staff name language, `FavouriteKind` and `ListLayout`.
+- **Cross-Feature work.** Each owner contributes a `SyncStep` (an interface in `core:common`, with an order) with
+  `@ContributesIntoSet`, and the Composition root runs the steps in order on every trigger. Logout deletes every
+  Viewer-owned table in one Room transaction in `core:database`.
+- **NavKeys.** `login`, `logout`, `home`, `library`, `entry`, `discover`, `media`, `character`, `staff`, `studio`,
+  `profile`, `stats`, `favourites`, `notifications` and `settings`. A screen's own sub-screens add keys of their own.
+  The edit-entry sheet is a destination, `EditEntryKey(mediaId)`, drawn by our own `BottomSheetSceneStrategy` in
+  `core:navigation`; the Composition root passes in the Material sheet. Dialogs use Navigation 3's
+  `DialogSceneStrategy`.
+- **anilist.co links.** Android's intent filters claim `https://anilist.co` on `/anime/`, `/manga/`, `/character/`,
+  `/staff/` and `/studio/`. A rewrite table in `app/shared` turns each into our own path, which the codec then decodes:
+  `/anime/21/One-Piece/characters` becomes `/media/21`. A Settings row opens Android's "Open by default" page, where
+  the user turns them on.
+
+## Consequences
+- ADR-0055's "a scene that isn't list-detail goes to `NavDisplay`'s default" no longer holds: sheets and dialogs have
+  scenes of their own. The sheet needs ADR-0055's resize-then-back check on the desktop.
+- ADR-0057's settings screen is no longer a top-level destination.
+- A new Viewer-owned table needs an owner and a line in the wipe transaction, and a `SyncStep` if it's synced.
+- Until the user turns them on, anilist.co links open in the browser.
+- A serial name is a link already shared: renaming one breaks those links.
