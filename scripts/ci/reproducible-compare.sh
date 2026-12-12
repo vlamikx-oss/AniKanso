@@ -53,9 +53,13 @@ fi
 [ -f "$root/local.properties" ] && cp "$root/local.properties" "$copy/"
 
 echo "reproducible-compare: building the release again in $copy"
-# Unsigned, and without the signing secrets: a signed first APK lends its signature for the compare.
+# Unsigned, and without the signing secrets: a signed first APK lends its signature for the compare. The first build's
+# Gradle JVM still holds about 3 GB while it waits, so this build gets one JVM of 2 GB, which exits afterwards, and
+# compiles Kotlin in it: two of each at 4 GB don't fit in a private repository's runner (7 GB).
 (cd "$copy" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
-    ./gradlew --no-build-cache --no-configuration-cache -Panikanso.reproducible=true :app:android:assembleRelease)
+    ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx2g -Dfile.encoding=UTF-8" \
+        -Pkotlin.compiler.execution.strategy=in-process --no-build-cache --no-configuration-cache \
+        -Panikanso.reproducible=true :app:android:assembleRelease)
 second="$copy/app/android/build/outputs/apk/release/android-release-unsigned.apk"
 
 if [ "$signed" = true ]; then
