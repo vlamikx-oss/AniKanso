@@ -696,5 +696,56 @@
    }
   },
   "finished": "2026-12-13T12:14:17+00:00"
+ },
+ "revoked": {
+  "at": "2026-12-13T12:19:33+00:00",
+  "viewerRevokedToken": {
+   "http": 400,
+   "data": null,
+   "errors": [
+    {
+     "message": "Invalid token",
+     "status": 400
+    }
+   ]
+  },
+  "publicMediaRevokedToken": {
+   "http": 400,
+   "data": null,
+   "errors": [
+    {
+     "message": "Invalid token",
+     "status": 400
+    }
+   ]
+  },
+  "viewerNoToken": {
+   "http": 401,
+   "data": {
+    "Viewer": null
+   },
+   "errors": [
+    {
+     "message": "Unauthorized.",
+     "status": 401,
+     "locations": [
+      {
+       "line": 1,
+       "column": 9
+      }
+     ]
+    }
+   ]
+  },
+  "viewerMalformedToken": {
+   "http": 400,
+   "data": null,
+   "errors": [
+    {
+     "message": "Invalid token",
+     "status": 400
+    }
+   ]
+  }
  }
 }

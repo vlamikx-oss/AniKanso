@@ -8,7 +8,7 @@
 
 The token is read from ~/.config/anikanso/probe-token (or $PROBE_TOKEN_FILE). It is sent only to
 graphql.anilist.co, never printed and never written to the log; the Viewer's id and name are replaced in the log.
-Every request and response goes to log.md, what each probe found to facts.json, both beside this file.
+Every request and response goes to log.md (log-revoked.md for `revoked`), what each probe found to facts.json.
 Requests are paced ($PROBE_PACE seconds before each, 12 by default: five a minute).
 """
 import base64
@@ -87,8 +87,9 @@ class Resp:
 
 
 class Probe:
-    def __init__(self, token):
+    def __init__(self, token, log_file=None):
         self.token = token
+        self.log_file = log_file or LOG_FILE
         self.entries = []          # log entries, rewritten whole after each request so redaction covers them all
         self.subs = []             # (regex, replacement) for the Viewer's id and name, added once known
         self.facts = json.loads(FACTS_FILE.read_text()) if FACTS_FILE.exists() else {}
@@ -104,7 +105,7 @@ class Probe:
         return text
 
     def flush(self):
-        LOG_FILE.write_text(self.redact("# Mutation probe log\n\nEvery request and response; the token and the "
+        self.log_file.write_text(self.redact("# Mutation probe log\n\nEvery request and response; the token and the "
                                         "Viewer's id and name are redacted.\n\n" + "".join(self.entries)))
         FACTS_FILE.write_text(self.redact(json.dumps(self.facts, indent=1, ensure_ascii=False), quoted=True) + "\n")
 
@@ -528,7 +529,7 @@ def cleanup(p, f, vid, mid, since, state):
 
 # ---------------------------------------------------------------------------------------------------------------
 def run_revoked():
-    p = Probe(read_token())
+    p = Probe(read_token(), HERE / "log-revoked.md")
     f = p.facts.setdefault("revoked", {})
     f["at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     r1 = p.gql("X1 Viewer with the revoked token", "query { Viewer { id } }", pace=False)
