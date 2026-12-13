@@ -1,6 +1,6 @@
 # 0050. Desktop shell: what v1 includes
 
-Status: accepted (2026-11-14)
+Status: accepted (2026-11-14), amended 2026-12-13 by ADR-0071
 
 ## Context
 A production-ready desktop app needs more than a window, but each extra adds maintenance.
