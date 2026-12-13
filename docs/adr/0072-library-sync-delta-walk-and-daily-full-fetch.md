@@ -1,6 +1,6 @@
 # 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
 
-Status: accepted (2026-12-13)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below)
 
 ## Context
 The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
@@ -27,8 +27,9 @@ ADR-0071's.
   - on a Sync a person started: pull-to-refresh, Ctrl+R or "Sync now";
   - when the delta walk would pass 5,000 entries.
 
-  Only the full fetch removes entries AniList no longer has. An entry with a Pending edit is left to the Outbox's rules
-  (ADR-0066). The full fetch also refreshes the card fields of every Library media.
+  Only the full fetch removes entries AniList no longer has, after checking the ones it didn't receive (amended
+  below). An entry with a Pending edit is left to the Outbox's rules (ADR-0066). The full fetch also refreshes the
+  card fields of every Library media.
 - **Where the walk stops.** A one-row `library_sync` table, owned by `library`, holds the newest `updatedAt` seen and
   the time of the last full fetch. It is written in the same transaction as the entries, so a Sync stopped halfway
   never moves the marker past entries it didn't store. The logout wipe clears it.
@@ -72,3 +73,20 @@ ADR-0071's.
 - **A new Viewer-owned table.** `library_sync` needs an owner and a line in the wipe transaction (ADR-0067).
 - **Android only.** WorkManager is Android-only, so the desktop's runtime image doesn't change.
 - **An extra Sync.** A cold start soon after the 6-hour job ran syncs again, for about 5 rate units.
+
+## Amendment (2026-12-13): Library
+Probes of `graphql.anilist.co` without a token, on three public Libraries, showed how `MediaListCollection` groups
+entries:
+- An entry in a Custom list comes back twice or more: in its status group and in each Custom list's group.
+- An entry hidden from status lists comes back only in its Custom lists' groups. One hidden and in no Custom list
+  would not come back at all, so the full fetch would delete it and the next delta walk, which does return it, would
+  add it again, Sync after Sync. This case couldn't be checked without a token.
+- A Viewer who splits Completed by format gets one group per format.
+
+So the full fetch:
+- sends `forceSingleCompletedList: true`, loops while `hasNextChunk` is true and deduplicates entries by entry id;
+- reads the entries it didn't receive with `Page.mediaList(userId, mediaId_in)`, 50 a request, one rate unit each.
+  It deletes only those AniList doesn't return. Usually there are none, so there is no request.
+
+Both walks also carry each media's `genres` and `synonyms` for the Library's filters and search: about 17% more than
+the card fields alone. A 3,500-entry Library's full fetch is about 8 requests and 410 KB compressed.
