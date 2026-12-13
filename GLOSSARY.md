@@ -59,12 +59,18 @@ _Avoid_: build number
 ## AniList
 
 **Viewer**:
-The AniList user signed in to the app. There is at most one.
+The AniList user logged in to the app. There is at most one.
 _Avoid_: account, me, current user
 
 **Guest**:
-Someone using the app with no Viewer signed in. A Guest sees only the Catalogue, never adult content.
+Someone using the app with no Viewer logged in. A Guest sees only the Catalogue, never adult content.
 _Avoid_: anonymous user, logged-out user
+
+**Session**:
+The Viewer's login on this device. It begins at login and ends at logout. It lapses when AniList stops accepting it, a
+year after login or once the Viewer revokes AniKanso on AniList. A lapsed Session keeps the Viewer's Library and
+Pending edits until the same Viewer logs in again.
+_Avoid_: token, auth, account, sign-in
 
 **Library**:
 The Viewer's anime and manga lists on AniList.
