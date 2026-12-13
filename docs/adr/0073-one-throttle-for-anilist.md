@@ -1,6 +1,6 @@
 # 0073. One throttle for AniList's rate limit
 
-Status: accepted (2026-12-13)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket (below)
 
 ## Context
 AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
@@ -73,9 +73,25 @@ gate, a fast scroll through Discover and an Outbox backlog together can lock the
 - **429s become rare.** The app's own traffic stays under the limit. A 429 means another client on the same network
   or account, the burst limiter, or a lowered limit.
 - **A new check.** When the throttle is built, the one-top-level-field rule becomes an `AF-` check, and
-  `docs/RULES.md` is regenerated. Media details loads each of its sections with a request of its own.
+  `docs/RULES.md` is regenerated. Media details loads the top of its page in one request and all its lazy sections
+  in one more, each with the sections nested under its one `Media` field (amended below).
 - **Backlogs drain slowly.** With the user idle, Later gets about 20 requests a minute, so 50 offline edits take about
   2½ minutes to send.
 - **A restored limit applies at once.** If AniList goes back to 90 a minute, the app uses it, and the reserve grows to
   30, without a release.
 - **New error cases.** `AppError` gains the lockout and "not answering" cases that screens tell apart.
+
+## Amendment (2026-12-13): Media details data
+The Consequences said Media details loads each of its sections with a request of its own. That followed from dropping
+aliases, but nesting is not aliasing: fields nested under one top-level field cost nothing more, as the Decision says.
+A probe of `graphql.anilist.co` confirmed it: one `Media(id)` with characters, staff, relations, stats and rankings
+nested inside spent one unit of `X-RateLimit-Remaining`.
+- **Media details** sends one `Media(id)` for the top of the page when it opens, and one more `Media(id)` with every
+  lazy section nested inside when the first section nears the viewport. A visit costs 2 units, not 5, so a person can
+  open about 15 titles a minute before the limit, not 6.
+- **The character, staff and studio pages** each send one request when they open, with the first page of every tab
+  nested inside.
+- **Coupling.** One error loses every section of that request, so one Retry covers them all. That is accepted for
+  read-only sections that load together.
+
+The Decision is unchanged: every operation still has exactly one top-level field.
