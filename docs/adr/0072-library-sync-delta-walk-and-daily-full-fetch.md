@@ -1,0 +1,74 @@
+# 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
+
+Status: accepted (2026-12-13)
+
+## Context
+The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
+(ADR-0066), then runs every Feature's SyncSteps in order (ADR-0067). AniList makes a cheap, exact delta impossible:
+- It has no change token and no filter on `updatedAt`. `Page.mediaList(userId, sort: UPDATED_TIME_DESC)` does sort
+  by it, and without a `type` one walk returns anime and manga together. A walk stops at 5,000 entries, AniList's page
+  depth.
+- A deleted entry leaves no trace.
+- A media changing, such as its episode total or airing status, doesn't touch its entry's `updatedAt`.
+- `MediaListCollection` returns a whole list per media type, in chunks of up to 500.
+
+Every request spends the shared rate budget (ADR-0073). On Android the 6-hour Sync and the Outbox's background flush
+run with the app closed, and ADR-0066 left the library for that background job to this ADR. The desktop's triggers are
+ADR-0071's.
+
+## Decision
+- **A delta walk on every Sync.** It walks `Page.mediaList(userId, sort: UPDATED_TIME_DESC)`, 50 entries a page, both
+  media types at once. It stops once it passes the newest `updatedAt` stored last time. That is AniList's clock, so
+  the device's plays no part. Usually it is one request.
+- **A full fetch sometimes.** It is `MediaListCollection(userId, type, perChunk: 500)` for each media type, and it
+  runs:
+  - at login;
+  - when the last full fetch is more than 24 hours old;
+  - on a Sync a person started: pull-to-refresh, Ctrl+R or "Sync now";
+  - when the delta walk would pass 5,000 entries.
+
+  Only the full fetch removes entries AniList no longer has. An entry with a Pending edit is left to the Outbox's rules
+  (ADR-0066). The full fetch also refreshes the card fields of every Library media.
+- **Where the walk stops.** A one-row `library_sync` table, owned by `library`, holds the newest `updatedAt` seen and
+  the time of the last full fetch. It is written in the same transaction as the entries, so a Sync stopped halfway
+  never moves the marker past entries it didn't store. The logout wipe clears it.
+- **One Sync at a time.** A trigger that comes during a Sync books one follow-up Sync, which merges every such
+  trigger. The follow-up counts as a person's if any of them was, and does a full fetch if any of them asked for one.
+  An automatic trigger during a Sync is dropped, because that Sync is already fetching.
+- **A failed Sync** stops at the first temporary failure: no network, or AniList not answering (ADR-0073).
+  - When one step's own request is rejected, that is logged and the next step runs.
+  - There is no retry loop inside a Sync. The triggers retry it, and the network coming back also starts a Sync when
+    the last one failed.
+  - An automatic Sync fails silently. One a person started shows a snackbar with the reason and Retry: "Couldn't sync.
+    You're offline", "Couldn't sync. AniList isn't answering" or "Couldn't sync".
+- **Android's triggers.**
+  - Every cold start, and every return to the foreground once the last Sync in this process is more than 15 minutes
+    old. That time is kept in memory, as on the desktop (ADR-0071).
+  - A unique periodic WorkManager job every 6 hours. It is scheduled at login, keeping an existing one, and cancelled
+    at logout (ADR-0069). It needs a connected network and nothing else, since airing notifications ride on it. A
+    temporary failure returns `retry()`.
+  - Pull-to-refresh.
+- **The Outbox's background flush** (ADR-0066) is a unique one-time WorkManager job.
+  - It is queued whenever a Pending edit is written.
+  - It needs a connected network and backs off exponentially.
+  - It calls `LibraryOutbox.flush()`, which finds nothing when the app has already sent everything.
+  - It isn't expedited work, which Android rations; while the app is open, the app flushes the Outbox itself.
+- **WorkManager.** `androidx.work:work-runtime` is added in the Composition root's Android side.
+  - It starts on demand with a `WorkerFactory` from the Metro graph, and the manifest removes its default initializer.
+  - Each worker calls the same Sync runner as the in-process triggers, so "one Sync at a time" covers both.
+
+## Considered options
+- **A full fetch on every Sync** is the simplest: deletions show after one Sync. But it rewrites every Library row and
+  downloads a few hundred KB each time, on an API that already runs degraded.
+- **A full fetch only at login and on a person's Sync** would leave a deletion made elsewhere showing indefinitely.
+- **JobScheduler directly.** WorkManager is built on it and adds unique work, backoff and a test harness.
+- **AlarmManager** is exact but costs battery, and exact alarms need a permission. Nothing in the Sync needs that
+  exactness.
+
+## Consequences
+- **Delays.** A deletion on another device shows within a day, or at once after a pull-to-refresh. Between
+  pull-to-refreshes, the card fields of Library media are at most a day old; the airing step keeps the next episodes
+  current.
+- **A new Viewer-owned table.** `library_sync` needs an owner and a line in the wipe transaction (ADR-0067).
+- **Android only.** WorkManager is Android-only, so the desktop's runtime image doesn't change.
+- **An extra Sync.** A cold start soon after the 6-hour job ran syncs again, for about 5 rate units.

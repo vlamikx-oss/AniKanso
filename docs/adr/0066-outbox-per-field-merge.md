@@ -30,6 +30,6 @@ mutation sets one, so a replayed toggle can flip it the wrong way.
 ## Consequences
 A flush costs one read plus one save per edited entry. A sync never overwrites a field with a Pending edit. The rules
 that complete an entry or fill its dates belong to the Library, not the Outbox. The library behind the Android
-background job is recorded in the library sync's ADR. Partial updates, the media-id upsert and AniList's own rewrites
-on a status change were inferred without a token; they are verified before the spec is final, and this ADR is revisited
-if one turns out false.
+background job is recorded in the library sync's ADR, ADR-0072. Partial updates, the media-id upsert and AniList's own
+rewrites on a status change were inferred without a token; they are verified before the spec is final, and this ADR is
+revisited if one turns out false.

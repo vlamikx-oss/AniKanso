@@ -97,6 +97,11 @@ _Avoid_: queue, sync queue
 A field of a Library entry changed both in a Pending edit and on AniList since the edit began.
 _Avoid_: sync error, clash
 
+**Sync**:
+Bringing the app's copy of the Viewer's data in step with AniList: sending the Pending edits, then fetching what
+changed there.
+_Avoid_: refresh (reloading what one screen shows), update
+
 **Stats**:
 AniList's figures about the Viewer's Library, per media type: totals, how entries spread over scores, formats,
 statuses and years, and the genres, tags, staff and studios with the most titles. AniList works them out; the app

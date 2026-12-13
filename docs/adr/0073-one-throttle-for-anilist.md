@@ -1,0 +1,81 @@
+# 0073. One throttle for AniList's rate limit
+
+Status: accepted (2026-12-13)
+
+## Context
+AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
+field of a request, not each request. Aliasing therefore saves round trips but no budget, and one error nulls every
+aliased field (ADR-0066).
+- Every response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+- Over the limit, AniList answers 429 and locks the client out for a minute, sending `Retry-After`. It also runs a
+  burst limiter whose numbers aren't published.
+- An overloaded origin answers 524 with `Retry-After`. A disabled API answers 403.
+- Some single bad requests are answered 500 while everything else works.
+- AniList doesn't say whether it counts per IP or per token, so another client may be spending the same budget.
+
+Every Feature reaches AniList through the one Apollo client in `core:network` (ADR-0031). Its callers are screens,
+paging, search, the online-only writes, the Outbox (ADR-0066) and the Sync's steps (ADR-0067, ADR-0072). Without one
+gate, a fast scroll through Discover and an Outbox backlog together can lock the app out.
+
+## Decision
+- **One throttle.** It is an Apollo interceptor on the one `ApolloClient` in `core:network`, and every AniList request
+  passes through it. One per process is enough: WorkManager runs in the app's process, and the desktop runs one
+  instance (ADR-0071). Image downloads are left out: Coil fetches them on Ktor from AniList's CDN.
+- **One top-level field per operation.** Every AniList operation has exactly one top-level field, and a check enforces
+  it. A request then costs one unit, so the throttle never parses a query. Fields nested under that one field cost
+  nothing more.
+- **Counting.** The throttle never sends more requests than the limit allows:
+  - no more than the limit in any 60 seconds, by its own record of send times;
+  - no more than the last `X-RateLimit-Remaining` allows.
+
+  The limit itself is read from `X-RateLimit-Limit`.
+- **Two lanes.**
+  - **Now** is for anything a person is waiting for or looking at:
+    - a screen's load and refresh, paging and search;
+    - the online-only writes, the login check and the first Sync after login;
+    - a Sync or flush a person started: pull-to-refresh, Ctrl+R, "Sync now" or "Sync and log out".
+  - **Later** is everything automatic: the Outbox's own flushes, automatic Syncs and the favourites step.
+
+  Now always goes first. Later sends only while more than a third of the limit remains (10 today), so a screen always
+  has budget. Within a lane, the first request in goes out first. A request cancelled while it waits spends nothing.
+- **A 429** holds both lanes until `Retry-After`. Without it, the throttle waits until `X-RateLimit-Reset`, or 60
+  seconds.
+  - The request that got the 429 is sent again afterwards, so callers see a slow request, not an error.
+  - On screen, shown content stays as it is.
+  - A screen with nothing cached adds a countdown under its spinner: "AniList asked us to wait · 0:42".
+  - Pull-to-refresh keeps its indicator until the Sync ends.
+  - There is no app-wide banner.
+- **AniList not answering** means a 502, 503, 504 or 524, or AniList's 403 "API disabled".
+  - It pauses Later for `Retry-After`, or else for 2 minutes, doubling up to 30 while it lasts. Any successful answer
+    ends the pause.
+  - A Now request fails at once with the reason "AniList isn't answering". Cached content stays.
+  - A 500 fails only its own request.
+  - The Outbox treats every 5xx as temporary (ADR-0066).
+- **What a failed load shows.** A screen with nothing cached says "You're offline", "AniList isn't answering" or
+  "Couldn't load".
+- **Identical queries in flight share one answer.** They are matched on the operation and its variables. Mutations
+  are never shared.
+- **A refused token** is recognised in the interceptor, which reports it to `TokenSource`. `auth` then marks the Session
+  lapsed (ADR-0069).
+  - The request isn't retried, and the Outbox keeps its Pending edits.
+  - A token past its expiry is never sent.
+  - What marks a refused token is the answer AniList gives for a revoked one, which is checked with a token before the
+    spec is final.
+
+## Considered options
+- **Aliasing several queries into one request**, as the AniHyou audit proposed, costs the same budget in fewer round
+  trips. But one error loses every result, and the cost of a request would vary.
+- **Failing a 429 at once with Retry** doesn't help, because Retry can't succeed until the lockout ends.
+- **A third lane for the Outbox** adds ordering to test for little gain.
+- **No reserve** would let an Outbox backlog hold a screen for a minute.
+
+## Consequences
+- **429s become rare.** The app's own traffic stays under the limit. A 429 means another client on the same network
+  or account, the burst limiter, or a lowered limit.
+- **A new check.** When the throttle is built, the one-top-level-field rule becomes an `AF-` check, and
+  `docs/RULES.md` is regenerated. Media details loads each of its sections with a request of its own.
+- **Backlogs drain slowly.** With the user idle, Later gets about 20 requests a minute, so 50 offline edits take about
+  2½ minutes to send.
+- **A restored limit applies at once.** If AniList goes back to 90 a minute, the app uses it, and the reserve grows to
+  30, without a release.
+- **New error cases.** `AppError` gains the lockout and "not answering" cases that screens tell apart.
