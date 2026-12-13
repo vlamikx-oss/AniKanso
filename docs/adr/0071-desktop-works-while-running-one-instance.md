@@ -1,0 +1,83 @@
+# 0071. The desktop app works only while it runs, as one instance, and notifies over D-Bus
+
+Status: accepted (2026-12-13), amends ADR-0050
+
+## Context
+On Android, the Library sync runs every 6 hours and posts airing and inbox notifications with the app closed. The
+desktop shell has nothing like that: closing the window ends the process (ADR-0050). Three ways to keep working with
+the window closed were weighed:
+- **A system tray**, through Compose's `Tray` (AWT's XEmbed tray) or a StatusNotifierItem library.
+  - Stock GNOME has no tray, so the icon never shows, and a hidden window comes back only through a new launch.
+  - ComposeNativeTray adds JNA, is partly alpha and has one maintainer. dorkbox SystemTray is dormant, and its
+    updater phones home every 4 hours.
+- **A systemd user timer** that runs a headless `--sync` every 6 hours. It needs:
+  - an entry point that never touches AWT;
+  - a JVM start for every run;
+  - units to install;
+  - an answer to two processes sharing one Room file, whose invalidation tracker sees only its own process's writes.
+- **Working only while the window is open**, which needs no library.
+
+Only the freedesktop `org.freedesktop.Notifications` service gives native notifications on both GNOME and KDE:
+- The tray balloon (`TrayState.sendNotification`, `TrayIcon.displayMessage`) needs a live tray, and the JDK draws it
+  itself.
+- `notify-send` needs libnotify, which the `.rpm` can't declare without overriding jpackage's spec template
+  (ADR-0045).
+- dbus-java is already in the desktop app, for the keyring (ADR-0069).
+
+A second launch today starts a second process on the same Room file and session, and then:
+- both flush the Outbox;
+- both sync, and both post every notification;
+- neither window sees the other's writes.
+
+`:app:desktop:run` also resolves the installed app's folders, so the fast loop runs on the owner's real Library.
+
+## Decision
+- **Work only while the app runs.** There is no tray, no timer and no autostart. The sync runs only while a Viewer is
+  logged in (ADR-0069), and only while the process runs, minimised or not:
+  - at launch, once the session is read;
+  - whenever 6 hours of wall-clock time have passed since the last finished sync, checked every 15 minutes, so
+    suspend and an app left open for days are covered;
+  - on pull-to-refresh and Ctrl+R.
+
+  The last sync's time is kept in memory only, since every launch syncs. The Outbox keeps its own timing (ADR-0066),
+  and closing the window quits after the Outbox's grace.
+- **Notifications over D-Bus.** The desktop posts through `org.freedesktop.Notifications` with dbus-java.
+  - The `desktop-entry` hint names the installed launcher's file, so the desktop shows the app's icon and groups its
+    notifications.
+  - **A click** raises the window, restoring it if it's minimised. It then pushes the target's NavKey, in the
+    process, onto the back stack where Android's notification lands. ADR-0048's "no deep links" stands. Where
+    focus-stealing prevention only lets the window ask for attention, that is accepted.
+  - **Logout** closes every notification this process posted, by the ids it keeps in memory. The ids are never stored
+    for a later run, because the notification server reuses them. At exit the app leaves its notifications to the
+    desktop.
+  - **Catch-up.** What happened while the app was closed is posted by the first sync after launch, by the same rule
+    as on Android after the phone was off.
+  - **No session bus.** With no session bus, nothing is posted and nothing is said.
+- **One instance.** Before the graph opens Room, the app takes the well-known name `dev.vlamikx.anikanso` on the
+  session bus and exports `org.freedesktop.Application`.
+  - If another process owns the name, the new one calls that process's `Activate`, which raises its window, and
+    exits.
+  - `--smoke-test` and the Offline sample skip the check. Without a session bus there is no check.
+  - This amends ADR-0050's "no single-instance handling".
+- **A debug run is its own app**, as Android's debug build is `dev.vlamikx.anikanso.debug`. With `anikanso.debug`
+  set, as `:app:desktop:run` sets it, the app uses:
+  - `anikanso-debug` folders;
+  - its own keyring item;
+  - the bus name `dev.vlamikx.anikanso.debug`.
+
+  It logs in through the same desktop AniList client.
+- **dbus-java is declared directly.** The notifier and the single-instance check call dbus-java's API, so
+  `gradle/libs.versions.toml` declares `dbus-java-core` and `dbus-java-transport-native-unixsocket` itself, at the
+  version `org.purejava:secret-service` uses. Renovate updates the three together.
+
+## Consequences
+- **Nothing happens with the window closed.** Someone who closes the window gets no sync and no notification until
+  the next launch, and the README's list of desktop limits says so. A tray or a timer later needs an ADR that amends
+  this one.
+- **No new library, so no dependency ADR.** ADR-0069 brought dbus-java in. Its runtime module `jdk.security.auth`
+  and the desktop smoke test (`[AF-RELEASE-06]`) are already owed by the pull request that adds the keyring.
+- **To check while building it:**
+  - the installed launcher's file name, for the `desktop-entry` hint;
+  - whether GNOME and KDE under XWayland let `Activate` and a click on a notification raise the window;
+  - whether GNOME removes an app's notifications when its bus name disappears.
+- **The fast loop no longer sees the installed app's data.** A developer logs in once in the debug app.
