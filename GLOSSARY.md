@@ -25,12 +25,8 @@ The desktop-only frame around the shared app: its window, menu bar and remembere
 _Avoid_: desktop wrapper, window chrome
 
 **Offline sample**:
-The app built with `-Panikanso.sample.offline=true`. It shows the bundled sample data and never calls the live API (ADR-0009).
+A build of the app that runs on invented data with a made-up Viewer logged in. It never calls AniList and never touches the live app's data (ADR-0070).
 _Avoid_: demo mode, mock mode, offline mode (offline behaviour of the live app comes from the Room cache)
-
-**Sample**:
-The Characters Feature on Rick and Morty's API, and what only it needs. Init keeps it, or removes it with `--remove-sample` (ADR-0009, ADR-0025).
-_Avoid_: demo, example feature
 
 **Template version**:
 The template release and commit a project was initialized from, recorded in `.template-version`. Template updates merge from there (ADR-0025).

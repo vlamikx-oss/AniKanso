@@ -1,6 +1,6 @@
 # 0009. Rick and Morty API for the sample feature
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040
+Status: superseded (2026-12-13) by ADR-0070; amended 2026-11-14 by ADR-0040. Init removed the sample feature
 
 ## Context
 The SpaceX GraphQL gateway answers introspection, but every data resolver fails because the upstream REST API returns 522 (checked 2026-11-03). The sample must show real network success.
