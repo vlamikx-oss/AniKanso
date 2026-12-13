@@ -1,0 +1,700 @@
+{
+ "main": {
+  "started": "2026-12-13T12:03:19+00:00",
+  "jwt": {
+   "isJwt": true,
+   "header": {
+    "typ": "JWT",
+    "alg": "RS256",
+    "jti": "string (80 chars)"
+   },
+   "claims": {
+    "aud": "string of digits",
+    "jti": "string (80 chars)",
+    "iat": "number (Unix seconds)",
+    "nbf": "number (Unix seconds)",
+    "exp": "number (Unix seconds)",
+    "sub": "string of digits",
+    "scopes": "list of 0 (empty)"
+   },
+   "lifetimeDays": 365.0,
+   "expiresInDaysFromNow": 364.99,
+   "audIsClient": "59840",
+   "subIsViewerId": true
+  },
+  "viewer": {
+   "options": {
+    "titleLanguage": "ENGLISH",
+    "staffNameLanguage": "ROMAJI_WESTERN",
+    "displayAdultContent": true,
+    "activityMergeTime": 720,
+    "disabledListActivity": [
+     {
+      "type": "CURRENT",
+      "disabled": false
+     },
+     {
+      "type": "PLANNING",
+      "disabled": false
+     },
+     {
+      "type": "COMPLETED",
+      "disabled": false
+     },
+     {
+      "type": "DROPPED",
+      "disabled": false
+     },
+     {
+      "type": "PAUSED",
+      "disabled": false
+     },
+     {
+      "type": "REPEATING",
+      "disabled": false
+     }
+    ]
+   },
+   "scoreFormat": "POINT_10_DECIMAL"
+  },
+  "rateWithToken": {
+   "limit": "30",
+   "remaining": [
+    28,
+    25,
+    24
+   ],
+   "costOf3AliasedFields": 3,
+   "costOf1Field": 1
+  },
+  "media": {
+   "id": 108444,
+   "type": "ANIME",
+   "status": "FINISHED",
+   "total": 12
+  },
+  "library": {
+   "createByMediaId": {
+    "http": 200,
+    "data": {
+     "SaveMediaListEntry": {
+      "id": 617380326,
+      "mediaId": 108444,
+      "status": "PLANNING",
+      "score": 0,
+      "score100": 0,
+      "progress": 0,
+      "progressVolumes": null,
+      "repeat": 0,
+      "private": false,
+      "notes": null,
+      "hiddenFromStatusLists": false,
+      "startedAt": {
+       "year": null,
+       "month": null,
+       "day": null
+      },
+      "completedAt": {
+       "year": null,
+       "month": null,
+       "day": null
+      },
+      "updatedAt": 1797163424,
+      "createdAt": 1797163424
+     }
+    },
+    "errors": null
+   },
+   "planningToCurrent": {
+    "status": [
+     "PLANNING",
+     "CURRENT"
+    ]
+   },
+   "baseline": {
+    "id": 617380326,
+    "mediaId": 108444,
+    "status": "CURRENT",
+    "score": 7,
+    "score100": 70,
+    "progress": 2,
+    "progressVolumes": null,
+    "repeat": 1,
+    "private": false,
+    "notes": "probe",
+    "hiddenFromStatusLists": false,
+    "startedAt": {
+     "year": 2026,
+     "month": 12,
+     "day": 1
+    },
+    "completedAt": {
+     "year": 2026,
+     "month": 12,
+     "day": 2
+    },
+    "updatedAt": 1797163448,
+    "createdAt": 1797163424
+   },
+   "omittedFromDocumentKept": {
+    "status": true,
+    "score100": true,
+    "notes": true,
+    "startedAt": true,
+    "completedAt": true,
+    "repeat": true
+   },
+   "omittedFromVariablesKept": {
+    "status": true,
+    "score100": true,
+    "notes": true,
+    "startedAt": true,
+    "completedAt": true,
+    "repeat": true
+   },
+   "explicitNullCompletedAt": {
+    "completedAt": {
+     "year": null,
+     "month": null,
+     "day": null
+    },
+    "startedAtKept": true
+   },
+   "upsertByMediaId": {
+    "sameId": true,
+    "progress": 5,
+    "kept": {
+     "status": true,
+     "score100": true,
+     "notes": true,
+     "startedAt": true,
+     "repeat": true
+    },
+    "brief": null
+   },
+   "rewrites": {
+    "currentProgressReachesTotal": {
+     "status": [
+      "CURRENT",
+      "COMPLETED"
+     ],
+     "progress": [
+      5,
+      12
+     ],
+     "completedAt": [
+      {
+       "year": null,
+       "month": null,
+       "day": null
+      },
+      {
+       "year": 2026,
+       "month": 12,
+       "day": 13
+      }
+     ]
+    },
+    "resetState": {
+     "id": 617380326,
+     "mediaId": 108444,
+     "status": "CURRENT",
+     "score": 7,
+     "score100": 70,
+     "progress": 1,
+     "progressVolumes": null,
+     "repeat": 1,
+     "private": false,
+     "notes": "probe",
+     "hiddenFromStatusLists": false,
+     "startedAt": {
+      "year": 2026,
+      "month": 12,
+      "day": 1
+     },
+     "completedAt": {
+      "year": null,
+      "month": null,
+      "day": null
+     },
+     "updatedAt": 1797163521,
+     "createdAt": 1797163424
+    },
+    "currentToCompleted": {
+     "status": [
+      "CURRENT",
+      "COMPLETED"
+     ],
+     "progress": [
+      1,
+      12
+     ],
+     "completedAt": [
+      {
+       "year": null,
+       "month": null,
+       "day": null
+      },
+      {
+       "year": 2026,
+       "month": 12,
+       "day": 13
+      }
+     ]
+    },
+    "completedToRepeating": {
+     "status": [
+      "COMPLETED",
+      "REPEATING"
+     ],
+     "progress": [
+      12,
+      1
+     ]
+    },
+    "repeatingToCompleted": {
+     "status": [
+      "REPEATING",
+      "COMPLETED"
+     ],
+     "progress": [
+      1,
+      12
+     ],
+     "repeat": [
+      1,
+      2
+     ]
+    },
+    "completedToRepeatingAgain": {
+     "status": [
+      "COMPLETED",
+      "REPEATING"
+     ],
+     "progress": [
+      12,
+      1
+     ]
+    },
+    "repeatingProgressReachesTotal": {
+     "status": [
+      "REPEATING",
+      "COMPLETED"
+     ],
+     "progress": [
+      1,
+      12
+     ],
+     "repeat": [
+      2,
+      3
+     ]
+    }
+   },
+   "noOpSave": {
+    "updatedAtBefore": 1797163582,
+    "updatedAtAfterSameValue": 1797163582,
+    "updatedAtAfterIdOnly": 1797163582,
+    "changed": {},
+    "activitiesBefore": [],
+    "activitiesAfter": []
+   },
+   "scoreAndScoreRaw": {
+    "score3ThenScoreRaw80": {
+     "score": 3,
+     "score100": 30,
+     "brief": null
+    },
+    "scoreRaw60ThenScore2": {
+     "score": 2,
+     "score100": 20,
+     "brief": null
+    }
+   },
+   "aliasWithFailingSibling": {
+    "goodFirst": {
+     "http": 400,
+     "data": {
+      "ok": null,
+      "bad": null
+     },
+     "errors": [
+      {
+       "message": "validation",
+       "status": 400,
+       "locations": [
+        {
+         "line": 1,
+         "column": 103
+        }
+       ],
+       "validation": {
+        "id": [
+         "The selected id is invalid."
+        ]
+       }
+      }
+     ]
+    },
+    "badFirst": {
+     "http": 400,
+     "data": {
+      "bad": null,
+      "ok": null
+     },
+     "errors": [
+      {
+       "message": "validation",
+       "status": 400,
+       "locations": [
+        {
+         "line": 1,
+         "column": 23
+        }
+       ],
+       "validation": {
+        "id": [
+         "The selected id is invalid."
+        ]
+       }
+      }
+     ]
+    },
+    "notesAfter": "alias-ok-second"
+   },
+   "deletedId": {
+    "delete": {
+     "http": 200,
+     "data": {
+      "DeleteMediaListEntry": {
+       "deleted": true
+      }
+     },
+     "errors": null
+    },
+    "saveByDeletedId": {
+     "http": 400,
+     "data": {
+      "SaveMediaListEntry": null
+     },
+     "errors": [
+      {
+       "message": "validation",
+       "status": 400,
+       "locations": [
+        {
+         "line": 1,
+         "column": 39
+        }
+       ],
+       "validation": {
+        "id": [
+         "The selected id is invalid."
+        ]
+       }
+      }
+     ]
+    },
+    "deleteAgain": {
+     "http": 400,
+     "data": {
+      "DeleteMediaListEntry": null
+     },
+     "errors": [
+      {
+       "message": "validation",
+       "status": 400,
+       "locations": [
+        {
+         "line": 1,
+         "column": 23
+        }
+       ],
+       "validation": {
+        "id": [
+         "The selected id is invalid."
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  "favourites": {
+   "originalCount": 0,
+   "F1 toggle studio A on": {
+    "studio": 4,
+    "after": [
+     [
+      4,
+      2000
+     ]
+    ],
+    "errors": null
+   },
+   "F2 toggle studio B on": {
+    "studio": 43,
+    "after": [
+     [
+      4,
+      2000
+     ],
+     [
+      43,
+      2000
+     ]
+    ],
+    "errors": null
+   },
+   "F3 toggle studio C on": {
+    "studio": 21,
+    "after": [
+     [
+      4,
+      2000
+     ],
+     [
+      43,
+      2000
+     ],
+     [
+      21,
+      2000
+     ]
+    ],
+    "errors": null
+   },
+   "wholeKindReversed": {
+    "sent": [
+     21,
+     43,
+     4
+    ],
+    "after": [
+     [
+      21,
+      0
+     ],
+     [
+      43,
+      1
+     ],
+     [
+      4,
+      2
+     ]
+    ],
+    "errors": null
+   },
+   "partial": {
+    "sent": [
+     4,
+     21
+    ],
+    "after": [
+     [
+      4,
+      0
+     ],
+     [
+      43,
+      1
+     ],
+     [
+      21,
+      1
+     ]
+    ],
+    "errors": null
+   },
+   "partialStored": [
+    [
+     4,
+     0
+    ],
+    [
+     43,
+     1
+    ],
+    [
+     21,
+     1
+    ]
+   ],
+   "secondToggle": {
+    "studio": 4,
+    "after": [
+     [
+      43,
+      1
+     ],
+     [
+      21,
+      1
+     ]
+    ],
+    "errors": null
+   },
+   "A": 4,
+   "B": 43,
+   "C": 21
+  },
+  "settings": {
+   "original": {
+    "titleLanguage": "ENGLISH",
+    "staffNameLanguage": "ROMAJI_WESTERN"
+   },
+   "asSet": {
+    "luffy": {
+     "name": {
+      "first": "Luffy",
+      "middle": "D.",
+      "last": "Monkey",
+      "full": "Luffy Monkey",
+      "native": "モンキー・D・ルフィ",
+      "userPreferred": "Luffy D. Monkey"
+     }
+    },
+    "miyazaki": {
+     "name": {
+      "first": "Hayao",
+      "middle": null,
+      "last": "Miyazaki",
+      "full": "Hayao Miyazaki",
+      "native": "宮崎駿",
+      "userPreferred": "Hayao Miyazaki"
+     }
+    },
+    "joeJThomas": {
+     "name": {
+      "first": "Joe",
+      "middle": "J.",
+      "last": "Thomas",
+      "full": "Joe Thomas",
+      "native": null,
+      "userPreferred": "Joe J. Thomas"
+     }
+    },
+    "noEnglish": {
+     "title": {
+      "romaji": "Kawaki wo Ameku",
+      "english": null,
+      "native": "カワキヲアメク",
+      "userPreferred": "Kawaki wo Ameku"
+     }
+    },
+    "withEnglish": {
+     "title": {
+      "romaji": "Try Knights",
+      "english": "Try Knights",
+      "native": "トライナイツ",
+      "userPreferred": "Try Knights"
+     }
+    }
+   },
+   "setROMAJI": {
+    "http": 200,
+    "data": {
+     "UpdateUser": {
+      "options": {
+       "titleLanguage": "ENGLISH",
+       "staffNameLanguage": "ROMAJI"
+      }
+     }
+    },
+    "errors": null
+   },
+   "namesROMAJI": {
+    "luffy": {
+     "name": {
+      "first": "Luffy",
+      "middle": "D.",
+      "last": "Monkey",
+      "full": "Monkey Luffy",
+      "native": "モンキー・D・ルフィ",
+      "userPreferred": "Monkey D. Luffy"
+     }
+    },
+    "miyazaki": {
+     "name": {
+      "first": "Hayao",
+      "middle": null,
+      "last": "Miyazaki",
+      "full": "Miyazaki Hayao",
+      "native": "宮崎駿",
+      "userPreferred": "Miyazaki Hayao"
+     }
+    },
+    "joeJThomas": {
+     "name": {
+      "first": "Joe",
+      "middle": "J.",
+      "last": "Thomas",
+      "full": "Thomas Joe",
+      "native": null,
+      "userPreferred": "Joe J. Thomas"
+     }
+    }
+   },
+   "setNATIVE": {
+    "http": 200,
+    "data": {
+     "UpdateUser": {
+      "options": {
+       "titleLanguage": "ENGLISH",
+       "staffNameLanguage": "NATIVE"
+      }
+     }
+    },
+    "errors": null
+   },
+   "namesNATIVE": {
+    "luffy": {
+     "name": {
+      "first": "Luffy",
+      "middle": "D.",
+      "last": "Monkey",
+      "full": "Monkey Luffy",
+      "native": "モンキー・D・ルフィ",
+      "userPreferred": "モンキー・D・ルフィ"
+     }
+    },
+    "miyazaki": {
+     "name": {
+      "first": "Hayao",
+      "middle": null,
+      "last": "Miyazaki",
+      "full": "Miyazaki Hayao",
+      "native": "宮崎駿",
+      "userPreferred": "宮崎駿"
+     }
+    },
+    "joeJThomas": {
+     "name": {
+      "first": "Joe",
+      "middle": "J.",
+      "last": "Thomas",
+      "full": "Thomas Joe",
+      "native": null,
+      "userPreferred": "Joe J. Thomas"
+     }
+    }
+   }
+  },
+  "cleanup": {
+   "library": "no entry",
+   "favourites": {
+    "restored": true,
+    "finalCount": 0
+   },
+   "settings": {
+    "restored": true
+   },
+   "activities": {
+    "found": 7,
+    "deleted": 7
+   }
+  },
+  "finished": "2026-12-13T12:14:17+00:00"
+ }
+}
