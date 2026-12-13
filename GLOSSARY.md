@@ -76,6 +76,11 @@ _Avoid_: list, collection, MediaList
 One media in the Library, with its status, progress and score.
 _Avoid_: list entry, media list
 
+**Custom list**:
+A list the Viewer named on AniList. A Library entry can be in any number of them as well as having its status; one
+hidden from status lists shows only in its Custom lists.
+_Avoid_: tag, folder, collection, shelf
+
 **Caught up**:
 A Library entry being watched or read whose progress has reached every episode aired so far, or the known total. A
 manga is caught up only at its known total, since AniList doesn't know when chapters come out.
