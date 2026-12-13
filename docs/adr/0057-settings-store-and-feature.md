@@ -1,6 +1,6 @@
 # 0057. Typed settings in `core:datastore`, and the theme in a `settings` Feature
 
-Status: accepted (2026-11-21), by ticket 09. It shapes `core:datastore` (ADR-0008), adds the `settings` Feature, and adds `activity-compose` to `core:designsystem`'s Android dependencies (§3). The owner accepted it on 2026-11-21. Amended 2026-12-12 by ADR-0067.
+Status: accepted (2026-11-21), by ticket 09. It shapes `core:datastore` (ADR-0008), adds the `settings` Feature, and adds `activity-compose` to `core:designsystem`'s Android dependencies (§3). The owner accepted it on 2026-11-21. Amended 2026-12-12 by ADR-0067, amended 2026-12-13 by ADR-0069.
 
 ## Context
 Ticket 09 lets the user pick light, dark or the system's theme, and keeps the pick across restarts on Android and desktop. ADR-0008 chose DataStore Preferences and put the desktop file in the per-user config folder. It didn't say what `core:datastore` exposes, where the theme setting and its screen live, or how the theme reaches the design system. The rules of §3 constrain all three: `core:datastore` may not see the design system, a `domain` may not see Compose, and the design system may not see any Feature.
