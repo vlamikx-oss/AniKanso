@@ -1,6 +1,7 @@
 # 0073. One throttle for AniList's rate limit
 
-Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket (below)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket and the Verify AniList mutation
+behaviour with a token ticket (below)
 
 ## Context
 AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
@@ -59,8 +60,7 @@ gate, a fast scroll through Discover and an Outbox backlog together can lock the
   lapsed (ADR-0069).
   - The request isn't retried, and the Outbox keeps its Pending edits.
   - A token past its expiry is never sent.
-  - What marks a refused token is the answer AniList gives for a revoked one, which is checked with a token before the
-    spec is final.
+  - A refused token is an HTTP 400 whose error message is "Invalid token", and it is never sent again (amended below).
 
 ## Considered options
 - **Aliasing several queries into one request**, as the AniHyou audit proposed, costs the same budget in fewer round
@@ -95,3 +95,19 @@ nested inside spent one unit of `X-RateLimit-Remaining`.
   read-only sections that load together.
 
 The Decision is unchanged: every operation still has exactly one top-level field.
+
+## Amendment (2026-12-13): Verify AniList mutation behaviour with a token
+The Decision left open what marks a refused token. A token revoked on AniList was then sent to `graphql.anilist.co`.
+- **What AniList answers.**
+  - A revoked token gets HTTP 400 with `data: null` and one error, message "Invalid token". A malformed token gets
+    the same answer.
+  - A request with no token that asks for a Viewer-only field gets HTTP 401 instead, message "Unauthorized.".
+- **The match.** The interceptor reports a refused token when a response is an HTTP 400 with an "Invalid token" error.
+  The status alone isn't enough, because a rejected save is also a 400 (ADR-0066).
+- **A 401 isn't a refused token.** It means the app sent a Viewer-only request without a token: a bug, which fails
+  only that request.
+- **A refused token is never sent again.** AniList refuses every request that carries one, public ones too: a
+  `Media(id)` sent with the revoked token got the same 400.
+  - Once the Session lapses, requests go out without a token, so the Catalogue still loads as it does for a Guest.
+  - The request that met the refusal still isn't retried.
+- **Rate headers with a token** count each top-level field, against the same limit of 30, as the Context says.

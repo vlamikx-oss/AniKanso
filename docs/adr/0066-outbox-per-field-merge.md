@@ -1,6 +1,6 @@
 # 0066. The Outbox: per-field merge, one save per request
 
-Status: accepted (2026-12-12)
+Status: accepted (2026-12-12), amended 2026-12-13 by the Verify AniList mutation behaviour with a token ticket (below)
 
 ## Context
 AniKanso is offline first (ADR-0065): an edit to a Library entry is written to Room at once and sent to AniList later.
@@ -24,12 +24,32 @@ mutation sets one, so a replayed toggle can flip it the wrong way.
 - A deletion made elsewhere beats a Pending edit. A Pending delete loses to a change made elsewhere after it.
 - A flush runs 3 seconds after the last edit, and at once when the app goes to the background, the network returns, a
   sync starts or the Viewer logs out; on Android also from a unique background job. A temporary failure keeps the
-  Pending edit; a 401 keeps it until the Viewer signs in again; an edit AniList rejects is dropped and the entry is
-  restored from AniList.
+  Pending edit; a refused token keeps it until the Viewer signs in again; an edit AniList rejects is dropped and the
+  entry is restored from AniList (amended below).
 
 ## Consequences
 A flush costs one read plus one save per edited entry. A sync never overwrites a field with a Pending edit. The rules
 that complete an entry or fill its dates belong to the Library, not the Outbox. The library behind the Android
 background job is recorded in the library sync's ADR, ADR-0072. Partial updates, the media-id upsert and AniList's own
-rewrites on a status change were inferred without a token; they are verified before the spec is final, and this ADR is
-revisited if one turns out false.
+rewrites on a status change were inferred without a token, and then verified with one (amended below).
+
+## Amendment (2026-12-13): Verify AniList mutation behaviour with a token
+Signed-in probes of `graphql.anilist.co`, on a throwaway Library entry, checked what this ADR inferred. All of it held:
+- **Partial updates.** An argument left out is left unchanged. That includes one declared in the document but missing
+  from the variables, which is how Apollo sends an absent value. An explicit null clears a date.
+- **The media-id upsert.** A save by media id with no entry id creates the entry, or updates the one that exists.
+- **AniList's rewrites.** Progress reaching the total completes the entry. COMPLETED fills progress and an empty
+  `completedAt` (today). REPEATING to COMPLETED adds 1 to `repeat`. PLANNING to CURRENT fills nothing. The save's
+  response already replaces these fields locally.
+- **Aliases.** A save aliased beside a failing one commits, while the response nulls it. Saves stay one per request.
+- **Scores.** When `score` and `scoreRaw` are both sent, `score` wins, so a save carries `scoreRaw` alone.
+- **No-op saves.** A save that changes nothing leaves `updatedAt` as it was and posts no list activity.
+
+One fact was wrong: AniList refuses a revoked or malformed token with HTTP 400 and the message "Invalid token", not with
+a 401. The Decision now says "a refused token", recognised as ADR-0073 says. A rejected save is a 400 too, so the
+Outbox tells failures apart by the error, not the status:
+- **A refused token:** HTTP 400, message "Invalid token". The Pending edit waits for the Viewer to sign in again.
+- **An entry deleted elsewhere:** a save or delete by its id gets HTTP 400, message "validation", with
+  `validation.id` "The selected id is invalid.". This is the deletion made elsewhere, which beats the Pending edit as
+  decided above, not a rejected edit.
+- **A rejected edit:** any other "validation" error.
