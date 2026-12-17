@@ -31,6 +31,7 @@ enum class Variant(val key: String, val label: String, val pitch: String) {
     A("A", "Shelf", "Tonal cards; covers lead; a progress bar and a separate +1 button; banner hero"),
     B("B", "Ink", "Quiet lists and serif titles; the ensō ring is both progress and +1; cover colour as an accent only"),
     C("C", "Poster", "Cover art first: a poster grid as Standard; an immersive, cover-tinted details screen"),
+    D("D", "Shelf + ensō", "The owner's mix: A's tonal cards and banner hero, B's ensō ring as progress and +1, icon 2"),
 }
 
 /** The design tokens a variant proposes. The Theme screen lists them. */
@@ -54,7 +55,7 @@ val LocalDark = staticCompositionLocalOf { false }
 val LocalAmoled = staticCompositionLocalOf { false }
 
 fun tokensFor(variant: Variant): VariantTokens = when (variant) {
-    Variant.A -> VariantTokens(
+    Variant.A, Variant.D -> VariantTokens(
         appStyle = PaletteStyle.TonalSpot,
         coverStyle = PaletteStyle.TonalSpot,
         coverRethemesScreen = true,

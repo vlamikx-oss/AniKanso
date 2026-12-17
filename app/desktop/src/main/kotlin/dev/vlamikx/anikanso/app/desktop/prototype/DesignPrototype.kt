@@ -137,6 +137,7 @@ interface VariantScreens {
 
 fun screensFor(variant: Variant): VariantScreens = when (variant) {
     Variant.A -> ShelfScreens
+    Variant.D -> ShelfEnsoScreens
     Variant.B -> InkScreens
     Variant.C -> PosterScreens
 }
@@ -151,8 +152,8 @@ fun main() = application {
         onPreviewKeyEvent = { event ->
             if (event.type != KeyEventType.KeyDown) return@Window false
             when (event.key) {
-                Key.DirectionLeft -> { variant = Variant.entries[(variant.ordinal + 2) % 3]; true }
-                Key.DirectionRight -> { variant = Variant.entries[(variant.ordinal + 1) % 3]; true }
+                Key.DirectionLeft -> { variant = Variant.entries[(variant.ordinal + Variant.entries.size - 1) % Variant.entries.size]; true }
+                Key.DirectionRight -> { variant = Variant.entries[(variant.ordinal + 1) % Variant.entries.size]; true }
                 else -> false
             }
         },
@@ -314,7 +315,7 @@ private fun AppBar(variant: Variant, selected: Screen, goTo: (Screen) -> Unit) {
         if (variant == Variant.B) HorizontalDivider(color = cs.outlineVariant)
         NavigationBar(
             containerColor = when (variant) {
-                Variant.A -> cs.surfaceContainer
+                Variant.A, Variant.D -> cs.surfaceContainer
                 Variant.B -> cs.surface
                 Variant.C -> cs.surfaceContainerHigh
             },
@@ -347,7 +348,7 @@ private fun AppRail(variant: Variant, selected: Screen, goTo: (Screen) -> Unit) 
     val cs = MaterialTheme.colorScheme
     NavigationRail(
         containerColor = when (variant) {
-            Variant.A -> cs.surfaceContainer
+            Variant.A, Variant.D -> cs.surfaceContainer
             Variant.B -> cs.surface
             Variant.C -> cs.surfaceContainerHigh
         },
@@ -478,7 +479,7 @@ private fun VariantSwitcher(variant: Variant, onVariant: (Variant) -> Unit, modi
     ) {
         Icon(
             Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous variant", tint = Color.White,
-            modifier = Modifier.clip(CircleShape).clickable { onVariant(Variant.entries[(variant.ordinal + 2) % 3]) }.padding(6.dp),
+            modifier = Modifier.clip(CircleShape).clickable { onVariant(Variant.entries[(variant.ordinal + Variant.entries.size - 1) % Variant.entries.size]) }.padding(6.dp),
         )
         Column(Modifier.weight(1f, fill = false).padding(horizontal = 10.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${variant.key} · ${variant.label}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -486,7 +487,7 @@ private fun VariantSwitcher(variant: Variant, onVariant: (Variant) -> Unit, modi
         }
         Icon(
             Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next variant", tint = Color.White,
-            modifier = Modifier.clip(CircleShape).clickable { onVariant(Variant.entries[(variant.ordinal + 1) % 3]) }.padding(6.dp),
+            modifier = Modifier.clip(CircleShape).clickable { onVariant(Variant.entries[(variant.ordinal + 1) % Variant.entries.size]) }.padding(6.dp),
         )
     }
 }

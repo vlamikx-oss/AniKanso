@@ -46,5 +46,6 @@ tasks.register<JavaExec>("prototypeSnapshots") {
         providers.gradleProperty("screens").getOrElse("Home,Library,Discover,Details,Icon,Theme"),
         providers.gradleProperty("hero").getOrElse("0"),
         providers.gradleProperty("guest").getOrElse("false"),
+        providers.gradleProperty("variants").getOrElse(""),
     )
 }

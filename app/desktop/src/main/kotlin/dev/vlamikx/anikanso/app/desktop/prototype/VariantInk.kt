@@ -333,7 +333,7 @@ private fun InkSectionLabel(text: String) {
 
 /** The ensō as progress and +1 at once: tap it to add an episode. A small "+1" sits on it while it can. */
 @Composable
-private fun EnsoPlusOne(e: Entry, onPlusOne: (() -> Unit)?, size: androidx.compose.ui.unit.Dp = 56.dp) {
+internal fun EnsoPlusOne(e: Entry, onPlusOne: (() -> Unit)?, size: androidx.compose.ui.unit.Dp = 56.dp, small: Boolean = false) {
     val cs = MaterialTheme.colorScheme
     val active = onPlusOne != null && e.canIncrement
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
@@ -345,8 +345,8 @@ private fun EnsoPlusOne(e: Entry, onPlusOne: (() -> Unit)?, size: androidx.compo
             modifier = Modifier.fillMaxSize(),
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${e.progress}", style = MaterialTheme.typography.titleSmall, fontFamily = FontFamily.Serif, maxLines = 1)
-            e.media.total?.let { Text("/$it", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = cs.onSurfaceVariant, lineHeight = 9.sp) }
+            Text("${e.progress}", style = if (small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleSmall, fontFamily = FontFamily.Serif, maxLines = 1)
+            if (!small) e.media.total?.let { Text("/$it", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = cs.onSurfaceVariant, lineHeight = 9.sp) }
         }
         if (active) {
             Text(

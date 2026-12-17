@@ -32,9 +32,10 @@ fun main(args: Array<String>) {
     val screens = args.getOrElse(4) { "Home,Library,Discover,Details,Icon,Theme" }.split(",").map(Screen::valueOf)
     val heroIndex = args.getOrElse(5) { "0" }.toInt()
     val guest = args.getOrNull(6).toBoolean()
+    val only = args.getOrNull(7)?.takeIf { it.isNotBlank() }?.split(",")?.map(Variant::valueOf) ?: Variant.entries
     val catalogue = loadCatalogue()
     val scale = 2f
-    for (variant in Variant.entries) for (screen in screens) {
+    for (variant in only) for (screen in screens) {
         val tokens = tokensFor(variant)
         val scheme = schemeFrom(BrandSeeds[0].color, dark, tokens.appStyle, amoled = false)
         val height = if (screen == Screen.Details || screen == Screen.Theme || screen == Screen.Icon) 2000 else 900
