@@ -1,6 +1,6 @@
 # 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
 
-Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075
 
 ## Context
 The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
@@ -46,8 +46,8 @@ ADR-0071's.
   - Every cold start, and every return to the foreground once the last Sync in this process is more than 15 minutes
     old. That time is kept in memory, as on the desktop (ADR-0071).
   - A unique periodic WorkManager job every 6 hours. It is scheduled at login, keeping an existing one, and cancelled
-    at logout (ADR-0069). It needs a connected network and nothing else, since airing notifications ride on it. A
-    temporary failure returns `retry()`.
+    at logout (ADR-0069). It needs a connected network and nothing else, so the Inbox's notifications don't wait for
+    a charger. Airing notifications have a job of their own (ADR-0075). A temporary failure returns `retry()`.
   - Pull-to-refresh.
 - **The Outbox's background flush** (ADR-0066) is a unique one-time WorkManager job.
   - It is queued whenever a Pending edit is written.

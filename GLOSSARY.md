@@ -140,3 +140,12 @@ _Avoid_: cour (a broadcast run of about 12 episodes)
 **Favourite**:
 A media, character, staff member or studio the Viewer marked on AniList, kept in the order the Viewer chose.
 _Avoid_: like, star, bookmark
+
+**Inbox**:
+The AniList notifications the app keeps: about media and the Viewer's own submissions to AniList, never social ones
+(likes, replies, follows, forum). The Viewer has seen the ones that came before the Viewer last opened it.
+_Avoid_: notifications (those are what the app posts on the device), feed, activity
+
+**Airing notification**:
+What the app posts on the device when an episode of a Library anime airs.
+_Avoid_: alert, reminder, AniList's airing notification (an Inbox item)
