@@ -1,0 +1,18 @@
+# PROTOTYPE (wayfinder ticket 13): the titles the design-language prototype draws. Run live at launch, never stored.
+query {
+  airing: Page(perPage: 16) { media(type: ANIME, status: RELEASING, sort: POPULARITY_DESC, isAdult: false) { ...f } }
+  anime: Page(perPage: 16) { media(type: ANIME, status: FINISHED, sort: POPULARITY_DESC, isAdult: false) { ...f } }
+  animeTop: Page(perPage: 20) { media(type: ANIME, sort: SCORE_DESC, isAdult: false) { ...f } }
+  manga: Page(perPage: 16) { media(type: MANGA, sort: POPULARITY_DESC, isAdult: false) { ...f } }
+  mangaTop: Page(perPage: 20) { media(type: MANGA, sort: SCORE_DESC, isAdult: false) { ...f } }
+}
+fragment f on Media {
+  id type format status episodes chapters volumes duration season seasonYear source
+  title { userPreferred english romaji native }
+  coverImage { medium large extraLarge color }
+  bannerImage averageScore meanScore popularity favourites genres
+  description(asHtml: false)
+  nextAiringEpisode { episode timeUntilAiring airingAt }
+  studios(isMain: true) { nodes { name } }
+  tags { name rank isMediaSpoiler }
+}

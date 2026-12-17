@@ -1,0 +1,24 @@
+# PROTOTYPE (wayfinder ticket 13): Media details' sections for the three heroes. Run live at launch, never stored.
+query {
+  a: Media(id: 195516) { ...d }
+  b: Media(id: 21519) { ...d }
+  c: Media(id: 113415) { ...d }
+}
+fragment d on Media {
+  id type format status episodes chapters volumes duration season seasonYear source
+  title { userPreferred english romaji native }
+  coverImage { medium large extraLarge color }
+  bannerImage averageScore meanScore popularity favourites genres
+  description(asHtml: false)
+  nextAiringEpisode { episode timeUntilAiring airingAt }
+  studios(isMain: true) { nodes { name } }
+  tags { name rank isMediaSpoiler }
+  characters(perPage: 15, sort: [ROLE, RELEVANCE, ID]) { edges { role node { id name { userPreferred } image { medium large } } voiceActors(language: JAPANESE, sort: [RELEVANCE, ID]) { id name { userPreferred } image { medium large } } } }
+  staff(perPage: 15, sort: [RELEVANCE, ID]) { edges { role node { id name { userPreferred } image { medium large } } } }
+  relations { edges { relationType(version: 2) node { id type format status title { userPreferred } coverImage { medium large color } } } }
+  rankings { rank type context allTime season year }
+  stats { scoreDistribution { score amount } statusDistribution { status amount } }
+  startDate { year month day } endDate { year month day }
+  synonyms
+  trailer { id site thumbnail }
+}
