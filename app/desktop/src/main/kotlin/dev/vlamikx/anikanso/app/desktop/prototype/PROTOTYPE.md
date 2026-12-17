@@ -29,6 +29,11 @@ Without a window: `./gradlew :app:desktop:prototypeSnapshots -Pout=<dir> [-Pdark
 
 ## The variants
 
+**F · Final** is the owner's pick, recorded in ADR-0074, and the variant the window opens on: A's Shelf screens and
+tokens, the vermilion brand seed (the strip's first Brand swatch), the cover colour theming all of Media details,
+and icon concept 2, the sumi ensō, which is also the window's icon. A mix of A's cards with B's ensō ring was drawn
+as D (commit `99eb17e`) and turned down. A, B and C stay for comparison.
+
 | | A · Shelf | B · Ink | C · Poster |
 |---|---|---|---|
 | Surfaces | Material 3 tonal cards | neutral, hairlines, no cards | cover art, dense |

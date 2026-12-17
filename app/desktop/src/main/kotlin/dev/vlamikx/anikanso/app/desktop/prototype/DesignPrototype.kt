@@ -9,6 +9,7 @@
 
 package dev.vlamikx.anikanso.app.desktop.prototype
 
+import org.jetbrains.compose.resources.decodeToSvgPainter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -137,15 +138,21 @@ interface VariantScreens {
 
 fun screensFor(variant: Variant): VariantScreens = when (variant) {
     Variant.A -> ShelfScreens
-    Variant.D -> ShelfEnsoScreens
+    Variant.F -> ShelfScreens
     Variant.B -> InkScreens
     Variant.C -> PosterScreens
 }
 
 fun main() = application {
     val state = rememberWindowState(size = DpSize(1360.dp, 980.dp))
-    var variant by remember { mutableStateOf(Variant.A) }
+    var variant by remember { mutableStateOf(Variant.F) }
+    // The pick's icon, concept 2, as the window's icon. The application scope has no density, so it's fixed here.
+    val icon = remember {
+        Thread.currentThread().contextClassLoader.getResource("prototype/icons/icon2-desktop.svg")!!.readBytes()
+            .decodeToSvgPainter(androidx.compose.ui.unit.Density(1f))
+    }
     Window(
+        icon = icon,
         onCloseRequest = ::exitApplication,
         state = state,
         title = "AniKanso · design language prototype (wayfinder 13)",
@@ -315,7 +322,7 @@ private fun AppBar(variant: Variant, selected: Screen, goTo: (Screen) -> Unit) {
         if (variant == Variant.B) HorizontalDivider(color = cs.outlineVariant)
         NavigationBar(
             containerColor = when (variant) {
-                Variant.A, Variant.D -> cs.surfaceContainer
+                Variant.A, Variant.F -> cs.surfaceContainer
                 Variant.B -> cs.surface
                 Variant.C -> cs.surfaceContainerHigh
             },
@@ -348,7 +355,7 @@ private fun AppRail(variant: Variant, selected: Screen, goTo: (Screen) -> Unit) 
     val cs = MaterialTheme.colorScheme
     NavigationRail(
         containerColor = when (variant) {
-            Variant.A, Variant.D -> cs.surfaceContainer
+            Variant.A, Variant.F -> cs.surfaceContainer
             Variant.B -> cs.surface
             Variant.C -> cs.surfaceContainerHigh
         },

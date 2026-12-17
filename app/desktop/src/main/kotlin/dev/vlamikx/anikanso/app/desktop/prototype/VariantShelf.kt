@@ -86,8 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** A; with [ring], the owner's mix D: B's ensō ring as progress and +1 on A's cards. */
-class ShelfLanguage(private val ring: Boolean) : VariantScreens {
+object ShelfScreens : VariantScreens {
 
     @Composable
     override fun Home(ui: Ui) {
@@ -116,7 +115,7 @@ class ShelfLanguage(private val ring: Boolean) : VariantScreens {
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) { ShelfHeader("Continue") }
-                itemsIndexed(cont, key = { _, e -> e.media.id }) { _, e -> ShelfEntryItem(e, ui, showStatus = false, ring) }
+                itemsIndexed(cont, key = { _, e -> e.media.id }) { _, e -> ShelfEntryItem(e, ui, showStatus = false) }
             }
         }
     }
@@ -167,7 +166,7 @@ class ShelfLanguage(private val ring: Boolean) : VariantScreens {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(if (ui.layout == ListLayout.Standard) 12.dp else 0.dp),
             ) {
-                itemsIndexed(tab.entries, key = { _, e -> e.media.id }) { _, e -> ShelfEntryItem(e, ui, showStatus = tab.customList, ring) }
+                itemsIndexed(tab.entries, key = { _, e -> e.media.id }) { _, e -> ShelfEntryItem(e, ui, showStatus = tab.customList) }
             }
         }
     }
@@ -252,7 +251,7 @@ class ShelfLanguage(private val ring: Boolean) : VariantScreens {
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        ShelfEntryCard(media, entry, ui, ring)
+                        ShelfEntryCard(media, entry, ui)
                         Spacer(Modifier.height(12.dp))
                         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(statItems(media)) { (value, label) ->
@@ -272,9 +271,6 @@ class ShelfLanguage(private val ring: Boolean) : VariantScreens {
         }
     }
 }
-
-val ShelfScreens = ShelfLanguage(ring = false)
-val ShelfEnsoScreens = ShelfLanguage(ring = true)
 
 @Composable
 private fun ShelfSectionStyle(): SectionStyle {
@@ -305,7 +301,7 @@ private fun ShelfSectionStyle(): SectionStyle {
 }
 
 @Composable
-private fun ShelfEntryCard(media: Media, entry: Entry?, ui: Ui, ring: Boolean) {
+private fun ShelfEntryCard(media: Media, entry: Entry?, ui: Ui) {
     val cs = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.large, color = cs.surfaceContainer, modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -333,11 +329,7 @@ private fun ShelfEntryCard(media: Media, entry: Entry?, ui: Ui, ring: Boolean) {
                         Icon(Icons.Rounded.Star, null, Modifier.size(18.dp), tint = cs.primary)
                         Text(entry.score?.let(::scoreText) ?: "No score", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
                     }
-                    if (ring) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(entry.progressText(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        val current = entry.status == EntryStatus.Current || entry.status == EntryStatus.Repeating
-                        EnsoPlusOne(entry, if (current) ({ ui.plusOne(entry) }) else null, size = 60.dp)
-                    } else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(entry.progressText(), style = MaterialTheme.typography.titleSmall)
                             entry.progressFraction?.let { f ->
@@ -428,7 +420,7 @@ private fun EntryMarks(e: Entry, showStatus: Boolean, original: Entry) {
 }
 
 @Composable
-private fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean, ring: Boolean) {
+private fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean) {
     val e = ui.live(entry)
     val cs = MaterialTheme.colorScheme
     val t = LocalTokens.current
@@ -446,7 +438,7 @@ private fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean, ring: Bool
                     )
                     EntryMarks(e, showStatus, entry)
                     Spacer(Modifier.height(2.dp))
-                    if (!ring) e.progressFraction?.let { f ->
+                    e.progressFraction?.let { f ->
                         LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth().height(6.dp), strokeCap = StrokeCap.Round, gapSize = 0.dp, drawStopIndicator = {})
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -458,10 +450,7 @@ private fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean, ring: Bool
                         }
                     }
                 }
-                if (ring && e.status != EntryStatus.Planning) {
-                    Spacer(Modifier.width(12.dp))
-                    EnsoPlusOne(e, if (canPlusOne) ({ ui.plusOne(entry) }) else null)
-                } else if (canPlusOne) {
+                if (canPlusOne) {
                     Spacer(Modifier.width(12.dp))
                     FilledTonalButton(onClick = { ui.plusOne(entry) }, enabled = e.canIncrement, contentPadding = PaddingValues(horizontal = 14.dp)) { Text("+1") }
                 }
@@ -480,11 +469,7 @@ private fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean, ring: Bool
                         EntryMarks(e, showStatus, entry)
                     }
                 }
-                if (ring && e.status != EntryStatus.Planning) {
-                    Spacer(Modifier.width(8.dp))
-                    EnsoPlusOne(e, if (canPlusOne) ({ ui.plusOne(entry) }) else null, size = 44.dp, small = true)
-                    Spacer(Modifier.width(4.dp))
-                } else if (canPlusOne) TextButton(onClick = { ui.plusOne(entry) }, enabled = e.canIncrement) { Text("+1") }
+                if (canPlusOne) TextButton(onClick = { ui.plusOne(entry) }, enabled = e.canIncrement) { Text("+1") }
             }
         }
     }

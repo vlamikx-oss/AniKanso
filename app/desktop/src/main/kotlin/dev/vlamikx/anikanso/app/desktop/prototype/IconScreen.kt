@@ -55,7 +55,7 @@ private val conceptNames = mapOf(
     3 to "Ensō and play — a bold white ring around a play mark, on a poster gradient",
 )
 
-private fun conceptFor(variant: Variant) = if (variant == Variant.D) 2 else variant.ordinal + 1
+private fun conceptFor(variant: Variant) = if (variant == Variant.F) 2 else variant.ordinal + 1
 
 @Composable
 private fun svg(name: String): Painter {
@@ -172,7 +172,7 @@ fun IconScreen(variant: Variant) {
                 ) {
                     AdaptiveIcon(n, 72.dp, CircleShape)
                     Spacer(Modifier.height(6.dp))
-                    Text("Concept $n · ${Variant.entries[n - 1].label}${if (n == 2) " and D" else ""}", style = MaterialTheme.typography.labelMedium)
+                    Text("Concept $n · ${Variant.entries[n - 1].label}${if (n == 2) " · the pick" else ""}", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

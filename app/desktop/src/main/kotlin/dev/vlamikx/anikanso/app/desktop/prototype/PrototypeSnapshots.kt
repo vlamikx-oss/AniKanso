@@ -25,14 +25,14 @@ import java.io.File
 
 fun main(args: Array<String>) {
     val out = File(args.getOrElse(0) { "build/prototype-snapshots" }).apply { mkdirs() }
-    if (args.getOrNull(4) == "Shell") return shell(out)
+    val only = args.getOrNull(7)?.takeIf { it.isNotBlank() }?.split(",")?.map(Variant::valueOf) ?: Variant.entries
+    if (args.getOrNull(4) == "Shell") return shell(out, only)
     val dark = args.getOrNull(1).toBoolean()
     val layout = ListLayout.valueOf(args.getOrElse(2) { "Standard" })
     val width = args.getOrElse(3) { "412" }.toInt()
     val screens = args.getOrElse(4) { "Home,Library,Discover,Details,Icon,Theme" }.split(",").map(Screen::valueOf)
     val heroIndex = args.getOrElse(5) { "0" }.toInt()
     val guest = args.getOrNull(6).toBoolean()
-    val only = args.getOrNull(7)?.takeIf { it.isNotBlank() }?.split(",")?.map(Variant::valueOf) ?: Variant.entries
     val catalogue = loadCatalogue()
     val scale = 2f
     for (variant in only) for (screen in screens) {
@@ -69,8 +69,8 @@ fun main(args: Array<String>) {
 }
 
 /** The whole window, controls and switcher included, as `runDesignPrototype` opens it. */
-private fun shell(out: File) {
-    for (variant in Variant.entries) {
+private fun shell(out: File, only: List<Variant>) {
+    for (variant in only) {
         ImageComposeScene(1360, 980, Density(1f)) {
             setSingletonImageLoaderFactory { ctx -> ImageLoader.Builder(ctx).components { add(KtorNetworkFetcherFactory()) }.build() }
             PrototypeRoot(variant, onVariant = {})
