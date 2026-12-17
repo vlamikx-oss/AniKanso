@@ -81,6 +81,16 @@ A list the Viewer named on AniList. A Library entry can be in any number of them
 hidden from status lists shows only in its Custom lists.
 _Avoid_: tag, folder, collection, shelf
 
+**Rewatch**:
+Watching a completed anime again, or rereading a completed manga. A Library entry counts the rewatches the Viewer
+finished.
+_Avoid_: repeat (AniList's word), rerun
+
+**Score format**:
+How the Viewer scores on AniList: out of 100, out of 10 with one decimal, out of 10, five stars or three smileys. It
+changes how scores show, never the scores themselves.
+_Avoid_: score type, rating scale
+
 **Caught up**:
 A Library entry being watched or read whose progress has reached every episode aired so far, or the known total. A
 manga is caught up only at its known total, since AniList doesn't know when chapters come out.
