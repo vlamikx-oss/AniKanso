@@ -1,6 +1,6 @@
-# AniKanso KMP Template
+# AniKanso
 
-The shared vocabulary of the template: the parts an app is built from and how they relate.
+The shared vocabulary of AniKanso: the parts the app is built from and how they relate.
 
 ## Structure
 
