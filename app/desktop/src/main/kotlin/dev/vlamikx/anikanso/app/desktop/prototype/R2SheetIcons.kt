@@ -105,7 +105,7 @@ fun IconFirstSheetFields(ui: Ui, entry: Entry, option: Int) {
                 if (!anime) volumesField(Modifier.fillMaxWidth())
             }
             IconRow(AppIcons.Score.of(raw > 0), "Score (${Proto.scoreFormat.label})") {
-                Box(Modifier.weight(1f)) { ScoreControl(Proto.scoreFormat, raw, compact = true) { raw = it } }
+                Box(Modifier.weight(1f)) { ScoreControl(Proto.scoreFormat, raw) { raw = it } }
             }
             if (Proto.advanced && Proto.scoreFormat in setOf(ScoreFormat.Point100, ScoreFormat.Point10Decimal)) AdvancedScores(raw) { raw = it }
             if (paired) {

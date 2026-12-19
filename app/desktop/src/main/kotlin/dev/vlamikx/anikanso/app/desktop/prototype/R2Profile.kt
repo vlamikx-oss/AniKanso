@@ -280,7 +280,7 @@ private fun StatsCard(s: ViewerStats, modifier: Modifier, compact: Boolean, onCl
             } else if (compact) {
                 values.forEach { (v, l) ->
                     Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Bottom) {
-                        Text(v, style = MaterialTheme.typography.titleMedium, color = cs.primary)
+                        ScoreText(v, style = MaterialTheme.typography.titleMedium, color = cs.primary)
                         Text(l, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
                     }
                 }
@@ -288,7 +288,7 @@ private fun StatsCard(s: ViewerStats, modifier: Modifier, compact: Boolean, onCl
                 Row {
                     values.forEach { (v, l) ->
                         Column(Modifier.weight(1f)) {
-                            Text(v, style = MaterialTheme.typography.headlineSmall, color = cs.primary)
+                            ScoreText(v, style = MaterialTheme.typography.headlineSmall, color = cs.primary)
                             Text(l, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
                         }
                     }
@@ -321,7 +321,7 @@ private fun StatsHalf(s: ViewerStats, onClick: () -> Unit) {
         if (Proto.iconFirst) statsIcons(s).forEach { (icon, v, h) -> Box(Modifier.weight(1f)) { IconValue(icon, v, h, MaterialTheme.typography.titleMedium, cs.primary, 18.dp) } }
         else statsTriple(s).forEach { (v, l) ->
             Column(Modifier.weight(1f)) {
-                Text(v, style = MaterialTheme.typography.titleLarge, color = cs.primary)
+                ScoreText(v, style = MaterialTheme.typography.titleLarge, color = cs.primary)
                 Text(l, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
             }
         }
@@ -380,11 +380,11 @@ private fun StatsOverview(ui: Ui, s: ViewerStats) {
                 String.format("%.1f", if (format == ScoreFormat.Point100) s.deviation else s.deviation / 10) to "Standard deviation",
             ).forEachIndexed { i, (v, l) ->
                 if (Proto.iconFirst) {
-                    val icons = listOf(AppIcons.Titles.on, AppIcons.progress(s.type).on, if (anime) AppIcons.TimeWatched.on else AppIcons.Volumes.on, AppIcons.MeanScore.on, AppIcons.Deviation.on)
-                    IconStatTile(icons[i], v, l)
+                    val icons = listOf(AppIcons.Titles.on, AppIcons.progress(s.type).on, if (anime) AppIcons.TimeWatched.on else AppIcons.Volumes.on, AppIcons.MeanScore.on, null)
+                    IconStatTile(icons[i], if (icons[i] == null) "± $v" else v, l)
                 } else Surface(shape = MaterialTheme.shapes.medium, color = cs.surfaceContainerHigh) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(v, style = MaterialTheme.typography.titleMedium)
+                        ScoreText(v, style = MaterialTheme.typography.titleMedium)
                         Text(l, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                     }
                 }
@@ -479,7 +479,7 @@ fun BarChart(buckets: List<Bucket>, unit: String) {
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 buckets.forEach { b ->
-                    Text(b.label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), maxLines = 1)
+                    ScoreText(b.label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), maxLines = 1)
                 }
             }
         }
@@ -493,11 +493,11 @@ fun BarChart(buckets: List<Bucket>, unit: String) {
                 modifier = Modifier.offset { IntOffset(with(density) { x.coerceIn(0.dp, maxWidth - 140.dp).roundToPx() }, 0) }.width(140.dp),
             ) {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    Text(b.label, style = MaterialTheme.typography.labelLarge, color = cs.inverseOnSurface)
+                    ScoreText(b.label, style = MaterialTheme.typography.labelLarge, color = cs.inverseOnSurface)
                     Text("${b.count} $unit", style = MaterialTheme.typography.labelSmall, color = cs.inverseOnSurface)
                     val units = b.entries.sumOf { it.progress }
                     Text(if (b.entries.firstOrNull()?.media?.type == MediaType.Manga) "$units chapters" else countdown(b.entries.sumOf { it.progress * (it.media.duration ?: 24) } * 60L), style = MaterialTheme.typography.labelSmall, color = cs.inverseOnSurface)
-                    mean?.let { Text("Mean ${meanIn(it, Proto.scoreFormat)}", style = MaterialTheme.typography.labelSmall, color = cs.inverseOnSurface) }
+                    mean?.let { ScoreText("Mean ${meanIn(it, Proto.scoreFormat)}", style = MaterialTheme.typography.labelSmall, color = cs.inverseOnSurface) }
                 }
             }
         }
@@ -565,7 +565,7 @@ private fun StatsList(ui: Ui, s: ViewerStats, kind: String) {
                         }
                         Column(Modifier.weight(1f)) {
                             Text(r.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
+                            ScoreText(
                                 listOf("${r.titles} titles", "Mean ${meanIn(r.mean, Proto.scoreFormat)}", if (anime) countdown(r.minutes * 60L) else "${r.chapters} ch").joinToString(" · "),
                                 style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
                             )

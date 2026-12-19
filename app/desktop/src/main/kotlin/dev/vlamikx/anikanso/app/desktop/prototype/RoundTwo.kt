@@ -227,7 +227,7 @@ fun scoreIn(raw: Int, format: ScoreFormat): String = when (format) {
     ScoreFormat.Point100 -> "$raw"
     ScoreFormat.Point10Decimal -> if (raw % 10 == 0) "${raw / 10}" else "${raw / 10}.${raw % 10}"
     ScoreFormat.Point10 -> "${raw / 10}"
-    ScoreFormat.Point5 -> "★".repeat(stars(raw))
+    ScoreFormat.Point5 -> "${stars(raw)}"
     ScoreFormat.Point3 -> smiley(raw)
 }
 
@@ -249,5 +249,6 @@ fun smiley(raw: Int): String = when {
 fun meanIn(mean: Double, format: ScoreFormat): String = when (format) {
     ScoreFormat.Point100 -> "${mean.toInt()}"
     ScoreFormat.Point10Decimal -> String.format("%.1f", mean / 10)
+    ScoreFormat.Point5 -> "${stars(mean.toInt())}★"
     else -> scoreIn(mean.toInt(), format)
 }

@@ -353,88 +353,6 @@ private fun SwitchRow(title: String, subtitle: String?, on: Boolean, onChange: (
     }
 }
 
-// --- Score controls, one per Score format. Tapping the selected value clears it. -------------------------------------
-
-@Composable
-fun ScoreControl(format: ScoreFormat, raw: Int, compact: Boolean = false, onRaw: (Int) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    when (format) {
-        ScoreFormat.Point100 -> Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (raw == 0) "—" else "$raw", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.width(56.dp))
-                Slider(value = raw.toFloat(), onValueChange = { onRaw(it.roundToInt()) }, valueRange = 0f..100f, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onRaw(0) }, enabled = raw > 0) { Text("Clear") }
-            }
-            if (!compact) Text("A whole number, 0–100; drag or type it", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
-        }
-        ScoreFormat.Point10Decimal -> Row(verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(onClick = { onRaw((raw - 5).coerceAtLeast(0)) }, enabled = raw > 0) { Icon(Icons.Rounded.Remove, "Less") }
-            OutlinedTextField(
-                value = if (raw == 0) "" else scoreIn(raw, format), onValueChange = { s -> s.toDoubleOrNull()?.let { onRaw((it * 10).roundToInt().coerceIn(0, 100)) } ?: run { if (s.isEmpty()) onRaw(0) } },
-                placeholder = { Text("—") }, singleLine = true,
-                textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
-                modifier = Modifier.width(96.dp).padding(horizontal = 8.dp).protoTextField(),
-            )
-            FilledTonalIconButton(onClick = { onRaw((raw + 5).coerceAtMost(100)) }, enabled = raw < 100) { Icon(Icons.Rounded.Add, "More") }
-            if (!compact) Text("/ 10 · − and + by 0.5, tenths typed", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp)) else Text("/ 10", style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
-        }
-        ScoreFormat.Point10 -> {
-            val value = raw / 10
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                (1..10).forEach { n ->
-                    val selected = value == n
-                    Surface(
-                        onClick = { onRaw(if (selected) 0 else n * 10) },
-                        shape = MaterialTheme.shapes.small,
-                        color = if (selected) cs.primary else if (n <= value) cs.primaryContainer else cs.surfaceContainerHighest,
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("$n", style = MaterialTheme.typography.labelLarge, color = if (selected) cs.onPrimary else cs.onSurface)
-                        }
-                    }
-                }
-            }
-        }
-        ScoreFormat.Point5 -> {
-            val value = if (raw == 0) 0 else stars(raw)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                (1..5).forEach { n ->
-                    Icon(
-                        if (n <= value) Icons.Rounded.Star else Icons.Rounded.StarOutline, "$n stars",
-                        tint = if (n <= value) cs.primary else cs.onSurfaceVariant,
-                        modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onRaw(if (value == n) 0 else listOf(10, 30, 50, 70, 90)[n - 1]) }.padding(4.dp),
-                    )
-                }
-                if (!compact) Text(if (value == 0) "No score" else "$value of 5", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
-            }
-        }
-        ScoreFormat.Point3 -> {
-            val value = if (raw == 0) -1 else listOf(36, 61, 101).indexOfFirst { raw < it }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(
-                    Icons.Rounded.SentimentDissatisfied to "Disliked",
-                    Icons.Rounded.SentimentNeutral to "Average",
-                    Icons.Rounded.SentimentSatisfied to "Liked",
-                ).forEachIndexed { i, (face, label) ->
-                    val selected = value == i
-                    Hint(label) { Surface(
-                        onClick = { onRaw(if (selected) 0 else listOf(35, 60, 85)[i]) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (selected) cs.primaryContainer else cs.surfaceContainerHighest,
-                        modifier = Modifier.width(if (compact) 64.dp else 88.dp),
-                    ) {
-                        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(face, null, Modifier.size(32.dp), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
-                            if (!compact) Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
-                        }
-                    } }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 internal fun AdvancedScores(raw: Int, onMean: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
@@ -468,7 +386,7 @@ private fun ScoreControlsGallery(ui: Ui) {
         Gallery(ui, itemWidth = 460.dp) {
             ScoreFormat.entries.forEach { f ->
                 var raw by remember(f) { mutableIntStateOf(if (f == ScoreFormat.Point3) 60 else 75) }
-                GalleryItem("${f.label} · shown \"${if (raw == 0) "no score" else scoreIn(raw, f)}\", raw $raw", width = 460.dp) {
+                GalleryItem("${f.label} · ${if (raw == 0) "no score" else scoreSpoken(raw, f)} · raw $raw", width = 460.dp) {
                     Box(Modifier.padding(16.dp)) { ScoreControl(f, raw) { raw = it } }
                 }
             }

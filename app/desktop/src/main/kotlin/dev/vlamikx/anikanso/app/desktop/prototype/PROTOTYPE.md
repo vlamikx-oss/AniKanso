@@ -82,3 +82,21 @@ sheet's options are "Paired rows" and "One field per row". Off shows round two a
 
 Verdict (ticket 24, ADR-0074 amended in PR #29): icon-first; Profile option 1; the sheet "Paired rows"; login card
 option 2; states option 1; search option 1; person pages option 1; Inbox option 1; no new tokens.
+
+### The owner's question-by-question pass (2026-12-19)
+
+Redrawn to the verdict (`R2Scores.kt`):
+- Every score control ends in the same × (tooltip "Clear score"), and nothing clears by tapping a pick again.
+  - 100-point: a slider with a typeable value.
+  - 10.0: − 1 + with tenths typed.
+  - 10-point: a slider with ten stops.
+  - Stars: five stars, no caption.
+  - Smileys: three faces with tooltips.
+- A Smileys score shows its face wherever a score shows (rows, stats, chart labels), never an emoji. A Stars score
+  reads ★ 3.
+- Dropped is `StopCircle`, AniList's average score `Reviews`, and the standard deviation "± 1.4".
+- The refused login reads "Couldn't log in"; the desktop field "Couldn't log in with this token. Get a new one".
+- Inbox rows are the title, then what happened.
+
+`PROTO_SCORE=Point3` (or `Point5`, `Point10`, `Point100`) before `prototypeSnapshots` renders in that Score format; in
+the window, the strip's score-format row does the same.

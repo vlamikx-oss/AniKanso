@@ -56,7 +56,8 @@ import androidx.compose.ui.unit.dp
 
 private enum class Kind { Airing, Media }
 
-private class InboxItem(val kind: Kind, val image: String?, val color: Color?, val text: String, val note: String?, val minutesAgo: Int, val unseen: Boolean, val person: Boolean = false)
+/** A row: the title or name first, then what happened ("Episode 5 aired", "Updated · ‹reason›"). */
+private class InboxItem(val kind: Kind, val image: String?, val color: Color?, val title: String, val text: String, val minutesAgo: Int, val unseen: Boolean, val person: Boolean = false)
 
 @Composable
 fun InboxScreens(ui: Ui, option: Int, part: Int) {
@@ -81,15 +82,16 @@ private fun InboxTopBar() {
 private fun inboxItems(c: Catalogue): List<InboxItem> {
     val a = c.airing
     val hero = c.heroes.first()
+    fun aired(m: Media) = (m.aired ?: 1).let { ep -> if (ep == m.episodes) "Episode $ep aired · Final episode" else "Episode $ep aired" }
     return listOfNotNull(
-        a.getOrNull(0)?.let { InboxItem(Kind.Airing, it.coverMedium, it.color, "Episode ${it.aired ?: 1} of ${it.title} aired", null, 25, unseen = true) },
-        a.getOrNull(3)?.let { InboxItem(Kind.Airing, it.coverMedium, it.color, "Episode ${it.aired ?: 1} of ${it.title} aired", null, 140, unseen = true) },
-        c.manga.getOrNull(7)?.let { InboxItem(Kind.Media, it.coverMedium, it.color, "${it.title} was added to AniList", "A new adaptation of a title in your Library", 300, unseen = true) },
-        a.getOrNull(5)?.let { InboxItem(Kind.Media, it.coverMedium, it.color, "${it.title} was updated", "Episode count changed to 24", 60 * 20, unseen = false) },
-        hero.characters.firstOrNull()?.let { InboxItem(Kind.Media, it.character.image, null, "Your edit to ${it.character.name} was accepted", null, 60 * 30, unseen = false, person = true) },
-        c.anime.getOrNull(4)?.let { InboxItem(Kind.Media, it.coverMedium, it.color, "Two entries were merged into ${it.title}", null, 60 * 50, unseen = false) },
-        InboxItem(Kind.Media, null, null, "“Kanso no Hibi (2027)” was deleted from AniList", "Duplicate entry", 60 * 70, unseen = false),
-        a.getOrNull(1)?.let { InboxItem(Kind.Airing, it.coverMedium, it.color, "Episode ${it.aired ?: 1} of ${it.title} aired", null, 60 * 26 * 3, unseen = false) },
+        a.getOrNull(0)?.let { InboxItem(Kind.Airing, it.coverMedium, it.color, it.title, aired(it), 25, unseen = true) },
+        a.getOrNull(3)?.let { InboxItem(Kind.Airing, it.coverMedium, it.color, it.title, aired(it), 140, unseen = true) },
+        c.manga.getOrNull(7)?.let { InboxItem(Kind.Media, it.coverMedium, it.color, it.title, "Added to AniList", 300, unseen = true) },
+        a.getOrNull(5)?.let { InboxItem(Kind.Media, it.coverMedium, it.color, it.title, "Updated · Episode count changed to 24", 60 * 20, unseen = false) },
+        hero.characters.firstOrNull()?.let { InboxItem(Kind.Media, it.character.image, null, it.character.name, "Your edit was accepted", 60 * 30, unseen = false, person = true) },
+        c.anime.getOrNull(4)?.let { InboxItem(Kind.Media, it.coverMedium, it.color, it.title, "Merged · Two entries for the same series", 60 * 50, unseen = false) },
+        InboxItem(Kind.Media, null, null, "Kanso no Hibi (2027)", "Deleted from AniList · Duplicate entry", 60 * 70, unseen = false),
+        a.getOrNull(1)?.let { InboxItem(Kind.Airing, it.coverMedium, it.color, it.title, aired(it), 60 * 26 * 3, unseen = false) },
     )
 }
 
@@ -143,8 +145,8 @@ private fun androidx.compose.foundation.layout.RowScope.InboxRowContent(item: In
         }
     }
     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-        Text(item.text, style = MaterialTheme.typography.bodyMedium, fontWeight = if (item.unseen) FontWeight.SemiBold else null, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        item.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2) }
+        Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (item.unseen) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.text, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     Column(horizontalAlignment = Alignment.End) {
         Text(ago(item.minutesAgo), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)

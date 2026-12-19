@@ -298,7 +298,7 @@ private fun LoginAndroid(ui: Ui) {
                 LoginPageFrame { LoginError(Icons.Rounded.CloudOff, "You're offline", "Connect to the internet to log in.") }
             }
             GalleryItem("3 · AniList refused the token") {
-                LoginPageFrame { LoginError(Icons.Rounded.ErrorOutline, "AniList didn't accept the login", "Try again; if it keeps happening, AniList may be having trouble.") }
+                LoginPageFrame { LoginError(Icons.Rounded.ErrorOutline, "Couldn't log in", "Try again; if it keeps happening, AniList may be having trouble.") }
             }
         }
         Spacer(Modifier.height(96.dp))
@@ -318,7 +318,7 @@ private fun LoginError(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
 
 @Composable
 private fun LoginDesktop(ui: Ui) {
-    val errors = listOf(null, "That isn't an AniList token", "AniList didn't accept this token, get a new one", "You're offline")
+    val errors = listOf(null, "That isn't an AniList token", "Couldn't log in with this token. Get a new one", "You're offline")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Gallery(ui, itemWidth = 420.dp) {
             errors.forEachIndexed { i, error ->

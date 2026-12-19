@@ -25,6 +25,8 @@ import java.io.File
 
 fun main(args: Array<String>) {
     val out = File(args.getOrElse(0) { "build/prototype-snapshots" }).apply { mkdirs() }
+    // PROTO_SCORE=Point3 (an environment variable) renders in that Score format.
+    System.getenv("PROTO_SCORE")?.let { s -> ScoreFormat.entries.firstOrNull { it.name == s }?.let { Proto.scoreFormat = it } }
     val only = args.getOrNull(7)?.takeIf { it.isNotBlank() }?.split(",")?.map(Variant::valueOf) ?: Variant.entries
     if (args.getOrNull(4) == "Shell") return shell(out, only)
     if (args.getOrNull(4)?.startsWith("RoundTwo") == true) return roundTwo(out, args)

@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 object ShelfScreens : VariantScreens {
 
@@ -334,7 +335,8 @@ private fun ShelfEntryCard(media: Media, entry: Entry?, ui: Ui) {
                         }
                         Spacer(Modifier.weight(1f))
                         if (Proto.iconFirst) {
-                            IconValue(AppIcons.Score.of(entry.score != null), entry.scoreShown() ?: "–", entry.scoreShown()?.let { "Your score: $it" } ?: "Not scored yet", MaterialTheme.typography.titleMedium, cs.primary, 18.dp)
+                            entry.score?.let { ScoreValue((it * 10).roundToInt(), MaterialTheme.typography.titleMedium, cs.primary, 18.dp) }
+                                ?: IconValue(AppIcons.Score.off, "–", "Not scored yet", MaterialTheme.typography.titleMedium, cs.primary, 18.dp)
                         } else {
                             Icon(Icons.Rounded.Star, null, Modifier.size(18.dp), tint = cs.primary)
                             Text(entry.score?.let(::scoreText) ?: "No score", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))

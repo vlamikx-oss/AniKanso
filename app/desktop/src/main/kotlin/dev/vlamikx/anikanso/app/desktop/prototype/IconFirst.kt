@@ -28,7 +28,8 @@ import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Reviews
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -49,7 +50,8 @@ import androidx.compose.material.icons.outlined.StackedLineChart
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Reviews
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -96,6 +98,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 // --- Hints ---------------------------------------------------------------------------------------------------------------
 
@@ -104,7 +107,7 @@ import androidx.compose.ui.unit.dp
 fun Hint(text: String, content: @Composable () -> Unit) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-        tooltip = { PlainTooltip { Text(text) } },
+        tooltip = { PlainTooltip { Text(text.faceWords()) } },
         state = rememberTooltipState(),
     ) { content() }
 }
@@ -125,9 +128,9 @@ fun HintIconButton(icon: ImageVector, hint: String, enabled: Boolean = true, onC
 @Composable
 fun IconValue(icon: ImageVector, value: String, hint: String, style: TextStyle = MaterialTheme.typography.labelLarge, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, iconSize: Dp = 16.dp) {
     Hint(hint) {
-        Row(Modifier.semantics(mergeDescendants = true) { contentDescription = hint }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.semantics(mergeDescendants = true) { contentDescription = hint.faceWords() }, verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(iconSize), tint = tint)
-            Text(value, style = style, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
+            ScoreText(value, style = style, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
         }
     }
 }
@@ -144,6 +147,8 @@ object AppIcons {
     val Chapters = IconPair(Icons.AutoMirrored.Outlined.MenuBook, Icons.AutoMirrored.Rounded.MenuBook)
     val Volumes = IconPair(Icons.AutoMirrored.Outlined.LibraryBooks, Icons.AutoMirrored.Rounded.LibraryBooks)
     val Score = IconPair(Icons.Outlined.StarOutline, Icons.Rounded.Star)
+    /** AniList's average score: ★ marks only the Viewer's own score. */
+    val AverageScore = IconPair(Icons.Outlined.Reviews, Icons.Rounded.Reviews)
     val MeanScore = IconPair(Icons.Outlined.Insights, Icons.Rounded.Insights)
     val Popularity = IconPair(Icons.Outlined.Group, Icons.Rounded.Group)
     val Favourites = IconPair(Icons.Outlined.FavoriteBorder, Icons.Rounded.Favorite)
@@ -166,7 +171,7 @@ object AppIcons {
         EntryStatus.Planning -> IconPair(Icons.Outlined.BookmarkBorder, Icons.Rounded.Bookmark)
         EntryStatus.Completed -> IconPair(Icons.Outlined.CheckCircle, Icons.Rounded.CheckCircle)
         EntryStatus.Paused -> IconPair(Icons.Outlined.PauseCircle, Icons.Rounded.PauseCircle)
-        EntryStatus.Dropped -> IconPair(Icons.Outlined.Block, Icons.Rounded.Block)
+        EntryStatus.Dropped -> IconPair(Icons.Outlined.StopCircle, Icons.Rounded.StopCircle)
     }
 
     fun progress(type: MediaType): IconPair = if (type == MediaType.Anime) Episodes else Chapters
@@ -234,7 +239,7 @@ fun IconFirstEntryItem(entry: Entry, ui: Ui, showStatus: Boolean) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconValue(progressIcon, e.progressShort(), e.progressHint(), tint = cs.onSurface)
                         Spacer(Modifier.weight(1f))
-                        e.scoreShown()?.let { IconValue(AppIcons.Score.on, it, "Your score: $it", tint = cs.primary) }
+                        e.score?.let { ScoreValue((it * 10).roundToInt()) }
                     }
                 }
                 if (canPlusOne) {
@@ -254,7 +259,7 @@ fun IconFirstEntryItem(entry: Entry, ui: Ui, showStatus: Boolean) {
                     Text(e.media.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconValue(progressIcon, e.progressShort(), e.progressHint(), MaterialTheme.typography.bodySmall)
-                        e.scoreShown()?.let { IconValue(AppIcons.Score.on, it, "Your score: $it", MaterialTheme.typography.bodySmall) }
+                        e.score?.let { ScoreValue((it * 10).roundToInt(), MaterialTheme.typography.bodySmall, MaterialTheme.colorScheme.onSurfaceVariant) }
                         IconFirstMarks(e, showStatus, entry)
                     }
                 }
@@ -287,14 +292,15 @@ fun IconFirstTab(tab: LibraryTab, status: EntryStatus?, type: MediaType, selecte
 
 // --- A stat tile: icon and value, the caption in the tooltip -------------------------------------------------------------
 
+/** A stat tile; with no [icon] the value carries its own sign, such as "± 12.4". */
 @Composable
-fun IconStatTile(icon: ImageVector, value: String, hint: String) {
+fun IconStatTile(icon: ImageVector?, value: String, hint: String) {
     val cs = MaterialTheme.colorScheme
     Hint(hint) {
         Surface(shape = MaterialTheme.shapes.medium, color = cs.surfaceContainerHigh, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "$hint: $value" }) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, Modifier.size(20.dp), tint = cs.primary)
-                Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
+                if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = cs.primary)
+                ScoreText(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp))
             }
         }
     }
@@ -303,7 +309,7 @@ fun IconStatTile(icon: ImageVector, value: String, hint: String) {
 /** Media details' stat strip, icon-first. */
 fun iconStats(m: Media): List<Triple<ImageVector, String, String>> = listOfNotNull(
     m.nextEpisode?.let { ep -> m.airingAt?.let { Triple(AppIcons.NextEpisode.on, "$ep · ${countdown(it - nowSeconds())}", "Episode $ep airs in ${countdown(it - nowSeconds())}") } },
-    m.averageScore?.let { Triple(AppIcons.Score.on, "$it%", "Score") },
+    m.averageScore?.let { Triple(AppIcons.AverageScore.on, "$it%", "Average score") },
     m.meanScore?.let { Triple(AppIcons.MeanScore.on, "$it%", "Mean score") },
     Triple(AppIcons.Popularity.on, compactCount(m.popularity), "Popularity: in ${compactCount(m.popularity)} Libraries"),
     Triple(AppIcons.Favourites.on, compactCount(m.favourites), "Favourites"),
