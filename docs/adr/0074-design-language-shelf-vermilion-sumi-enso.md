@@ -85,7 +85,8 @@ drew that too, with a toggle to compare it against the first drawing. Decided:
   - Titles, sentences, errors, info rows and the navigation bar's and rail's labels stay words.
 - **The Standard and Compact items** read, in place of the wording above:
   - the progress is an episode or chapter icon and "9 / 12" (tooltip "Episode 9 of 12");
-  - the score is a star and the value in the Viewer's format;
+  - the score is a star and the value in the Viewer's format, Stars too (★ 3); a Smileys score is its sentiment
+    icon, never an emoji;
   - the airing countdown follows a clock;
   - Rewatching or Rereading, Caught up and the status are icons with tooltips; "2 new" stays a badge with words;
   - the +1 button has a tooltip.
@@ -96,7 +97,12 @@ drew that too, with a toggle to compare it against the first drawing. Decided:
   - Stat displays (Media details' strip, Profile's stats cards, the Stats totals) are an icon and the value.
   - Search's filter chips show the icon and the filter's name when unset, and the icon and the value when set.
 - **Icons:** Material Symbols Rounded, outlined when idle or unselected, filled when selected or on. Each meaning has
-  one icon across the app, such as `smart_display` for episodes, `star` for a score and `insights` for a mean score.
+  one icon across the app. For example:
+  - `smart_display` for episodes;
+  - `star` for the Viewer's own score;
+  - `reviews` for AniList's average score and `insights` for its mean score;
+  - `play_circle`, `pause_circle` and `stop_circle` for Watching, Paused and Dropped.
+
   They are copied into `core:designsystem` as vector resources (Apache-2.0), an outlined and a filled file per icon,
   so they bring no library. AndroidX's `material-icons-extended` is frozen at 1.7 and has no rounded outlined style.
 - **The components:**
@@ -105,17 +111,17 @@ drew that too, with a toggle to compare it against the first drawing. Decided:
   - The edit-entry sheet has no footer. One row of six status icons comes first; the selected one widens to show its
     word. Then come icon-led fields, the short ones paired: progress beside rewatches, Started beside Completed, and
     Hide · Private · Remove in one row.
-  - One score control per Score format:
-    - 100-point: a slider, the value and Clear;
-    - 10-point decimal: − 0.5 + with tenths typed;
-    - 10-point: ten tiles;
+  - One score control per Score format, each ending in the same × that clears the score:
+    - 100-point: a slider, with the value beside it that can be typed;
+    - 10-point decimal: − 1 + with tenths typed;
+    - 10-point: a slider with ten stops;
     - Stars: five stars;
     - Smileys: three sentiment icons.
   - The login card is a tonal card with an icon, and the lapsed banner is a tonal card too.
   - One state component, centred where the content would be, serves every failed load and empty state.
   - Search's field takes the top bar's place.
   - Character and staff pages put the portrait at the left, at Media details' cover size.
-  - The Inbox is full-width rows; unseen rows are tinted.
+  - The Inbox is full-width rows, unseen ones tinted: the title or name, then what happened ("Episode 5 aired").
 - **Tokens:** none added. The avatar and the chart bars are Profile's own layout values.
 
 Consequences:
