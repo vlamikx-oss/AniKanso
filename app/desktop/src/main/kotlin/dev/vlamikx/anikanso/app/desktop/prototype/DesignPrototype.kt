@@ -92,7 +92,14 @@ import coil3.request.crossfade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class Screen(val label: String) { Icon("Icon"), Theme("Theme tokens"), Home("Home"), Library("Library"), Discover("Discover"), Details("Media details"), Profile("Profile") }
+enum class Screen(val label: String) {
+    Icon("Icon"), Theme("Theme tokens"), Home("Home"), Library("Library"), Discover("Discover"), Details("Media details"),
+    // Round two (wayfinder ticket 24).
+    Profile("Profile"), Sheet("Edit-entry sheet"), Login("Login"), States("States"), Search("Search"), Credits("Credits"), Inbox("Inbox"),
+}
+
+/** The screen on show, read by the window's arrow keys. */
+val CurrentScreen = mutableStateOf(Screen.Home)
 enum class Frame(val label: String, val width: Dp?) { Phone("Phone 412", 412.dp), Tablet("Tablet 840", 840.dp), Full("Full window", null) }
 enum class ListLayout { Standard, Compact }
 
@@ -158,11 +165,12 @@ fun main() = application {
         title = "AniKanso · design language prototype (wayfinder 13)",
         onPreviewKeyEvent = { event ->
             if (event.type != KeyEventType.KeyDown) return@Window false
-            when (event.key) {
-                Key.DirectionLeft -> { variant = Variant.entries[(variant.ordinal + Variant.entries.size - 1) % Variant.entries.size]; true }
-                Key.DirectionRight -> { variant = Variant.entries[(variant.ordinal + 1) % Variant.entries.size]; true }
-                else -> false
-            }
+            if (Proto.textFocused) return@Window false
+            val delta = when (event.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> return@Window false }
+            // On a round-two screen the arrows switch its options; elsewhere, the languages.
+            if (CurrentScreen.value in RoundTwoScreens) Proto.cycle(CurrentScreen.value, delta)
+            else variant = Variant.entries[(variant.ordinal + Variant.entries.size + delta) % Variant.entries.size]
+            true
         },
     ) {
         setSingletonImageLoaderFactory { context ->
@@ -203,7 +211,7 @@ internal fun PrototypeRoot(variant: Variant, onVariant: (Variant) -> Unit) {
         return
     }
 
-    var screen by remember { mutableStateOf(Screen.Home) }
+    var screen by CurrentScreen
     var frame by remember { mutableStateOf(Frame.Phone) }
     var dark by remember { mutableStateOf(false) }
     var amoled by remember { mutableStateOf(false) }
@@ -268,7 +276,12 @@ internal fun PrototypeRoot(variant: Variant, onVariant: (Variant) -> Unit) {
                     }
                 }
             }
-            VariantSwitcher(variant, onVariant, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
+            val r2 = RoundTwoScreens[screen]
+            if (r2 != null && opened == null) {
+                OptionSwitcher(screen, r2, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
+            } else {
+                VariantSwitcher(variant, onVariant, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
+            }
         }
     }
 }
@@ -283,15 +296,31 @@ internal fun AppFrame(variant: Variant, screen: Screen, ui: Ui, opened: Media?, 
             screen == Screen.Home -> screens.Home(ui)
             screen == Screen.Library -> screens.Library(ui)
             screen == Screen.Discover -> screens.Discover(ui)
-            screen == Screen.Profile -> RoundTwo()
+            screen in RoundTwoScreens -> RoundTwoContent(screen, ui)
             screen == Screen.Icon -> IconScreen(variant)
             screen == Screen.Theme -> ThemeTokensScreen(variant, ui)
-            else -> RoundTwo()
+            else -> Unit
         }
     }
-    val showsNavigation = screen !in setOf(Screen.Icon, Screen.Theme)
+    // Round-two overlays (the sheet, the picker sheet, a dialog) cover the navigation: they draw it themselves beneath.
+    val overlay = opened == null && (
+        (screen == Screen.Sheet && Proto.partOf(screen) != 5) ||
+            (screen == Screen.Search && Proto.partOf(screen) == 3) ||
+            (screen == Screen.Login && Proto.partOf(screen) == 4)
+        )
+    val showsNavigation = screen !in setOf(Screen.Icon, Screen.Theme) && !overlay
     if (!showsNavigation) return content()
-    val selected = when (screen) { Screen.Details -> Screen.Home; else -> screen }
+    val selected = when (screen) {
+        Screen.Details, Screen.Login, Screen.States, Screen.Credits, Screen.Inbox -> Screen.Home
+        Screen.Sheet -> Screen.Library
+        Screen.Search -> Screen.Discover
+        else -> screen
+    }
+    WithNavigation(variant, ui, selected, content)
+}
+
+@Composable
+internal fun WithNavigation(variant: Variant, ui: Ui, selected: Screen, content: @Composable () -> Unit) {
     if (ui.wide) {
         Row(Modifier.fillMaxSize()) {
             AppRail(variant, selected, ui.goTo)
@@ -379,13 +408,30 @@ private fun AppRail(variant: Variant, selected: Screen, goTo: (Screen) -> Unit) 
 }
 
 @Composable
-private fun RoundTwo() {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(
-            "Profile, the edit-entry sheet, the login card, Settings and the error states come in round two, " +
-                "drawn in the language picked here.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun OptionSwitcher(screen: Screen, r2: RoundTwoScreen, modifier: Modifier = Modifier) {
+    val i = Proto.optionOf(screen)
+    val option = r2.options[i]
+    Row(
+        modifier
+            .shadow(12.dp, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xF0101012))
+            .border(1.dp, Color(0xFF444448), RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .widthIn(max = 720.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous option", tint = Color.White,
+            modifier = Modifier.clip(CircleShape).clickable { Proto.cycle(screen, -1) }.padding(6.dp),
+        )
+        Column(Modifier.weight(1f, fill = false).padding(horizontal = 10.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("${screen.label} · option ${i + 1} of ${r2.options.size} · ${option.label}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(option.pitch, color = StripDim, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next option", tint = Color.White,
+            modifier = Modifier.clip(CircleShape).clickable { Proto.cycle(screen, 1) }.padding(6.dp),
         )
     }
 }
@@ -393,7 +439,7 @@ private fun RoundTwo() {
 // --- The prototype's own controls (not part of any design) -------------------------------------------------------
 
 private val StripText = Color(0xFFE8E8EA)
-private val StripDim = Color(0xFF9A9AA0)
+internal val StripDim = Color(0xFF9A9AA0)
 private val StripOn = Color(0xFFFFD54F)
 
 @Composable
@@ -414,7 +460,7 @@ private fun ControlStrip(
     ) {
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             StripLabel("PROTOTYPE · screen")
-            Screen.entries.filter { it != Screen.Details && it != Screen.Profile }.forEach { s ->
+            Screen.entries.filter { it != Screen.Details }.forEach { s ->
                 StripToggle(s.label, screen == s) { onScreen(s) }
             }
             StripLabel("details of")
@@ -422,6 +468,7 @@ private fun ControlStrip(
                 StripToggle(d.media.title.take(22), screen == Screen.Details && hero == i) { onHero(i) }
             }
         }
+        RoundTwoStrip(screen)
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             StripLabel("frame")
             Frame.entries.forEach { f -> StripToggle(f.label, frame == f) { onFrame(f) } }
@@ -453,12 +500,12 @@ private fun ControlStrip(
 }
 
 @Composable
-private fun StripLabel(text: String) {
+internal fun StripLabel(text: String) {
     Text(text, color = StripDim, fontSize = 11.sp, modifier = Modifier.padding(start = 10.dp, end = 4.dp))
 }
 
 @Composable
-private fun StripToggle(text: String, on: Boolean, onClick: () -> Unit) {
+internal fun StripToggle(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
         text,
         color = if (on) Color.Black else StripText,

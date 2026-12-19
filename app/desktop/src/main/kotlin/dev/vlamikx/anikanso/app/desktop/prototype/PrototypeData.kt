@@ -241,8 +241,88 @@ fun loadCatalogue(): Catalogue {
 private fun resource(name: String): String =
     Thread.currentThread().contextClassLoader.getResource("prototype/queries/$name")!!.readText()
 
-private fun post(client: HttpClient, query: String): JsonObject {
-    val body = buildJsonObject { put("query", query) }.toString()
+// --- Round two: the credit pages (wayfinder ticket 24) ---------------------------------------------------------------
+
+data class PersonMedia(val media: Relation, val role: String, val year: Int?, val voiceActor: Person? = null, val character: Person? = null)
+
+data class CharacterPage(
+    val person: Person, val native: String?, val alternative: List<String>, val description: String,
+    val info: List<Pair<String, String>>, val favourites: Int, val media: List<PersonMedia>,
+)
+
+data class StaffPage(
+    val person: Person, val native: String?, val description: String, val info: List<Pair<String, String>>,
+    val favourites: Int, val media: List<PersonMedia>, val characters: List<PersonMedia>,
+)
+
+data class StudioPage(val name: String, val favourites: Int, val media: List<Relation>)
+
+class Credits(val character: CharacterPage?, val staff: StaffPage?, val studio: StudioPage?)
+
+/** One request for a character and its Japanese voice actor from the first hero, and the hero's studio. */
+fun loadCredits(c: Catalogue): Credits {
+    val hero = c.heroes.first()
+    val edge = hero.characters.first { it.voiceActor != null }
+    val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build()
+    val vars = buildJsonObject {
+        put("c", edge.character.id)
+        put("s", edge.voiceActor!!.id)
+        put("studio", hero.media.studio ?: "")
+    }
+    val data = post(client, resource("credits.graphql"), vars).obj("data")!!
+    fun person(o: JsonObject) = Person(o.int("id")!!, o.obj("name")?.str("userPreferred").orEmpty(), o.obj("image")?.str("large"))
+    fun relation(n: JsonObject, type: String = "") = Relation(
+        type, n.int("id")!!, n.obj("title")?.str("userPreferred").orEmpty(), n.str("format"),
+        n.obj("coverImage")?.str("large"), n.obj("coverImage")?.str("color")?.let(::parseColor),
+    )
+    val ch = data.obj("character")?.let { o ->
+        CharacterPage(
+            person = person(o),
+            native = o.obj("name")?.str("native"),
+            alternative = o.obj("name")?.arr("alternative").orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }.filter { it.isNotBlank() },
+            description = o.str("description").orEmpty(),
+            info = listOfNotNull(
+                o.str("gender")?.let { "Gender" to it }, o.str("age")?.let { "Age" to it },
+                fuzzyDate(o.obj("dateOfBirth"))?.let { "Birthday" to it }, o.str("bloodType")?.let { "Blood type" to it },
+            ),
+            favourites = o.int("favourites") ?: 0,
+            media = o.obj("media")?.arr("edges").orEmpty().map { it as JsonObject }.map { e ->
+                val n = e.obj("node")!!
+                PersonMedia(relation(n), e.str("characterRole").orEmpty(), n.int("seasonYear"), voiceActor = e.arr("voiceActors")?.firstOrNull()?.let { person(it as JsonObject) })
+            },
+        )
+    }
+    val st = data.obj("staff")?.let { o ->
+        StaffPage(
+            person = person(o),
+            native = o.obj("name")?.str("native"),
+            description = o.str("description").orEmpty(),
+            info = listOfNotNull(
+                o.arr("primaryOccupations")?.mapNotNull { (it as? JsonPrimitive)?.content }?.takeIf { it.isNotEmpty() }?.let { "Occupations" to it.joinToString() },
+                o.str("gender")?.let { "Gender" to it }, fuzzyDate(o.obj("dateOfBirth"))?.let { "Birthday" to it },
+                o.str("homeTown")?.let { "Home town" to it },
+                o.arr("yearsActive")?.mapNotNull { (it as? JsonPrimitive)?.content }?.takeIf { it.isNotEmpty() }?.let { "Years active" to it.joinToString("–") + (if (it.size == 1) "–" else "") },
+            ),
+            favourites = o.int("favourites") ?: 0,
+            media = o.obj("staffMedia")?.arr("edges").orEmpty().map { it as JsonObject }.map { e ->
+                val n = e.obj("node")!!
+                PersonMedia(relation(n), e.str("staffRole").orEmpty(), n.int("seasonYear"))
+            },
+            characters = o.obj("characterMedia")?.arr("edges").orEmpty().map { it as JsonObject }.mapNotNull { e ->
+                val n = e.obj("node")!!
+                val character = e.arr("characters")?.firstOrNull()?.let { person(it as JsonObject) } ?: return@mapNotNull null
+                PersonMedia(relation(n), e.str("characterRole").orEmpty(), null, character = character)
+            },
+        )
+    }
+    val studio = data.obj("studio")?.let { o ->
+        StudioPage(o.str("name").orEmpty(), o.int("favourites") ?: 0, o.obj("media")?.arr("nodes").orEmpty().map { relation(it as JsonObject) })
+    }
+    return Credits(ch, st, studio)
+}
+
+private fun post(client: HttpClient, query: String, variables: JsonObject? = null): JsonObject {
+    val body = buildJsonObject { put("query", query); variables?.let { put("variables", it) } }.toString()
     val request = HttpRequest.newBuilder(URI("https://graphql.anilist.co"))
         .timeout(Duration.ofSeconds(30))
         .header("Content-Type", "application/json")

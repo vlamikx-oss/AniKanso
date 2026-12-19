@@ -51,8 +51,24 @@ as D (commit `99eb17e`) and turned down. A, B and C stay for comparison.
 The launcher icons are real SVGs in `resources/prototype/icons/`, written by `make_icons.py` (adaptive background,
 foreground and monochrome layers, and the desktop's composite).
 
-## Not in this round
+## Round two (wayfinder ticket 24, Design language, round two)
 
-Profile (stats cards, charts, favourites, Edit order), the edit-entry sheet and its five score controls, the login
-card's variants, the lapsed banner, `LoginKey`, the error and empty states, search mode and the genre and tag picker,
-"See all" lists and credit pages. They come in a second round, drawn in the language picked here.
+The pieces round one left out, all in Shelf. The language is settled, so on these screens the **floating bar (and ← →)
+switches the open structural choices of the screen**, Option 1, 2, 3, not languages. The strip's third row,
+"ROUND TWO · part", picks the part of the screen and its own controls (score format, advanced scores, manga, lapsed).
+Code: `RoundTwo.kt` (the registry of parts and options) and `R2*.kt`, one file per screen.
+
+| Screen | Parts | Options |
+|---|---|---|
+| Profile | Profile, Stats, Favourites, Edit order | Banner hero · Header card · Tonal row (header, stats cards, favourites tiles) |
+| Edit-entry sheet | In Library, Not in Library, Loading, Couldn't load, Guest, Score controls | Status chips · Status menu · Status list |
+| Login | Login card uses, Lapsed banner, LoginKey Android, LoginKey desktop, Different user | Plain · Tonal card · Cover collage (card and banner) |
+| States | Failed load, 429 countdown, Snackbars, Placeholders, Empty states | Centred · In a card |
+| Search | Library search, Discover search, People results, Genre and tag picker, Seasonal bar | Field in the bar · Search bar (field and chips) |
+| Credits | See all characters, See all staff, Character, Staff, Studio | Portrait beside · Centred portrait |
+| Inbox | Inbox, Inbox Guest, Settings notifications off | List rows · Cards |
+
+Credits loads one character, its Japanese voice actor and the first hero's studio live when it first opens (one more
+request, `queries/credits.graphql`); nothing is stored. Without a window:
+`./gradlew :app:desktop:prototypeSnapshots -Pout=<dir> -Pscreens=RoundTwo[:Profile,Sheet] [-Pdark=true] [-Pwidth=840]`
+writes every part and option.

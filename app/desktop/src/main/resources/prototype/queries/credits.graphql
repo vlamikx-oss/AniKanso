@@ -1,0 +1,28 @@
+# PROTOTYPE (wayfinder ticket 24): one character, one staff member and one studio for the credit pages. Run live when
+# the Credits screen first opens, never stored.
+query ($c: Int, $s: Int, $studio: String) {
+  character: Character(id: $c) {
+    id name { userPreferred native alternative } image { large } description(asHtml: false) gender age
+    dateOfBirth { year month day } bloodType favourites
+    media(perPage: 12, sort: [POPULARITY_DESC]) {
+      edges { characterRole node { id type format seasonYear title { userPreferred } coverImage { large color } }
+        voiceActors(language: JAPANESE) { id name { userPreferred } image { large } } }
+    }
+  }
+  staff: Staff(id: $s) {
+    id name { userPreferred native } image { large } description(asHtml: false) primaryOccupations gender
+    dateOfBirth { year month day } homeTown yearsActive favourites
+    staffMedia(perPage: 12, sort: [POPULARITY_DESC]) {
+      edges { staffRole node { id type format seasonYear title { userPreferred } coverImage { large color } } }
+    }
+    characterMedia(perPage: 12, sort: [POPULARITY_DESC]) {
+      edges { characterRole node { id title { userPreferred } coverImage { large color } } characters { id name { userPreferred } image { large } } }
+    }
+  }
+  studio: Studio(search: $studio) {
+    id name favourites
+    media(perPage: 24, sort: [POPULARITY_DESC], isMain: true) {
+      nodes { id type format seasonYear title { userPreferred } coverImage { large color } }
+    }
+  }
+}

@@ -273,7 +273,7 @@ object ShelfScreens : VariantScreens {
 }
 
 @Composable
-private fun ShelfSectionStyle(): SectionStyle {
+internal fun ShelfSectionStyle(): SectionStyle {
     val cs = MaterialTheme.colorScheme
     val shapes = MaterialTheme.shapes
     return SectionStyle(
@@ -348,14 +348,14 @@ private fun ShelfEntryCard(media: Media, entry: Entry?, ui: Ui) {
 }
 
 @Composable
-private fun ScrimIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+internal fun ScrimIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
     Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x66000000)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = Color.White)
     }
 }
 
 @Composable
-private fun ShelfTopBar(title: String, ui: Ui, bell: Boolean) {
+internal fun ShelfTopBar(title: String, ui: Ui, bell: Boolean) {
     Column {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -370,7 +370,7 @@ private fun ShelfTopBar(title: String, ui: Ui, bell: Boolean) {
 }
 
 @Composable
-private fun PendingLine(ui: Ui) {
+internal fun PendingLine(ui: Ui) {
     if (ui.pending == 0) return
     Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.CloudUpload, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -384,19 +384,19 @@ private fun PendingLine(ui: Ui) {
 }
 
 @Composable
-private fun LayoutToggle(ui: Ui) {
+internal fun LayoutToggle(ui: Ui) {
     IconButton(onClick = { ui.setLayout(if (ui.layout == ListLayout.Standard) ListLayout.Compact else ListLayout.Standard) }) {
         Icon(if (ui.layout == ListLayout.Standard) Icons.Rounded.ViewHeadline else Icons.Rounded.ViewAgenda, "Switch to ${if (ui.layout == ListLayout.Standard) "Compact" else "Standard"}")
     }
 }
 
 @Composable
-private fun ShelfHeader(text: String) {
+internal fun ShelfHeader(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
 }
 
 @Composable
-private fun Pill(text: String, container: Color, content: Color) {
+internal fun Pill(text: String, container: Color, content: Color) {
     Surface(shape = CircleShape, color = container) {
         Text(text, style = MaterialTheme.typography.labelSmall, color = content, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
     }
@@ -404,7 +404,7 @@ private fun Pill(text: String, container: Color, content: Color) {
 
 /** The marks a row can carry: "2 new", "Rewatching", "Caught up", or its status. */
 @Composable
-private fun EntryMarks(e: Entry, showStatus: Boolean, original: Entry) {
+internal fun EntryMarks(e: Entry, showStatus: Boolean, original: Entry) {
     val cs = MaterialTheme.colorScheme
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (e.newCount > 0) Pill("${e.newCount} new", cs.primary, cs.onPrimary)
@@ -420,7 +420,7 @@ private fun EntryMarks(e: Entry, showStatus: Boolean, original: Entry) {
 }
 
 @Composable
-private fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean) {
+internal fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean) {
     val e = ui.live(entry)
     val cs = MaterialTheme.colorScheme
     val t = LocalTokens.current
@@ -494,7 +494,7 @@ private fun ShelfAirsTodayCard(item: AirsToday, ui: Ui) {
 }
 
 @Composable
-private fun ShelfPoster(m: Media, ui: Ui) {
+internal fun ShelfPoster(m: Media, ui: Ui) {
     val t = LocalTokens.current
     val cs = MaterialTheme.colorScheme
     val entry = if (ui.guest) null else ui.entryFor(m)
