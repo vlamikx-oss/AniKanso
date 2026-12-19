@@ -1,6 +1,6 @@
 # 0034. Reproducible builds vs baseline profiles
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0045, amended 2026-11-22 by spike S8
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0045, amended 2026-11-22 by spike S8, amended 2026-12-19 by ADR-0077 (below)
 
 ## Context
 F-Droid documents non-reproducible `baseline.prof`. `dexLayoutOptimization = true`, which some apps turn on, takes the risky dex-rewriting path.
@@ -21,3 +21,12 @@ Release CI is slower. Builds with the reproducible flag carry no startup profile
 ## Amendment (2026-11-28): no store recipe
 - The template ships no store recipe (ADR-0063). The flag and `checkReproducibleRelease` stay, for any app whose
   store rebuilds the APK from source and publishes it only when it matches the developer's.
+
+## Amendment (2026-12-19): ADR-0077
+- **Five journeys.** `:baselineprofile` records five journeys instead of the cold start alone: a cold start to Home
+  drawn, a Library scroll, Media details, the edit-entry sheet and Discover. They run on the Offline sample. Only the
+  cold start goes into the startup profile.
+- **Regenerated each release.** The owner regenerates the profiles on their phone as a release step. `ciRelease`
+  refuses a profile that names an app class the build no longer has, so a stale profile can't ship. Pull request CI
+  doesn't check it.
+- **What stands.** `dexLayoutOptimization = false` and the reproducible flag stand.
