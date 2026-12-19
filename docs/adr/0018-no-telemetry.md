@@ -1,6 +1,6 @@
 # 0018. No crash reporting or telemetry
 
-Status: accepted (2026-11-03)
+Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket (below)
 
 ## Context
 FOSS-first, with F-Droid anti-feature and privacy concerns.
@@ -10,3 +10,30 @@ No telemetry or crash SDKs. `PRIVACY.md` says no data is collected. Release buil
 
 ## Consequences
 Bugs come from user reports. Apps can add ACRA without an anti-feature.
+
+## Amendment (2026-12-19): Privacy policy and release texts
+AniKanso logs in to AniList, keeps the Viewer's data and token on the device and posts notifications. "No data is
+collected" still holds, but `PRIVACY.md` has to say more, and keep up with what the app does.
+- **What leaves the device.**
+  - Requests to AniList's API. The token goes there and nowhere else (ADR-0069).
+  - Requests to AniList's image servers.
+  - Login happens on AniList's website, in the browser.
+  - GitHub gets something only when the person submits Report a problem. The report is a public issue, and the form
+    says so.
+  - Nothing else: no push service (airing notifications are worked out on the device, ADR-0075) and no Google services.
+- **No update check in v1.** The app never contacts GitHub on its own. The README tells people to follow releases
+  with Obtainium or GitHub's release notifications.
+- **`PRIVACY.md`** speaks plainly, for both platforms, about:
+  - what is stored and where, including that the database isn't encrypted;
+  - what leaves the device;
+  - what backups keep (ADR-0069);
+  - what is never collected;
+  - every Android permission, with its reason;
+  - how to remove the data, on the device and on AniList.
+- **A checked permission list.**
+  - A `ciCheck` task reads the release variant's merged Android manifest. It fails (`[AF-RELEASE-…]`) on any
+    `<uses-permission>` that `PRIVACY.md`'s Permissions section doesn't name.
+  - Permissions the app defines itself, such as AndroidX's `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, are skipped.
+  - A library adds permissions without anyone editing a manifest: WorkManager alone brings four.
+
+A new permission, from code or from a library, now needs its sentence in `PRIVACY.md` before `ciCheck` passes.
