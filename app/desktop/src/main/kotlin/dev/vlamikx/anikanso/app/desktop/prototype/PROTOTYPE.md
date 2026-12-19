@@ -72,3 +72,13 @@ Credits loads one character, its Japanese voice actor and the first hero's studi
 request, `queries/credits.graphql`); nothing is stored. Without a window:
 `./gradlew :app:desktop:prototypeSnapshots -Pout=<dir> -Pscreens=RoundTwo[:Profile,Sheet] [-Pdark=true] [-Pwidth=840]`
 writes every part and option.
+
+### Icon-first (the owner's direction, 2026-12-19)
+
+The strip's **Icon-first** toggle, on by default, appears on Home, Library, Discover, Media details and every
+round-two screen. It switches to icons and values with tooltips (`IconFirst.kt`: `Hint`, `AppIcons`) in rows, Library's
+tabs, the stat strips, Profile's stats, search chips and the edit-entry sheet (`R2SheetIcons.kt`). With it on, the
+sheet's options are "Paired rows" and "One field per row". Off shows round two as first drawn.
+
+Verdict (ticket 24, ADR-0074 amended in PR #29): icon-first; Profile option 1; the sheet "Paired rows"; login card
+option 2; states option 1; search option 1; person pages option 1; Inbox option 1; no new tokens.
