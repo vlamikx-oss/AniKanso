@@ -52,6 +52,10 @@ _Avoid_: interactor
 The integer that identifies a release to stores. It always follows the version formula.
 _Avoid_: build number
 
+**Smoke test**:
+A short run of a packaged build, as a Guest against live AniList, proving that what a release ships starts and talks to AniList. It is skipped while AniList isn't answering, except before a release (ADR-0060).
+_Avoid_: end-to-end test, UI test, sanity check
+
 ## AniList
 
 **Viewer**:

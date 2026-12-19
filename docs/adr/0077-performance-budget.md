@@ -1,6 +1,6 @@
 # 0077. The performance budget: startup, profiles, images, a blur on minSdk 31 and a desktop AOT cache
 
-Status: accepted (2026-12-19)
+Status: accepted (2026-12-19), amended 2026-12-19 by ADR-0078 (below)
 
 ## Context
 The brief promises "a simpler, faster AniList client". Nothing in the template measures or holds that:
@@ -151,3 +151,14 @@ AniList stores images at these sizes:
   - AppCDS:
     - it's slower than the AOT cache;
     - an archive created on first launch can't be written into `/opt`.
+
+## Amendment (2026-12-19): ADR-0078
+- **One live launch.** After the five timed launches, `ciDesktopSmoke` starts the packaged app once more, in a live
+  mode. After Home drawn, it loads Discover's first Chart page from AniList, then exits.
+  - This is the only test that sends a request through the shipped runtime: its TLS, OkHttp and Apollo.
+  - It fails `[AF-RELEASE-06]` when the request can't complete for a reason in the app.
+- **Two runs stay offline.** `--smoke-test` and the AOT training run still make no request, so the timed launches
+  measure Home drawn alone.
+- **Outages.** Like the Android smoke test (ADR-0060), it's skipped with a warning while AniList isn't answering, except
+  in `ciRelease`.
+- **When it arrives.** Discover's issue adds it.

@@ -1,6 +1,6 @@
 # 0060. The minified smoke test runs the release APK against the live API
 
-Status: accepted (2026-11-27), by ticket 18 (spike S10).
+Status: accepted (2026-11-27), by ticket 18 (spike S10), amended 2026-12-19 by ADR-0078 (below)
 
 ## Context
 ADR-0038 relies on the libraries' own R8 rules and has a Maestro flow on the minified APK catch a rule that is missing. `verify` runs on every pull request, where no `SIGNING_*` secrets exist, so the release APK is unsigned and can't be installed. Two release-like APKs that install without secrets were weighed:
@@ -21,3 +21,39 @@ The app can also run on its bundled sample (`-Panikanso.sample.offline=true`, AD
 
 ## Consequences
 The smoke test tests the very dex a release ships. A Rick and Morty API outage longer than the retry fails it, and `verify` stays red until the API is back. The smoke install can't replace a copy of the app signed with a key other than a smoke key on the same device. `ciCheck` doesn't run it, since it needs a device. Ticket 19 runs it on the GitHub emulator runner.
+
+## Amendment (2026-12-19): ADR-0078
+The app now talks to AniList, so this section replaces two parts above:
+- the flow bullet: Rick Sanchez, "Pilot" and the REST call;
+- the consequence about a Rick and Morty API outage.
+
+- **A Guest's flow on live AniList.** It starts with the app's data cleared:
+  1. Home shows a Guest's login card. This needs no network and covers Room, DataStore and the design system.
+  2. Discover's first Chart row shows a card. This covers Apollo, the throttle (ADR-0073) and R8 on the generated
+     models.
+  3. A search for "Cowboy Bebop" finds it, and it opens.
+  4. Media details shows "Spike Spiegel". This covers the nested lazy request.
+  5. His character page's Media tab shows "Tengoku no Tobira". This covers Navigation 3's serialized keys.
+  6. Profile, its gear, then Settings: the licences list shows a library's name. This covers AboutLibraries' generated
+     JSON.
+- **Selectors and timing.**
+  - The flow navigates by Compose test tags exposed as resource ids: `testTagsAsResourceId` at the Android root, and
+    Maestro's `id:`.
+  - It asserts AniList's data, never UI strings, so it holds in any device language.
+  - It takes a screenshot at each step.
+  - A run makes about 10–12 requests.
+  - Each wait lasts 90 s, longer than a 429's lockout, which the throttle rides out.
+- **It grows with the app.** Until those screens exist, the flow waits only for the start screen. Each Feature on the
+  path adds its step in its own issue.
+- **An AniList outage skips it, except before a release.**
+  - `android-smoke.sh` first sends one small query from the runner.
+  - If AniList isn't answering (a timeout, a 5xx, a 524, or a 403 "API disabled"), the job passes with a warning
+    annotation and the flow doesn't run.
+  - A 429 waits out `Retry-After`. AniList may block an IP that ignores it.
+  - Otherwise the flow runs, with its second attempt.
+- **A release can't skip.** `release.yml` gains an emulator job that runs `ciSmoke` with skipping off, before anything
+  is published.
+- **It also runs weekly.** A scheduled `watch` workflow runs it on `main`, beside the live-schema check (ADR-0031). It
+  skips as a pull request does, since an outage isn't a change on AniList's side. A failure emails the owner.
+- **The new consequence.** An AniList outage no longer blocks a pull request. A missing keep rule merged during one is
+  found by the next pull request, the weekly run or the release.

@@ -1,7 +1,7 @@
 # 0031. Apollo default engines, no Ktor engine bridge
 
 Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-12-19 by the Template residue ticket
-(below)
+and by ADR-0078 (below)
 
 ## Context
 `apollo-engine-ktor` for Apollo 5 exists only as 1.0.0-alpha.0. The user wants zero platform-specific network code.
@@ -28,7 +28,8 @@ Apollo talks to `https://graphql.anilist.co`. `core:network`'s schema is AniList
   was weighed: it would need a token other than `GITHUB_TOKEN` to trigger CI, for a schema that changes rarely and
   mostly by adding fields.
 - **Checked against the live schema.** A `ci*` task downloads the live schema into `build/` and compiles every
-  operation against it, failing with an `[AF-…]` message that names the operation and the field. The Migration and
-  tests ticket decides where it runs.
+  operation against it, failing with an `[AF-…]` message that names the operation and the field. It runs in
+  `ciRelease` and in the weekly `watch` workflow (ADR-0078). It never runs in `ciCheck`, where a change or an outage
+  on AniList's side would fail unrelated pull requests.
 - **AniList's work, not ours.** `REUSE.toml` gives the file AniList's copyright under a `LicenseRef` to AniList's API
   terms, not the project's GPL.
