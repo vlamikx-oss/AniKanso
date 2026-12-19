@@ -1,6 +1,6 @@
 # 0074. The design language: Shelf, a vermilion seed and the sumi ensō icon
 
-Status: accepted (2026-12-17)
+Status: accepted (2026-12-17), amended 2026-12-19 by the Design language, round two ticket (below)
 
 ## Context
 The template draws Material 3 as it comes: `SeedColor` is the template's green (`core:designsystem`'s
@@ -72,3 +72,53 @@ different on Media details and in the edit sheet; with the ring everywhere, a 44
   and the genre and tag picker, "See all" lists and credit pages) are drawn in Shelf by a second prototype ticket.
   It may add tokens; changing these amends this record.
 - ADR-0056 stands: MaterialKolor's core artifact builds every scheme, the cover's and the accent's too.
+
+## Amendment (2026-12-19): Design language, round two
+A second throwaway prototype on the same branch drew the remaining components in Shelf. The owner then asked for an
+app that is more icon-based and self-descriptive where it suits, always with hints, and more compact. The prototype
+drew that too, with a toggle to compare it against the first drawing. Decided:
+
+- **Icon-first, always with hints.**
+  - Where an icon says it plainly, the icon and the value replace a text label.
+  - Every icon-only control and icon-led value has a Material 3 plain tooltip that names it: on hover on the desktop,
+    on long-press on Android. The same text is its screen-reader label, such as "Episode 9 of 12" or "Your score: 8.5".
+  - Titles, sentences, errors, info rows and the navigation bar's and rail's labels stay words.
+- **The Standard and Compact items** read, in place of the wording above:
+  - the progress is an episode or chapter icon and "9 / 12" (tooltip "Episode 9 of 12");
+  - the score is a star and the value in the Viewer's format;
+  - the airing countdown follows a clock;
+  - Rewatching or Rereading, Caught up and the status are icons with tooltips; "2 new" stays a badge with words;
+  - the +1 button has a tooltip.
+  The covers, the card, the progress bar and every token stay.
+- **Elsewhere:**
+  - Library's status tabs are an icon and the count, and the selected tab also shows its word; Custom list tabs keep
+    their names.
+  - Stat displays (Media details' strip, Profile's stats cards, the Stats totals) are an icon and the value.
+  - Search's filter chips show the icon and the filter's name when unset, and the icon and the value when set.
+- **Icons:** Material Symbols Rounded, outlined when idle or unselected, filled when selected or on. Each meaning has
+  one icon across the app, such as `smart_display` for episodes, `star` for a score and `insights` for a mean score.
+  They are copied into `core:designsystem` as vector resources (Apache-2.0), an outlined and a filled file per icon,
+  so they bring no library. AndroidX's `material-icons-extended` is frozen at 1.7 and has no rounded outlined style.
+- **The components:**
+  - Profile opens on the banner, like Media details: a 96 dp avatar over its edge, the Anime and Manga stats cards
+    stacked, favourites titled under the cover.
+  - The edit-entry sheet has no footer. One row of six status icons comes first; the selected one widens to show its
+    word. Then come icon-led fields, the short ones paired: progress beside rewatches, Started beside Completed, and
+    Hide · Private · Remove in one row.
+  - One score control per Score format:
+    - 100-point: a slider, the value and Clear;
+    - 10-point decimal: − 0.5 + with tenths typed;
+    - 10-point: ten tiles;
+    - Stars: five stars;
+    - Smileys: three sentiment icons.
+  - The login card is a tonal card with an icon, and the lapsed banner is a tonal card too.
+  - One state component, centred where the content would be, serves every failed load and empty state.
+  - Search's field takes the top bar's place.
+  - Character and staff pages put the portrait at the left, at Media details' cover size.
+  - The Inbox is full-width rows; unseen rows are tinted.
+- **Tokens:** none added. The avatar and the chart bars are Profile's own layout values.
+
+Consequences:
+- `core:designsystem` gains the icon set and a tooltip wrapper beside the Shelf tokens. Every Feature takes icons from
+  that set, not from a library.
+- The deferred components are drawn, so the second prototype ticket the consequences above name is done.
