@@ -1,6 +1,6 @@
 # 0074. The design language: Shelf, a vermilion seed and the sumi ensō icon
 
-Status: accepted (2026-12-17), amended 2026-12-19 by the Design language, round two ticket (below)
+Status: accepted (2026-12-17), amended 2026-12-19 by the Design language, round two ticket (below), amended 2026-12-19 by ADR-0077 (below)
 
 ## Context
 The template draws Material 3 as it comes: `SeedColor` is the template's green (`core:designsystem`'s
@@ -128,3 +128,11 @@ Consequences:
 - `core:designsystem` gains the icon set and a tooltip wrapper beside the Shelf tokens. Every Feature takes icons from
   that set, not from a library.
 - The deferred components are drawn, so the second prototype ticket the consequences above name is done.
+
+## Amendment (2026-12-19): ADR-0077
+- **Dynamic colour on every Android device.** minSdk is 31, so Wallpaper, the default on Android, is offered on every
+  Android device. The vermilion seed is the scheme on the desktop, and on Android when the Colour setting picks it.
+- **The cover theme.**
+  - It builds its scheme from the card's `coverImage.color` in Room, so Media details' first frame is already themed.
+  - Its cache is a process-wide in-memory LRU of 32 schemes, keyed by colour, dark mode and AMOLED black (the Pure
+    black Setting), and never written to disk.
