@@ -108,7 +108,7 @@ fun SheetScreen(ui: Ui, option: Int, part: Int) {
                     2 -> SheetLoading()
                     3 -> SheetFailed()
                     4 -> LoginCardR2(Proto.optionOf(Screen.Login), ui, "Log in to track this", "Keep your progress, scores and notes on AniList.", null)
-                    else -> SheetFields(ui, entry, option)
+                    else -> if (Proto.iconFirst) IconFirstSheetFields(ui, entry, option) else SheetFields(ui, entry, option)
                 }
             }
         }
@@ -116,7 +116,7 @@ fun SheetScreen(ui: Ui, option: Int, part: Int) {
 }
 
 @Composable
-private fun SheetHeader(m: Media) {
+internal fun SheetHeader(m: Media) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(m.coverMedium, m.color, MaterialTheme.shapes.small, Modifier.size(48.dp, 68.dp))
@@ -328,7 +328,7 @@ private fun Stepper(label: String, value: Int, total: Int?, showValue: Boolean =
 }
 
 @Composable
-private fun DateField(label: String, value: String?, modifier: Modifier) {
+internal fun DateField(label: String, value: String?, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     Surface(onClick = {}, shape = MaterialTheme.shapes.small, color = Color.Transparent, modifier = modifier.border(1.dp, cs.outline, MaterialTheme.shapes.small)) {
         Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -356,7 +356,7 @@ private fun SwitchRow(title: String, subtitle: String?, on: Boolean, onChange: (
 // --- Score controls, one per Score format. Tapping the selected value clears it. -------------------------------------
 
 @Composable
-fun ScoreControl(format: ScoreFormat, raw: Int, onRaw: (Int) -> Unit) {
+fun ScoreControl(format: ScoreFormat, raw: Int, compact: Boolean = false, onRaw: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
     when (format) {
         ScoreFormat.Point100 -> Column {
@@ -365,7 +365,7 @@ fun ScoreControl(format: ScoreFormat, raw: Int, onRaw: (Int) -> Unit) {
                 Slider(value = raw.toFloat(), onValueChange = { onRaw(it.roundToInt()) }, valueRange = 0f..100f, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onRaw(0) }, enabled = raw > 0) { Text("Clear") }
             }
-            Text("A whole number, 0–100; drag or type it", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+            if (!compact) Text("A whole number, 0–100; drag or type it", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
         }
         ScoreFormat.Point10Decimal -> Row(verticalAlignment = Alignment.CenterVertically) {
             FilledTonalIconButton(onClick = { onRaw((raw - 5).coerceAtLeast(0)) }, enabled = raw > 0) { Icon(Icons.Rounded.Remove, "Less") }
@@ -376,7 +376,7 @@ fun ScoreControl(format: ScoreFormat, raw: Int, onRaw: (Int) -> Unit) {
                 modifier = Modifier.width(96.dp).padding(horizontal = 8.dp).protoTextField(),
             )
             FilledTonalIconButton(onClick = { onRaw((raw + 5).coerceAtMost(100)) }, enabled = raw < 100) { Icon(Icons.Rounded.Add, "More") }
-            Text("/ 10 · − and + by 0.5, tenths typed", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp))
+            if (!compact) Text("/ 10 · − and + by 0.5, tenths typed", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp)) else Text("/ 10", style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         }
         ScoreFormat.Point10 -> {
             val value = raw / 10
@@ -406,7 +406,7 @@ fun ScoreControl(format: ScoreFormat, raw: Int, onRaw: (Int) -> Unit) {
                         modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onRaw(if (value == n) 0 else listOf(10, 30, 50, 70, 90)[n - 1]) }.padding(4.dp),
                     )
                 }
-                Text(if (value == 0) "No score" else "$value of 5", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                if (!compact) Text(if (value == 0) "No score" else "$value of 5", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
             }
         }
         ScoreFormat.Point3 -> {
@@ -418,17 +418,17 @@ fun ScoreControl(format: ScoreFormat, raw: Int, onRaw: (Int) -> Unit) {
                     Icons.Rounded.SentimentSatisfied to "Liked",
                 ).forEachIndexed { i, (face, label) ->
                     val selected = value == i
-                    Surface(
+                    Hint(label) { Surface(
                         onClick = { onRaw(if (selected) 0 else listOf(35, 60, 85)[i]) },
                         shape = MaterialTheme.shapes.medium,
                         color = if (selected) cs.primaryContainer else cs.surfaceContainerHighest,
-                        modifier = Modifier.width(88.dp),
+                        modifier = Modifier.width(if (compact) 64.dp else 88.dp),
                     ) {
                         Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(face, null, Modifier.size(32.dp), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
-                            Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
+                            if (!compact) Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
                         }
-                    }
+                    } }
                 }
             }
         }
@@ -436,7 +436,7 @@ fun ScoreControl(format: ScoreFormat, raw: Int, onRaw: (Int) -> Unit) {
 }
 
 @Composable
-private fun AdvancedScores(raw: Int, onMean: (Int) -> Unit) {
+internal fun AdvancedScores(raw: Int, onMean: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val names = listOf("Story", "Characters", "Visuals", "Audio", "Enjoyment")
     var values by remember { mutableStateOf(listOf(85, 90, 70, 0, 95)) }

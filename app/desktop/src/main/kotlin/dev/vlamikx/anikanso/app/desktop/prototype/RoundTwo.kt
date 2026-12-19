@@ -42,7 +42,10 @@ import androidx.compose.ui.unit.sp
 data class Option(val label: String, val pitch: String)
 
 /** A round-two screen: its parts (the strip's third row) and its options (the floating bar). */
-class RoundTwoScreen(val parts: List<String>, val options: List<Option>)
+class RoundTwoScreen(val parts: List<String>, private val options: List<Option>, private val iconOptions: List<Option>? = null) {
+    /** The options on show: the icon-first ones while the strip's "Icon-first" is on, where the screen has them. */
+    val current: List<Option> get() = if (Proto.iconFirst && iconOptions != null) iconOptions else options
+}
 
 val RoundTwoScreens: Map<Screen, RoundTwoScreen> = mapOf(
     Screen.Profile to RoundTwoScreen(
@@ -59,6 +62,10 @@ val RoundTwoScreens: Map<Screen, RoundTwoScreen> = mapOf(
             Option("Status chips", "The six statuses as a 3 × 2 grid of selectable chips"),
             Option("Status menu", "One status field that opens a menu, like Media details' status button"),
             Option("Status list", "The six statuses as a radio list, each with its icon"),
+        ),
+        iconOptions = listOf(
+            Option("Paired rows", "Icon-first: the status icon row, then short fields two to a row (progress and rewatches, the dates, hide and private)"),
+            Option("One field per row", "Icon-first: the status icon row, then each field its own row: icon, value, controls"),
         ),
     ),
     Screen.Login to RoundTwoScreen(
@@ -114,12 +121,15 @@ object Proto {
     var textFocused by mutableStateOf(false)
     var toast by mutableIntStateOf(0)
 
-    fun optionOf(screen: Screen): Int = option[screen] ?: 0
+    /** The owner's direction (2026-12-19): icon-first, always with hints. Off shows round two as first drawn. */
+    var iconFirst by mutableStateOf(true)
+
+    fun optionOf(screen: Screen): Int = (option[screen] ?: 0).coerceAtMost((RoundTwoScreens[screen]?.current?.size ?: 1) - 1)
     fun partOf(screen: Screen): Int = part[screen] ?: 0
 
     fun cycle(screen: Screen, delta: Int) {
-        val n = RoundTwoScreens[screen]?.options?.size ?: return
-        option[screen] = (optionOf(screen) + delta + n) % n
+        val n = RoundTwoScreens[screen]?.current?.size ?: return
+        option[screen] = (optionOf(screen).coerceAtMost(n - 1) + delta + n) % n
     }
 }
 
@@ -144,9 +154,22 @@ fun RoundTwoContent(screen: Screen, ui: Ui) {
 /** The strip's third row on a round-two screen. */
 @Composable
 fun RoundTwoStrip(screen: Screen) {
-    val r2 = RoundTwoScreens[screen] ?: return
+    val r2 = RoundTwoScreens[screen]
+    if (r2 == null) {
+        if (screen in setOf(Screen.Home, Screen.Library, Screen.Discover, Screen.Details)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StripLabel("ROUND TWO")
+                StripToggle("Icon-first", Proto.iconFirst) { Proto.iconFirst = !Proto.iconFirst }
+                StripLabel("score format")
+                ScoreFormat.entries.forEach { f -> StripToggle(f.label, Proto.scoreFormat == f) { Proto.scoreFormat = f } }
+            }
+        }
+        return
+    }
     Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-        StripLabel("ROUND TWO · part")
+        StripLabel("ROUND TWO")
+        StripToggle("Icon-first", Proto.iconFirst) { Proto.iconFirst = !Proto.iconFirst }
+        StripLabel("part")
         r2.parts.forEachIndexed { i, p -> StripToggle(p, Proto.partOf(screen) == i) { Proto.part[screen] = i } }
         if (screen == Screen.Sheet || screen == Screen.Profile) {
             StripLabel("score format")

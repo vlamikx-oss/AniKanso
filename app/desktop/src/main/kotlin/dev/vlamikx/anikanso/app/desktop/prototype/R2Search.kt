@@ -38,6 +38,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Theaters
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
@@ -89,23 +96,23 @@ private fun SearchField(option: Int, query: String, hint: String, onQuery: (Stri
     val cs = MaterialTheme.colorScheme
     if (option == 0) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = back)
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) Text(hint, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
                 BasicTextField(query, onQuery, singleLine = true, textStyle = MaterialTheme.typography.titleMedium.copy(color = cs.onSurface), cursorBrush = SolidColor(cs.primary), modifier = Modifier.fillMaxWidth().protoTextField())
             }
-            if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, "Clear") }
+            if (query.isNotEmpty()) HintIconButton(Icons.Rounded.Close, "Clear", onClick = { onQuery("") })
         }
         HorizontalDivider(color = cs.outlineVariant)
     } else {
         Surface(shape = CircleShape, color = cs.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(56.dp)) {
             Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = back)
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
                     BasicTextField(query, onQuery, singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface), cursorBrush = SolidColor(cs.primary), modifier = Modifier.fillMaxWidth().protoTextField())
                 }
-                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, "Clear") } else Icon(Icons.Rounded.Search, null, Modifier.padding(end = 12.dp))
+                if (query.isNotEmpty()) HintIconButton(Icons.Rounded.Close, "Clear", onClick = { onQuery("") }) else Icon(Icons.Rounded.Search, null, Modifier.padding(end = 12.dp))
             }
         }
     }
@@ -113,8 +120,22 @@ private fun SearchField(option: Int, query: String, hint: String, onQuery: (Stri
 
 /** A filter chip showing its value: "Format: TV ▾" (option 1), or the value alone once set (option 2). */
 @Composable
-private fun ValueChip(option: Int, label: String, value: String?, onClick: () -> Unit) {
+private fun ValueChip(option: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String?, onClick: () -> Unit) {
     val set = value != null
+    if (Proto.iconFirst) {
+        // Icon-first: unset, the icon and the name; set, the icon and the value, the name in the tooltip.
+        Hint(if (set) "$label: $value" else label) {
+            FilterChip(
+                selected = set,
+                onClick = onClick,
+                label = { Text(value ?: label, maxLines = 1) },
+                leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
+                trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp)) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer),
+            )
+        }
+        return
+    }
     FilterChip(
         selected = set,
         onClick = onClick,
@@ -144,11 +165,11 @@ private fun LibrarySearch(ui: Ui, option: Int) {
         Column(Modifier.fillMaxSize()) {
             SearchField(option, query, "Search your anime", { query = it }) { ui.goTo(Screen.Library) }
             ChipRow {
-                ValueChip(option, "Status", "Watching, Paused") {}
-                ValueChip(option, "Format", null) {}
-                ValueChip(option, "Airing status", null) {}
-                ValueChip(option, "Genres", genres.takeIf { it.isNotEmpty() }?.joinToString()) { picker = true }
-                ValueChip(option, "Year", null) {}
+                ValueChip(option, AppIcons.status(EntryStatus.Current).off, "Status", "Watching, Paused") {}
+                ValueChip(option, FilterIcons.Format, "Format", null) {}
+                ValueChip(option, FilterIcons.Release, "Airing status", null) {}
+                ValueChip(option, FilterIcons.Genres, "Genres", genres.takeIf { it.isNotEmpty() }?.joinToString()) { picker = true }
+                ValueChip(option, FilterIcons.Year, "Year", null) {}
                 TextButton(onClick = { genres = emptySet(); query = "" }) { Text("Clear") }
             }
             if (entries.isEmpty()) {
@@ -189,13 +210,13 @@ private fun DiscoverSearch(ui: Ui, option: Int, people: Boolean) {
             }
             if (type < 2) {
                 ChipRow {
-                    ValueChip(option, "Sort", if (query.isBlank()) "Popularity" else "Relevance") {}
-                    ValueChip(option, "Format", "TV") {}
-                    ValueChip(option, "Status", null) {}
-                    ValueChip(option, "Year", "2020–2026") {}
-                    ValueChip(option, "Genres & tags", "Action, −Ecchi") { picker = true }
-                    ValueChip(option, "Country", null) {}
-                    if (!ui.guest) ValueChip(option, "In my Library", "Hide") {}
+                    ValueChip(option, FilterIcons.Sort, "Sort", if (query.isBlank()) "Popularity" else "Relevance") {}
+                    ValueChip(option, FilterIcons.Format, "Format", "TV") {}
+                    ValueChip(option, FilterIcons.Release, "Status", null) {}
+                    ValueChip(option, FilterIcons.Year, "Year", "2020–2026") {}
+                    ValueChip(option, FilterIcons.Genres, "Genres & tags", "Action, −Ecchi") { picker = true }
+                    ValueChip(option, FilterIcons.Country, "Country", null) {}
+                    if (!ui.guest) ValueChip(option, FilterIcons.InLibrary, "In my Library", "Hide") {}
                     TextButton(onClick = {}) { Text("Clear") }
                 }
             }
@@ -379,8 +400,8 @@ private fun SeasonalBar(ui: Ui) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { ui.goTo(Screen.Discover) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                IconButton(onClick = { index-- }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous season") }
+                HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = { ui.goTo(Screen.Discover) })
+                HintIconButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous season", onClick = { index-- })
                 Surface(onClick = { pickerOpen = true }, shape = CircleShape, color = cs.secondaryContainer) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${seasons[index % 4]} ${index / 4}", style = MaterialTheme.typography.titleMedium, color = cs.onSecondaryContainer)
@@ -393,7 +414,7 @@ private fun SeasonalBar(ui: Ui) {
             }
             ChipRow {
                 formats.forEach { f -> FilterChip(selected = on[f] == true, onClick = { on[f] = on[f] != true }, label = { Text(f) }) }
-                ValueChip(0, "Sort", "Popularity") {}
+                ValueChip(0, FilterIcons.Sort, "Sort", "Popularity") {}
             }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(if (ui.layout == ListLayout.Standard) t.standardMinColumn else t.compactMinColumn),
@@ -413,9 +434,9 @@ private fun SeasonalBar(ui: Ui) {
                             seasons.forEachIndexed { i, s -> FilterChip(selected = index % 4 == i, onClick = { index = (index / 4) * 4 + i }, label = { Text(s) }) }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { index -= 4 }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Earlier year") }
+                            HintIconButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Earlier year", onClick = { index -= 4 })
                             Text("${index / 4}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            IconButton(onClick = { index += 4 }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Later year") }
+                            HintIconButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Later year", onClick = { index += 4 })
                         }
                         Text("1940 to next year", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = { pickerOpen = false }) { Text("Done") } }
@@ -424,4 +445,15 @@ private fun SeasonalBar(ui: Ui) {
             }
         }
     }
+}
+
+/** The filter chips' icons (icon-first). */
+object FilterIcons {
+    val Sort = Icons.AutoMirrored.Rounded.Sort
+    val Format = androidx.compose.material.icons.Icons.Outlined.Theaters
+    val Release = androidx.compose.material.icons.Icons.Outlined.LiveTv
+    val Genres = androidx.compose.material.icons.Icons.Outlined.Sell
+    val Year = androidx.compose.material.icons.Icons.Outlined.DateRange
+    val Country = androidx.compose.material.icons.Icons.Outlined.Public
+    val InLibrary = androidx.compose.material.icons.Icons.Outlined.VideoLibrary
 }

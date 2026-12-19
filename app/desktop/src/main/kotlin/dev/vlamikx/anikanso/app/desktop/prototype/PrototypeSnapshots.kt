@@ -102,7 +102,7 @@ private fun roundTwo(out: File, args: Array<String>) {
     for ((screen, r2) in RoundTwoScreens) {
         if (wanted.isNotEmpty() && screen !in wanted) continue
         r2.parts.forEachIndexed { part, partName ->
-            r2.options.indices.forEach { option ->
+            r2.current.indices.forEach { option ->
                 Proto.part[screen] = part
                 Proto.option[screen] = option
                 ImageComposeScene((width * scale).toInt(), (1100 * scale).toInt(), Density(scale)) {

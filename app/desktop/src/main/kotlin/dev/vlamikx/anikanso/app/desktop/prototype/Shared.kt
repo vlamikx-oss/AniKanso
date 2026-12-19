@@ -49,13 +49,13 @@ import androidx.compose.ui.unit.dp
 // --- Library -------------------------------------------------------------------------------------------------------
 
 /** A Library tab: a status, or a Custom list. */
-data class LibraryTab(val label: String, val count: Int, val entries: List<Entry>, val customList: Boolean)
+data class LibraryTab(val label: String, val count: Int, val entries: List<Entry>, val customList: Boolean, val status: EntryStatus? = null)
 
 fun libraryTabs(ui: Ui, type: MediaType): List<LibraryTab> {
     val entries = ui.catalogue.library.filter { it.media.type == type }.map(ui::live)
     val byStatus = EntryStatus.entries.mapNotNull { status ->
         val list = entries.filter { it.status == status }.sortedByDescending { it.updatedAt }
-        if (list.isEmpty()) null else LibraryTab(status.label(type), list.size, list, customList = false)
+        if (list.isEmpty()) null else LibraryTab(status.label(type), list.size, list, customList = false, status = status)
     }
     val lists = entries.flatMap { it.customLists }.distinct().map { name ->
         val list = entries.filter { name in it.customLists }

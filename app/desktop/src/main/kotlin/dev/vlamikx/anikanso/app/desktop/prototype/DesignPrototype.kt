@@ -410,7 +410,7 @@ private fun AppRail(variant: Variant, selected: Screen, goTo: (Screen) -> Unit) 
 @Composable
 private fun OptionSwitcher(screen: Screen, r2: RoundTwoScreen, modifier: Modifier = Modifier) {
     val i = Proto.optionOf(screen)
-    val option = r2.options[i]
+    val option = r2.current[i]
     Row(
         modifier
             .shadow(12.dp, RoundedCornerShape(50))
@@ -426,7 +426,7 @@ private fun OptionSwitcher(screen: Screen, r2: RoundTwoScreen, modifier: Modifie
             modifier = Modifier.clip(CircleShape).clickable { Proto.cycle(screen, -1) }.padding(6.dp),
         )
         Column(Modifier.weight(1f, fill = false).padding(horizontal = 10.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${screen.label} · option ${i + 1} of ${r2.options.size} · ${option.label}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("${screen.label} · option ${i + 1} of ${r2.current.size} · ${option.label}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text(option.pitch, color = StripDim, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         Icon(

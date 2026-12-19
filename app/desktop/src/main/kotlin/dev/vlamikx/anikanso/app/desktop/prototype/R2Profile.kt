@@ -224,8 +224,8 @@ private fun ProfileTopBar(onBanner: Boolean) {
             ScrimIcon(Icons.Rounded.MoreVert, "More") {}
             Spacer(Modifier.width(4.dp))
         } else {
-            IconButton(onClick = {}) { Icon(Icons.Rounded.Settings, "Settings") }
-            IconButton(onClick = {}) { Icon(Icons.Rounded.MoreVert, "More") }
+            HintIconButton(Icons.Rounded.Settings, "Settings", onClick = {})
+            HintIconButton(Icons.Rounded.MoreVert, "More", onClick = {})
         }
     }
 }
@@ -273,7 +273,11 @@ private fun StatsCard(s: ViewerStats, modifier: Modifier, compact: Boolean, onCl
             }
             Spacer(Modifier.height(12.dp))
             val values = statsTriple(s)
-            if (compact) {
+            if (Proto.iconFirst) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    statsIcons(s).forEach { (icon, v, h) -> IconValue(icon, v, h, MaterialTheme.typography.titleLarge, cs.primary, 20.dp) }
+                }
+            } else if (compact) {
                 values.forEach { (v, l) ->
                     Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Bottom) {
                         Text(v, style = MaterialTheme.typography.titleMedium, color = cs.primary)
@@ -294,6 +298,14 @@ private fun StatsCard(s: ViewerStats, modifier: Modifier, compact: Boolean, onCl
     }
 }
 
+fun statsIcons(s: ViewerStats): List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, String>> = statsTriple(s).let { t ->
+    listOf(
+        Triple(AppIcons.Titles.on, t[0].first, "Titles"),
+        Triple(if (s.type == MediaType.Anime) AppIcons.TimeWatched.on else AppIcons.Chapters.on, t[1].first, t[1].second),
+        Triple(AppIcons.MeanScore.on, t[2].first, "Mean score"),
+    )
+}
+
 private fun statsTriple(s: ViewerStats): List<Pair<String, String>> = listOf(
     "${s.titles}" to "Titles",
     (if (s.type == MediaType.Anime) String.format("%.1f", s.daysOrVolumes) else "${s.episodesOrChapters}") to
@@ -306,7 +318,8 @@ private fun StatsHalf(s: ViewerStats, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(s.type.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(76.dp))
-        statsTriple(s).forEach { (v, l) ->
+        if (Proto.iconFirst) statsIcons(s).forEach { (icon, v, h) -> Box(Modifier.weight(1f)) { IconValue(icon, v, h, MaterialTheme.typography.titleMedium, cs.primary, 18.dp) } }
+        else statsTriple(s).forEach { (v, l) ->
             Column(Modifier.weight(1f)) {
                 Text(v, style = MaterialTheme.typography.titleLarge, color = cs.primary)
                 Text(l, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
@@ -340,7 +353,7 @@ private fun StatsScreen(ui: Ui, initial: MediaType, back: () -> Unit) {
     var tab by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = back)
             Text("${type.name} stats", style = MaterialTheme.typography.titleLarge)
         }
         PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = cs.background) {
@@ -365,8 +378,11 @@ private fun StatsOverview(ui: Ui, s: ViewerStats) {
                 String.format("%.1f", s.daysOrVolumes) to (if (anime) "Days watched" else "Volumes read"),
                 meanIn(s.mean, format) to "Mean score",
                 String.format("%.1f", if (format == ScoreFormat.Point100) s.deviation else s.deviation / 10) to "Standard deviation",
-            ).forEach { (v, l) ->
-                Surface(shape = MaterialTheme.shapes.medium, color = cs.surfaceContainerHigh) {
+            ).forEachIndexed { i, (v, l) ->
+                if (Proto.iconFirst) {
+                    val icons = listOf(AppIcons.Titles.on, AppIcons.progress(s.type).on, if (anime) AppIcons.TimeWatched.on else AppIcons.Volumes.on, AppIcons.MeanScore.on, AppIcons.Deviation.on)
+                    IconStatTile(icons[i], v, l)
+                } else Surface(shape = MaterialTheme.shapes.medium, color = cs.surfaceContainerHigh) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                         Text(v, style = MaterialTheme.typography.titleMedium)
                         Text(l, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
@@ -596,7 +612,7 @@ private fun FavouritesScreen(ui: Ui, editing: Boolean) {
                 Text("Edit order", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
                 Button(onClick = { Proto.part[Screen.Profile] = 2 }, modifier = Modifier.padding(end = 8.dp)) { Text("Done") }
             } else {
-                IconButton(onClick = { Proto.part[Screen.Profile] = 0 }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = { Proto.part[Screen.Profile] = 0 })
                 Text("Favourites", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = { Proto.part[Screen.Profile] = 3 }) {
                     Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))

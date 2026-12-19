@@ -90,9 +90,9 @@ fun CreditsScreens(ui: Ui, option: Int, part: Int) {
 @Composable
 private fun BackBar(title: String, heart: Boolean = false) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+        HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {})
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        IconButton(onClick = {}) { Icon(Icons.Rounded.MoreVert, "More") }
+        HintIconButton(Icons.Rounded.MoreVert, "More", onClick = {})
     }
 }
 

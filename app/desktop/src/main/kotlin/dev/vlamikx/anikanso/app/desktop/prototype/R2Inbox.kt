@@ -73,7 +73,7 @@ fun InboxScreens(ui: Ui, option: Int, part: Int) {
 @Composable
 private fun InboxTopBar() {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+        HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {})
         Text("Inbox", style = MaterialTheme.typography.titleLarge)
     }
 }
@@ -159,7 +159,7 @@ private fun SettingsNotifications(ui: Ui) {
     var inbox by remember { mutableStateOf(true) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {})
             Text("Settings", style = MaterialTheme.typography.titleLarge)
         }
         Text("Notifications", style = MaterialTheme.typography.labelLarge, color = cs.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))

@@ -137,8 +137,8 @@ object ShelfScreens : VariantScreens {
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = {}) { Icon(Icons.Rounded.Search, "Search") }
-                IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Rounded.Sort, "Sort") }
+                HintIconButton(Icons.Rounded.Search, "Search your Library") { Proto.part[Screen.Search] = 0; ui.goTo(Screen.Search) }
+                HintIconButton(Icons.AutoMirrored.Rounded.Sort, "Sort") {}
                 LayoutToggle(ui)
             }
             if (ui.guest) {
@@ -151,6 +151,7 @@ object ShelfScreens : VariantScreens {
             PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
                 tabs.forEachIndexed { i, tab ->
                     Tab(selected = i == selected, onClick = { tabIndex = i }, text = {
+                        if (Proto.iconFirst) return@Tab IconFirstTab(tab, tab.status, type, i == selected)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(tab.label)
                             Spacer(Modifier.width(6.dp))
@@ -253,7 +254,11 @@ object ShelfScreens : VariantScreens {
                         Spacer(Modifier.height(16.dp))
                         ShelfEntryCard(media, entry, ui)
                         Spacer(Modifier.height(12.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (Proto.iconFirst) {
+                            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(iconStats(media)) { (icon, value, hint) -> IconStatTile(icon, value, hint) }
+                            }
+                        } else LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(statItems(media)) { (value, label) ->
                                 Surface(shape = MaterialTheme.shapes.medium, color = cs.surfaceContainerHigh) {
                                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -317,21 +322,28 @@ private fun ShelfEntryCard(media: Media, entry: Entry?, ui: Ui) {
                         Text("Add to Planning")
                     }
                     Spacer(Modifier.width(8.dp))
-                    OutlinedIconButton(onClick = {}) { Icon(Icons.Rounded.KeyboardArrowDown, "Other statuses") }
+                    Hint("Other statuses") { OutlinedIconButton(onClick = {}) { Icon(Icons.Rounded.KeyboardArrowDown, "Other statuses") } }
                 }
                 else -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FilledTonalButton(onClick = {}) {
+                            if (Proto.iconFirst) Icon(AppIcons.status(entry.status).on, null, Modifier.size(18.dp).padding(end = 0.dp))
+                            if (Proto.iconFirst) Spacer(Modifier.width(8.dp))
                             Text(entry.status.label(media.type))
                             Icon(Icons.Rounded.KeyboardArrowDown, null)
                         }
                         Spacer(Modifier.weight(1f))
-                        Icon(Icons.Rounded.Star, null, Modifier.size(18.dp), tint = cs.primary)
-                        Text(entry.score?.let(::scoreText) ?: "No score", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
+                        if (Proto.iconFirst) {
+                            IconValue(AppIcons.Score.of(entry.score != null), entry.scoreShown() ?: "–", entry.scoreShown()?.let { "Your score: $it" } ?: "Not scored yet", MaterialTheme.typography.titleMedium, cs.primary, 18.dp)
+                        } else {
+                            Icon(Icons.Rounded.Star, null, Modifier.size(18.dp), tint = cs.primary)
+                            Text(entry.score?.let(::scoreText) ?: "No score", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(entry.progressText(), style = MaterialTheme.typography.titleSmall)
+                            if (Proto.iconFirst) IconValue(AppIcons.progress(media.type).off, entry.progressShort(), entry.progressHint(), MaterialTheme.typography.titleSmall, cs.onSurface, 18.dp)
+                            else Text(entry.progressText(), style = MaterialTheme.typography.titleSmall)
                             entry.progressFraction?.let { f ->
                                 LinearProgressIndicator(progress = { f }, modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp), strokeCap = StrokeCap.Round, gapSize = 0.dp, drawStopIndicator = {})
                             }
@@ -349,6 +361,11 @@ private fun ShelfEntryCard(media: Media, entry: Entry?, ui: Ui) {
 
 @Composable
 internal fun ScrimIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+    Hint(description) { ScrimIconBox(icon, description, onClick) }
+}
+
+@Composable
+private fun ScrimIconBox(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
     Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0x66000000)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = Color.White)
     }
@@ -360,8 +377,10 @@ internal fun ShelfTopBar(title: String, ui: Ui, bell: Boolean) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             if (bell) {
-                IconButton(onClick = {}) {
-                    BadgedBox(badge = { Badge { Text("3") } }) { Icon(Icons.Outlined.Notifications, "Notifications") }
+                Hint("Inbox · 3 new") {
+                    IconButton(onClick = { ui.goTo(Screen.Inbox) }) {
+                        BadgedBox(badge = { Badge { Text("3") } }) { Icon(Icons.Outlined.Notifications, "Inbox, 3 new") }
+                    }
                 }
             }
         }
@@ -385,9 +404,10 @@ internal fun PendingLine(ui: Ui) {
 
 @Composable
 internal fun LayoutToggle(ui: Ui) {
-    IconButton(onClick = { ui.setLayout(if (ui.layout == ListLayout.Standard) ListLayout.Compact else ListLayout.Standard) }) {
-        Icon(if (ui.layout == ListLayout.Standard) Icons.Rounded.ViewHeadline else Icons.Rounded.ViewAgenda, "Switch to ${if (ui.layout == ListLayout.Standard) "Compact" else "Standard"}")
-    }
+    HintIconButton(
+        if (ui.layout == ListLayout.Standard) Icons.Rounded.ViewHeadline else Icons.Rounded.ViewAgenda,
+        "Switch to ${if (ui.layout == ListLayout.Standard) "Compact" else "Standard"} list",
+    ) { ui.setLayout(if (ui.layout == ListLayout.Standard) ListLayout.Compact else ListLayout.Standard) }
 }
 
 @Composable
@@ -421,6 +441,7 @@ internal fun EntryMarks(e: Entry, showStatus: Boolean, original: Entry) {
 
 @Composable
 internal fun ShelfEntryItem(entry: Entry, ui: Ui, showStatus: Boolean) {
+    if (Proto.iconFirst) return IconFirstEntryItem(entry, ui, showStatus)
     val e = ui.live(entry)
     val cs = MaterialTheme.colorScheme
     val t = LocalTokens.current
@@ -488,7 +509,8 @@ private fun ShelfAirsTodayCard(item: AirsToday, ui: Ui) {
                 }
             }
         }
-        Text("Ep ${item.episode}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+        if (Proto.iconFirst) Box(Modifier.padding(top = 6.dp)) { IconValue(AppIcons.Episodes.off, "${item.episode}", "Episode ${item.episode}", tint = cs.onSurface) }
+        else Text("Ep ${item.episode}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
         Text(item.entry.media.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = cs.onSurfaceVariant)
     }
 }
@@ -525,7 +547,7 @@ private fun ShelfChart(row: DiscoverRow, ui: Ui, back: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = back)
             Text(row.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             LayoutToggle(ui)
         }

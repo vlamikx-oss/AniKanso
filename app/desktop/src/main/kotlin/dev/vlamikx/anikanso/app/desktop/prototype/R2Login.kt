@@ -169,7 +169,7 @@ private fun CardUses(ui: Ui, option: Int) {
             GalleryItem("Viewer-only screen reached without a Viewer (Stats, Favourites, Inbox, the sheet)") {
                 Column {
                     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                        HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {})
                         Text("Inbox", style = MaterialTheme.typography.titleLarge)
                     }
                     LoginCardR2(option, ui, "Your Inbox", "Log in to see what AniList tells you about the titles you follow.", null)
@@ -258,7 +258,7 @@ fun SnackbarR2(text: String, action: String?) {
 private fun LoginPageFrame(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {})
             Text("Log in", style = MaterialTheme.typography.titleLarge)
         }
         Box(Modifier.fillMaxWidth().height(320.dp).padding(24.dp), contentAlignment = Alignment.Center) { content() }
@@ -338,7 +338,7 @@ private fun DesktopLoginPage(error: String?, filled: Boolean) {
     var shown by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            HintIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = {})
             Text("Log in with AniList", style = MaterialTheme.typography.titleLarge)
         }
         Column(Modifier.padding(horizontal = 16.dp).widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
