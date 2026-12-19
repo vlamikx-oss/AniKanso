@@ -1,6 +1,7 @@
 # 0026. Coil 3 for images
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-11-16 on where the image loader is set up, amended 2026-12-19 by ADR-0077 (below)
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-11-16 on where the image loader is set up,
+amended 2026-12-19 by ADR-0077 and by the Template residue ticket (below)
 
 ## Context
 Images on Android and desktop, sharing the Ktor stack.
@@ -26,3 +27,11 @@ The alternative was to build the loader in `core:designsystem`. That would have 
   - it blurs adult covers.
 
   ADR-0077 has the rules.
+
+## Amendment (2026-12-19): Template residue
+- **Coil is Ktor's only user.** AniList has no REST API, so the shared Ktor client now serves pictures alone, trimmed
+  to what they need (ADR-0031). Coil stays on it rather than on its OkHttp fetcher, which would put the binding in
+  platform source sets.
+- **`[AF-ARCH-13]` narrows for Ktor.** Ktor is imported only in `core:network` and the Composition root, no longer in a
+  Feature's `data` Layer or another `core:*` module: there, it could only mean a REST call AniList doesn't offer.
+  Apollo and Room keep their places.

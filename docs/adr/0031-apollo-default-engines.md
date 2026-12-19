@@ -1,6 +1,7 @@
 # 0031. Apollo default engines, no Ktor engine bridge
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-12-19 by the Template residue ticket
+(below)
 
 ## Context
 `apollo-engine-ktor` for Apollo 5 exists only as 1.0.0-alpha.0. The user wants zero platform-specific network code.
@@ -10,3 +11,24 @@ Apollo uses its default engine and Ktor picks its engine from per-target depende
 
 ## Consequences
 Two HTTP clients configured from one place. Revisit when apollo-engine-ktor goes stable (catalog comment + Renovate).
+
+## Amendment (2026-12-19): Template residue
+AniList has no REST API, so the Ktor client lost the REST calls it was set up for. It stays as the client Coil loads
+pictures through (ADR-0026), trimmed to what that needs:
+- **Gone:** `NetworkConfig.restUrl`, the `defaultRequest` that put it in front of relative paths, content negotiation
+  and the kotlinx-json bridge. `configureFrom` becomes internal, since no `data` Layer's test applies it any more.
+- **Kept:** the User-Agent, the timeouts, the retry of idempotent requests (with `HttpRetryTest`) and the request log.
+- **Not Coil's OkHttp fetcher.** It would let Ktor go, but OkHttp isn't visible from common code. The image loader's
+  binding would move to `androidMain` and `jvmMain`, against this ADR's "no platform-specific network code", and a
+  later iOS target would bring Ktor back.
+
+Apollo talks to `https://graphql.anilist.co`. `core:network`'s schema is AniList's, downloaded by
+`downloadServiceApolloSchemaFromIntrospection` from the same URL and committed:
+- **Refreshed by hand,** when an operation needs a field the file lacks. A scheduled job that opens a pull request
+  was weighed: it would need a token other than `GITHUB_TOKEN` to trigger CI, for a schema that changes rarely and
+  mostly by adding fields.
+- **Checked against the live schema.** A `ci*` task downloads the live schema into `build/` and compiles every
+  operation against it, failing with an `[AF-…]` message that names the operation and the field. The Migration and
+  tests ticket decides where it runs.
+- **AniList's work, not ours.** `REUSE.toml` gives the file AniList's copyright under a `LicenseRef` to AniList's API
+  terms, not the project's GPL.
