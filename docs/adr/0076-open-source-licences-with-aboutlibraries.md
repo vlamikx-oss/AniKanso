@@ -1,0 +1,57 @@
+# 0076. Open-source licences: AboutLibraries, built offline, one committed text per licence
+
+Status: accepted (2026-12-19)
+
+## Context
+Settings' About section lists the open-source libraries the app ships, on Android and the desktop (the Settings
+ticket). Apache-2.0 and MIT ask for a copy of the licence to go with the binary, so a link to each licence isn't
+enough. AniKanso is GPL-3.0-or-later (ADR-0064), so it may only ship libraries under compatible licences. ADR-0064
+covers code copied into the repo, and nothing checks the licences of dependencies today.
+
+Three constraints shape how the list is built:
+- **Flathub builds with no network** (ADR-0046).
+- **Renovate bumps dependencies** and can't run Gradle, so it can't regenerate a file a dependency bump makes stale.
+- **Some libraries ship on one platform only:** WorkManager and Tink on Android, dbus-java and the Secret Service
+  client on the desktop.
+
+AboutLibraries 15.3.0 (2026-10-13, Apache-2.0) reads the build's dependencies into a list of definitions and shows
+them with a Material 3 Compose list. It supports Android and the JVM from `commonMain` and is built for Kotlin 2.4 and
+Compose 1.12, both older than the app's.
+
+## Decision
+- **AboutLibraries.** Its Gradle plugin `com.mikepenz.aboutlibraries.plugin` builds the list, and
+  `aboutlibraries-compose-m3` shows it.
+- **Built in `app:shared`, per platform, never committed.**
+  - The plugin runs in `app:shared`, the Composition root, the only module that sees every dependency.
+  - It writes one definitions file for Android and one for the desktop at build time, into `app:shared`'s generated
+    Compose resources.
+  - Neither file is committed, so a dependency bump never leaves a stale list behind.
+- **No network.** The plugin runs with `offlineMode = true`, so it never downloads licence texts.
+  - Each licence's text is committed once, in a folder of its own.
+  - That folder isn't `LICENSES/`: REUSE reads `LICENSES/` as the licences of the repo's own files and flags any
+    other licence there as unused (ADR-0061).
+- **One check.** A new `ciCheck` rule fails when a dependency's licence has no committed text.
+  - Only a GPL-3.0-compatible licence gets a text, so adding one is where compatibility is reviewed.
+  - The rule's AF id comes with its code.
+- **The screen.** `features:settings` shows the list at `LicencesKey`, opened from About's "Licences" row.
+  - It is `LibrariesContainer` under the app's `MaterialTheme`.
+  - AniKanso comes first, with the text of `LICENSES/GPL-3.0-or-later.txt`.
+  - An interface in `settings`' domain gives the screen the platform's definitions, and the Composition root binds it.
+    `features:settings` never reads `app:shared`'s resources.
+
+## Considered options
+- **Cash App's Licensee:** it checks licences against an allow-list, but its report has no licence texts and it has
+  no screen.
+- **Committing the definitions file,** as AboutLibraries' README suggests: it goes stale with every Renovate bump.
+- **Downloading licence texts from spdx.org at build time** (the plugin's default): the Flathub build has no network.
+- **Linking to each licence:** Apache-2.0 and MIT ask for a copy to go with the binary.
+- **Our own list over `aboutlibraries-core`:** more code for a screen people rarely open.
+
+## Consequences
+- **A new dependency.** The desktop app bundles a trimmed Java runtime, so the desktop smoke test runs after the
+  dependency is added (`[AF-RELEASE-06]`).
+- **New licences need a person.** A dependency, or a Renovate bump, that brings a licence with no committed text fails
+  `ciCheck` until someone checks the licence is compatible and adds its text.
+- **REUSE.** The folder of licence texts needs its REUSE annotations in `REUSE.toml` (ADR-0061).
+- **Configuration cache.** Upstream is still making the plugin configuration-cache compatible (issue #1369). The first
+  implementation checks that the build still reuses its configuration cache.

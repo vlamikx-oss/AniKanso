@@ -68,6 +68,16 @@ year after login or once the Viewer revokes AniKanso on AniList. A lapsed Sessio
 Pending edits until the same Viewer logs in again.
 _Avoid_: token, auth, account, sign-in
 
+**Setting**:
+A choice kept on this device, the same for the Viewer and a Guest, such as the theme or the list layout. It stays
+after logout.
+_Avoid_: preference, config
+
+**Viewer option**:
+A choice saved in the Viewer's AniList account, which the app follows: the title and name languages, the Score format
+and whether adult content shows. Unlike a Setting, it changes only online and leaves the device at logout.
+_Avoid_: AniList setting, account setting, user option
+
 **Library**:
 The Viewer's anime and manga lists on AniList.
 _Avoid_: list, collection, MediaList
