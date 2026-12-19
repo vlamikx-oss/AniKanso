@@ -9,7 +9,9 @@ enough. AniKanso is GPL-3.0-or-later (ADR-0064), so it may only ship libraries u
 covers code copied into the repo, and nothing checks the licences of dependencies today.
 
 Three constraints shape how the list is built:
-- **Flathub builds with no network** (ADR-0046).
+- **Release APKs are reproducible** (ADR-0034, kept by ADR-0063). `checkReproducibleRelease` builds the release twice,
+  the second time in a copy of the source without the build cache, and compares the APKs. So a build may depend only
+  on the source and its resolved dependencies, never on a website being up or unchanged.
 - **Renovate bumps dependencies** and can't run Gradle, so it can't regenerate a file a dependency bump makes stale.
 - **Some libraries ship on one platform only:** WorkManager and Tink on Android, dbus-java and the Secret Service
   client on the desktop.
@@ -43,7 +45,9 @@ Compose 1.12, both older than the app's.
 - **Cash App's Licensee:** it checks licences against an allow-list, but its report has no licence texts and it has
   no screen.
 - **Committing the definitions file,** as AboutLibraries' README suggests: it goes stale with every Renovate bump.
-- **Downloading licence texts from spdx.org at build time** (the plugin's default): the Flathub build has no network.
+- **Downloading licence texts from spdx.org at build time** (the plugin's default): each release would depend on
+  spdx.org being up and serving the same texts, which ADR-0034's reproducible build can't allow. Stores that rebuild
+  from source, a later effort (ADR-0063), often build with no network at all.
 - **Linking to each licence:** Apache-2.0 and MIT ask for a copy to go with the binary.
 - **Our own list over `aboutlibraries-core`:** more code for a screen people rarely open.
 
