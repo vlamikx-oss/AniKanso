@@ -17,7 +17,7 @@ class CodeRulesTest {
                 val frameworkImports = file.imports.filter { import -> Frameworks.any { import.name.startsWith(it) } }
                 buildList {
                     if (file.layer != "domain") {
-                        add("${useCase.name} is in ${file.moduleName}, not in a Feature's domain")
+                        add("${useCase.name} is in ${file.invariantModuleName}, not in a Feature's domain")
                     }
                     val onlyInvoke = publicFunctions.singleOrNull()?.let {
                         it.name == "invoke" && it.hasOperatorModifier
@@ -65,7 +65,7 @@ class CodeRulesTest {
 
     @Test
     fun `PlatformDatabaseBindings is the database's only actual`() {
-        val violations = ProjectSources.files.filter { it.moduleName == "core/database" }.flatMap { file ->
+        val violations = ProjectSources.files.filter { it.invariantModuleName == "core/database" }.flatMap { file ->
             val actuals =
                 file.classes(includeNested = false).filter { it.hasActualModifier }.map { it.name to it.where } +
                     file.objects(includeNested = false).filter {
@@ -88,7 +88,7 @@ class CodeRulesTest {
     fun `no test uses a mocking library`() {
         val violations = ProjectSources.files.flatMap { file ->
             file.imports.filter { import -> MockingLibraries.any { import.name.startsWith(it) } }.map {
-                AgentRule.TEST_01.message(what = "${file.moduleName} imports ${it.name}", where = it.where)
+                AgentRule.TEST_01.message(what = "${file.invariantModuleName} imports ${it.name}", where = it.where)
             }
         }
         assertNoViolations(violations)

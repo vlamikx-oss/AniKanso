@@ -25,10 +25,11 @@ class PlatformDataStoreBindingsTest {
 
     private val home: Path = createTempDirectory("anikanso-home")
 
-    // On Linux `AppDirs.resolve` gives `$XDG_CONFIG_HOME/anikanso` for the config folder. None of the folders exist yet.
+    // On Linux without the XDG variables `AppDirs.resolve` gives `~/.config/anikanso` for the config folder. None of
+    // the folders exist yet. An XDG variable would have to be a `/` path, which a temporary folder isn't on Windows.
     private val appDirs = AppDirs.resolve(
         folderName = "anikanso",
-        env = mapOf("XDG_CONFIG_HOME" to home.resolve("config").toString())::get,
+        env = { null },
         systemProperty = mapOf("os.name" to "Linux", "user.home" to home.toString())::get,
     )
 
@@ -44,7 +45,7 @@ class PlatformDataStoreBindingsTest {
     fun `on desktop the settings file is in the per-user config folder, which it creates`() = runTest {
         withSettings { store -> store.set(greeting, "ahoy").getOrThrow() }
 
-        val file = home.resolve("config/anikanso/settings.preferences_pb")
+        val file = home.resolve(".config/anikanso/settings.preferences_pb")
         assertTrue(file.exists(), "No settings file at $file.")
     }
 

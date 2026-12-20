@@ -16,8 +16,8 @@ internal object ProjectSources {
     private val NotScanned = listOf("/build-logic/", "/architecture-tests/")
 
     val files: List<KoFileDeclaration> = Konsist.scopeFromProject().files
-        .filterNot { file -> NotScanned.any { file.projectPath.startsWith(it) } }
-        .sortedBy { it.projectPath }
+        .filterNot { file -> NotScanned.any { file.invariantProjectPath.startsWith(it) } }
+        .sortedBy { it.invariantProjectPath }
 
     val main: List<KoFileDeclaration> = files.filterNot { it.isTest }
 
@@ -39,17 +39,28 @@ internal object ProjectSources {
 internal val KoSourceSetProvider.isTest: Boolean
     get() = sourceSetName.contains("test", ignoreCase = true)
 
+/**
+ * The module, as `features/characters/data`, with `/` on every OS. Rules read this, never Konsist's `moduleName`,
+ * which has the OS's separator: `features\characters\data` on Windows.
+ */
+internal val KoModuleProvider.invariantModuleName: String
+    get() = moduleName.replace('\\', '/')
+
+/** The path from the root, as `/features/characters/data/src/…`, with `/` on every OS (see [invariantModuleName]). */
+internal val KoPathProvider.invariantProjectPath: String
+    get() = projectPath.replace('\\', '/')
+
 /** `data` for a file of `features/characters/data`, or null outside a Feature. */
 internal val KoModuleProvider.layer: String?
-    get() = moduleName.split('/').takeIf { it.size == 3 && it[0] == "features" }?.get(2)
+    get() = invariantModuleName.split('/').takeIf { it.size == 3 && it[0] == "features" }?.get(2)
 
 /** Where a declaration is, as `path/from/root.kt:line`. */
 internal val <T> T.where: String where T : KoLocationProvider, T : KoPathProvider
-    get() = "${projectPath.removePrefix("/")}:${location.substringBeforeLast(':').substringAfterLast(':')}"
+    get() = "${invariantProjectPath.removePrefix("/")}:${location.substringBeforeLast(':').substringAfterLast(':')}"
 
 /** Where the character at [offset] of a file's [text] is, as `path/from/root.kt:line`. */
 internal fun KoFileDeclaration.whereAt(offset: Int, text: String = this.text): String =
-    "${projectPath.removePrefix("/")}:${text.lineAt(offset)}"
+    "${invariantProjectPath.removePrefix("/")}:${text.lineAt(offset)}"
 
 internal fun String.lineAt(offset: Int): Int = 1 + substring(0, offset).count { it == '\n' }
 

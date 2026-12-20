@@ -22,10 +22,11 @@ class PlatformDatabaseBindingsTest {
 
     private val home: Path = createTempDirectory("anikanso-home")
 
-    // On Linux `AppDirs.resolve` gives `$XDG_DATA_HOME/anikanso` for the data folder. None of the folders exist yet.
+    // On Linux without the XDG variables `AppDirs.resolve` gives `~/.local/share/anikanso` for the data folder. None
+    // of the folders exist yet. An XDG variable would have to be a `/` path, which a temporary folder isn't on Windows.
     private val appDirs = AppDirs.resolve(
         folderName = "anikanso",
-        env = mapOf("XDG_DATA_HOME" to home.resolve("share").toString())::get,
+        env = { null },
         systemProperty = mapOf("os.name" to "Linux", "user.home" to home.toString())::get,
     )
 
@@ -44,7 +45,7 @@ class PlatformDatabaseBindingsTest {
         database.remoteKeyDao().upsert(nextPage)
         database.close()
 
-        val file = home.resolve("share/anikanso/anikanso.db")
+        val file = home.resolve(".local/share/anikanso/anikanso.db")
         assertTrue(file.exists(), "No database file at $file.")
     }
 

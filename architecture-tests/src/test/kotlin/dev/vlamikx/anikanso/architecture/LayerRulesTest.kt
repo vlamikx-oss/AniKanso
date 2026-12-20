@@ -34,7 +34,7 @@ class LayerRulesTest {
                 .filter { it.name.endsWith("Dto") }
                 .map {
                     AgentRule.ARCH_11.message(
-                        what = "${it.name} is declared in ${file.moduleName}, not in a Feature's data",
+                        what = "${it.name} is declared in ${file.invariantModuleName}, not in a Feature's data",
                         where = it.where,
                     )
                 }
@@ -49,7 +49,7 @@ class LayerRulesTest {
                 .filter { it.isViewModel && !it.hasAbstractModifier }
                 .map {
                     AgentRule.ARCH_12.message(
-                        what = "ViewModel ${it.name} is declared in ${file.moduleName}, " +
+                        what = "ViewModel ${it.name} is declared in ${file.invariantModuleName}, " +
                             "not in a Feature's presentation",
                         where = it.where,
                     )
@@ -63,7 +63,9 @@ class LayerRulesTest {
         val violations = ProjectSources.files.filter { it.layer == "domain" }.flatMap { file ->
             file.imports
                 .filter { import -> NotInADomain.any { import.name.startsWith(it) } }
-                .map { AgentRule.ARCH_14.message(what = "${file.moduleName} imports ${it.name}", where = it.where) }
+                .map {
+                    AgentRule.ARCH_14.message(what = "${file.invariantModuleName} imports ${it.name}", where = it.where)
+                }
         }
         assertNoViolations(violations)
     }
@@ -75,7 +77,7 @@ class LayerRulesTest {
                 .filter { import -> DataStackPackages.any { import.name.startsWith(it) } }
                 .map {
                     AgentRule.ARCH_13.message(
-                        what = "${file.moduleName} imports ${it.name}",
+                        what = "${file.invariantModuleName} imports ${it.name}",
                         where = it.where,
                     )
                 }
@@ -104,7 +106,7 @@ internal val KoClassDeclaration.isViewModel: Boolean
 internal const val CONTRACT_VIEW_MODEL = "ContractViewModel"
 
 private val KoFileDeclaration.maySeeTheDataStack: Boolean
-    get() = layer == "data" || moduleName.startsWith("core/") || moduleName == "app/shared"
+    get() = layer == "data" || invariantModuleName.startsWith("core/") || invariantModuleName == "app/shared"
 
 private val DataStackPackages = listOf("com.apollographql.", "io.ktor.", "androidx.room.", "androidx.room3.")
 
