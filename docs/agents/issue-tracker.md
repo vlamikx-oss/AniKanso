@@ -9,6 +9,10 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+- `.scratch/` lives only in the main checkout: git ignores it, so a worktree has none. From a worktree, it is at
+  `$(git rev-parse --path-format=absolute --git-common-dir)/../.scratch`. File tools refuse that path from a
+  worktree, so read and edit the tracker there with the shell (`sed -i`, a heredoc), and never write a copy into the
+  worktree.
 
 ## When a skill says "publish to the issue tracker"
 
