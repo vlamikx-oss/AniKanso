@@ -3,9 +3,9 @@
 Status: accepted (2026-12-20)
 
 ## Context
-Media details shows an anime's openings and endings, the Theme songs (the Spec assembly ticket). AniList's API has no
-theme-song data. AniHyou reads them from MyAnimeList's API, which needs a registered MyAnimeList client and the
-title's MyAnimeList id. The owner doesn't want a MyAnimeList client.
+Media details shows an anime's openings and endings, the Theme songs. AniList's API has no theme-song data.
+AniHyou reads them from MyAnimeList's API, which needs a registered MyAnimeList client and the title's MyAnimeList
+id. The owner doesn't want a MyAnimeList client.
 
 Researched on 2026-12-20 from each service's own docs and live calls:
 - **AnimeThemes.moe's GraphQL API** looks anime up directly by AniList id, many in one request, through
@@ -53,7 +53,7 @@ Researched on 2026-12-20 from each service's own docs and live calls:
 - **ADR-0018 amended:** a third service receives requests (below that ADR's 2026-12-19 amendment).
 - **`PRIVACY.md` and About name AnimeThemes.moe.** It learns which anime's details a person opens, by AniList id, and
   nothing else.
-- **The owner reads AnimeThemes' terms** together with AniList's, before the first implementation issue.
+- **The owner reads AnimeThemes' terms** together with AniList's, before the AnimeThemes client is built.
 - **A second schema** to refresh by hand, and a second rate limit to respect.
 - **If AnimeThemes goes away or changes its terms,** only the "Openings and endings" part goes, with this client.
 - **Out of scope still:** the music streaming sheet and playback.

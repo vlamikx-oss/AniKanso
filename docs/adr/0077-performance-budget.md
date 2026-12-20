@@ -1,6 +1,6 @@
 # 0077. The performance budget: startup, profiles, images, a blur on minSdk 31 and a desktop AOT cache
 
-Status: accepted (2026-12-19), amended 2026-12-19 by ADR-0078 and 2026-12-20 by the Spec assembly ticket (below)
+Status: accepted (2026-12-19), amended 2026-12-19 by ADR-0078 and on 2026-12-20 (below)
 
 ## Context
 The brief promises "a simpler, faster AniList client". Nothing in the template measures or holds that:
@@ -163,7 +163,7 @@ AniList stores images at these sizes:
   in `ciRelease`.
 - **When it arrives.** Discover's issue adds it.
 
-## Amendment (2026-12-20): Spec assembly
+## Amendment (2026-12-20): profiles, Home drawn and timestamps
 - **Which build records the profiles.** The non-minified release build with the Offline sample switched on, whose
   journeys wait on test tags. `ciRelease` still refuses the sample in a release (`[AF-RELEASE-07]`), and the profiles
   it records apply to the real release because both builds have the same classes.

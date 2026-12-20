@@ -1,6 +1,6 @@
 # 0057. Typed settings in `core:datastore`, and the theme in a `settings` Feature
 
-Status: accepted (2026-11-21), by ticket 09. It shapes `core:datastore` (ADR-0008), adds the `settings` Feature, and adds `activity-compose` to `core:designsystem`'s Android dependencies (§3). The owner accepted it on 2026-11-21. Amended 2026-12-12 by ADR-0067, amended 2026-12-13 by ADR-0069, amended 2026-12-19 by the Settings ticket and 2026-12-20 by the Spec assembly ticket (below).
+Status: accepted (2026-11-21), by ticket 09. It shapes `core:datastore` (ADR-0008), adds the `settings` Feature, and adds `activity-compose` to `core:designsystem`'s Android dependencies (§3). The owner accepted it on 2026-11-21. Amended 2026-12-12 by ADR-0067, amended 2026-12-13 by ADR-0069, amended 2026-12-19 by the Settings ticket (below) and on 2026-12-20 (below).
 
 ## Context
 Ticket 09 lets the user pick light, dark or the system's theme, and keeps the pick across restarts on Android and desktop. ADR-0008 chose DataStore Preferences and put the desktop file in the per-user config folder. It didn't say what `core:datastore` exposes, where the theme setting and its screen live, or how the theme reaches the design system. The rules of §3 constrain all three: `core:datastore` may not see the design system, a `domain` may not see Compose, and the design system may not see any Feature.
@@ -35,7 +35,7 @@ The Settings ticket fills the screen that Profile's gear opens (ADR-0067).
   screen with no side effects says so stands, but this screen is no longer its example.
 - **Licences.** About's "Licences" row opens `LicencesKey` (ADR-0076).
 
-## Amendment (2026-12-20): Spec assembly
+## Amendment (2026-12-20): the permission flag and Feature-own Settings
 - **`settings:api` also carries** whether the notification permission was asked. A new login doesn't ask again.
 - **Feature-own Settings share the store.** `library` keeps the type, each type's last tab and the sort, and
   `discover` its Anime/Manga switch, as keys of their own in the same settings DataStore. They aren't in

@@ -1,6 +1,6 @@
 # 0058. The Layer dependency table
 
-Status: accepted (2026-11-22), by ticket 15; amended 2026-12-20 by the Spec assembly ticket (below). It records the module rules the checks enforce; ADR-0043 and ADR-0013 hold two of them.
+Status: accepted (2026-11-22), by ticket 15; amended 2026-12-20 (below). It records the module rules the checks enforce; ADR-0043 and ADR-0013 hold two of them.
 
 ## Context
 Each `[AF-ARCH-…]` failure cites an ADR, but the table of which module may depend on which lived only in the blueprint, which doesn't ship with the template.
@@ -37,8 +37,8 @@ Each `[AF-ARCH-…]` failure cites an ADR, but the table of which module may dep
 ## Consequences
 A new dependency between modules starts with a change to this table and to the rules in `build-logic`'s `ModuleGraphRules.kt`. `docs/RULES.md` names the rule each row maps to.
 
-## Amendment (2026-12-20): Spec assembly
-The v1 spec adds modules and two shared kinds of code, so the table above gains these rows and dependencies:
+## Amendment (2026-12-20): v1's modules
+v1 adds modules and two shared kinds of code, so the table above gains these rows and dependencies:
 - **`core:ui` gains `core:model`.** The media UI that five Features share lives there: the Standard and Compact items,
   the poster and catalogue cards, and the score display. `core:designsystem` stays free of `core:model`.
 - **`core:network` and `core:database` gain `core:model`.** The card values (`MediaCard`, `PersonCard`) live in

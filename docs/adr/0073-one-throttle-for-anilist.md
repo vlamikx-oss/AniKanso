@@ -1,7 +1,7 @@
 # 0073. One throttle for AniList's rate limit
 
 Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket and the Verify AniList mutation
-behaviour with a token ticket, and 2026-12-20 by the Spec assembly ticket (below)
+behaviour with a token ticket, and on 2026-12-20 (below)
 
 ## Context
 AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
@@ -113,11 +113,10 @@ The Decision left open what marks a refused token. A token revoked on AniList wa
   - The request that met the refusal still isn't retried.
 - **Rate headers with a token** count each top-level field, against the same limit of 30, as the Context says.
 
-## Amendment (2026-12-20): Spec assembly
+## Amendment (2026-12-20): the lockout, new errors and the lane
 - **The lockout is a flow, not an error.** `core:common`'s `AniListLockout` gives screens the time a 429 ends, for the
   countdown "AniList asked us to wait · 0:42". A request held by the lockout waits; it doesn't fail.
 - **`AppError` gains** `NotAnswering`, `TokenRefused`, `Unauthorized` and `Validation` (with `InvalidId` and `Other`).
   A timeout is `Network`.
 - **The lane travels with the request.** A remote data source takes the lane as a parameter and sets it as an Apollo
   `ExecutionContext` element. A deduplicated request shared by a Now caller goes Now.
-- **AnimeThemes.moe isn't behind this throttle.** It has its own client and limiter (ADR-0079).

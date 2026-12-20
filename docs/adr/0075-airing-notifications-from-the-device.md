@@ -1,6 +1,6 @@
 # 0075. Airing notifications come from the device; the Inbox drops social types and AniList's unread count
 
-Status: accepted (2026-12-17), amends ADR-0072; amended 2026-12-20 by the Spec assembly ticket (below)
+Status: accepted (2026-12-17), amends ADR-0072; amended 2026-12-20 (below)
 
 ## Context
 The app keeps airing notifications and AniList's notifications minus the social ones. AniList's live schema
@@ -86,7 +86,7 @@ Every AniList request goes through one throttle (ADR-0073).
 - **A new Viewer-owned table.** `notification_state` needs an owner and a line in the wipe transaction (ADR-0067).
 - **No new dependency.** WorkManager (ADR-0072), dbus-java (ADR-0069) and Coil are already in the app.
 
-## Amendment (2026-12-20): Spec assembly
+## Amendment (2026-12-20): which Inbox items post, and the bell
 - **Which Inbox items post.** Only items whose id is above the newest one stored before the walk. Pages fetched again
   after the walk starts over never post. The first fetch after login posts nothing.
 - **The bell starts at 0 after login,** because login also sets "seen at" to now. What AniList already holds counts as

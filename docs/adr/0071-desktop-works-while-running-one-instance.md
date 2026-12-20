@@ -1,6 +1,6 @@
 # 0071. The desktop app works only while it runs, as one instance, and notifies over D-Bus
 
-Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20 by the Spec assembly ticket (below)
+Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20 (below)
 
 ## Context
 On Android, the Library sync runs every 6 hours and posts airing and inbox notifications with the app closed. The
@@ -82,7 +82,7 @@ A second launch today starts a second process on the same Room file and session,
   - whether GNOME removes an app's notifications when its bus name disappears.
 - **The fast loop no longer sees the installed app's data.** A developer logs in once in the debug app.
 
-## Amendment (2026-12-20): Spec assembly
+## Amendment (2026-12-20): the smoke test's bus name and the network's return
 - **The smoke test takes the bus name.** `ciDesktopSmoke` runs the desktop app inside one `dbus-run-session`, so its
   timed and live launches take `dev.vlamikx.anikanso` like the real app. A missing D-Bus runtime module then fails the
   smoke test instead of a person's first launch. The Offline sample still skips the check.
@@ -91,6 +91,3 @@ A second launch today starts a second process on the same Room file and session,
   - Every 30 s, it then tries a TCP connection to `graphql.anilist.co:443` with a 5 s timeout. This isn't an AniList
     request and costs nothing against the rate limit.
   - The first success flushes the Outbox, and syncs if the last Sync failed (ADR-0072).
-- **The GNOME checks** listed under Consequences are run by the owner in an Ubuntu GNOME virtual machine, as the
-  release issue "Check the desktop on GNOME". CI tests the keyring under a headless gnome-keyring and the notifier on
-  a fake bus.

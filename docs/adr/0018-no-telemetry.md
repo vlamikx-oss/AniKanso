@@ -1,7 +1,7 @@
 # 0018. No crash reporting or telemetry
 
-Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket and 2026-12-20 by
-the Spec assembly ticket (below)
+Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket and on 2026-12-20
+(below)
 
 ## Context
 FOSS-first, with F-Droid anti-feature and privacy concerns.
@@ -39,7 +39,7 @@ collected" still holds, but `PRIVACY.md` has to say more, and keep up with what 
 
 A new permission, from code or from a library, now needs its sentence in `PRIVACY.md` before `ciCheck` passes.
 
-## Amendment (2026-12-20): Spec assembly
+## Amendment (2026-12-20): AnimeThemes.moe
 A third service receives requests: AnimeThemes.moe's API, for an anime's Theme songs on Media details (ADR-0079).
 - **What it gets:** the AniList id of the anime whose details are open. It gets no token and no account data.
 - **No `idMal`:** the app sends no MyAnimeList id and contacts no MyAnimeList service.

@@ -1,6 +1,6 @@
 # 0067. The Feature map: nine Features, one writer per Viewer table
 
-Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20 by the Spec assembly ticket (below)
+Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20 (below)
 
 ## Context
 AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
@@ -61,7 +61,7 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
 - Until the user turns them on, anilist.co links open in the browser.
 - A serial name is a link already shared: renaming one breaks those links.
 
-## Amendment (2026-12-20): Spec assembly
+## Amendment (2026-12-20): undoing a Remove, and ports for background code
 - **`LibraryEntryActions` gains `remove(mediaId)` and `undoRemove(mediaId)`.**
   - `remove` is the sheet's Remove, and the Undo after "Add to Planning" on Discover and Media details. If the add
     hasn't been sent, the Outbox's merge turns "added then removed" into nothing (ADR-0066); otherwise it queues a
@@ -69,6 +69,5 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
   - `remove` writes the delete as a Pending edit at once, and keeps the rows it replaced in memory. While "Removed
     ‹title› · Undo" shows, the Outbox skips that entry. `undoRemove` puts the rows back. If the app dies first, the
     delete stands.
-- **`api` contracts fail with `AppError`,** so `features:x:api` depends on `core:common` (ADR-0058).
 - **Background code that needs another Feature's contract** declares a port in its own `domain`, which the Composition
   root binds to that contract.
