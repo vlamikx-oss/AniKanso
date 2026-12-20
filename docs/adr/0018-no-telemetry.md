@@ -1,6 +1,7 @@
 # 0018. No crash reporting or telemetry
 
-Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket and 2026-12-20 by the Spec assembly ticket (below)
+Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket and 2026-12-20 by
+the Spec assembly ticket (below)
 
 ## Context
 FOSS-first, with F-Droid anti-feature and privacy concerns.

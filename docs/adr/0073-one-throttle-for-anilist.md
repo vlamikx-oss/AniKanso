@@ -79,7 +79,8 @@ gate, a fast scroll through Discover and an Outbox backlog together can lock the
   2½ minutes to send.
 - **A restored limit applies at once.** If AniList goes back to 90 a minute, the app uses it, and the reserve grows to
   30, without a release.
-- **New error cases.** `AppError` gains the "not answering" cases that screens tell apart. (The lockout is a flow, not an `AppError` case: see the 2026-12-20 amendment.)
+- **New error cases.** `AppError` gains the "not answering" cases that screens tell apart. The lockout is a flow, not
+  an `AppError` case (see the 2026-12-20 amendment).
 
 ## Amendment (2026-12-13): Media details data
 The Consequences said Media details loads each of its sections with a request of its own. That followed from dropping
