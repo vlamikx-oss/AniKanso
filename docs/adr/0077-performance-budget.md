@@ -1,6 +1,6 @@
 # 0077. The performance budget: startup, profiles, images, a blur on minSdk 31 and a desktop AOT cache
 
-Status: accepted (2026-12-19), amended 2026-12-19 by ADR-0078 (below)
+Status: accepted (2026-12-19), amended 2026-12-19 by ADR-0078 and on 2026-12-20 (below)
 
 ## Context
 The brief promises "a simpler, faster AniList client". Nothing in the template measures or holds that:
@@ -162,3 +162,14 @@ AniList stores images at these sizes:
 - **Outages.** Like the Android smoke test (ADR-0060), it's skipped with a warning while AniList isn't answering, except
   in `ciRelease`.
 - **When it arrives.** Discover's issue adds it.
+
+## Amendment (2026-12-20): profiles, Home drawn and timestamps
+- **Which build records the profiles.** The non-minified release build with the Offline sample switched on, whose
+  journeys wait on test tags. `ciRelease` still refuses the sample in a release (`[AF-RELEASE-07]`), and the profiles
+  it records apply to the real release because both builds have the same classes.
+- **The desktop's Home drawn** is timed in the desktop shell from the operating system's process start. The shell logs
+  `anikanso: smoke test: Home drawn in ‹n› ms`, which `desktop-smoke.sh` reads.
+- **The packages keep their timestamps.** A JAR whose timestamp changes invalidates the AOT cache. Desktop packages
+  aren't checked for reproducibility (ADR-0045), so the `.tar.gz`, `.deb` and `.rpm` keep them. `ciRelease` starts
+  each package once with `-XX:AOTMode=on`.
+- **Rule ids.** The desktop budget is `[AF-RELEASE-10]`, and the stale-profile check is `[AF-RELEASE-11]`.

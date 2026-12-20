@@ -151,6 +151,15 @@ A quarter of the anime year (Winter, Spring, Summer or Fall) with its year, as A
 Seasons.
 _Avoid_: cour (a broadcast run of about 12 episodes)
 
+**Recommendation**:
+A title AniList's users suggest to people who liked another title, ranked by their votes. The app only shows them.
+_Avoid_: suggestion, similar titles, related (those are AniList's relations: sequels, adaptations and the like)
+
+**Theme song**:
+An anime's opening or ending, with its title, artists and the episodes it plays over, as AnimeThemes.moe lists it
+(ADR-0079).
+_Avoid_: theme (the app's colour scheme), OP/ED (in UI copy), soundtrack
+
 **Favourite**:
 A media, character, staff member or studio the Viewer marked on AniList, kept in the order the Viewer chose.
 _Avoid_: like, star, bookmark

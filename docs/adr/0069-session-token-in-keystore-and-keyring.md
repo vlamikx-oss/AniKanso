@@ -1,6 +1,6 @@
 # 0069. The session: the token in the Android Keystore or the desktop keyring, and no session scope
 
-Status: accepted (2026-12-13), amends ADR-0057
+Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20 (below)
 
 ## Context
 AniKanso logs in to AniList with the implicit grant. It uses two API clients: Android's redirects to `anikanso://auth`,
@@ -72,3 +72,14 @@ Three of its choices don't fit as written:
   git's `store` helper.
 - **The recipe.** `docs/recipes/session.md` keeps its `SessionScope` and refresh for apps that need them. AniKanso
   follows the rest of it.
+
+## Amendment (2026-12-20): a debug client
+- **A third client for debug builds.** The Android debug build (app ID suffix `.debug`) uses the scheme
+  `anikanso-debug` and its own AniList client, which redirects to `anikanso-debug://auth`.
+  - Debug and release can then be installed together without every login redirect and `anikanso://` link opening a
+    chooser.
+  - Its public ID sits in `gradle.properties` beside the other two. The owner registers it before the Android login is
+    built.
+- **`SessionState` lives in `core:model`.** `data` Layers read it and can't see `auth:api`.
+- **The recipe is gone.** `docs/recipes/session.md` is deleted with the template residue (ADR-0031 and ADR-0026,
+  amended 2026-12-19), so the Consequences' last line no longer holds.
