@@ -66,8 +66,9 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
   - `remove` is the sheet's Remove, and the Undo after "Add to Planning" on Discover and Media details. If the add
     hasn't been sent, the Outbox's merge turns "added then removed" into nothing (ADR-0066); otherwise it queues a
     delete.
-  - While "Removed ‹title› · Undo" shows, the Outbox holds the delete in memory. `undoRemove` drops it and restores
-    the entry. When the message ends, the delete becomes a Pending edit.
+  - `remove` writes the delete as a Pending edit at once, and keeps the rows it replaced in memory. While "Removed
+    ‹title› · Undo" shows, the Outbox skips that entry. `undoRemove` puts the rows back. If the app dies first, the
+    delete stands.
 - **`api` contracts fail with `AppError`,** so `features:x:api` depends on `core:common` (ADR-0058).
 - **Background code that needs another Feature's contract** declares a port in its own `domain`, which the Composition
   root binds to that contract.

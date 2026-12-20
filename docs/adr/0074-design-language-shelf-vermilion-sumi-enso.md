@@ -1,6 +1,6 @@
 # 0074. The design language: Shelf, a vermilion seed and the sumi ensō icon
 
-Status: accepted (2026-12-17), amended 2026-12-19 by the Design language, round two ticket (below), amended 2026-12-19 by ADR-0077 (below)
+Status: accepted (2026-12-17), amended 2026-12-19 by the Design language, round two ticket (below), amended 2026-12-19 by ADR-0077, and 2026-12-20 by the Spec assembly ticket (below)
 
 ## Context
 The template draws Material 3 as it comes: `SeedColor` is the template's green (`core:designsystem`'s
@@ -136,3 +136,18 @@ Consequences:
   - It builds its scheme from the card's `coverImage.color` in Room, so Media details' first frame is already themed.
   - Its cache is a process-wide in-memory LRU of 32 schemes, keyed by colour, dark mode and AMOLED black (the Pure
     black Setting), and never written to disk.
+
+## Amendment (2026-12-20): Spec assembly
+The v1 spec's §Design language fixes what the Decision left open. These are its rules; the spec has the full lists.
+- **The icon set.** Material Symbols Rounded at weight 400, grade 0 and optical size 24. Each icon is committed as two
+  vectors, outlined (fill 0) and filled (fill 1), under REUSE as Apache-2.0. There is no icon library:
+  `material-icons-extended` is frozen and has no rounded fill axis. `AppIcons` holds one entry per meaning, and
+  `[AF-UI-04]` refuses `androidx.compose.material.icons`. The spec lists the vocabulary, one symbol per meaning.
+- **Where icon-first stops.** Status pills on catalogue cards and posters are words, like the "2 new" badge, so a
+  card's long-press stays its context menu. Score badges use `reviews`, and ★ appears only in the score display.
+  Airs today's episode is icon-led.
+- **Pure black's colours.** Background, surface, `surfaceDim` and `surfaceContainerLowest` are `#000000`. The
+  containers step up through `#0B0B0C`, `#121214`, `#1A1A1D` and `#232327`, and `surfaceBright` is `#2A2A2E`. Light
+  ignores it.
+- **The splash and the desktop icon.** Android's splash shows the ensō on washi in light and on ink in dark. On the
+  desktop, the SVG is the window icon, and a committed 512 × 512 PNG made from it is the packages' icon.
