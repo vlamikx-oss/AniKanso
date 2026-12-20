@@ -1,6 +1,6 @@
 # 0075. Airing notifications come from the device; the Inbox drops social types and AniList's unread count
 
-Status: accepted (2026-12-17), amends ADR-0072
+Status: accepted (2026-12-17), amends ADR-0072; amended 2026-12-20 by the Spec assembly ticket (below)
 
 ## Context
 The app keeps airing notifications and AniList's notifications minus the social ones. AniList's live schema
@@ -85,3 +85,13 @@ Every AniList request goes through one throttle (ADR-0073).
   cancelled at logout.
 - **A new Viewer-owned table.** `notification_state` needs an owner and a line in the wipe transaction (ADR-0067).
 - **No new dependency.** WorkManager (ADR-0072), dbus-java (ADR-0069) and Coil are already in the app.
+
+## Amendment (2026-12-20): Spec assembly
+- **Which Inbox items post.** Only items whose id is above the newest one stored before the walk. Pages fetched again
+  after the walk starts over never post. The first fetch after login posts nothing.
+- **The bell starts at 0 after login,** because "seen at" starts at the login. Items AniList already holds count as
+  seen.
+- **Turning Airing notifications back on** moves "posted through" to now, so no backlog arrives.
+- **Adult titles get no large icon** while "Blur adult covers" is on (ADR-0077's blur doesn't apply to a notification).
+- **Episodes never notified:** a Planning entry whose premiere had passed before the app learned of it. "· Final
+  episode" appears only when the episode count is known.

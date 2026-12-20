@@ -62,10 +62,12 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
 - A serial name is a link already shared: renaming one breaks those links.
 
 ## Amendment (2026-12-20): Spec assembly
-- **`LibraryEntryActions` gains `remove(mediaId)`.** It is the Undo after "Add to Planning" on Discover and Media
-  details, and after the sheet's Remove.
-  - If the add hasn't been sent, the Outbox's merge turns "added then removed" into nothing (ADR-0066).
-  - Otherwise it queues a delete.
+- **`LibraryEntryActions` gains `remove(mediaId)` and `undoRemove(mediaId)`.**
+  - `remove` is the sheet's Remove, and the Undo after "Add to Planning" on Discover and Media details. If the add
+    hasn't been sent, the Outbox's merge turns "added then removed" into nothing (ADR-0066); otherwise it queues a
+    delete.
+  - While "Removed ‹title› · Undo" shows, the Outbox holds the delete in memory. `undoRemove` drops it and restores
+    the entry. When the message ends, the delete becomes a Pending edit.
 - **`api` contracts fail with `AppError`,** so `features:x:api` depends on `core:common` (ADR-0058).
 - **Background code that needs another Feature's contract** declares a port in its own `domain`, which the Composition
   root binds to that contract.
