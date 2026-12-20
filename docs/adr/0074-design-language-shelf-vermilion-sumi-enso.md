@@ -146,6 +146,8 @@ The v1 spec's §Design language fixes what the Decision left open. These are its
 - **Where icon-first stops.** Status pills on catalogue cards and posters are words, like the "2 new" badge, so a
   card's long-press stays its context menu. Score badges use `reviews`, and ★ appears only in the score display.
   Airs today's episode is icon-led.
+- **A long-press inside a row with a context menu** (Android) shows the tooltip on a hinted value or an icon button,
+  and opens the menu anywhere else. A screen reader gets both.
 - **Pure black's colours.** Background, surface, `surfaceDim` and `surfaceContainerLowest` are `#000000`. The
   containers step up through `#0B0B0C`, `#121214`, `#1A1A1D` and `#232327`, and `surfaceBright` is `#2A2A2E`. Light
   ignores it.

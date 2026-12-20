@@ -89,6 +89,8 @@ Every AniList request goes through one throttle (ADR-0073).
 ## Amendment (2026-12-20): Spec assembly
 - **Which Inbox items post.** Only items whose id is above the newest one stored before the walk. Pages fetched again
   after the walk starts over never post. The first fetch after login posts nothing.
+- **The bell starts at 0 after login,** because login also sets "seen at" to now. What AniList already holds counts as
+  seen.
 - **Turning Airing notifications back on** moves "posted through" to now, so no backlog arrives.
 - **Adult titles get no large icon** while "Blur adult covers" is on (ADR-0077's blur doesn't apply to a notification).
 - **Episodes never notified:** a Planning entry whose premiere had passed before the app learned of it. "· Final
