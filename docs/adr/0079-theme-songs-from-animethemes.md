@@ -31,12 +31,14 @@ Researched on 2026-12-20 from each service's own docs and live calls:
   - A `User-Agent` naming AniKanso and its version.
   - Its own limiter, which stays under AnimeThemes' limit and waits out a 429's `Retry-After`.
   - AniList's throttle (ADR-0073) never sees these requests, and the token never goes there (ADR-0069).
-- **Stored in Room with the Catalogue,** kept 7 days and evicted with the title's other data (ADR-0065). It loads with
-  Media details' lazy sections; when it fails, the rest of the page is unaffected.
-- **A link out, never playback.** A tap opens the theme song's page on animethemes.moe in the browser. The app plays
-  and embeds nothing.
+- **Stored in Room with the Catalogue,** as Media details' `theme_songs` section.
+  - It is kept 7 days and evicted with the title's other data (ADR-0065).
+  - It loads with Media details' lazy sections. When it fails, the rest of the page is unaffected.
+- **A link out, never playback.** A tap opens the Theme song's first video page on animethemes.moe in the browser,
+  because a bare `OP1` page answers 404. With no video, it opens the anime's page. The app plays and embeds nothing.
 - **Checked and refused like AniList.**
-  - The weekly `watch` job checks the AnimeThemes operation against its live schema (ADR-0078).
+  - The weekly `watch` job checks the AnimeThemes operation against its live schema (ADR-0078), reporting
+    `[AF-RELEASE-08]`.
   - The Offline sample refuses AnimeThemes requests as it refuses AniList's (`[AF-NET-02]`, ADR-0070).
 
 ## Considered options

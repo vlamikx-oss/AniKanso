@@ -1,6 +1,6 @@
 # 0067. The Feature map: nine Features, one writer per Viewer table
 
-Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057
+Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20 by the Spec assembly ticket (below)
 
 ## Context
 AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
@@ -60,3 +60,12 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
 - A new Viewer-owned table needs an owner and a line in the wipe transaction, and a `SyncStep` if it's synced.
 - Until the user turns them on, anilist.co links open in the browser.
 - A serial name is a link already shared: renaming one breaks those links.
+
+## Amendment (2026-12-20): Spec assembly
+- **`LibraryEntryActions` gains `remove(mediaId)`.** It is the Undo after "Add to Planning" on Discover and Media
+  details, and after the sheet's Remove.
+  - If the add hasn't been sent, the Outbox's merge turns "added then removed" into nothing (ADR-0066).
+  - Otherwise it queues a delete.
+- **`api` contracts fail with `AppError`,** so `features:x:api` depends on `core:common` (ADR-0058).
+- **Background code that needs another Feature's contract** declares a port in its own `domain`, which the Composition
+  root binds to that contract.

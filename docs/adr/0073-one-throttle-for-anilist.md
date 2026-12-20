@@ -1,7 +1,7 @@
 # 0073. One throttle for AniList's rate limit
 
 Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket and the Verify AniList mutation
-behaviour with a token ticket (below)
+behaviour with a token ticket, and 2026-12-20 by the Spec assembly ticket (below)
 
 ## Context
 AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
@@ -79,7 +79,7 @@ gate, a fast scroll through Discover and an Outbox backlog together can lock the
   2½ minutes to send.
 - **A restored limit applies at once.** If AniList goes back to 90 a minute, the app uses it, and the reserve grows to
   30, without a release.
-- **New error cases.** `AppError` gains the lockout and "not answering" cases that screens tell apart.
+- **New error cases.** `AppError` gains the "not answering" cases that screens tell apart. (The lockout is a flow, not an `AppError` case: see the 2026-12-20 amendment.)
 
 ## Amendment (2026-12-13): Media details data
 The Consequences said Media details loads each of its sections with a request of its own. That followed from dropping
@@ -111,3 +111,12 @@ The Decision left open what marks a refused token. A token revoked on AniList wa
   - Once the Session lapses, requests go out without a token, so the Catalogue still loads as it does for a Guest.
   - The request that met the refusal still isn't retried.
 - **Rate headers with a token** count each top-level field, against the same limit of 30, as the Context says.
+
+## Amendment (2026-12-20): Spec assembly
+- **The lockout is a flow, not an error.** `core:common`'s `AniListLockout` gives screens the time a 429 ends, for the
+  countdown "AniList asked us to wait · 0:42". A request held by the lockout waits; it doesn't fail.
+- **`AppError` gains** `NotAnswering`, `TokenRefused`, `Unauthorized` and `Validation` (with `InvalidId` and `Other`).
+  A timeout is `Network`.
+- **The lane travels with the request.** A remote data source takes the lane as a parameter and sets it as an Apollo
+  `ExecutionContext` element. A deduplicated request shared by a Now caller goes Now.
+- **AnimeThemes.moe isn't behind this throttle.** It has its own client and limiter (ADR-0079).
