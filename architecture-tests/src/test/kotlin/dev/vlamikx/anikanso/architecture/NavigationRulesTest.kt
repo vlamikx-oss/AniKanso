@@ -29,21 +29,21 @@ class NavigationRulesTest {
             .map { (file, it) -> Triple(file, it.name, it.where) } +
             objects.map { (file, it) -> Triple(file, it.name, it.where) }
 
-        val textByModule = ProjectSources.main.groupBy { it.moduleName }
+        val textByModule = ProjectSources.main.groupBy { it.invariantModuleName }
             .mapValues { (_, files) -> files.joinToString("\n") { it.text.withoutComments() } }
         val violations = concreteKeys
             .filter { (_, name, _) -> name in navKeys && name != "NavKey" }
             .filterNot { (file, name, _) ->
                 Regex(
                     """subclass\(\s*${Regex.escape(name)}::class""",
-                ).containsMatchIn(textByModule.getValue(file.moduleName))
+                ).containsMatchIn(textByModule.getValue(file.invariantModuleName))
             }
             .map { (file, name, where) ->
                 AgentRule.NAV_01.message(
                     what = "NavKey $name isn't registered, so desktop can't save a back stack holding it",
                     where = where,
                     fix = "add subclass($name::class, $name.serializer()) to the polymorphic(NavKey::class) block " +
-                        "of ${file.moduleName}'s SerializersModule",
+                        "of ${file.invariantModuleName}'s SerializersModule",
                 )
             }
         assertNoViolations(violations)

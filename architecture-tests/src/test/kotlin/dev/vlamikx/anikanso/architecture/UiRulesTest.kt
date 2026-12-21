@@ -18,12 +18,12 @@ class UiRulesTest {
         // Off unless gradle.properties sets anikanso.strictExperimentalApis=true (ADR-0014).
         if (!System.getProperty("anikanso.strictExperimentalApis").toBoolean()) return
         val inSources = ProjectSources.files
-            .filterNot { it.moduleName == "core/designsystem" }
+            .filterNot { it.invariantModuleName == "core/designsystem" }
             .flatMap { file ->
                 val text = file.text.withoutComments()
                 ExperimentalApi.findAll(text).map { match ->
                     AgentRule.UI_01.message(
-                        what = "${file.moduleName} uses ${match.value}",
+                        what = "${file.invariantModuleName} uses ${match.value}",
                         where = file.whereAt(match.range.first, text),
                     )
                 }.toList()
@@ -44,7 +44,7 @@ class UiRulesTest {
     @Test
     fun `each ViewModel's side effects have exactly one collector, in its Route`() {
         val functions = ProjectSources.main.flatMap { file ->
-            file.functions(includeNested = true, includeLocal = false).map { file.moduleName to it }
+            file.functions(includeNested = true, includeLocal = false).map { file.invariantModuleName to it }
         }
         val collectors = functions
             .filter { (_, function) -> function.name != "CollectSideEffects" }
@@ -67,7 +67,9 @@ class UiRulesTest {
         val perViewModel = ProjectSources.main.flatMap { file ->
             file.classes().filter { it.sideEffectType() != null && !it.hasAbstractModifier }.mapNotNull { viewModel ->
                 val routeName = viewModel.name.removeSuffix("ViewModel") + "Route"
-                val route = functions.firstOrNull { (module, f) -> module == file.moduleName && f.name == routeName }
+                val route = functions.firstOrNull { (module, f) ->
+                    module == file.invariantModuleName && f.name == routeName
+                }
                 val count = route?.let { collectors[it] } ?: 0
                 val hasNoSideEffects = viewModel.sideEffectType() == "Nothing"
                 when {
@@ -83,7 +85,7 @@ class UiRulesTest {
                     route == null -> AgentRule.UI_02.message(
                         what = "${viewModel.name} has side effects but no $routeName collects them",
                         where = viewModel.where,
-                        fix = "add $routeName in ${file.moduleName} with one " +
+                        fix = "add $routeName in ${file.invariantModuleName} with one " +
                             "viewModel.sideEffects.CollectSideEffects { … }",
                     )
 
