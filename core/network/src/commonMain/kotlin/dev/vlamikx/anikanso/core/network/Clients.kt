@@ -20,6 +20,8 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpMethod
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.io.IOException
 import io.ktor.client.plugins.logging.Logger as KtorLogger
 
@@ -68,20 +70,30 @@ internal fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
 }
 
 /**
- * The AniList client, set up from the same [config]. Every request passes [throttle]. The client runs on [dispatcher], and
- * a test gives both of them virtual time and scripts the server with [engine].
+ * The AniList client, set up from the same [config]. Every request passes [throttle], and the ones to AniList carry the
+ * token of [tokens]. The client runs on [dispatcher], and a test gives it and the throttle virtual time and scripts the
+ * server with [engine].
  */
 internal fun createApolloClient(
     config: NetworkConfig,
     throttle: AniListThrottle,
+    tokens: TokenSource,
     dispatcher: CoroutineDispatcher,
     engine: HttpEngine = DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds),
 ): ApolloClient {
     val builder = ApolloClient.Builder()
-        .serverUrl(config.graphQlUrl)
+        // Not `serverUrl`, which leaves the request's own URL empty: the token interceptor has to know where it goes.
+        .url(config.graphQlUrl)
+        // `FailureInterceptor` reads and closes the bodies.
+        .httpExposeErrorBody(true)
         .httpEngine(engine)
         .dispatcher(dispatcher)
+        // The order matters (ADR-0073): a duplicate never waits for the throttle, and a request that waited there gets
+        // the token of the moment it is sent.
+        .addInterceptor(InFlightQueries(CoroutineScope(SupervisorJob() + dispatcher)))
         .addInterceptor(throttle)
+        .addInterceptor(TokenInterceptor(tokens))
+        .addInterceptor(FailureInterceptor)
         .addHttpHeader("User-Agent", config.userAgent)
     if (config.logRequests) {
         builder.addHttpInterceptor(
