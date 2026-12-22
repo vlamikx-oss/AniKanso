@@ -11,30 +11,30 @@ One folder per Feature, with four Layer modules. `features/settings/` is the sma
   non-trivial, with one `operator fun invoke` (`[AF-DOMAIN-01]`, ADR-0012).
 - `data`: `XxxRepositoryImpl`, DTOs and mappers, all `internal` (`[AF-ARCH-10]`), contributed to the graph by Metro.
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
-  `XxxScreen.kt`, and an `EntryInstaller` that adds its entry to the navigation. `app/shared` wires a top-level one.
+  `XxxScreen.kt`, and an `EntryInstaller` that adds its entry to the navigation. A top-level destination is also
+  wired in `app/shared`.
 - `testing`: fakes of the `api`, made once another module's test needs one (`[AF-ARCH-09]`).
+- To open another Feature, `presentation` depends on its `api` alone (`[AF-ARCH-05]`) and puts its NavKey on the back
+  stack.
 
 ## The Contract pattern
 
 - One ViewModel per entry, a `ContractViewModel` from `core/ui` (ADR-0011). Its State is immutable (`[AF-UI-03]`).
 - The Screen is stateless: State in, `(Event) -> Unit` out. Previews and tests render the Screen, not the Route.
-- The Route gets the ViewModel and collects its side effects once, with `CollectSideEffects` (`[AF-UI-02]`).
-- A side effect is a one-off instruction, such as navigate. Data that must survive is State.
-
-## Navigating to another Feature
-
-From `presentation`, depend on its `api` alone (`[AF-ARCH-05]`) and put its NavKey on the back stack.
+- The Route gets the ViewModel and collects its side effects once (`[AF-UI-02]`): one-off instructions, such as
+  navigate. Data that must survive is State.
 
 ## Settings
 
-- Settings that several Features read are `DeviceSettings`, in `settings`'s `api`. A Feature's own stay out of it, as
-  `discover`'s Anime/Manga switch does, and `library`'s type, each type's last tab and its sort (ADR-0057).
-- For its own, the `data` declares a `Setting` with stored names that never change, the key prefixed with the Feature
-  (`discover_type`), and keeps it in the one `SettingsStore` behind a `domain` interface.
+- Settings that several Features read are `DeviceSettings`, in `settings`'s `api`. A Feature's own stay out of it:
+  `discover`'s Anime/Manga switch; `library`'s type, each type's last tab and its sort (ADR-0057).
+- The Feature's `data` declares each of its own as a `Setting`, under a stored name no other Feature uses and that never
+  changes, such as `discover_type`. It keeps them in the one `SettingsStore`, behind a `domain` interface.
 
 ## Tests and strings
 
-- `domain`, `data`: common tests with fakes (`[AF-TEST-01]`). `presentation`: a ViewModel test, a common UI test of the
-  Screen, and a Roborazzi test in `src/androidHostTest/`, its goldens in `presentation/screenshots/`.
+- `domain`, `data`: common tests with fakes, the shared ones in `core/testing` (`[AF-TEST-01]`).
+- `presentation`: a ViewModel test, a common UI test of the Screen, and a Roborazzi test with accessibility
+  checks in `src/androidHostTest/`, its goldens in `presentation/screenshots/`.
 - Coverage: 70% of `domain`, `data` and the ViewModels (`koverVerifyCoverage`).
 - Strings: `src/commonMain/composeResources/values/strings.xml` (`[AF-L10N-02]`, `docs/TRANSLATING.md`).

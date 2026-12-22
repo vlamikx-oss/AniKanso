@@ -17,7 +17,7 @@ app/android    app/desktop          entry points: Activity, main() and packaging
       \            /
        app/shared                    the Composition root: the graph, the navigation, the desktop shell
       /     |     \
-features/<name>/{api,domain,data,presentation}
+features/<name>/{api,domain,data,presentation,testing}
       \     |     /
 core/{common,model,navigation,network,database,datastore,designsystem,ui,resources,testing}
 ```

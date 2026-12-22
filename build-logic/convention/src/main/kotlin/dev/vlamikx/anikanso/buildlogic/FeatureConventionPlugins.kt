@@ -8,8 +8,8 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-// One plugin per Layer of a Feature. Each adds the dependencies its Layer is allowed to have, so a Layer's build file
-// rarely declares any by hand.
+// One plugin per Layer of a Feature, and one for its `testing`. Each adds the dependencies its module is allowed to have,
+// so a build file rarely declares any by hand.
 
 /** The `api` Layer: the Feature's navigation keys and their serializer registration (ADR-0013). */
 class FeatureApiConventionPlugin : Plugin<Project> {

@@ -25,7 +25,7 @@ interface DeviceSettings {
     /** Whether the cover of an adult media is blurred. */
     val blurAdultCovers: Flow<Boolean>
 
-    /** Whether a new episode posts a system notification. */
+    /** Whether the app posts Airing notifications. */
     val airingNotifications: Flow<Boolean>
 
     /** Whether a new notification in the Inbox posts a system notification. */
