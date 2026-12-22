@@ -10,16 +10,16 @@ One folder per Feature, with four Layer modules. `features/settings/` is the sma
 - `domain`: the `XxxRepository` interface and the models. A use case only when it spans repositories or is
   non-trivial, with one `operator fun invoke` (`[AF-DOMAIN-01]`, ADR-0012).
 - `data`: `XxxRepositoryImpl`, DTOs and mappers, all `internal` (`[AF-ARCH-10]`), contributed to the graph by Metro.
+  A remote data source's method takes a `lane: Lane = Lane.Now` and passes it on with `inLane` (ADR-0073).
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
   `XxxScreen.kt`, and an `EntryInstaller` that adds its entry to the navigation. A top-level destination is also
   wired in `app/shared`.
 - `testing`: fakes of the `api`, made once another module's test needs one (`[AF-ARCH-09]`).
-- To open another Feature, `presentation` depends on its `api` alone (`[AF-ARCH-05]`) and puts its NavKey on the back
-  stack.
+- To open another Feature, `presentation` puts its NavKey on the back stack, from its `api` alone (`[AF-ARCH-05]`).
 
 ## The Contract pattern
 
-- One ViewModel per entry, a `ContractViewModel` from `core/ui` (ADR-0011). Its State is immutable (`[AF-UI-03]`).
+- One ViewModel per entry (ADR-0011) extends `core/ui`'s `ContractViewModel`. State is immutable (`[AF-UI-03]`).
 - The Screen is stateless: State in, `(Event) -> Unit` out. Previews and tests render the Screen, not the Route.
 - The Route gets the ViewModel and collects its side effects once (`[AF-UI-02]`): one-off instructions, such as
   navigate. Data that must survive is State.

@@ -131,6 +131,11 @@ Bringing the app's copy of the Viewer's data in step with AniList: sending the P
 changed there.
 _Avoid_: refresh (reloading what one screen shows), update
 
+**Lane**:
+How urgent a request to AniList is. Now is what a person waits for, and it goes first; Later is automatic work, which
+waits while little of the rate limit is left (ADR-0073).
+_Avoid_: priority, queue
+
 **Stats**:
 AniList's figures about the Viewer's Library, per media type: totals, how entries spread over scores, formats,
 statuses and years, and the genres, tags, staff and studios with the most titles. AniList works them out; the app

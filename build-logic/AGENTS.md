@@ -27,7 +27,8 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 
 ## Adding a dependency
 
-1. Add the version and the library or plugin to `gradle/libs.versions.toml`; a build script names no version.
+1. Add the version and the library to `gradle/app.versions.toml` (`appLibs`), the only file Renovate updates here; a
+   build script names no version. What must match a version in `libs.versions.toml` goes there (ADR-0029).
 2. If it has to move with others (Kotlin with KSP, Metro and the Compose compiler; AGP; Room with SQLite), add it to
    that group in `renovate.json5`. Renovate automerges minor and patch updates outside those groups (ADR-0029).
 3. Raise `android-minSdk` if it needs more (`[AF-BUILD-01]`), and record the dependency in an ADR.

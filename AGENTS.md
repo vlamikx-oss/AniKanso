@@ -64,7 +64,8 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 
 ## Dependency policy
 
-- Newest stable versions, in `gradle/libs.versions.toml` only; `build-logic/AGENTS.md` says how to add one.
+- Newest stable versions. A library the template lacks goes in `gradle/app.versions.toml` (`appLibs`), the rest is in
+  `gradle/libs.versions.toml` (ADR-0029); `build-logic/AGENTS.md` says how to add one.
 - When a library needs a higher minSdk, raise `android-minSdk` (`[AF-BUILD-01]`, `[AF-BUILD-02]`, ADR-0004).
 - A new dependency gets an ADR in `docs/adr/`.
 

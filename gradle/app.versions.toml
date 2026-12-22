@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The libraries AniKanso has and its template doesn't, as `appLibs`. Renovate updates only this file: everything in
+# `libs.versions.toml` arrives with a template update (ADR-0029).
+
+[versions]
+# Time zones and calendar dates, and the HTTP date format. `kotlin.time` has the clock and `Instant` (ADR-0078).
+kotlinx-datetime = "0.9.1"
+
+[libraries]
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }

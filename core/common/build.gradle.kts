@@ -10,6 +10,8 @@ kotlin {
         commonMain.dependencies {
             // `api`, because `DispatcherProvider` gives out coroutine dispatchers.
             api(libs.kotlinx.coroutines.core)
+            // `api`, because `TimeZoneProvider` gives out a `TimeZone`.
+            api(appLibs.kotlinx.datetime)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

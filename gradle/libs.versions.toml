@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: The AniKanso contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Newest stable versions, always (ADR-0004). minSdk is the highest minSdk any dependency needs.
+# Newest stable versions, always (ADR-0004). minSdk is the highest minSdk any dependency needs, and at least 31, the
+# product floor (ADR-0077).
 
 [versions]
 android-compileSdk = "37.1"
-android-minSdk = "26"
+android-minSdk = "31"
 android-targetSdk = "37"
 # The JDK that runs the compilers, and the bytecode they produce. D8 and R8 take bytecode 25 (spike S12, ADR-0005).
 jdk-toolchain = "25"
@@ -84,6 +85,9 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "a
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "androidx-test-uiautomator" }
 # Replaces the Espresso that Roborazzi brings, for the screenshot tests' accessibility checks.
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-test-espresso" }
+# Parses the GraphQL operations for `checkGraphQlOperations`, in `build-logic` (ADR-0073).
+# The template lacks it, but it has to match Apollo, whose version arrives with template updates.
+apollo-ast = { module = "com.apollographql.apollo:apollo-ast", version.ref = "apollo" }
 apollo-runtime = { module = "com.apollographql.apollo:apollo-runtime", version.ref = "apollo" }
 apollo-testing-support = { module = "com.apollographql.apollo:apollo-testing-support", version.ref = "apollo" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }

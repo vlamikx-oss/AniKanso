@@ -8,6 +8,7 @@ plugins {
 group = "dev.vlamikx.anikanso.buildlogic"
 
 dependencies {
+    implementation(libs.apollo.ast)
     implementation(libs.gradlePlugin.android)
     implementation(libs.gradlePlugin.apollo)
     implementation(libs.gradlePlugin.baselineProfile)

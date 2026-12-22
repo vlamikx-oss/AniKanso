@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 /**
  * The app's theme: Material 3 with the app's colours and tokens. Wrap the whole app in it once.
  *
- * [themeMode] picks light, dark or the system theme. With [dynamicColor], Android 12+ takes its colours from the
+ * [themeMode] picks light, dark or the system theme. With [dynamicColor], Android takes its colours from the
  * wallpaper; everywhere else, and with [dynamicColor] off, they come from [SeedColor].
  */
 @Composable
