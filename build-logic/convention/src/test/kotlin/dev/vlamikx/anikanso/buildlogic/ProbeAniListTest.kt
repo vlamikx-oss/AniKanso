@@ -89,6 +89,10 @@ class ProbeAniListTest {
 
         aniList.answer(400, """{"errors":[{"message":"Syntax error"}]}""")
         assertEquals(RUN, probe().code)
+
+        // Only a 403 says that the API is disabled.
+        aniList.answer(400, DISABLED)
+        assertEquals(RUN, probe().code)
     }
 
     @Test

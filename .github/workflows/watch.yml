@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Every week, the checks against AniList's live API, so that a change on its side is found between releases (ADR-0078).
-# They never run on a pull request, which an outage would fail. A failed run emails the owner (docs/CI.md).
+# `ciWatch` never runs on a pull request, which a change on AniList's side would fail. A failed
+# run emails the owner (docs/CI.md).
 name: watch
 
 on:

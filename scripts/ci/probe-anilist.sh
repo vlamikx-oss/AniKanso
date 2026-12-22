@@ -12,7 +12,7 @@
 #
 # AniList isn't answering when the connection fails or times out, on a 5xx, on its "API has been temporarily disabled"
 # (a 403), and on a second 429 after the first one's Retry-After was waited out. After any other answer the live test
-# runs, and finds out what is wrong.
+# runs, and finds out what is wrong. LiveSchema.kt in build-logic sorts the answers for checkLiveSchema much the same.
 #
 # SKIP_ON_OUTAGE (default true): Gradle sets it from -Panikanso.liveChecks.skipOnOutage. ANILIST_URL and
 # PROBE_TIMEOUT_SECONDS are for the script's test, ProbeAniListTest in build-logic.
@@ -87,6 +87,6 @@ if [ "$status" = 429 ]; then
 fi
 case "$status" in
     '' | 5??) not_answering ;;
+    403) if grep -qi 'API.*disabled' "$answer/body"; then not_answering; fi ;;
 esac
-if grep -qi 'API.*disabled' "$answer/body"; then not_answering; fi
 echo "probe-anilist: AniList answers ($reason)."
