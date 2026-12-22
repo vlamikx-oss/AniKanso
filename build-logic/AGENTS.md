@@ -8,6 +8,7 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 - `anikanso.kmp.library`: Android and JVM targets, common tests on the JVM (ADR-0003, ADR-0044).
 - `anikanso.kmp.compose`: Compose Multiplatform and its resources. `anikanso.android.hosttest`: Android host tests.
 - `anikanso.feature.api`, `.domain`, `.data`, `.presentation`: one per Layer, each with what that Layer may use.
+  `anikanso.feature.testing`: the fakes of a Feature's `api`.
 - `anikanso.screenshots`: Roborazzi with accessibility checks. `anikanso.metro`: Metro DI.
 - `anikanso.apollo`: GraphQL operations. `anikanso.apollo.schema`: the schema, in `core:network`.
 - `anikanso.serialization`: kotlinx.serialization outside a Feature. `anikanso.room`: Room, with KSP.

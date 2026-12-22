@@ -1,7 +1,7 @@
 # features/
 
-One folder per Feature, `features/<name>/`, each with four Layer modules. `features/settings/` is the smallest
-complete one. Don't copy it by hand: `scripts/new-feature.sh <name> [--screen <Screen>]` writes the wiring.
+One folder per Feature, with four Layer modules. `features/settings/` is the smallest complete one. Don't copy it:
+`scripts/new-feature.sh <name> [--screen <Screen>]` writes the wiring.
 
 ## Anatomy
 
@@ -12,29 +12,29 @@ complete one. Don't copy it by hand: `scripts/new-feature.sh <name> [--screen <S
 - `data`: `XxxRepositoryImpl`, DTOs and mappers, all `internal` (`[AF-ARCH-10]`), contributed to the graph by Metro.
   A remote data source's method takes a `lane: Lane = Lane.Now` and passes it on with `inLane` (ADR-0073).
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
-  `XxxScreen.kt`, and an `EntryInstaller` that adds its entry to the navigation.
+  `XxxScreen.kt`, and an `EntryInstaller` that adds its entry to the navigation. A top-level destination is also
+  wired in `app/shared`.
+- `testing`: fakes of the `api`, made once another module's test needs one (`[AF-ARCH-09]`).
+- To open another Feature, `presentation` puts its NavKey on the back stack, from its `api` alone (`[AF-ARCH-05]`).
 
 ## The Contract pattern
 
 - One ViewModel per entry (ADR-0011) extends `core/ui`'s `ContractViewModel`. State is immutable (`[AF-UI-03]`).
 - The Screen is stateless: State in, `(Event) -> Unit` out. Previews and tests render the Screen, not the Route.
-- The Route gets the ViewModel and collects its side effects once, with `CollectSideEffects` (`[AF-UI-02]`).
-- A side effect is a one-off instruction, such as navigate or show a snackbar. Data that must survive is State.
+- The Route gets the ViewModel and collects its side effects once (`[AF-UI-02]`): one-off instructions, such as
+  navigate. Data that must survive is State.
 
-## Navigating to another Feature
+## Settings
 
-Depend on its `api` from your `presentation` and put its NavKey on the back stack. Never depend on its `domain`,
-`data` or `presentation` (`[AF-ARCH-05]`). A new top-level destination is wired in `app/shared`.
+- Settings that several Features read are `DeviceSettings`, in `settings`'s `api`. A Feature's own stay out of it:
+  `discover`'s Anime/Manga switch; `library`'s type, each type's last tab and its sort (ADR-0057).
+- The Feature's `data` declares each of its own as a `Setting`, under a stored name no other Feature uses and that never
+  changes, such as `discover_type`. It keeps them in the one `SettingsStore`, behind a `domain` interface.
 
-## Tests
+## Tests and strings
 
-- `domain` and `data`: common tests with fakes, never mocks (`[AF-TEST-01]`); shared fakes are in `core/testing`.
-- `presentation`: a ViewModel test, a Compose UI test of the Screen (common, headless on the JVM), and a Roborazzi
-  screenshot test with accessibility checks in `src/androidHostTest/`.
-- Goldens are in `presentation/screenshots/`: `./gradlew recordRoborazziAndroidHostTest`, then review the diff.
-- Coverage: 70% of the lines of `domain`, `data` and the ViewModels (`./gradlew koverVerifyCoverage`).
-
-## Strings
-
-Each module keeps its own strings in `src/commonMain/composeResources/values/strings.xml` (ADR-0015), never in code
-(`[AF-L10N-02]`). A new language needs Android's side too (`[AF-L10N-01]`, `docs/TRANSLATING.md`).
+- `domain`, `data`: common tests with fakes, the shared ones in `core/testing` (`[AF-TEST-01]`).
+- `presentation`: a ViewModel test, a common UI test of the Screen, and a Roborazzi test with accessibility
+  checks in `src/androidHostTest/`, its goldens in `presentation/screenshots/`.
+- Coverage: 70% of `domain`, `data` and the ViewModels (`koverVerifyCoverage`).
+- Strings: `src/commonMain/composeResources/values/strings.xml` (`[AF-L10N-02]`, `docs/TRANSLATING.md`).

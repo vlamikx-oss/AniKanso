@@ -17,7 +17,7 @@ app/android    app/desktop          entry points: Activity, main() and packaging
       \            /
        app/shared                    the Composition root: the graph, the navigation, the desktop shell
       /     |     \
-features/<name>/{api,domain,data,presentation}
+features/<name>/{api,domain,data,presentation,testing}
       \     |     /
 core/{common,model,navigation,network,database,datastore,designsystem,ui,resources,testing}
 ```
@@ -27,7 +27,9 @@ The Layer rules also name `core:di`, which doesn't exist yet: it is created when
 
 - **Features** are vertical slices, each split into four Layers (ADR-0013, ADR-0058). `domain` is pure Kotlin and
   declares interfaces; `data` implements them; `presentation` holds the screens; `api` holds the NavKeys that other
-  Features navigate with. A Feature never sees another Feature's `domain`, `data` or `presentation`.
+  Features navigate with, and the contracts they call, such as `DeviceSettings`. A Feature never sees another Feature's
+  `domain`, `data` or `presentation`. A fifth module, `testing`, holds the fakes of an `api` that other modules' tests
+  need (ADR-0078).
 - **core** modules serve every Feature and never depend on one. Which core module may see which is the Layer table
   of ADR-0058, enforced by `assertModuleGraph` (`[AF-ARCH-06]`, `[AF-ARCH-07]`).
 - **`core/model`** holds the values the Features and other core modules share, and the picks of the title and the name a
