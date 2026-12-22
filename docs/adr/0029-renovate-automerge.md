@@ -36,4 +36,5 @@ Low-risk updates land unattended. Coupled updates get human review.
 - `gradle/app.versions.toml` holds `kotlinx-datetime`, the first library the template doesn't have. Build scripts read
   the catalog as `appLibs`.
 - A library whose version has to match one of the template's stays in `gradle/libs.versions.toml` and shares its
-  version entry, because one catalog can't refer to another's. `apollo-ast` does: it moves with Apollo.
+  version entry, because one catalog can't refer to another's. `apollo-ast` does: it moves
+  with Apollo. So does `datastore-tink`, with DataStore.

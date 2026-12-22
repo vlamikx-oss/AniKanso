@@ -8,6 +8,8 @@ import com.apollographql.apollo.api.Operation
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.testing.ScriptedHttpEngine
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestMutation
+import dev.vlamikx.anikanso.core.testing.TestQuery
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.Deferred

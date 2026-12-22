@@ -70,7 +70,9 @@ lists keep `PagingData` out of the State (ADR-0054).
   sends what a person waits for before background work (ADR-0073). It also waits out a 429, and pauses background
   work while AniList isn't answering. Identical queries in flight share one request. Each operation has one top-level
   field (`[AF-NET-01]`).
-- **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only (ADR-0069).
+- **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only.
+  The `auth` Feature keeps it in a session file of its own, encrypted on Android and readable by its owner alone on the
+  desktop, and works the `Session` out from it. Android backs up the settings file and nothing else (ADR-0069).
 - **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
   (`[AF-ARCH-15]`, ADR-0078).
 - **Offline sample:** `-Panikanso.sample.offline=true` swaps each `data` Layer's Apollo remote data source for its
@@ -86,10 +88,11 @@ lists keep `PagingData` out of the State (ADR-0054).
 ## UI and the desktop
 
 `core/designsystem` holds the theme, the tokens and the adaptive components, which wrap the four experimental Compose
-APIs so that Features rarely need them (ADR-0014, ADR-0056). Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and
-hover, tooltips, context menus and keyboard shortcuts for mouse and keyboard. The desktop shell remembers the window's
-size and position and has a menu bar with the same shortcuts. The desktop's known limits are in the README
-(ADR-0048).
+APIs so that Features rarely need them (ADR-0014, ADR-0056). `core/ui` holds the media UI that several Features share,
+such as the Library rows `StandardItem` and `CompactItem`, and the scores in it follow the one score rule in
+`core/model`. Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and hover, tooltips,
+context menus and keyboard shortcuts for mouse and keyboard. The desktop shell remembers the window's size and
+position and has a menu bar with the same shortcuts. The desktop's known limits are in the README (ADR-0048).
 
 ## Quality
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -64,10 +65,7 @@ fun App(
 ) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
-    // Nothing is drawn until the theme has been read from the settings file, which is quick, so the app never shows
-    // in the wrong theme first.
-    val themeSetting by remember(graph) { graph.settingsRepository.theme() }.collectAsState(initial = null)
-    val theme = themeSetting ?: return
+    val theme = themeOnceStarted(graph) ?: return
 
     AniKansoTheme(themeMode = theme.toThemeMode()) {
         ProvideToScreens(graph) {
@@ -135,6 +133,21 @@ fun App(
             }
         }
     }
+}
+
+/**
+ * The theme, or null while nothing may be drawn yet: until the theme has been read from the settings file, so the app
+ * never shows in the wrong theme first, and until the Session is known, so a Viewer never sees a Guest's app first.
+ * Both are quick.
+ */
+@Composable
+private fun themeOnceStarted(graph: AppGraphBase): ThemeSetting? {
+    val theme by remember(graph) { graph.settingsRepository.theme() }.collectAsState(initial = null)
+    val sessionKnown by produceState(initialValue = false, graph) {
+        graph.session.awaitState()
+        value = true
+    }
+    return theme.takeIf { sessionKnown }
 }
 
 /** Gives [content] what the screens read from the app around them: their ViewModels, and whether to blur adult covers. */
