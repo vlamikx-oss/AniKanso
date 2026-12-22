@@ -358,13 +358,20 @@ if (cd "$repro" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_A
 fi
 
 echo "Sending a request in the Offline sample …"
+refusal_log="$work/selftest-refusal.log"
 if (cd "$repro" && ./gradlew $gradle_memory --console=plain :core:network:jvmTest --tests '*SelftestRefusalTest') \
-    >>"$log" 2>&1; then
+    >"$refusal_log" 2>&1; then
     echo "FAIL  the Offline sample sent a request"
     exit 1
 fi
 # The build names only the exception; the test's report has its message.
-cat "$repro"/core/network/build/test-results/jvmTest/*SelftestRefusalTest.xml >>"$log" || true
+refusal_report="$repro/core/network/build/test-results/jvmTest/TEST-dev.vlamikx.anikanso.core.network.SelftestRefusalTest.xml"
+if [ -f "$refusal_report" ]; then
+    cat "$refusal_report" >>"$log"
+else
+    echo "FAIL  the planted request was never sent. The build says:"
+    grep -A 20 -E '^(e:|FAILURE:)' "$refusal_log" || tail -n 40 "$refusal_log"
+fi
 
 echo "Running the smoke test against a flow that fails …"
 if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 "$work/scripts/ci/android-smoke.sh" "$smoke/apk" "$smoke/mapping.txt" \
