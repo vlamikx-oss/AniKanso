@@ -20,6 +20,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.test.withKeyDown
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,7 +92,7 @@ class ContextMenuTest {
 
 @androidx.compose.runtime.Composable
 private fun RowWithMenu(onPick: (String) -> Unit, onClick: () -> Unit = {}) {
-    AniKansoTheme(dynamicColor = false) {
+    AniKansoTheme(colorSource = ColorSource.Vermilion) {
         ClickableSurface(
             onClick = onClick,
             contextMenu = persistentListOf(

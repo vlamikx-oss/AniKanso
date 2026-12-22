@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -24,7 +25,7 @@ class ScreenScaffoldTest {
     fun tabReachesTheTopBarBeforeTheContent() = runComposeUiTest {
         val clicked = mutableListOf<String>()
         setContent {
-            AniKansoTheme(dynamicColor = false) {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 ScreenScaffold(topBar = { Button(onClick = { clicked += "top bar" }) { Text("Top bar") } }) { padding ->
                     Button(onClick = { clicked += "content" }, modifier = Modifier.padding(padding)) { Text("Content") }
                 }

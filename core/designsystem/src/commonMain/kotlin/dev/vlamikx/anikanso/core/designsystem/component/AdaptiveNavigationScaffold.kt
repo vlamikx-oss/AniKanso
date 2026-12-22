@@ -22,7 +22,8 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 
 /**
  * The app's top-level navigation around [content]: a bar along the bottom of a narrow window and a rail along the
- * start edge of a wide one ([NavigationLayout]). [navigationItems] adds one `item` per top-level destination.
+ * start edge of a wide one ([NavigationLayout]). [navigationItems] adds one `item` per top-level destination, each with a
+ * label, which shows whether or not the destination is selected (ADR-0074).
  */
 @Composable
 fun AdaptiveNavigationScaffold(
@@ -68,4 +69,4 @@ internal fun AdaptiveNavigationScaffoldPreview() {
     }
 }
 
-private val PreviewDestinations = listOf("Characters", "Settings")
+private val PreviewDestinations = listOf("Home", "Library", "Discover", "Profile")

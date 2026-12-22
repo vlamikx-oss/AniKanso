@@ -8,4 +8,6 @@ plugins {
 dependencies {
     implementation(project(":app:shared"))
     implementation(project(":core:common"))
+    // Draws the window's SVG icon.
+    implementation(libs.compose.components.resources)
 }

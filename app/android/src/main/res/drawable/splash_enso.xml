@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The AniKanso contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The splash's ensō: in ink on washi, and in washi on ink when the system is dark (values-night/colors.xml). Like the
+     launcher icon, it keeps inside the circle the splash shows, two thirds of the canvas wide. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/splash_enso"
+        android:pathData="@string/enso_ring" />
+    <path
+        android:fillColor="@color/splash_enso"
+        android:pathData="@string/enso_inner_bristle" />
+    <path
+        android:fillColor="@color/splash_enso"
+        android:pathData="@string/enso_outer_bristle" />
+    <group
+        android:pivotX="51.4"
+        android:pivotY="74.8"
+        android:rotation="-6">
+        <path
+            android:fillColor="@color/vermilion"
+            android:pathData="M48.6,70.6 h5.6 a1.4,1.4 0 0,1 1.4,1.4 v5.6 a1.4,1.4 0 0,1 -1.4,1.4 h-5.6 a1.4,1.4 0 0,1 -1.4,-1.4 v-5.6 a1.4,1.4 0 0,1 1.4,-1.4 z" />
+    </group>
+</vector>

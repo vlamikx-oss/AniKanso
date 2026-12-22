@@ -4,5 +4,8 @@
 <resources>
     <!-- Only the window before Compose draws: AniKansoTheme colours everything after. values-night has the dark one,
          so a dark system doesn't flash a light window at launch. -->
-    <style name="Theme.AniKanso" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <style name="Theme.AniKanso" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_enso</item>
+    </style>
 </resources>

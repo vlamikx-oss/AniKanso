@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES
 import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_TYPE_NORMAL
 import androidx.compose.ui.tooling.preview.Preview
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 
 // The window sizes every screen is previewed and screenshot-tested at, the ones Android Studio's reference devices
 // have (ADR-0016). `@FormFactorPreviews` and `FormFactorMatrix` both read them, so the previews and the screenshot
@@ -81,5 +82,5 @@ val FormFactorMatrix: List<FormFactorVariant> =
 @Composable
 @NonRestartableComposable
 fun AniKansoPreview(content: @Composable () -> Unit) {
-    AniKansoTheme(dynamicColor = false, content = content)
+    AniKansoTheme(colorSource = ColorSource.Vermilion, content = content)
 }

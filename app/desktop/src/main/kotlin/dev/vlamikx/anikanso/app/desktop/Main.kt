@@ -4,11 +4,11 @@
 package dev.vlamikx.anikanso.app.desktop
 
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toPainter
+import androidx.compose.ui.unit.Density
 import dev.vlamikx.anikanso.app.shared.runDesktopApp
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
-import javax.imageio.ImageIO
+import org.jetbrains.compose.resources.decodeToSvgPainter
 
 /** The app's folder name inside the per-user data, config and cache folders. */
 private const val APP_FOLDER = "anikanso"
@@ -22,8 +22,8 @@ private const val OFFLINE_SAMPLE_PROPERTY = "anikanso.sample.offline"
 /** The argument `scripts/ci/desktop-smoke.sh` starts the packaged app with: it exits after the first frame. */
 private const val SMOKE_TEST_ARGUMENT = "--smoke-test"
 
-/** The app icon in this module's resources. The packages use the same file for the launcher entry. */
-private const val ICON_RESOURCE = "anikanso.png"
+/** The window's icon in this module's resources. The packages' launcher entry has a PNG made from it. */
+private const val ICON_RESOURCE = "anikanso.svg"
 
 fun main(args: Array<String>) {
     runDesktopApp(
@@ -38,4 +38,4 @@ fun main(args: Array<String>) {
 }
 
 private fun appIcon(): Painter? = Thread.currentThread().contextClassLoader.getResourceAsStream(ICON_RESOURCE)
-    ?.use { stream -> ImageIO.read(stream)?.toPainter() }
+    ?.use { stream -> stream.readBytes().decodeToSvgPainter(Density(1f)) }
