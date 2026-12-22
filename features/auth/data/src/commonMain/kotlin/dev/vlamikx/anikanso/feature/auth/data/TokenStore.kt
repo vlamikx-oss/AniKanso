@@ -28,7 +28,7 @@ import kotlin.time.Clock
 @Inject
 internal class TokenStore(
     private val login: SavedLogin,
-    private val storedViewer: StoredViewer,
+    storedViewer: StoredViewer,
     private val clock: Clock,
     dispatchers: DispatcherProvider,
 ) : ViewerSession {
