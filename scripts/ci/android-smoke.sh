@@ -9,6 +9,8 @@
 #   scripts/ci/android-smoke.sh <release APK folder, with output-metadata.json> <R8 mapping file> <work folder>
 #
 # ANDROID_SERIAL picks one of several devices; SMOKE_ATTEMPTS (default 2) is how often a failed flow is run.
+# scripts/ci/probe-anilist.sh is asked first: while AniList isn't answering, the test passes with a warning and runs
+# nothing, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the APK never asks AniList, so nor does this.
 set -eu
 
 if [ "$#" -ne 3 ] || [ ! -d "$1" ]; then
@@ -58,6 +60,22 @@ for tool in adb apksigner keytool maestro; do
         exit 1
     fi
 done
+
+if [ "${OFFLINE_SAMPLE:-false}" != true ]; then
+    probe=0
+    "$root/scripts/ci/probe-anilist.sh" || probe=$?
+    case "$probe" in
+        0) ;;
+        75) exit 0 ;;
+        1)
+            echo "[AF-RELEASE-05] AniList isn't answering, so the minified release app can't be tested against it, at" \
+                ".maestro/smoke.yaml. Fix: wait until AniList answers, then run it again." \
+                "Why: docs/adr/0060-minified-smoke-test.md" >&2
+            exit 1
+            ;;
+        *) exit "$probe" ;;
+    esac
+fi
 
 # An unsigned APK, from a build without the SIGNING_* variables, is signed in a copy with a throwaway key.
 key_name="CN=AniKanso smoke test"

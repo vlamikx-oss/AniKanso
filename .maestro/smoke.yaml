@@ -1,15 +1,22 @@
 # SPDX-FileCopyrightText: The AniKanso contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# The Android smoke test: the main flow on the minified release APK, against the live API. `./gradlew ciSmoke` runs
-# it; why: docs/adr/0060-minified-smoke-test.md. Its selectors are the sample's data, not UI strings, so it passes in
-# any device language; Maestro matches them as a regular expression, hence the escaped brackets.
+# The Android smoke test: a Guest's way through the minified release APK, on live AniList. `./gradlew ciSmoke` runs it;
+# why: docs/adr/0060-minified-smoke-test.md.
+#
+# - It finds screens and controls by `id:`, their Compose test tags from each Feature's `TestTags`, and asserts only
+#   AniList's data, never a UI string, so it passes in any device language.
+# - Each wait lasts 90 s: a first start on a cold emulator is slow, and so is waiting out a 429 from AniList.
+# - Each step ends with a screenshot, named after what it shows.
+#
+# For now it only waits for the start screen, Settings.
 appId: dev.vlamikx.anikanso
 ---
 - launchApp:
     clearState: true
-# The app opened on its first screen, Settings, which read the stored theme through DataStore.
+# The app opened on its first screen, which read the stored theme through DataStore.
 - extendedWaitUntil:
-    visible: "Settings|Einstellungen"
-    timeout: 30000
+    visible:
+      id: settings-screen
+    timeout: 90000
 - takeScreenshot: start

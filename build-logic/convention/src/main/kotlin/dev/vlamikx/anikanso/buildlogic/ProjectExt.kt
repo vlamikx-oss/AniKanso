@@ -43,6 +43,15 @@ internal val Project.offlineSample: Boolean
 /** The Gradle property behind [offlineSample]. The desktop app reads a system property of the same name. */
 internal const val OFFLINE_SAMPLE_PROPERTY = "anikanso.sample.offline"
 
+/**
+ * Whether a check against a live API passes with a warning while the API isn't answering. `ciRelease` never skips one,
+ * and `-Panikanso.liveChecks.skipOnOutage=false` turns skipping off elsewhere, as the release's smoke job does
+ * (ADR-0060).
+ */
+internal val Project.skipLiveChecksOnOutage: Boolean
+    get() = !runsTask(CI_RELEASE) &&
+        providers.gradleProperty("anikanso.liveChecks.skipOnOutage").map { it.toBoolean() }.getOrElse(true)
+
 /** `:features:library:data` becomes `dev.vlamikx.anikanso.feature.library.data` (ADR-0027). */
 internal val Project.modulePackage: String
     get() = path.split(':')
