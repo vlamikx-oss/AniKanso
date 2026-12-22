@@ -57,6 +57,10 @@ printf '\ndependencies { implementation(project(":features:settings:api")) }\n' 
 expect AF-ARCH-08 ":app:desktop depends on :features:settings:api"
 depend :features:settings:data jvmMain :core:testing
 expect AF-ARCH-09 ":features:settings:data depends on :core:testing"
+depend :features:settings:presentation commonMain :features:settings:testing
+expect AF-ARCH-09 ":features:settings:presentation depends on :features:settings:testing"
+depend :features:settings:testing commonMain :features:settings:domain
+expect AF-ARCH-09 ":features:settings:testing depends on :features:settings:domain"
 
 # --- The source rules -------------------------------------------------------------------------------------------------
 put features/settings/data/$pkg/feature/settings/data/SelftestPublic.kt \

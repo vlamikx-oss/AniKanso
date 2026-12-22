@@ -8,8 +8,8 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-// One plugin per Layer of a Feature. Each adds the dependencies its Layer is allowed to have, so a Layer's build file
-// rarely declares any by hand.
+// One plugin per Layer of a Feature, and one for its `testing`. Each adds the dependencies its module is allowed to have,
+// so a build file rarely declares any by hand.
 
 /** The `api` Layer: the Feature's navigation keys and their serializer registration (ADR-0013). */
 class FeatureApiConventionPlugin : Plugin<Project> {
@@ -94,6 +94,21 @@ class FeaturePresentationConventionPlugin : Plugin<Project> {
             }
             sourceSets.commonTest.dependencies {
                 implementation(project(":core:testing"))
+            }
+        }
+    }
+}
+
+/** A Feature's `testing`: the fakes of its `api`, for the tests of every module that calls the `api` (ADR-0078). */
+class FeatureTestingConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply(KmpLibraryConventionPlugin::class.java)
+
+        extensions.configure<KotlinMultiplatformExtension> {
+            sourceSets.commonMain.dependencies {
+                // `api`, because a fake implements the contract, and a test tells it which `AppError` to fail with.
+                api(project(layerPath("api")))
+                api(project(":core:common"))
             }
         }
     }

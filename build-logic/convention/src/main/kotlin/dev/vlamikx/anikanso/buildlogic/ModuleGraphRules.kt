@@ -22,7 +22,10 @@ import org.gradle.kotlin.dsl.withType
  */
 private val GraphRules: List<Pair<AgentRule, List<String>>> = listOf(
     AgentRule.ARCH_01 to listOf(":features:[^:]+:domain -X> :features:[^:]+:api"),
-    AgentRule.ARCH_09 to listOf(".* -X> :core:testing"),
+    AgentRule.ARCH_09 to listOf(
+        ".* -X> :(core|features:[^:]+):testing",
+        """:features:([^:]+):testing -X> (?!:features:\1:api$|:core:(common|model)$).*""",
+    ),
     AgentRule.ARCH_06 to listOf(":core:[^:]+ -X> :(features|app):.*"),
     AgentRule.ARCH_02 to listOf(":features:[^:]+:domain -X> (?!:core:(common|model)$).*"),
     AgentRule.ARCH_03 to listOf(":features:[^:]+:api -X> (?!:core:(navigation|model)$).*"),

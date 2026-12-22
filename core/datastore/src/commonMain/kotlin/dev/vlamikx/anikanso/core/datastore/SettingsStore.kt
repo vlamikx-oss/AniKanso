@@ -41,6 +41,18 @@ class Setting<T>(
     private val encode: (T) -> String,
     private val decode: (String) -> T?,
 ) {
+
+    /**
+     * A setting with a fixed set of values, each kept as its string in [storedValues], which must name every value. The
+     * strings are the setting's own rather than an enum's names, so renaming a constant can't lose what users picked.
+     */
+    constructor(name: String, default: T, storedValues: Map<T, String>) : this(
+        name = name,
+        default = default,
+        encode = { value -> storedValues.getValue(value) },
+        decode = { stored -> storedValues.entries.firstOrNull { it.value == stored }?.key },
+    )
+
     internal val key = stringPreferencesKey(name)
 
     internal fun read(preferences: Preferences): T = preferences[key]?.let(decode) ?: default
