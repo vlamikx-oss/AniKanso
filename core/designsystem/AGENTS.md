@@ -4,9 +4,12 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
 
 ## Tokens first
 
-- Colors, type and shapes come from `MaterialTheme` inside `AniKansoTheme`, spacing from `AniKansoTheme.spacing`.
+- Colors, type and shapes come from `MaterialTheme` inside `AniKansoTheme`, spacing from `AniKansoTheme.spacing`, and
+  the widths and corners screens share from `AniKansoTheme.sizes`.
   A Feature uses no literal color or `dp` where a token exists: add the token here instead.
 - The theme follows the user's setting (`ThemeMode`); on Linux "system" falls back to light (ADR-0048).
+- `ColorSource` holds the seeds. `CoverTheme(color)` draws a screen in a cover's colours, in the app's light, dark or
+  Pure black mode (ADR-0074).
 
 ## Experimental APIs
 
@@ -17,8 +20,9 @@ needs in a stable composable here, so an API change touches one module; a Featur
 ## Reuse before you build
 
 - `adaptive/`: `DeviceTraits` (form factor, posture, pointer precision, keyboard) and `NavigationLayout`.
-- `component/`: `AdaptiveNavigationScaffold` (bar, rail or drawer by width), `ScreenScaffold`, `ClickableSurface`
-  (hover, focus, context menu), `Tooltip`, `WrappingRow`, `LabeledValues`.
+- `component/`: `AdaptiveNavigationScaffold` (bar or rail by width) with `NavigationLabel`s, `ScreenScaffold`,
+  `ClickableSurface` (hover, focus, context menu), `Tooltip`, `WrappingRow`, `LabeledValues`, `AdaptiveGrid` (columns
+  by width), `CenteredPane` (one column, at most 840 dp).
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The
   keyboard shortcuts live in `core/ui`, and the desktop menu bar shows the same ones.
 

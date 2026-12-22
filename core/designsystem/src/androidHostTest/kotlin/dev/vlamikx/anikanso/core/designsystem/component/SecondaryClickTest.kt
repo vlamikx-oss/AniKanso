@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -34,7 +35,7 @@ class SecondaryClickTest {
         val clicks = mutableListOf<String>()
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
-            AniKansoTheme(dynamicColor = false) {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 ClickableSurface(
                     onClick = { clicks += "the area" },
                     contextMenu = persistentListOf(ContextMenuItem("Copy") { clicks += "Copy" }),

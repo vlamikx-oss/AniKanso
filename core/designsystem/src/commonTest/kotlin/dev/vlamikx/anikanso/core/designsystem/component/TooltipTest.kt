@@ -19,6 +19,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import kotlin.test.Test
 
 /** A [Tooltip] names an icon-only control for a mouse or keyboard user. */
@@ -48,7 +49,7 @@ private const val CONTROL = "control"
 
 @Composable
 private fun IconWithTooltip() {
-    AniKansoTheme(dynamicColor = false) {
+    AniKansoTheme(colorSource = ColorSource.Vermilion) {
         Tooltip("Back (Alt+←)") {
             IconButton(onClick = {}, modifier = Modifier.testTag(CONTROL)) { Text("←") }
         }

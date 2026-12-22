@@ -35,6 +35,8 @@ Compose:
     allowedCompositionLocals:
       # The design system's spacing tokens, next to MaterialTheme's own.
       - LocalSpacing
+      # Whether the app is dark or Pure black, which the design system's CoverTheme keeps.
+      - LocalThemeTone
       # The keyboard shortcuts the shown screens add (core:ui).
       - LocalScreenShortcutActions
 

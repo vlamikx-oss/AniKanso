@@ -11,9 +11,11 @@ import kotlin.test.assertTrue
 
 class SeedColorSchemeTest {
 
+    private val vermilion = checkNotNull(ColorSource.Vermilion.seed)
+
     @Test
     fun theLightSchemeHasALightBackgroundAndDarkText() {
-        val scheme = seedColorScheme(SeedColor, dark = false)
+        val scheme = seedColorScheme(vermilion, dark = false)
 
         assertTrue(scheme.background.luminance() > 0.8f, "background ${scheme.background}")
         assertTrue(scheme.onBackground.luminance() < 0.1f, "onBackground ${scheme.onBackground}")
@@ -21,7 +23,7 @@ class SeedColorSchemeTest {
 
     @Test
     fun theDarkSchemeHasADarkBackgroundAndLightText() {
-        val scheme = seedColorScheme(SeedColor, dark = true)
+        val scheme = seedColorScheme(vermilion, dark = true)
 
         assertTrue(scheme.background.luminance() < 0.05f, "background ${scheme.background}")
         assertTrue(scheme.onBackground.luminance() > 0.7f, "onBackground ${scheme.onBackground}")
@@ -40,7 +42,7 @@ class SeedColorSchemeTest {
     @Test
     fun primaryTextIsReadableOnPrimary() {
         for (dark in listOf(false, true)) {
-            val scheme = seedColorScheme(SeedColor, dark)
+            val scheme = seedColorScheme(vermilion, dark)
             val contrast = contrastRatio(scheme.primary, scheme.onPrimary)
             assertTrue(contrast >= 4.5, "dark=$dark contrast $contrast")
         }

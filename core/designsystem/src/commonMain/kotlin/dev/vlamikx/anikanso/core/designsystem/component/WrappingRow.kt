@@ -4,21 +4,27 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexAlignItems
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexBoxScope
 import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -53,28 +59,47 @@ interface WrappingRowScope {
     fun Modifier.fillRemainingWidth(): Modifier
 }
 
-/** A picture and its facts, the way a detail screen shows them: side by side where they fit. */
+/** A cover beside its title's facts where they fit, and the title's genres on as many lines as they need. */
 @FormFactorPreviews
 @Composable
 internal fun WrappingRowPreview() {
     AniKansoPreview {
         Surface(Modifier.fillMaxSize()) {
-            WrappingRow(Modifier.padding(AniKansoTheme.spacing.medium)) {
-                Box(Modifier.size(PreviewPictureSize).background(MaterialTheme.colorScheme.surfaceVariant))
-                LabeledValues(
-                    persistentListOf(
-                        LabeledValue("Status", "Alive"),
-                        LabeledValue("Species", "Human"),
-                        LabeledValue("Origin", "Earth (Replacement Dimension)"),
-                    ),
-                    modifier = Modifier.fillRemainingWidth(),
-                )
+            Column(
+                modifier = Modifier.padding(AniKansoTheme.spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
+            ) {
+                WrappingRow {
+                    Box(
+                        Modifier
+                            .width(AniKansoTheme.sizes.posterWidth)
+                            .aspectRatio(PREVIEW_COVER_RATIO)
+                            .clip(RoundedCornerShape(AniKansoTheme.sizes.coverCorner))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    )
+                    LabeledValues(
+                        persistentListOf(
+                            LabeledValue("Format", "TV"),
+                            LabeledValue("Episodes", "28"),
+                            LabeledValue("Season", "Fall 2023"),
+                            LabeledValue("Source", "Manga"),
+                        ),
+                        modifier = Modifier.fillRemainingWidth(),
+                    )
+                }
+                WrappingRow(spacing = AniKansoTheme.spacing.small) {
+                    PreviewGenres.forEach { genre -> SuggestionChip(onClick = {}, label = { Text(genre) }) }
+                }
             }
         }
     }
 }
 
-private val PreviewPictureSize = 160.dp
+private val PreviewGenres =
+    listOf("Adventure", "Drama", "Fantasy", "Mystery", "Psychological", "Slice of Life", "Supernatural")
+
+/** A cover's width over its height. */
+private const val PREVIEW_COVER_RATIO = 2f / 3f
 
 private class WrappingRowScopeImpl(private val flexBox: FlexBoxScope) : WrappingRowScope {
     override fun Modifier.fillRemainingWidth(): Modifier = with(flexBox) { flex { grow(1f) } }

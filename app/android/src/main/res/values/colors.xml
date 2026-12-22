@@ -2,6 +2,13 @@
 <!-- SPDX-FileCopyrightText: The AniKanso contributors -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <!-- The design system's seed colour (SeedColor in core:designsystem), as on the desktop icon. -->
-    <color name="ic_launcher_background">#3F7D20</color>
+    <!-- The colours of the icon's artwork (ADR-0074), the same as on the desktop icon. -->
+    <color name="ink">#1D1B18</color>
+    <color name="washi">#F3ECDD</color>
+    <!-- Also the design system's own seed colour (ColorSource.Vermilion in core:designsystem). -->
+    <color name="vermilion">#D9381E</color>
+
+    <!-- The splash: the ensō on washi. values-night has the dark one. -->
+    <color name="splash_background">@color/washi</color>
+    <color name="splash_enso">@color/ink</color>
 </resources>

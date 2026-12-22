@@ -1,22 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-FileCopyrightText: The AniKanso contributors -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- The launcher icon's foreground: the rings of the desktop icon, app/desktop/packaging/icon.svg, scaled into the
-     adaptive icon's 108 dp canvas. The outer ring stays well inside the 66 dp circle that every launcher mask shows. -->
+<!-- The launcher icon's foreground: the ensō in ink, with a vermilion seal in its gap (ADR-0074). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M54,31.06 A22.94,22.94 0 1,1 54,76.94 A22.94,22.94 0 1,1 54,31.06 Z"
-        android:strokeWidth="6.12"
-        android:strokeColor="#FFFFFF" />
+        android:fillColor="@color/ink"
+        android:pathData="@string/enso_ring" />
     <path
-        android:pathData="M54,42.07 A11.93,11.93 0 1,1 54,65.93 A11.93,11.93 0 1,1 54,42.07 Z"
-        android:strokeWidth="4.28"
-        android:strokeColor="#C5E8A8" />
+        android:fillColor="@color/ink"
+        android:pathData="@string/enso_inner_bristle" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,50.33 A3.67,3.67 0 1,1 54,57.67 A3.67,3.67 0 1,1 54,50.33 Z" />
+        android:fillColor="@color/ink"
+        android:pathData="@string/enso_outer_bristle" />
+    <group
+        android:pivotX="51.4"
+        android:pivotY="74.8"
+        android:rotation="-6">
+        <path
+            android:fillColor="@color/vermilion"
+            android:pathData="@string/enso_seal" />
+    </group>
 </vector>

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import kotlin.test.Test
@@ -23,7 +24,7 @@ class SettingsScreenTest {
     fun theKeyboardAlonePicksATheme() = runComposeUiTest {
         val events = mutableListOf<SettingsEvent>()
         setContent {
-            AniKansoTheme(dynamicColor = false) {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 // The app's root, which moves the focus with the arrow keys.
                 KeyboardShortcutRoot(actions = emptyMap()) {
                     SettingsScreen(state = SettingsState(theme = ThemeSetting.System), onEvent = { events += it })
