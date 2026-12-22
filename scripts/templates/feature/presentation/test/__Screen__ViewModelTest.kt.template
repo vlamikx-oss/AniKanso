@@ -33,7 +33,7 @@ class __Screen__ViewModelTest {
 
         viewModel.test {
             assertEquals(__Screen__State.Loading, awaitState())
-            assertEquals(__Screen__State.Failed(LoadFailure.Network), awaitState())
+            assertEquals(__Screen__State.Failed(LoadFailure.Offline), awaitState())
         }
     }
 

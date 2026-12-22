@@ -7,23 +7,18 @@ import __PACKAGE__.core.designsystem.component.ScreenScaffold
 import __PACKAGE__.core.designsystem.preview.AniKansoPreview
 import __PACKAGE__.core.designsystem.preview.FormFactorPreviews
 import __PACKAGE__.core.ui.LoadFailureMessage
+import __PACKAGE__.core.ui.LoadingMessage
 import __PACKAGE__.feature.__feature__.domain.__Feature__Item
 import __PACKAGE__.feature.__feature__.presentation.generated.resources.Res
-import __PACKAGE__.feature.__feature__.presentation.generated.resources.__screen_key___load_failed
 import __PACKAGE__.feature.__feature__.presentation.generated.resources.__screen_key___title
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -42,17 +37,13 @@ internal fun __Screen__Screen(
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.__screen_key___title)) }) },
     ) { contentPadding ->
         when (state) {
-            __Screen__State.Loading -> Centered(contentPadding) {
-                CircularProgressIndicator()
-            }
+            __Screen__State.Loading -> LoadingMessage(Modifier.padding(contentPadding))
 
-            is __Screen__State.Failed -> Centered(contentPadding) {
-                LoadFailureMessage(
-                    title = stringResource(Res.string.__screen_key___load_failed),
-                    failure = state.failure,
-                    onRetry = { onEvent(__Screen__Event.Retry) },
-                )
-            }
+            is __Screen__State.Failed -> LoadFailureMessage(
+                failure = state.failure,
+                onRetry = { onEvent(__Screen__Event.Retry) },
+                modifier = Modifier.padding(contentPadding),
+            )
 
             is __Screen__State.Loaded -> LazyColumn(contentPadding = contentPadding) {
                 items(state.items, key = { it.id }) { item ->
@@ -60,16 +51,6 @@ internal fun __Screen__Screen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Centered(contentPadding: PaddingValues, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(contentPadding),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
     }
 }
 
