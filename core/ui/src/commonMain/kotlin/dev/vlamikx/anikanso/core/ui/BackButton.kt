@@ -10,10 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
-import dev.vlamikx.anikanso.core.resources.generated.resources.arrow_back
 import dev.vlamikx.anikanso.core.resources.generated.resources.navigate_back
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -28,7 +27,7 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(Res.string.navigate_back)
     Tooltip(withShortcut(label, AppShortcuts.Back), modifier = modifier) {
         IconButton(onClick = onClick, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
-            Icon(painterResource(Res.drawable.arrow_back), contentDescription = label)
+            Icon(AppIcons.Back.painter(), contentDescription = label)
         }
     }
 }

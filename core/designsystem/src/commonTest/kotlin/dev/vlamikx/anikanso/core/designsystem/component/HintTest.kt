@@ -1,0 +1,228 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.designsystem.component
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The one text of a hint, as a tooltip and to a screen reader, alone and in a row with its own context menu. */
+@OptIn(ExperimentalTestApi::class)
+class HintTest {
+
+    @Test
+    fun aScreenReaderHearsTheHintInPlaceOfTheValue() = runComposeUiTest {
+        setContent { Themed { EpisodeValue() } }
+
+        assertEquals(listOf("$EPISODE | "), spokenNodes())
+    }
+
+    @Test
+    fun hoveringAValueShowsItsHint() = runComposeUiTest {
+        setContent { Themed { EpisodeValue() } }
+
+        onNodeWithContentDescription(EPISODE).performMouseInput { moveTo(center) }
+
+        waitUntilExactlyOneExists(hasText(EPISODE))
+    }
+
+    @Test
+    fun aStatTileIsReadAsItsHint() = runComposeUiTest {
+        setContent { Themed { StatTile(AppIcons.AverageScore, value = "85%", hint = "Average score: 85%") } }
+
+        assertEquals(listOf("Average score: 85% | "), spokenNodes())
+    }
+
+    @Test
+    fun aControlKeepsItsRoleAndClickUnderItsHint() = runComposeUiTest {
+        var clicks = 0
+        setContent { Themed { InboxButton(onClick = { clicks++ }) } }
+
+        assertEquals(listOf("$INBOX | "), spokenNodes())
+        onNodeWithContentDescription(INBOX).assert(hasRole(Role.Button)).performClick()
+
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun aToggleIsOneNodeThatSaysWhetherItIsOn() = runComposeUiTest {
+        setContent {
+            Themed {
+                var checked by remember { mutableStateOf(false) }
+                IconToggle(AppIcons.Favourite, checked, onCheckedChange = { checked = it }, hint = "Favourite")
+            }
+        }
+
+        assertEquals(listOf("Favourite | "), spokenNodes())
+        onNodeWithContentDescription("Favourite").assertIsOff().performClick().assertIsOn()
+    }
+
+    @Test
+    fun aLongPressOnAValueInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        setContent { RowWithHints(picked) }
+
+        touchOn(EPISODE) { longClick() }
+
+        assertEquals(listOf(true, false), listOf(isShown(EPISODE), isShown(MENU_ITEM)))
+        assertEquals(emptyList(), picked)
+    }
+
+    @Test
+    fun aLongPressOnAnIconButtonInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        setContent { RowWithHints(picked) }
+
+        touchOn(INBOX) { longClick() }
+
+        assertEquals(listOf(true, false), listOf(isShown(INBOX), isShown(MENU_ITEM)))
+        assertEquals(emptyList(), picked)
+    }
+
+    @Test
+    fun aLongPressOnADisabledButtonInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
+        setContent { RowWithHints(mutableListOf(), buttonEnabled = false) }
+
+        touchOn(INBOX) { longClick() }
+
+        assertEquals(listOf(true, false), listOf(isShown(INBOX), isShown(MENU_ITEM)))
+    }
+
+    @Test
+    fun aLongPressElsewhereOnTheRowOpensTheMenuEvenAfterOneOnAHint() = runComposeUiTest {
+        setContent { RowWithHints(mutableListOf()) }
+
+        touchOn(EPISODE) { longClick() }
+        onNodeWithText(TITLE, useUnmergedTree = true).performTouchInput { longClick() }
+
+        assertTrue(isShown(MENU_ITEM))
+    }
+
+    @Test
+    fun aTapOnAValueInARowClicksTheRow() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        setContent { RowWithHints(picked) }
+
+        touchOn(EPISODE) { click() }
+
+        assertEquals(listOf("the row"), picked)
+    }
+
+    @Test
+    fun aScreenReaderGetsTheHintsOfARowAndItsMenu() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        setContent { RowWithHints(picked) }
+
+        val row = onNodeWithText(TITLE).assertContentDescriptionEquals(EPISODE).fetchSemanticsNode()
+        assertTrue(row.config[SemanticsActions.CustomActions].single { it.label == MENU_ITEM }.action())
+        onNodeWithContentDescription(INBOX).performClick()
+
+        assertEquals(listOf(MENU_ITEM, "the button"), picked)
+    }
+}
+
+private const val TITLE = "Frieren"
+private const val EPISODE = "Episode 9 of 12"
+private const val INBOX = "Inbox · 3 new"
+private const val MENU_ITEM = "Edit entry"
+
+@Composable
+private fun Themed(content: @Composable () -> Unit) {
+    AniKansoTheme(colorSource = ColorSource.Vermilion, content = content)
+}
+
+@Composable
+private fun EpisodeValue() {
+    IconValue(AppIcons.Episodes, value = "9 / 12", hint = EPISODE)
+}
+
+@Composable
+private fun InboxButton(onClick: () -> Unit, enabled: Boolean = true) {
+    ControlHint(INBOX) { label ->
+        IconButton(onClick = onClick, modifier = label, enabled = enabled) {
+            Icon(AppIcons.Inbox.painter(), contentDescription = null)
+        }
+    }
+}
+
+/** A row with a context menu, a title, a hinted value and an icon button. What is clicked goes to [picked]. */
+@Composable
+private fun RowWithHints(picked: MutableList<String>, buttonEnabled: Boolean = true) {
+    Themed {
+        ClickableSurface(
+            onClick = { picked += "the row" },
+            contextMenu = persistentListOf(ContextMenuItem(MENU_ITEM) { picked += MENU_ITEM }),
+        ) {
+            Row {
+                Text(TITLE)
+                EpisodeValue()
+                InboxButton(onClick = { picked += "the button" }, enabled = buttonEnabled)
+            }
+        }
+    }
+}
+
+/** Touches the hinted element that [hint] names, wherever its semantics are merged into. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.touchOn(hint: String, touch: TouchInjectionScope.() -> Unit) {
+    onNodeWithContentDescription(hint, useUnmergedTree = true).performTouchInput(touch)
+}
+
+/** Whether [text] is on the screen as a text, as a tooltip or a menu item is, rather than only as a label. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.isShown(text: String): Boolean =
+    onAllNodes(hasText(text)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+
+private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+/** Every node a screen reader would stop at, as "its label | its text". An unnamed one with an action counts too. */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.spokenNodes(): List<String> {
+    val hasSomething = SemanticsMatcher("has a label, a text or an action") { node ->
+        node.label.isNotEmpty() || node.text.isNotEmpty() || SemanticsActions.OnClick in node.config ||
+            SemanticsActions.OnLongClick in node.config
+    }
+    return onAllNodes(hasSomething).fetchSemanticsNodes().map { "${it.label} | ${it.text}" }
+}
+
+private val SemanticsNode.label: String
+    get() = config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }.orEmpty().joinToString()
+
+private val SemanticsNode.text: String
+    get() = config.getOrElseNullable(SemanticsProperties.Text) { null }.orEmpty().joinToString()

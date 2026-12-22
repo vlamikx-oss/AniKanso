@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.designsystem.component
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
+import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+
+/**
+ * An icon and its [value], such as the episodes icon and "9 / 12", which [hint] says in words: "Episode 9 of 12".
+ *
+ * The icon is outlined and quiet, or [filled] in the primary colour where the value stands out, as the Viewer's score
+ * does. It grows with [textStyle] and with the font size the user picked.
+ */
+@Composable
+fun IconValue(
+    icon: AppIcons,
+    value: String,
+    hint: String,
+    modifier: Modifier = Modifier,
+    filled: Boolean = false,
+    textStyle: TextStyle = MaterialTheme.typography.labelLarge,
+) {
+    Hint(hint, modifier) { IconAndValue(icon, value, filled, textStyle) }
+}
+
+/** A headline number in a tonal tile, such as a title's average score, which [hint] says in words. */
+@Composable
+fun StatTile(icon: AppIcons, value: String, hint: String, modifier: Modifier = Modifier) {
+    Hint(hint, modifier) {
+        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            IconAndValue(
+                icon = icon,
+                value = value,
+                filled = true,
+                textStyle = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = TileHorizontalPadding, vertical = TileVerticalPadding),
+            )
+        }
+    }
+}
+
+@Composable
+private fun IconAndValue(
+    icon: AppIcons,
+    value: String,
+    filled: Boolean,
+    textStyle: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val colors = MaterialTheme.colorScheme
+        Icon(
+            painter = icon.painter(filled),
+            contentDescription = null,
+            modifier = Modifier.size(with(LocalDensity.current) { textStyle.lineHeight.toDp() }),
+            tint = if (filled) colors.primary else colors.onSurfaceVariant,
+        )
+        Text(value, style = textStyle)
+    }
+}
+
+private val TileHorizontalPadding = 12.dp
+private val TileVerticalPadding = 10.dp
+
+@FormFactorPreviews
+@Composable
+internal fun IconValuePreview() {
+    AniKansoPreview {
+        Surface(Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.padding(AniKansoTheme.spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
+            ) {
+                IconValue(AppIcons.Episodes, value = "9 / 12", hint = "Episode 9 of 12")
+                IconValue(AppIcons.Chapters, value = "34 / 120", hint = "Chapter 34 of 120")
+                IconValue(AppIcons.Airing, value = "2d 4h", hint = "Episode 7 airs in 2d 4h")
+                IconValue(AppIcons.OwnScore, value = "8.5", hint = "Your score: 8.5", filled = true)
+                IconValue(
+                    icon = AppIcons.OwnScore,
+                    value = "3",
+                    hint = "Your score: 3 of 5 stars",
+                    filled = true,
+                    textStyle = MaterialTheme.typography.headlineSmall,
+                )
+            }
+        }
+    }
+}
+
+@FormFactorPreviews
+@Composable
+internal fun StatTilePreview() {
+    AniKansoPreview {
+        Surface(Modifier.fillMaxSize()) {
+            WrappingRow(Modifier.padding(AniKansoTheme.spacing.medium), spacing = AniKansoTheme.spacing.small) {
+                StatTile(AppIcons.AverageScore, value = "85%", hint = "Average score: 85%")
+                StatTile(AppIcons.MeanScore, value = "84%", hint = "Mean score: 84%")
+                StatTile(AppIcons.Popularity, value = "125k", hint = "Popularity: 125k")
+                StatTile(AppIcons.Favourite, value = "3.6k", hint = "Favourites: 3.6k")
+            }
+        }
+    }
+}

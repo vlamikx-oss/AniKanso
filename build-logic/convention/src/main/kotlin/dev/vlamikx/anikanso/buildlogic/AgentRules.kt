@@ -183,6 +183,14 @@ internal enum class AgentRule(
         SOURCE_CHECK,
         "0077-performance-budget.md",
     ),
+    UI_04(
+        "AF-UI-04",
+        "Icons come from `core:designsystem`'s `AppIcons`: nothing imports `androidx.compose.material.icons`.",
+        "draw an AppIcons entry with its painter(); for a new meaning, add an entry with its two Material Symbols " +
+            "files",
+        SOURCE_CHECK,
+        "0074-design-language-shelf-vermilion-sumi-enso.md",
+    ),
     DOMAIN_01(
         "AF-DOMAIN-01",
         "A `*UseCase` lives in a Feature's `domain`, has one public function, `operator fun invoke`, and imports " +
