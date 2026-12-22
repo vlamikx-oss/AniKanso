@@ -7,7 +7,8 @@
 #   scripts/new-feature.sh <feature> [--screen <Screen>]
 #
 # A new <feature> gets its four Layers (api, domain, data, presentation), registered in settings.gradle.kts and in
-# app/shared, with a repository, its fake and their tests, and one screen: <Screen>, or the Feature's name.
+# app/shared, with a repository on a remote data source (AniList's, or the Offline sample's), the fakes and tests of
+# both, and one screen: <Screen>, or the Feature's name.
 # For a Feature that exists, --screen adds the screen <Screen> to it.
 #
 # Each screen gets its NavKey and deep link, Contract, ViewModel, Route, Screen with @FormFactorPreviews, entry
@@ -112,8 +113,8 @@ substitute() {
         -e "s/__PACKAGE__/$package/g"
 }
 
-# <set>/<layer>/<kind>/<name>: main, test and hostTest are the source sets' Kotlin, res the default strings, and a
-# file right in <layer> goes next to the Layer's build file.
+# <set>/<layer>/<kind>/<name>: main, test and hostTest are the source sets' Kotlin, graphql the GraphQL operations,
+# res the default strings, and a file right in <layer> goes next to the Layer's build file.
 destination() {
     layer=${1%%/*}
     rest=${1#*/}
@@ -123,6 +124,7 @@ destination() {
         main/*) echo "$feature_dir/$layer/src/commonMain/kotlin/$kotlin" ;;
         test/*) echo "$feature_dir/$layer/src/commonTest/kotlin/$kotlin" ;;
         hostTest/*) echo "$feature_dir/$layer/src/androidHostTest/kotlin/$kotlin" ;;
+        graphql/*) echo "$feature_dir/$layer/src/commonMain/graphql/$name" ;;
         res/strings.xml) echo "$feature_dir/$layer/src/commonMain/composeResources/values/strings.xml" ;;
         *) echo "$feature_dir/$layer/$name" ;;
     esac
@@ -223,11 +225,18 @@ fi
     die "The files are written, but formatting them or recording the goldens failed (above). Fix: correct what" \
         "Gradle reports and run the same Gradle command again, or undo the run with git restore and git clean."
 
+# Only a new Feature gets a data Layer.
+next_data=
+[ "$mode" = screen ] || next_data="
+- Replace what the data Layer asks for with the Feature's own: the operation in
+  $feature_dir/data/src/commonMain/graphql, then ${Feature}RemoteDataSource with its Apollo,
+  Sample and Scripted implementations, and their tests."
+
 cat <<EOF
 
 Generated the screen $screen in Feature '$feature'. Next:
 - Open it: put ${screen}Key on the back stack, from a Feature that depends on :features:$feature:api, or add it to
-  the destinations in app/shared's App.kt. Its deep link is /$link.
-- Replace the sample with the Feature's own: the Contract first, then the ViewModel, its test and the screen.
+  the destinations in app/shared's App.kt. Its deep link is /$link.$next_data
+- Replace the placeholder screen with the Feature's own: the Contract, then the ViewModel, its test and the screen.
 - Look at the goldens in $feature_dir/presentation/screenshots/, then run ./gradlew ciCheck.
 EOF

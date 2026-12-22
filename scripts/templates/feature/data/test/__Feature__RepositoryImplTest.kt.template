@@ -3,16 +3,66 @@
 
 package __PACKAGE__.feature.__feature__.data
 
+import __PACKAGE__.core.common.AppError
+import __PACKAGE__.core.common.Lane
+import __PACKAGE__.core.model.PersonCard
+import __PACKAGE__.core.model.PersonKind
+import __PACKAGE__.core.model.PersonName
+import __PACKAGE__.core.testing.TestStart
+import __PACKAGE__.core.testing.testClock
+import __PACKAGE__.feature.__feature__.data.Scripted__Feature__RemoteDataSource.Call
+import __PACKAGE__.feature.__feature__.domain.__Feature__Item
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
+import kotlin.time.Duration.Companion.hours
 
 class __Feature__RepositoryImplTest {
 
     @Test
-    fun givesTheSampleItems() = runTest {
-        val items = __Feature__RepositoryImpl().items().getOrThrow()
+    fun givesTheItemsInAniListsOrder() = runTest {
+        val remote = Scripted__Feature__RemoteDataSource(testClock())
+        remote.enqueueItems(Result.success(listOf(studio(id = 2, name = "Second"), studio(id = 1, name = "First"))))
 
-        assertEquals(listOf("First", "Second", "Third"), items.map { it.name })
+        val items = __Feature__RepositoryImpl(remote).items().getOrThrow()
+
+        assertEquals(
+            listOf(__Feature__Item(id = "2", name = "Second"), __Feature__Item(id = "1", name = "First")),
+            items,
+        )
     }
+
+    @Test
+    fun asksAgainOnEveryLoadInTheNowLane() = runTest {
+        val remote = Scripted__Feature__RemoteDataSource(testClock())
+        repeat(2) { remote.enqueueItems(Result.success(emptyList())) }
+        val repository = __Feature__RepositoryImpl(remote)
+
+        repository.items()
+        delay(1.hours)
+        repository.items()
+
+        assertEquals(listOf(Call(Lane.Now, TestStart), Call(Lane.Now, TestStart + 1.hours)), remote.calls)
+    }
+
+    @Test
+    fun saysThatTheTokenWasRefused() = passesOn(Scripted__Feature__RemoteDataSource.RefusedToken)
+
+    @Test
+    fun saysThatTheEntryWasDeletedElsewhere() = passesOn(Scripted__Feature__RemoteDataSource.EntryDeletedElsewhere)
+
+    @Test
+    fun saysWhyTheEditWasRejected() = passesOn(Scripted__Feature__RemoteDataSource.RejectedEdit)
+
+    private fun passesOn(failure: AppError): TestResult = runTest {
+        val remote = Scripted__Feature__RemoteDataSource(testClock())
+        remote.enqueueItems(Result.failure(failure))
+
+        assertSame(failure, __Feature__RepositoryImpl(remote).items().exceptionOrNull())
+    }
+
+    private fun studio(id: Int, name: String) = PersonCard(PersonKind.STUDIO, id, PersonName(full = name))
 }
