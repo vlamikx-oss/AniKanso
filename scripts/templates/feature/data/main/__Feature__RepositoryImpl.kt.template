@@ -3,6 +3,7 @@
 
 package __PACKAGE__.feature.__feature__.data
 
+import __PACKAGE__.core.model.nameIn
 import __PACKAGE__.feature.__feature__.domain.__Feature__Item
 import __PACKAGE__.feature.__feature__.domain.__Feature__Repository
 import dev.zacsweers.metro.AppScope
@@ -10,18 +11,14 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 
 /**
- * The items, for now from a fixed list. Replace it with a call to the server (`core:network`) or the database
- * (`core:database`), and turn their failures into `AppError`s.
+ * The items, asked for again on every load. What a screen shows again later, or offline, is kept in the database
+ * (`core:database`), the only cache (ADR-0065).
  */
 @ContributesBinding(AppScope::class)
 @Inject
-internal class __Feature__RepositoryImpl : __Feature__Repository {
+internal class __Feature__RepositoryImpl(private val remote: __Feature__RemoteDataSource) : __Feature__Repository {
 
-    override suspend fun items(): Result<List<__Feature__Item>> = Result.success(SampleItems)
+    override suspend fun items(): Result<List<__Feature__Item>> = remote.items().map { cards ->
+        cards.map { __Feature__Item(id = it.id.toString(), name = it.nameIn(language = null)) }
+    }
 }
-
-private val SampleItems = listOf(
-    __Feature__Item(id = "1", name = "First"),
-    __Feature__Item(id = "2", name = "Second"),
-    __Feature__Item(id = "3", name = "Third"),
-)

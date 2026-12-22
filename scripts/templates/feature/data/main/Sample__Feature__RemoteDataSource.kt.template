@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package __PACKAGE__.feature.__feature__.data
+
+import __PACKAGE__.core.common.Lane
+import __PACKAGE__.core.model.PersonCard
+import __PACKAGE__.core.sample.SampleData
+import dev.zacsweers.metro.Inject
+
+/** Answers from the invented catalogue of the Offline sample, at once and always (ADR-0070). No test uses it. */
+@Inject
+internal class Sample__Feature__RemoteDataSource(private val sample: SampleData) : __Feature__RemoteDataSource {
+
+    override suspend fun items(lane: Lane): Result<List<PersonCard>> = Result.success(sample.studios)
+}

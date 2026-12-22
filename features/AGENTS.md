@@ -32,9 +32,9 @@ The sample one answers from `SampleData`, which only `data`'s `Sample*.kt` files
 `Setting`s in its `data`, in the one `SettingsStore` behind a `domain` interface, under a unique name that never
 changes, such as `discover_type`: `discover`'s Anime/Manga switch, or `library`'s type, last tabs and sort.
 
-**Tests.** `domain`, `data`: common tests with fakes, the shared ones in `core/testing` (`[AF-TEST-01]`).
+**Tests** (ADR-0078) use fakes, the shared ones in `core/testing` (`[AF-TEST-01]`). `domain`: common tests. `data`: the
+repository on `ScriptedXxxRemoteDataSource` and the virtual clock, the Apollo source on Apollo's test transport.
 `presentation`: a ViewModel test, a common UI test of the Screen, and a Roborazzi test with accessibility checks in
-`src/androidHostTest/`, its goldens in `presentation/screenshots/`. Coverage: 70% of `domain`, `data` and the
-ViewModels (`koverVerifyCoverage`).
+`src/androidHostTest/`, its goldens in `presentation/screenshots/`. Coverage: 70% (`koverVerifyCoverage`, ADR-0038).
 
-**Strings:** `src/commonMain/composeResources/values/strings.xml` (`[AF-L10N-02]`, `docs/TRANSLATING.md`).
+**A Feature is done** when, besides the root's Definition of done: Works in the Offline sample. Tests per ADR-0078.
