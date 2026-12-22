@@ -39,6 +39,8 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
+import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.withShortcut
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
@@ -150,14 +152,19 @@ private fun themeOnceStarted(graph: AppGraphBase): ThemeSetting? {
     return theme.takeIf { sessionKnown }
 }
 
-/** Gives [content] what the screens read from the app around them: their ViewModels, and whether to blur adult covers. */
+/**
+ * Gives [content] what the screens read from the app around them: their ViewModels, whether to blur adult covers, and
+ * how long AniList wants the app to wait.
+ */
 @Composable
 private fun ProvideToScreens(graph: AppGraphBase, content: @Composable () -> Unit) {
     val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
         .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
+    val aniListCountdown = remember(graph) { graph.aniListLockout.countdown(graph.clock) }
     CompositionLocalProvider(
         LocalMetroViewModelFactory provides graph.metroViewModelFactory,
         LocalBlurAdultCovers provides blurAdultCovers,
+        LocalAniListCountdown provides aniListCountdown,
         content = content,
     )
 }

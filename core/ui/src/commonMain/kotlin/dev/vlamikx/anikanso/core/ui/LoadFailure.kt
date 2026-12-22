@@ -5,19 +5,16 @@ package dev.vlamikx.anikanso.core.ui
 
 import dev.vlamikx.anikanso.core.common.AppError
 
-/** Why something couldn't be loaded, in the terms the user is told. [LoadFailureMessage] shows it. */
+/** Why something couldn't be loaded, in the terms the user is told (ADR-0073). [LoadFailureMessage] shows it. */
 enum class LoadFailure {
-    /** No connection, or no answer in time. Trying again once the connection is back can help. */
-    Network,
+    /** No connection, or no answer in time. */
+    Offline,
 
-    /** The server answered with an error. Trying again a little later can help. */
-    Server,
+    /** AniList is down, overloaded or switched off. */
+    NotAnswering,
 
-    /** What was asked for doesn't exist. Trying again won't make it appear, but it does no harm. */
-    NotFound,
-
-    /** Anything else. */
-    Unknown,
+    /** Anything else, which has no words of its own. */
+    Other,
     ;
 
     companion object {
@@ -25,15 +22,14 @@ enum class LoadFailure {
         fun of(error: Throwable): LoadFailure = when (error) {
             // Exhaustive, so a new kind of `AppError` has to be placed here.
             is AppError -> when (error) {
-                is AppError.Network -> Network
-                is AppError.NotAnswering, is AppError.Http, is AppError.GraphQl -> Server
-                is AppError.TokenRefused, is AppError.Unauthorized, is AppError.Validation -> Server
-                is AppError.NotFound -> NotFound
-                is AppError.Unknown -> Unknown
+                is AppError.Network -> Offline
+                is AppError.NotAnswering -> NotAnswering
+                is AppError.TokenRefused, is AppError.Unauthorized, is AppError.Validation -> Other
+                is AppError.Http, is AppError.GraphQl, is AppError.NotFound, is AppError.Unknown -> Other
             }
 
             // A repository's failure is always an `AppError`, so this is a bug. Trying again is still harmless.
-            else -> Unknown
+            else -> Other
         }
     }
 }
