@@ -14,7 +14,7 @@ data class Sizes(
     val minColumnWidth: Dp = 340.dp,
     /** The width of a poster in a row of posters. */
     val posterWidth: Dp = 128.dp,
-    /** The corner of a cover, whatever its size. */
+    /** The corner of a cover, whatever its size. Only a poster is rounder: it has the medium shape. */
     val coverCorner: Dp = 12.dp,
     /** The widest that content which reads as one column gets, such as Profile or a person's page. */
     val maxContentWidth: Dp = 840.dp,

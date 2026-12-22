@@ -85,12 +85,14 @@ app's output: most often a Java module missing from the bundled runtime, which o
 
 ## Baseline profile
 
-The release APK carries a baseline profile, which tells Android which classes and methods to compile ahead of time,
+The release APK can carry a baseline profile, which tells Android which classes and methods to compile ahead of time,
 so the app starts and scrolls faster from its first run (ADR-0034). `:baselineprofile` generates it by running the app
-through a typical session: start, open a character, go back, scroll the list.
+through a cold start.
 
-The profile is committed in `app/android/src/release/generated/baselineProfiles/`, and a release build only reads it,
-so building never needs a device. Regenerate it when the app's start or main screens change a lot:
+None is committed for now: the app is still getting its main screens, and a release build without one just starts a
+little slower. Once generated, the profile is committed in
+`app/android/src/release/generated/baselineProfiles/`, and a release build only reads it, so building never needs a
+device. Regenerate it when the app's start or main screens change a lot:
 
 ```sh
 # With an emulator or device on Android 13 (API 33) or later connected:
@@ -136,11 +138,11 @@ pinned (ADR-0005).
 
 R8 shrinks and renames the release, using the libraries' own keep rules and none of ours (ADR-0038). A rule that is
 missing only shows when the minified app runs, so `ciSmoke` runs a Guest's way through it, on live AniList (ADR-0060).
-The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Settings. Each
-Feature on the way adds its own step.
+The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Discover, then
+for the first card of its first row. Each Feature on the way adds its own step.
 
-A step finds screens and controls by their Compose test tags, which are resource IDs on Android: `id: settings-screen`
-is `TestTags.SCREEN` of `features/settings/presentation`. Name a tag `<feature>-<element>`, in kebab case, and keep it
+A step finds screens and controls by their Compose test tags, which are resource IDs on Android: `id: discover-screen`
+is `TestTags.SCREEN` of `features/discover/presentation`. Name a tag `<feature>-<element>`, in kebab case, and keep it
 in the `TestTags` object of its `presentation`. A step asserts AniList's data, never a UI string, so the flow passes in
 any device language, and it waits up to 90 s and ends with a screenshot.
 

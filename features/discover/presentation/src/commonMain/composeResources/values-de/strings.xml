@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Entdecken</string>
+    <string name="row_trending">Gerade im Trend</string>
+    <string name="refresh_failed">Aktualisieren fehlgeschlagen</string>
+    <string name="refresh_failed_offline">Aktualisieren fehlgeschlagen. Du bist offline</string>
+    <string name="refresh_failed_not_answering">Aktualisieren fehlgeschlagen. AniList antwortet nicht</string>
+</resources>

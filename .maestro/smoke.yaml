@@ -8,15 +8,20 @@
 #   AniList's data, never a UI string, so it passes in any device language.
 # - Each wait lasts 90 s: a first start on a cold emulator is slow, and so is waiting out a 429 from AniList.
 # - Each step ends with a screenshot, named after what it shows.
-#
-# For now it only waits for the start screen, Settings.
 appId: dev.vlamikx.anikanso
 ---
 - launchApp:
     clearState: true
-# The app opened on its first screen, which read the stored theme through DataStore.
+# The app opens on Discover, before anything has come from AniList.
 - extendedWaitUntil:
     visible:
-      id: settings-screen
+      id: discover-screen
     timeout: 90000
-- takeScreenshot: start
+- takeScreenshot: discover
+# The first Chart row's first card: AniList answered, the answer was parsed and Room gave it back.
+- extendedWaitUntil:
+    visible:
+      id: discover-chart-card
+      index: 0
+    timeout: 90000
+- takeScreenshot: discover-trending

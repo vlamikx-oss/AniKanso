@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.database
+
+import androidx.paging.PagingSource
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.Query
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Which cards are in each paged list, in order. A list is named by its [pagedListLabel] and written by its
+ * [CatalogueList] alone.
+ */
+@Dao
+interface PagedListDao {
+
+    /** The media of a list. Adult ones are left out unless [showAdult], as in every query for cards. */
+    @Query(
+        """
+        SELECT media.*, item.position AS position, item.edge AS edge
+        FROM paged_list_item AS item JOIN media ON media.id = item.id
+        WHERE item.label = :label AND item.kind = 'MEDIA' AND (media.isAdult = 0 OR :showAdult)
+        ORDER BY item.position
+        """,
+    )
+    fun media(label: String, showAdult: Boolean): PagingSource<Int, PagedMedia>
+
+    /** The characters, staff or studios of a list. */
+    @Query(
+        """
+        SELECT person.*, item.position AS position, item.edge AS edge
+        FROM paged_list_item AS item JOIN person ON person.kind = item.kind AND person.id = item.id
+        WHERE item.label = :label
+        ORDER BY item.position
+        """,
+    )
+    fun people(label: String): PagingSource<Int, PagedPerson>
+
+    /** The first [count] media of a list, or one row without a media when it has none. Empty until it is fetched. */
+    @Query(
+        """
+        SELECT remote_keys.fetchedAt AS fetchedAt, media.*
+        FROM remote_keys
+        LEFT JOIN paged_list_item AS item ON item.label = remote_keys.label AND item.kind = 'MEDIA'
+            AND item.id IN (SELECT id FROM media WHERE isAdult = 0 OR :showAdult)
+        LEFT JOIN media ON media.id = item.id
+        WHERE remote_keys.label = :label
+        ORDER BY item.position
+        LIMIT :count
+        """,
+    )
+    fun firstMedia(label: String, count: Int, showAdult: Boolean): Flow<List<FirstMedia>>
+
+    /** The position after the last item of a list. */
+    @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM paged_list_item WHERE label = :label")
+    suspend fun nextPosition(label: String): Int
+
+    @Insert
+    suspend fun insert(items: List<PagedListItemEntity>)
+
+    @Query("DELETE FROM paged_list_item WHERE label = :label")
+    suspend fun delete(label: String)
+}

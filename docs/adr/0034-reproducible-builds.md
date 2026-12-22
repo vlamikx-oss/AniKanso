@@ -1,6 +1,6 @@
 # 0034. Reproducible builds vs baseline profiles
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0045, amended 2026-11-22 by spike S8, amended 2026-12-19 by ADR-0077 (below)
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0045, amended 2026-11-22 by spike S8, amended 2026-12-19 by ADR-0077 and on 2026-12-22 (below)
 
 ## Context
 F-Droid documents non-reproducible `baseline.prof`. `dexLayoutOptimization = true`, which some apps turn on, takes the risky dex-rewriting path.
@@ -30,3 +30,6 @@ Release CI is slower. Builds with the reproducible flag carry no startup profile
   refuses a profile that names an app class the build no longer has, so a stale profile can't ship. Pull request CI
   doesn't check it.
 - **What stands.** `dexLayoutOptimization = false` and the reproducible flag stand.
+
+## Amendment (2026-12-22): no profile is committed until the main screens exist
+- The committed profiles were the template's, and named a Feature that no longer exists, so they are deleted. A release build works without one and only starts a little slower. The journeys above record new ones once the app has its main screens.

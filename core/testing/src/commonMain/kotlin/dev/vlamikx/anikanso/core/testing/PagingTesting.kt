@@ -73,6 +73,9 @@ class PagedList<T : Any> internal constructor(
         if (presenter.size > 0) presenter[presenter.size - 1]
     }
 
+    /** Loads the list again from its start, as a pull-to-refresh does. */
+    fun refresh() = presenter.refresh()
+
     /** Retries the load that failed, as the retry button of a list does. */
     fun retry() = presenter.retry()
 

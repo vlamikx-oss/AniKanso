@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.discover.presentation
+
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import dev.vlamikx.anikanso.core.navigation.EntryInstaller
+import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.Inject
+
+/** Adds the Discover screen. It takes the whole window, however wide. */
+@ContributesIntoSet(AppScope::class)
+@Inject
+internal class DiscoverEntryInstaller : EntryInstaller {
+
+    override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
+        entry<DiscoverKey> {
+            DiscoverRoute()
+        }
+    }
+}

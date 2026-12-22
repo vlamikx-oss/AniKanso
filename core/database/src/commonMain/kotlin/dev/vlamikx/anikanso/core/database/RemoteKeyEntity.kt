@@ -5,15 +5,20 @@ package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import kotlin.time.Instant
 
 /**
- * Where a paged list continues on the server: the page to load after the last one that is cached. A Feature's
- * `RemoteMediator` writes it in the same transaction as the page, so the two always agree.
+ * How far a paged list is cached and how old it is. Its [CatalogueList] writes it in the same transaction as the
+ * list's items, so the two always agree.
  */
 @Entity(tableName = "remote_keys")
 data class RemoteKeyEntity(
-    /** Which list this is. Each paged list has its own label. */
+    /** Which list this is: its [pagedListLabel]. */
     @PrimaryKey val label: String,
-    /** The next page, or `null` when the cached pages reach the end of the list. */
+    /** The next page to ask for, or null when the cached ones reach the end of the list. */
     val nextPage: Int?,
+    /** When the first page was fetched, which the list's TTL counts from. The later pages may be newer. */
+    val fetchedAt: Instant,
+    /** When a screen last opened the list. */
+    val lastUsedAt: Instant,
 )

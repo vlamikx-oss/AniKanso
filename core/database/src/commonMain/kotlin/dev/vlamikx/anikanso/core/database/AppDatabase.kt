@@ -22,6 +22,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
     entities = [
         MediaEntity::class,
         PersonEntity::class,
+        PagedListItemEntity::class,
         RemoteKeyEntity::class,
     ],
     version = SCHEMA_VERSION,
@@ -32,6 +33,8 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun catalogueDao(): CatalogueDao
+
+    abstract fun pagedListDao(): PagedListDao
 
     abstract fun remoteKeyDao(): RemoteKeyDao
 }
