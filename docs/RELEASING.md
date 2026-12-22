@@ -24,6 +24,7 @@ A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.de
   gives the right code.
 - `[AF-RELEASE-02]`: no tag of the built commit is `v<versionName>`.
 - `[AF-RELEASE-03]`: a signing variable is missing, or the keystore doesn't exist.
+- `[AF-RELEASE-07]`: `anikanso.sample.offline=true` is set, so the release would be the Offline sample.
 
 The release tag is, first found first: `RELEASE_TAG`, the tag a GitHub Actions run was pushed for
 (`GITHUB_REF_TYPE=tag`, `GITHUB_REF_NAME`), or the `v…` tags on HEAD. Set `RELEASE_TAG=v<versionName>` to try a

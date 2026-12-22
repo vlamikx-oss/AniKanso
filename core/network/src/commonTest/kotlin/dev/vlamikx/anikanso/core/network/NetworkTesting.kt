@@ -21,7 +21,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** The real AniList client on the virtual time of [scope], over a scripted server at [url]. */
-internal class NetworkTest(val scope: TestScope, clock: Clock, url: String = "https://graphql.anilist.co") {
+internal class NetworkTest(
+    val scope: TestScope,
+    clock: Clock,
+    url: String = "https://graphql.anilist.co",
+    offlineSample: Boolean = false,
+) {
     private val dispatcher = StandardTestDispatcher(scope.testScheduler)
 
     val engine = ScriptedHttpEngine(clock)
@@ -35,6 +40,7 @@ internal class NetworkTest(val scope: TestScope, clock: Clock, url: String = "ht
             maxRetries = 0,
             retryDelay = 1.seconds,
             logRequests = false,
+            offlineSample = offlineSample,
         ),
         throttle = throttle,
         tokens = tokens,
@@ -61,8 +67,11 @@ internal class NetworkTest(val scope: TestScope, clock: Clock, url: String = "ht
     }
 }
 
-internal fun networkTest(url: String = "https://graphql.anilist.co", test: suspend NetworkTest.() -> Unit): TestResult =
-    runTest { NetworkTest(this, testClock(), url).test() }
+internal fun networkTest(
+    url: String = "https://graphql.anilist.co",
+    offlineSample: Boolean = false,
+    test: suspend NetworkTest.() -> Unit,
+): TestResult = runTest { NetworkTest(this, testClock(), url, offlineSample).test() }
 
 /** A [TokenSource] whose token a test sets. As the interface asks, it gives out no token reported refused. */
 internal class FakeTokenSource : TokenSource {

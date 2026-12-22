@@ -19,11 +19,11 @@ app/android    app/desktop          entry points: Activity, main() and packaging
       /     |     \
 features/<name>/{api,domain,data,presentation,testing}
       \     |     /
-core/{common,model,navigation,network,database,datastore,designsystem,ui,resources,testing}
+core/{common,model,navigation,network,database,datastore,designsystem,ui,resources,sample,testing}
 ```
 
 The Layer rules also name `core:di`, which doesn't exist yet: it is created when the first DI qualifier needs it
-(ADR-0051), and `core:sample`, the Offline sample's catalogue (ADR-0070), which is still to come.
+(ADR-0051).
 
 - **Features** are vertical slices, each split into four Layers (ADR-0013, ADR-0058). `domain` is pure Kotlin and
   declares interfaces; `data` implements them; `presentation` holds the screens; `api` holds the NavKeys that other
@@ -35,6 +35,9 @@ The Layer rules also name `core:di`, which doesn't exist yet: it is created when
 - **`core/model`** holds the values the Features and other core modules share, and the picks of the title and the name a
   screen shows (`shownIn`, `nameIn`). It has no Compose: `config/compose/stability.conf` tells every Compose module that
   its types are stable (ADR-0077).
+- **`core/sample`** holds the Offline sample's invented titles, people, Viewer and Library, with times that follow the
+  clock (ADR-0070). Only the sample remote data sources of the `data` Layers and the Composition root read it
+  (`[AF-ARCH-17]`).
 - **The Composition root**, `app/shared`, is the one module that sees every Feature. It builds the dependency graph,
   the navigation and the image loader, and holds the desktop shell (ADR-0050).
 
@@ -68,6 +71,9 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only (ADR-0069).
 - **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
   (`[AF-ARCH-15]`, ADR-0078).
+- **Offline sample:** `-Panikanso.sample.offline=true` swaps each `data` Layer's Apollo remote data source for its
+  sample one, and everything above it runs for real. The Apollo client then refuses every request (`[AF-NET-02]`), and
+  `ciRelease` refuses the switch (`[AF-RELEASE-07]`, ADR-0070).
 - **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). Paged lists
   load through a `RemoteMediator` into Room (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).

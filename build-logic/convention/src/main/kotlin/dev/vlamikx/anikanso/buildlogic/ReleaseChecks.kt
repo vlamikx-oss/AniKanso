@@ -112,3 +112,16 @@ internal fun releaseTagViolation(tags: List<String>, versionName: String): Strin
         fix = "set $newVersionName and its versionCode in $VERSION_PROPERTIES, or tag the release commit $expected",
     )
 }
+
+/**
+ * The `[AF-RELEASE-07]` message when the release would be the Offline sample, or null when it is the live app
+ * (ADR-0070).
+ */
+internal fun releaseSampleViolation(offlineSample: Boolean): String? = if (offlineSample) {
+    AgentRule.RELEASE_07.message(
+        what = "the release would run on the Offline sample",
+        where = "$OFFLINE_SAMPLE_PROPERTY=true",
+    )
+} else {
+    null
+}

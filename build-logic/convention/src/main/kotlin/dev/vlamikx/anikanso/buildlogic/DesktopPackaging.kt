@@ -129,7 +129,7 @@ private fun Project.registerDesktopReleaseTasks(versionName: String) {
     tasks.register(CI_RELEASE) {
         group = "build"
         description = "Checks the release, then builds the desktop .deb, .rpm and .tar.gz."
-        // The one check of the version literals and the tag, which `:app:android` owns (AF-RELEASE-01 to -03).
+        // The one check of the version, the tag and the sample switch, which `:app:android` owns (checkRelease).
         dependsOn(RELEASE_CHECK_TASK, collect)
     }
     if (runsTask(CI_RELEASE)) {

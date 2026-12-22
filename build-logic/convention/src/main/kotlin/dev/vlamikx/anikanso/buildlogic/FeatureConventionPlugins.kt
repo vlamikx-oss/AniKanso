@@ -59,6 +59,8 @@ class FeatureDataConventionPlugin : Plugin<Project> {
                 implementation(project(":core:database"))
                 implementation(project(":core:datastore"))
                 implementation(project(":core:network"))
+                // For the Feature's sample remote data source alone (`[AF-ARCH-17]`).
+                implementation(project(":core:sample"))
                 implementation(libs.library("kermit"))
                 implementation(libs.library("kotlinx-serialization-core"))
             }

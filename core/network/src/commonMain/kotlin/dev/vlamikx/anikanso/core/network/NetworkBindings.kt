@@ -32,6 +32,7 @@ object NetworkBindings {
         maxRetries = 2,
         retryDelay = 1.seconds,
         logRequests = buildInfo.debug,
+        offlineSample = buildInfo.offlineSample,
     )
 
     @Provides

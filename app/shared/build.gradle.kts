@@ -17,6 +17,8 @@ kotlin {
             implementation(project(":core:network"))
             // The names of the shortcuts that the screens add, such as "Back".
             implementation(project(":core:resources"))
+            // The Offline sample, which the graph gives to the sample remote data sources.
+            implementation(project(":core:sample"))
             // The app-wide keyboard shortcuts.
             implementation(project(":core:ui"))
             implementation(project(":features:settings:api"))

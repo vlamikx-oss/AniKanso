@@ -69,6 +69,7 @@ include(":core:model")
 include(":core:navigation")
 include(":core:network")
 include(":core:resources")
+include(":core:sample")
 include(":core:testing")
 include(":core:ui")
 

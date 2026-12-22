@@ -88,6 +88,8 @@ internal fun createApolloClient(
         .httpExposeErrorBody(true)
         .httpEngine(engine)
         .dispatcher(dispatcher)
+        // First, so that a refused request never waits for the throttle.
+        .apply { if (config.offlineSample) addInterceptor(SampleRefusal) }
         // The order matters (ADR-0073): a duplicate never waits for the throttle, and a request that waited there gets
         // the token of the moment it is sent.
         .addInterceptor(InFlightQueries(CoroutineScope(SupervisorJob() + dispatcher)))
