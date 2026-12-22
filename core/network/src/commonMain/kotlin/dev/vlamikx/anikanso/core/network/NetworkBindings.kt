@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.network
 
 import com.apollographql.apollo.ApolloClient
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -13,7 +14,10 @@ import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import kotlin.time.Duration.Companion.seconds
 
-/** Gives the dependency graph one Ktor client and one Apollo client, both set up from one [NetworkConfig]. */
+/**
+ * Gives the dependency graph one Ktor client and one Apollo client, both set up from one [NetworkConfig], and the
+ * [ServerClock] that the throttle of the Apollo client keeps.
+ */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object NetworkBindings {
@@ -35,5 +39,12 @@ object NetworkBindings {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun provideApolloClient(config: NetworkConfig): ApolloClient = createApolloClient(config)
+    fun provideApolloClient(
+        config: NetworkConfig,
+        throttle: AniListThrottle,
+        dispatchers: DispatcherProvider,
+    ): ApolloClient = createApolloClient(config, throttle, dispatchers.io)
+
+    @Provides
+    fun provideServerClock(throttle: AniListThrottle): ServerClock = throttle
 }

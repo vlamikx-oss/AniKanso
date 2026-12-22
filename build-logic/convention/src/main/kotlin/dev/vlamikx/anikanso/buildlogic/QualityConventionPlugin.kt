@@ -13,6 +13,7 @@ import org.gradle.kotlin.dsl.register
  *
  * - `checkLocales` (`[AF-L10N-01]`): the locales Android advertises are the locales the app is translated into.
  * - `checkHardcodedStrings` (`[AF-L10N-02]`): no user-facing string is typed into a module's main code.
+ * - `checkGraphQlOperations` (`[AF-NET-01]`): every GraphQL operation has exactly one top-level field.
  * - `spotlessCheck`: every Kotlin file and Gradle script is formatted by ktlint.
  * - `koverVerifyCoverage`: the tests run 70% of the lines of every Feature's `domain`, `data` and ViewModels.
  * - `assertModuleGraph`: no module depends on one the Layer rules forbid.
@@ -46,6 +47,16 @@ class QualityConventionPlugin : Plugin<Project> {
             report.set(layout.buildDirectory.file("reports/checkHardcodedStrings.txt"))
         }
         ciCheck(checkHardcodedStrings)
+
+        val checkGraphQlOperations = tasks.register<CheckGraphQlOperationsTask>("checkGraphQlOperations") {
+            group = "verification"
+            description = "Checks that every GraphQL operation has exactly one top-level field."
+            rootDirectory.set(layout.projectDirectory)
+            // Apollo reads both extensions.
+            documents.from(moduleMainFiles("graphql/**/*.graphql"), moduleMainFiles("graphql/**/*.gql"))
+            report.set(layout.buildDirectory.file("reports/checkGraphQlOperations.txt"))
+        }
+        ciCheck(checkGraphQlOperations)
 
         configureFormatting()
         configureCoverageGate()

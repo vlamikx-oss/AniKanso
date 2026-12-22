@@ -41,6 +41,12 @@ dependencyResolutionManagement {
         }
         mavenCentral()
     }
+    versionCatalogs {
+        // This app's own libraries, which Renovate updates (ADR-0029).
+        create("appLibs") {
+            from(files("gradle/app.versions.toml"))
+        }
+    }
 }
 
 rootProject.name = "AniKanso"

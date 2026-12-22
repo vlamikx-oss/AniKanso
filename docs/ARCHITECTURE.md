@@ -59,6 +59,11 @@ lists keep `PagingData` out of the State (ADR-0054).
 
 - **Network:** Apollo talks to AniList's GraphQL API. Ktor only loads pictures, for Coil. Both run on OkHttp
   (ADR-0031). AniList's schema is in `core/network`; each `data` Layer adds its own operations.
+- **Rate limit:** every AniList request passes one throttle in `core/network`, which waits when the budget is spent and
+  sends what a person waits for before background work (ADR-0073). Each operation has one top-level field
+  (`[AF-NET-01]`).
+- **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
+  (`[AF-ARCH-15]`, ADR-0078).
 - **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). Paged lists
   load through a `RemoteMediator` into Room (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).

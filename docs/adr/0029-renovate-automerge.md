@@ -31,3 +31,9 @@ Low-risk updates land unattended. Coupled updates get human review.
   Renovate here would only open the same update a second time. A fix in one of them waits for the next template update.
 - It updates only `gradle/app.versions.toml`, a second version catalog, created with the first library AniKanso has and
   the template doesn't.
+
+## Amendment (2026-12-22): the app's catalog exists
+- `gradle/app.versions.toml` holds `kotlinx-datetime`, the first library the template doesn't have. Build scripts read
+  the catalog as `appLibs`.
+- A library whose version has to match one of the template's stays in `gradle/libs.versions.toml` and shares its
+  version entry, because one catalog can't refer to another's. `apollo-ast` does: it moves with Apollo.

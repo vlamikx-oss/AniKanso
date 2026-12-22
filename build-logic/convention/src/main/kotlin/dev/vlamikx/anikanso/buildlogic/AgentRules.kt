@@ -130,6 +130,23 @@ internal enum class AgentRule(
         SOURCE_CHECK,
         "0043-domain-independent-of-api.md",
     ),
+    ARCH_15(
+        "AF-ARCH-15",
+        "Only the Composition root reads the system clock or time zone: `Clock.System`, `System.currentTimeMillis`, " +
+            "`TimeZone.currentSystemDefault()` and `TimeZoneContext.System` appear nowhere else.",
+        "take a kotlin.time.Clock, or core:common's TimeZoneProvider for a calendar date, from the dependency graph; " +
+            "a test passes core:testing's testClock() and TestTimeZoneProvider",
+        SOURCE_CHECK,
+        "0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md",
+    ),
+    NET_01(
+        "AF-NET-01",
+        "Every GraphQL operation has exactly one top-level field. Fragments spread at the root are looked into, and " +
+            "an alias counts as a field.",
+        "split the operation into one per field, or nest what it asks for under one field",
+        "`checkGraphQlOperations`",
+        "0073-one-throttle-for-anilist.md",
+    ),
     NAV_01(
         "AF-NAV-01",
         "Every `NavKey` is registered with `subclass(…)` in its `api`'s `SerializersModule`.",

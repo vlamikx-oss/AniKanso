@@ -71,6 +71,20 @@ class LayerRulesTest {
     }
 
     @Test
+    fun `only the Composition root reads the system clock and time zone`() {
+        val violations = ProjectSources.files.filter { it.invariantModuleName != COMPOSITION_ROOT }.flatMap { file ->
+            val text = file.text.withoutComments()
+            SystemTime.findAll(text).map { match ->
+                AgentRule.ARCH_15.message(
+                    what = "${file.invariantModuleName} reads ${match.value}",
+                    where = file.whereAt(match.range.first, text),
+                )
+            }
+        }
+        assertNoViolations(violations)
+    }
+
+    @Test
     fun `Apollo, Ktor and Room are imported only where each belongs`() {
         val violations = ProjectSources.files.flatMap { file ->
             file.imports
@@ -109,11 +123,18 @@ internal val KoClassDeclaration.isViewModel: Boolean
 internal const val CONTRACT_VIEW_MODEL = "ContractViewModel"
 
 private val KoFileDeclaration.maySeeApolloAndRoom: Boolean
-    get() = layer == "data" || invariantModuleName.startsWith("core/") || invariantModuleName == "app/shared"
+    get() = layer == "data" || invariantModuleName.startsWith("core/") || invariantModuleName == COMPOSITION_ROOT
 
 /** Ktor only loads pictures for Coil (ADR-0026), so not even a `data` Layer has a use for it. */
 private val KoFileDeclaration.maySeeKtor: Boolean
-    get() = invariantModuleName == "core/network" || invariantModuleName == "app/shared"
+    get() = invariantModuleName == "core/network" || invariantModuleName == COMPOSITION_ROOT
+
+private const val COMPOSITION_ROOT = "app/shared"
+
+/** What reads the system's clock or time zone. */
+private val SystemTime = Regex(
+    """\b(?:Clock\.System|System\.currentTimeMillis|TimeZone\.currentSystemDefault|TimeZoneContext\.System)\b""",
+)
 
 private val ApolloAndRoom = listOf("com.apollographql.", "androidx.room.", "androidx.room3.")
 
