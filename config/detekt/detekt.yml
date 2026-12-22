@@ -37,6 +37,8 @@ Compose:
       - LocalSpacing
       # Whether the app is dark or Pure black, which the design system's CoverTheme keeps.
       - LocalThemeTone
+      # Which part of a row with a context menu a finger presses: the row or a tooltip in it (core:designsystem).
+      - LocalLongPressClaim
       # The keyboard shortcuts the shown screens add (core:ui).
       - LocalScreenShortcutActions
 

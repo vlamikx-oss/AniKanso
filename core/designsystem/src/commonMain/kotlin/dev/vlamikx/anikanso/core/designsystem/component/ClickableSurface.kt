@@ -102,14 +102,7 @@ fun ClickableSurface(
                         }
                         .openMenuOnMenuKey(openBelow)
                         .resetPerPress(longPressClaim)
-                        .semantics {
-                            customActions = contextMenu.map { item ->
-                                CustomAccessibilityAction(item.label) {
-                                    item.onClick()
-                                    true
-                                }
-                            }
-                        }
+                        .offerAsActions(contextMenu)
                 } else {
                     Modifier
                 },
@@ -196,6 +189,16 @@ private fun Modifier.openMenuOnMenuKey(open: () -> Unit): Modifier = onKeyEvent 
     val isMenuKey = event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed)
     if (isMenuKey && event.type == KeyEventType.KeyDown) open()
     isMenuKey
+}
+
+/** Gives a screen reader each of [items] as an action of the element. */
+private fun Modifier.offerAsActions(items: ImmutableList<ContextMenuItem>): Modifier = semantics {
+    customActions = items.map { item ->
+        CustomAccessibilityAction(item.label) {
+            item.onClick()
+            true
+        }
+    }
 }
 
 /** The [StateLayer] tints of [content] colour, as a style. */

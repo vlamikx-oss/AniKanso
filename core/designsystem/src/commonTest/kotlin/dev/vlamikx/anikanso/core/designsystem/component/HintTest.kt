@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -112,7 +113,7 @@ class HintTest {
     @Test
     fun aLongPressOnAValueInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
         val picked = mutableListOf<String>()
-        setContent { RowWithHints(picked) }
+        setContent { RowWithHints(onPick = { picked += it }) }
 
         touchOn(EPISODE) { longClick() }
 
@@ -123,7 +124,7 @@ class HintTest {
     @Test
     fun aLongPressOnAnIconButtonInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
         val picked = mutableListOf<String>()
-        setContent { RowWithHints(picked) }
+        setContent { RowWithHints(onPick = { picked += it }) }
 
         touchOn(INBOX) { longClick() }
 
@@ -133,7 +134,7 @@ class HintTest {
 
     @Test
     fun aLongPressOnADisabledButtonInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
-        setContent { RowWithHints(mutableListOf(), buttonEnabled = false) }
+        setContent { RowWithHints(onPick = {}, buttonEnabled = false) }
 
         touchOn(INBOX) { longClick() }
 
@@ -142,7 +143,7 @@ class HintTest {
 
     @Test
     fun aLongPressElsewhereOnTheRowOpensTheMenuEvenAfterOneOnAHint() = runComposeUiTest {
-        setContent { RowWithHints(mutableListOf()) }
+        setContent { RowWithHints(onPick = {}) }
 
         touchOn(EPISODE) { longClick() }
         onNodeWithText(TITLE, useUnmergedTree = true).performTouchInput { longClick() }
@@ -153,7 +154,7 @@ class HintTest {
     @Test
     fun aTapOnAValueInARowClicksTheRow() = runComposeUiTest {
         val picked = mutableListOf<String>()
-        setContent { RowWithHints(picked) }
+        setContent { RowWithHints(onPick = { picked += it }) }
 
         touchOn(EPISODE) { click() }
 
@@ -163,7 +164,7 @@ class HintTest {
     @Test
     fun aScreenReaderGetsTheHintsOfARowAndItsMenu() = runComposeUiTest {
         val picked = mutableListOf<String>()
-        setContent { RowWithHints(picked) }
+        setContent { RowWithHints(onPick = { picked += it }) }
 
         val row = onNodeWithText(TITLE).assertContentDescriptionEquals(EPISODE).fetchSemanticsNode()
         assertTrue(row.config[SemanticsActions.CustomActions].single { it.label == MENU_ITEM }.action())
@@ -179,11 +180,13 @@ private const val INBOX = "Inbox · 3 new"
 private const val MENU_ITEM = "Edit entry"
 
 @Composable
+@NonRestartableComposable
 private fun Themed(content: @Composable () -> Unit) {
     AniKansoTheme(colorSource = ColorSource.Vermilion, content = content)
 }
 
 @Composable
+@NonRestartableComposable
 private fun EpisodeValue() {
     IconValue(AppIcons.Episodes, value = "9 / 12", hint = EPISODE)
 }
@@ -197,18 +200,18 @@ private fun InboxButton(onClick: () -> Unit, enabled: Boolean = true) {
     }
 }
 
-/** A row with a context menu, a title, a hinted value and an icon button. What is clicked goes to [picked]. */
+/** A row with a context menu, a title, a hinted value and an icon button. [onPick] gets what is clicked. */
 @Composable
-private fun RowWithHints(picked: MutableList<String>, buttonEnabled: Boolean = true) {
+private fun RowWithHints(onPick: (String) -> Unit, buttonEnabled: Boolean = true) {
     Themed {
         ClickableSurface(
-            onClick = { picked += "the row" },
-            contextMenu = persistentListOf(ContextMenuItem(MENU_ITEM) { picked += MENU_ITEM }),
+            onClick = { onPick("the row") },
+            contextMenu = persistentListOf(ContextMenuItem(MENU_ITEM) { onPick(MENU_ITEM) }),
         ) {
             Row {
                 Text(TITLE)
                 EpisodeValue()
-                InboxButton(onClick = { picked += "the button" }, enabled = buttonEnabled)
+                InboxButton(onClick = { onPick("the button") }, enabled = buttonEnabled)
             }
         }
     }
