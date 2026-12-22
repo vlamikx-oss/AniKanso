@@ -131,7 +131,7 @@ private val KoFileDeclaration.maySeeKtor: Boolean
 
 private const val COMPOSITION_ROOT = "app/shared"
 
-/** The system's clock and time zone, however they are called or imported. */
+/** What reads the system's clock or time zone. */
 private val SystemTime = Regex(
     """\b(?:Clock\.System|System\.currentTimeMillis|TimeZone\.currentSystemDefault|TimeZoneContext\.System)\b""",
 )

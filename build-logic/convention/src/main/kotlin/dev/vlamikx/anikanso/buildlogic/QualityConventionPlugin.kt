@@ -52,7 +52,8 @@ class QualityConventionPlugin : Plugin<Project> {
             group = "verification"
             description = "Checks that every GraphQL operation has exactly one top-level field."
             rootDirectory.set(layout.projectDirectory)
-            documents.from(moduleMainFiles("graphql/**/*.graphql"))
+            // Apollo reads both extensions.
+            documents.from(moduleMainFiles("graphql/**/*.graphql"), moduleMainFiles("graphql/**/*.gql"))
             report.set(layout.buildDirectory.file("reports/checkGraphQlOperations.txt"))
         }
         ciCheck(checkGraphQlOperations)

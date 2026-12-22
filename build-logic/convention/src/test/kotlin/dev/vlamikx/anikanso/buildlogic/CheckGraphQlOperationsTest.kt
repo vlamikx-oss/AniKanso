@@ -53,8 +53,9 @@ class CheckGraphQlOperationsTest {
         )
         assertContains(
             output,
-            "[AF-NET-01] mutation Save has 2 top-level fields: first: SaveMediaListEntry, second: SaveMediaListEntry, " +
-                "at features/library/data/src/commonMain/graphql/Aliases.graphql:1.",
+            "[AF-NET-01] mutation Save has 2 top-level fields: first: SaveMediaListEntry, " +
+                "second: SaveMediaListEntry, at " +
+                "features/library/data/src/commonMain/graphql/Aliases.graphql:1.",
         )
         assertContains(output, "Why: docs/adr/0073-")
         assertFalse("query Fine" in output, "An operation with one field was reported.")
@@ -66,7 +67,7 @@ class CheckGraphQlOperationsTest {
         document("core/network", "Roots", "fragment Outer on Query { ...Inner Viewer { id } }")
         document("core/network", "Inner", "fragment Inner on Query { Media { id } }")
         document("features/home/data", "Spread", "query Spread { ...Outer }")
-        document("features/home/data", "Inline", "query Inline { Page { pageInfo { total } } ... on Query { Media { id } } }")
+        document("features/home/data", "Inline", "query Inline { Page { total } ... on Query { Media { id } } }")
 
         val output = check().buildAndFail().output
 
@@ -82,6 +83,14 @@ class CheckGraphQlOperationsTest {
         document("features/b/data", "Spread", "query Spread { ...Shared }")
 
         assertEquals(TaskOutcome.SUCCESS, check().build().task(":checkGraphQlOperations")?.outcome)
+    }
+
+    @Test
+    fun `reads a gql file too, as Apollo does`() {
+        setUp()
+        file("features/home/data/src/commonMain/graphql/Two.gql").writeText("query Two { Media { id } Viewer { id } }")
+
+        assertContains(check().buildAndFail().output, "[AF-NET-01] query Two has 2 top-level fields: Media, Viewer")
     }
 
     private fun setUp() {

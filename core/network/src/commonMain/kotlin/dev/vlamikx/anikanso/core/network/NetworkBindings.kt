@@ -14,7 +14,10 @@ import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import kotlin.time.Duration.Companion.seconds
 
-/** Gives the dependency graph one Ktor client and one Apollo client, both set up from one [NetworkConfig]. */
+/**
+ * Gives the dependency graph one Ktor client and one Apollo client, both set up from one [NetworkConfig], and the
+ * [ServerClock] that the throttle of the Apollo client keeps.
+ */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object NetworkBindings {
@@ -42,5 +45,6 @@ object NetworkBindings {
         dispatchers: DispatcherProvider,
     ): ApolloClient = createApolloClient(config, throttle, dispatchers.io)
 
+    @Provides
     fun provideServerClock(throttle: AniListThrottle): ServerClock = throttle
 }

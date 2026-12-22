@@ -11,7 +11,7 @@ import com.apollographql.apollo.ast.GQLOperationDefinition
 import com.apollographql.apollo.ast.GQLSelection
 import com.apollographql.apollo.ast.parseAsGQLDocument
 
-/** A `.graphql` file: where it is, relative to the root project, and its [text]. */
+/** A `.graphql` or `.gql` file: where it is, relative to the root project, and its [text]. */
 internal data class GraphQlFile(val path: String, val text: String) {
     /** The module's folder: what comes before `/src/`. */
     val module: String get() = path.substringBefore("/src/")
