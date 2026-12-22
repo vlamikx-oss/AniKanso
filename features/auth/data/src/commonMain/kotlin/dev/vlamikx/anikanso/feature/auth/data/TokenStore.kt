@@ -1,0 +1,96 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.auth.data
+
+import co.touchlab.kermit.Logger
+import dev.vlamikx.anikanso.core.common.DispatcherProvider
+import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
+import dev.vlamikx.anikanso.feature.auth.domain.sessionAtStart
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+
+/**
+ * Keeps the Viewer's token in the session file, and works the Session out from it (ADR-0069). It reads the file once,
+ * as soon as it is made, and answers every request for the token from memory after that.
+ */
+@Inject
+internal class TokenStore(
+    private val login: SavedLogin,
+    private val storedViewer: StoredViewer,
+    private val clock: Clock,
+    dispatchers: DispatcherProvider,
+) : ViewerSession {
+
+    private val mutableState = MutableStateFlow<SessionState>(SessionState.Guest)
+    override val state: StateFlow<SessionState> = mutableState.asStateFlow()
+
+    /** Guards [token], and keeps it in step with [state] and the file. */
+    private val mutex = Mutex()
+    private var token: ViewerToken? = null
+
+    /** The first read. Everything else waits for it. */
+    private val start = CoroutineScope(dispatchers.io + SupervisorJob()).launch {
+        // A file that can't be read now counts as an empty one, and is left as it is.
+        token = login.token().onFailure { log.w(it) { "The session file can't be read" } }.getOrNull()
+        mutableState.value = sessionAtStart(token, storedViewer.id(), clock.now())
+    }
+
+    override suspend fun awaitState(): SessionState {
+        start.join()
+        return state.value
+    }
+
+    /** Logs the Viewer of [new] in, in place of whoever was. A failure is an `AppError`, and changes nothing. */
+    suspend fun store(new: ViewerToken): Result<Unit> = whenStarted {
+        login.save(new).onSuccess {
+            token = new
+            mutableState.value = SessionState.LoggedIn(new.viewerId)
+        }
+    }
+
+    override suspend fun current(): String? = whenStarted {
+        val held = token
+        when {
+            held == null -> null
+
+            clock.now() < held.expiresAt -> held.value
+
+            else -> {
+                mutableState.value = SessionState.Lapsed(held.viewerId)
+                null
+            }
+        }
+    }
+
+    override suspend fun reportRefused(token: String) = whenStarted {
+        val held = this.token
+        if (held?.value == token) {
+            this.token = null
+            mutableState.value = SessionState.Lapsed(held.viewerId)
+            // If this fails, the next start sends the token once more, and AniList refuses it again.
+            login.forgetToken().onFailure { log.w(it) { "The refused token couldn't be deleted" } }
+        }
+    }
+
+    override suspend fun refresh(): String? = null
+
+    /** Runs [block] after the first read, alone and to its end: whoever asked may be gone before the file is written. */
+    private suspend fun <T> whenStarted(block: suspend () -> T): T {
+        start.join()
+        return withContext(NonCancellable) { mutex.withLock { block() } }
+    }
+}
+
+private val log = Logger.withTag("Session")

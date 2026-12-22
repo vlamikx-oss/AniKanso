@@ -70,7 +70,9 @@ lists keep `PagingData` out of the State (ADR-0054).
   sends what a person waits for before background work (ADR-0073). It also waits out a 429, and pauses background
   work while AniList isn't answering. Identical queries in flight share one request. Each operation has one top-level
   field (`[AF-NET-01]`).
-- **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only (ADR-0069).
+- **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only.
+  The `auth` Feature keeps it in a session file of its own, encrypted on Android and readable by its owner alone on the
+  desktop, and works the `Session` out from it. Android backs up the settings file and nothing else (ADR-0069).
 - **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
   (`[AF-ARCH-15]`, ADR-0078).
 - **Offline sample:** `-Panikanso.sample.offline=true` swaps each `data` Layer's Apollo remote data source for its

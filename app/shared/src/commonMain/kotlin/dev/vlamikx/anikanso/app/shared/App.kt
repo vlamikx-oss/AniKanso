@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -68,6 +69,13 @@ fun App(
     // in the wrong theme first.
     val themeSetting by remember(graph) { graph.settingsRepository.theme() }.collectAsState(initial = null)
     val theme = themeSetting ?: return
+
+    // Nor until the Session is known, so a Viewer never sees a Guest's app first.
+    val sessionKnown by produceState(initialValue = false, graph) {
+        graph.session.awaitState()
+        value = true
+    }
+    if (!sessionKnown) return
 
     AniKansoTheme(themeMode = theme.toThemeMode()) {
         ProvideToScreens(graph) {
