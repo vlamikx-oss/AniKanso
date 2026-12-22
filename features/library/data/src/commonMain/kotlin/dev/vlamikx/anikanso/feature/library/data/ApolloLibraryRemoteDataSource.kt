@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.library.data
+
+import com.apollographql.apollo.ApolloClient
+import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
+import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.network.executeForData
+import dev.vlamikx.anikanso.core.network.inLane
+import dev.vlamikx.anikanso.core.network.toMediaCard
+import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
+import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
+import dev.vlamikx.anikanso.feature.library.data.graphql.fragment.LibraryEntryFields
+import dev.zacsweers.metro.Inject
+import kotlin.math.roundToInt
+import kotlin.time.Instant
+import dev.vlamikx.anikanso.core.network.graphql.type.MediaType as RemoteMediaType
+
+/** Asks AniList, with the operations in `src/commonMain/graphql`. */
+@Inject
+internal class ApolloLibraryRemoteDataSource(private val client: ApolloClient) : LibraryRemoteDataSource {
+
+    override suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane): Result<LibraryChunk> =
+        client.query(LibraryChunkQuery(viewerId, type.toRemote(), chunk)).inLane(lane).executeForData()
+            .mapPresent { data ->
+                val collection = data.MediaListCollection
+                collection?.lists?.let { lists ->
+                    LibraryChunk(
+                        entries = lists.flatMap { it?.entries.orEmpty() }
+                            .mapNotNull { it?.libraryEntryFields?.toLibraryEntry() },
+                        hasNext = collection.hasNextChunk ?: false,
+                    )
+                }
+            }
+
+    override suspend fun entriesOf(viewerId: Int, mediaIds: List<Int>, lane: Lane): Result<FoundEntries> =
+        client.query(LibraryEntriesOfQuery(viewerId, mediaIds)).inLane(lane).executeForData().mapPresent { data ->
+            // An entry AniList couldn't give isn't one it doesn't have, and nothing says which it is.
+            data.Page?.mediaList?.takeIf { null !in it }?.mapNotNull { it?.libraryEntryFields }?.let { found ->
+                FoundEntries(
+                    entries = found.mapNotNull { it.toLibraryEntry() },
+                    mediaIds = found.map { it.mediaId }.toSet(),
+                )
+            }
+        }
+}
+
+/** Fails when [transform] finds what was asked for missing: the caller would take it for an empty Library. */
+private inline fun <T, R : Any> Result<T>.mapPresent(transform: (T) -> R?): Result<R> = fold(
+    onSuccess = { data -> transform(data)?.let { Result.success(it) } ?: Result.failure(AppError.Unknown()) },
+    onFailure = { Result.failure(it) },
+)
+
+private fun MediaType.toRemote(): RemoteMediaType = when (this) {
+    MediaType.ANIME -> RemoteMediaType.ANIME
+    MediaType.MANGA -> RemoteMediaType.MANGA
+}
+
+/** Null when the app has no place for it: its status is a new one, or it has no media that the app can show. */
+private fun LibraryEntryFields.toLibraryEntry(): RemoteLibraryEntry? {
+    val card = media?.mediaCardFields?.toMediaCard() ?: return null
+    val knownStatus = MediaListStatus.entries.find { it.name == status?.name } ?: return null
+    return RemoteLibraryEntry(
+        entry = LibraryEntryEntity(
+            mediaId = mediaId,
+            entryId = id,
+            status = knownStatus,
+            scoreRaw = score?.roundToInt() ?: 0,
+            progress = progress ?: 0,
+            progressVolumes = progressVolumes ?: 0,
+            repeat = repeat ?: 0,
+            priority = priority ?: 0,
+            private = `private` ?: false,
+            notes = notes,
+            hiddenFromStatusLists = hiddenFromStatusLists ?: false,
+            advancedScores = advancedScores.jsonEntries<Number>().mapValues { (_, score) -> score.toDouble() },
+            startedYear = startedAt?.year,
+            startedMonth = startedAt?.month,
+            startedDay = startedAt?.day,
+            completedYear = completedAt?.year,
+            completedMonth = completedAt?.month,
+            completedDay = completedAt?.day,
+            createdAt = createdAt.toInstant(),
+            updatedAt = updatedAt.toInstant(),
+        ),
+        media = card,
+        synonyms = media.synonyms.orEmpty().filterNotNull(),
+        customLists = customLists.jsonEntries<Boolean>().filterValues { it }.keys,
+    )
+}
+
+/**
+ * The entries of this JSON object whose value is a [V], in AniList's order. AniList sends null, or an empty array, when
+ * the Viewer has none.
+ */
+private inline fun <reified V> Any?.jsonEntries(): Map<String, V> = buildMap {
+    for ((name, value) in (this@jsonEntries as? Map<*, *>).orEmpty()) if (name is String && value is V) put(name, value)
+}
+
+/** AniList counts seconds, and 0 is a time it doesn't know. */
+private fun Int?.toInstant(): Instant? = this?.takeIf { it > 0 }?.let { Instant.fromEpochSeconds(it.toLong()) }

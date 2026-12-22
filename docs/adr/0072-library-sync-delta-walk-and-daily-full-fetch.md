@@ -100,3 +100,12 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
   that starts a Sync of its own.
 - **Whoever started a Sync** can stop waiting for it, such as a screen that closes. It runs on, because others may wait
   for the same one.
+
+## Amendment (2026-12-22): how a full fetch ends
+- **The entries are stored first,** as soon as both types are here, and the ones AniList didn't list are asked about
+  after that. An entry that AniList then returns is stored too, because it may have changed.
+- **The time of the last full fetch moves only once that check is done.** When the check fails, the next Sync fetches
+  everything again, so a deletion made elsewhere never waits for a second day. The very first full fetch sets the time
+  with its entries.
+- **An entry the app can't read,** such as one with a status it doesn't know, isn't stored, but it isn't deleted either.
+  An answer that lacks its list is a failure, not an empty Library.

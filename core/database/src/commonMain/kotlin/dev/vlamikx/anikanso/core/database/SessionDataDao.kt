@@ -21,6 +21,7 @@ abstract class SessionDataDao {
     @Transaction
     open suspend fun wipe() {
         deleteViewer()
+        deleteLibrary()
         deleteAdultMedia()
         deletePagedLists()
     }
@@ -29,6 +30,14 @@ abstract class SessionDataDao {
     @Transaction
     open suspend fun resetLists() {
         deletePagedLists()
+    }
+
+    private suspend fun deleteLibrary() {
+        deleteLibraryEntries()
+        deleteLibraryMedia()
+        deleteLibraryMediaGenres()
+        deleteCustomListMemberships()
+        deleteLibrarySync()
     }
 
     private suspend fun deletePagedLists() {
@@ -43,4 +52,19 @@ abstract class SessionDataDao {
 
     @Query("DELETE FROM remote_keys")
     protected abstract suspend fun deleteRemoteKeys()
+
+    @Query("DELETE FROM library_entry")
+    protected abstract suspend fun deleteLibraryEntries()
+
+    @Query("DELETE FROM library_media")
+    protected abstract suspend fun deleteLibraryMedia()
+
+    @Query("DELETE FROM library_media_genre")
+    protected abstract suspend fun deleteLibraryMediaGenres()
+
+    @Query("DELETE FROM custom_list_membership")
+    protected abstract suspend fun deleteCustomListMemberships()
+
+    @Query("DELETE FROM library_sync")
+    protected abstract suspend fun deleteLibrarySync()
 }
