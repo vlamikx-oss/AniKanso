@@ -7,8 +7,6 @@ The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its
 - Write media and people through `CatalogueDao.upsert`. A query that gives out media filters
   `isAdult = 0 OR :showAdult`.
 - Titles, names, scores and `showAdult` follow `ViewerDao.optionValues()`, which has a Guest's too.
-- The Library is read through `LibraryDao`, which joins `media` for that filter. `LibraryWriteDao` keeps an entry and the
-  rows about it together.
 - A single row that goes stale is read through `cached`, with its TTL from `CacheTtl` (ADR-0065).
 - `PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives:
   Android's private databases folder, or `AppDirs`' data folder on the desktop (ADR-0050). The offline sample's

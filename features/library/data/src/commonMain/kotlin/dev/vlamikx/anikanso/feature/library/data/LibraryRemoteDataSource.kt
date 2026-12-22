@@ -9,7 +9,7 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 
 /**
- * What the library Feature asks AniList for. [ApolloLibraryRemoteDataSource] asks it, [SampleLibraryRemoteDataSource]
+ * What the library Feature asks AniList for, always as the Viewer: a Guest gets no private entry. [ApolloLibraryRemoteDataSource] asks it, [SampleLibraryRemoteDataSource]
  * answers in the Offline sample, and [BoundLibraryRemoteDataSource] picks one of them. A failure is an `AppError`.
  */
 internal interface LibraryRemoteDataSource {

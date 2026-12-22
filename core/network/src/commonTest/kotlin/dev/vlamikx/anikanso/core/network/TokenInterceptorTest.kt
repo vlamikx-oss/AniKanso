@@ -57,6 +57,20 @@ class TokenInterceptorTest {
     }
 
     @Test
+    fun aViewersRequestIsNeverSentWithoutAToken() = networkTest {
+        tokens.token = "secret"
+        engine.enqueue(ScriptedAnswer())
+        sendAsViewer("with a token").await().getOrThrow()
+
+        tokens.token = null
+        val failure = sendAsViewer("without").await().exceptionOrNull()
+
+        assertIs<AppError.TokenRefused>(failure)
+        assertEquals(listOf("with a token"), sentLabels)
+        assertEquals(emptyList(), tokens.refused)
+    }
+
+    @Test
     fun reportsARefusedTokenAndSendsNeitherTheRequestNorTheTokenAgain() = networkTest {
         tokens.token = "revoked"
         engine.enqueue(ScriptedAnswer.InvalidToken)

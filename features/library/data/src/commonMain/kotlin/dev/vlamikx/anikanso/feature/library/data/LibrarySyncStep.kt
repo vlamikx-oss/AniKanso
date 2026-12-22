@@ -36,7 +36,7 @@ internal class LibrarySyncStep(
     }
 
     private suspend fun isFullFetchDue(context: SyncContext): Boolean {
-        if (context.full || context.firstAfterLogin || context.startedByPerson) return true
+        if (context.full) return true
         val last = database.libraryDao().sync().first() ?: return true
         // One from the future is due too: the device's clock was ahead then, and it could stay so for years.
         return clock.now() - last.lastFullFetchAt !in Duration.ZERO..<FULL_FETCH_EVERY

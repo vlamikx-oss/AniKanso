@@ -35,7 +35,7 @@ internal class SampleLibraryRemoteDataSource(private val sample: SampleData) : L
             scoreRaw = scoreRaw,
             progress = progress,
             progressVolumes = 0,
-            repeat = rewatches,
+            rewatches = rewatches,
             priority = 0,
             private = false,
             notes = null,

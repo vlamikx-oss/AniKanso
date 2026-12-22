@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -139,7 +140,37 @@ class LibrarySyncStepTest {
     }
 
     @Test
-    fun theFullFetchIsDueAfterALoginForAPersonWhenAskedForAndOnceADay() = runStepTest {
+    fun aMediaRemovedAndAddedAgainDuringTheFetchKeepsItsNewerEntry() = runStepTest {
+        val removed = libraryEntry(mediaId = 1, customLists = setOf("First"))
+        val again = removed.copy(entry = removed.entry.copy(entryId = removed.entry.entryId + 1, progress = 0))
+        answerChunk(again, hasNext = true)
+        answerChunk(removed)
+        answerChunk()
+
+        assertEquals(SyncOutcome.Done, step.run(background))
+
+        assertEquals(again.entry, database.libraryDao().entries(ANIME, showAdult = false).first().single().entry)
+    }
+
+    @Test
+    fun nothingIsStoredForAViewerWhoLoggedOutMeanwhile() = runStepTest {
+        database.sessionDataDao().wipe()
+        answerChunk(libraryEntry(mediaId = 1))
+        answerChunk()
+
+        assertIs<SyncOutcome.Rejected>(step.run(person))
+
+        assertEquals(emptyList(), database.libraryWriteDao().mediaIds())
+        assertNull(database.sync())
+
+        database.viewerWriteDao().replace(viewer(id = 8))
+        repeat(2) { answerChunk() }
+        assertIs<SyncOutcome.Rejected>(step.run(person))
+        assertNull(database.sync())
+    }
+
+    @Test
+    fun theFullFetchIsDueAfterALoginForAPersonAndOnceADay() = runStepTest {
         suspend fun fetches(context: SyncContext): Boolean {
             val before = remote.calls.size
             repeat(2) { answerChunk() }
@@ -150,9 +181,8 @@ class LibrarySyncStepTest {
         }
         assertEquals(true, fetches(background), "none yet")
         assertEquals(false, fetches(background), "just fetched")
-        assertEquals(true, fetches(background.copy(firstAfterLogin = true)), "login")
-        assertEquals(true, fetches(background.copy(startedByPerson = true)), "a person")
-        assertEquals(true, fetches(background.copy(full = true)), "asked for")
+        assertEquals(true, fetches(background.copy(firstAfterLogin = true, full = true)), "login")
+        assertEquals(true, fetches(person), "a person")
 
         delay(24.hours - 1.seconds)
         assertEquals(false, fetches(background), "a second short of a day")
@@ -224,6 +254,7 @@ class LibrarySyncStepTest {
         val remote = ScriptedLibraryRemoteDataSource(clock)
         val step = LibrarySyncStep(LibraryFullFetch(remote, database, clock), database, clock)
         try {
+            database.viewerWriteDao().replace(viewer(id = 7))
             StepTest(step, remote, database).test()
         } finally {
             database.close()

@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.network.asViewer
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.inLane
 import dev.vlamikx.anikanso.core.network.toMediaCard
@@ -25,7 +26,7 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaType as RemoteMediaTy
 internal class ApolloLibraryRemoteDataSource(private val client: ApolloClient) : LibraryRemoteDataSource {
 
     override suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane): Result<LibraryChunk> =
-        client.query(LibraryChunkQuery(viewerId, type.toRemote(), chunk)).inLane(lane).executeForData()
+        client.query(LibraryChunkQuery(viewerId, type.toRemote(), chunk)).inLane(lane).asViewer().executeForData()
             .mapPresent { data ->
                 val collection = data.MediaListCollection
                 collection?.lists?.let { lists ->
@@ -37,16 +38,17 @@ internal class ApolloLibraryRemoteDataSource(private val client: ApolloClient) :
                 }
             }
 
-    override suspend fun entriesOf(viewerId: Int, mediaIds: List<Int>, lane: Lane): Result<FoundEntries> =
-        client.query(LibraryEntriesOfQuery(viewerId, mediaIds)).inLane(lane).executeForData().mapPresent { data ->
-            // An entry AniList couldn't give isn't one it doesn't have, and nothing says which it is.
-            data.Page?.mediaList?.takeIf { null !in it }?.mapNotNull { it?.libraryEntryFields }?.let { found ->
-                FoundEntries(
-                    entries = found.mapNotNull { it.toLibraryEntry() },
-                    mediaIds = found.map { it.mediaId }.toSet(),
-                )
-            }
+    override suspend fun entriesOf(viewerId: Int, mediaIds: List<Int>, lane: Lane): Result<FoundEntries> = client.query(
+        LibraryEntriesOfQuery(viewerId, mediaIds),
+    ).inLane(lane).asViewer().executeForData().mapPresent { data ->
+        // An entry AniList couldn't give isn't one it doesn't have, and nothing says which it is.
+        data.Page?.mediaList?.takeIf { null !in it }?.mapNotNull { it?.libraryEntryFields }?.let { found ->
+            FoundEntries(
+                entries = found.mapNotNull { it.toLibraryEntry() },
+                mediaIds = found.map { it.mediaId }.toSet(),
+            )
         }
+    }
 }
 
 /** Fails when [transform] finds what was asked for missing: the caller would take it for an empty Library. */
@@ -72,7 +74,7 @@ private fun LibraryEntryFields.toLibraryEntry(): RemoteLibraryEntry? {
             scoreRaw = score?.roundToInt() ?: 0,
             progress = progress ?: 0,
             progressVolumes = progressVolumes ?: 0,
-            repeat = repeat ?: 0,
+            rewatches = repeat ?: 0,
             priority = priority ?: 0,
             private = `private` ?: false,
             notes = notes,

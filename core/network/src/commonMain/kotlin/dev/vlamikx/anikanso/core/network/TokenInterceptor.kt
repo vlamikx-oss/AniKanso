@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.network
 import com.apollographql.apollo.api.ApolloRequest
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Operation
+import com.apollographql.apollo.exception.DefaultApolloException
 import com.apollographql.apollo.interceptor.ApolloInterceptor
 import com.apollographql.apollo.interceptor.ApolloInterceptorChain
 import dev.vlamikx.anikanso.core.common.AppError
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.onEach
 
 /**
  * Sends the Viewer's token to AniList and nowhere else, and reports the one AniList refuses to [tokens] (ADR-0073).
- * Without a token the request goes out as a Guest's does.
+ * Without a token the request goes out as a Guest's does, unless it is [asViewer]: then it isn't sent.
  */
 internal class TokenInterceptor(private val tokens: TokenSource) : ApolloInterceptor {
 
@@ -27,6 +28,10 @@ internal class TokenInterceptor(private val tokens: TokenSource) : ApolloInterce
         chain: ApolloInterceptorChain,
     ): Flow<ApolloResponse<D>> = flow {
         val token = if (request.goesToAniList) tokens.current() else null
+        if (token == null && request.needsViewer) {
+            emit(request.refusedWithoutToken())
+            return@flow
+        }
         val authorized = when (token) {
             null -> request
             else -> request.newBuilder().addHttpHeader("Authorization", "Bearer $token").build()
@@ -46,6 +51,11 @@ internal class TokenInterceptor(private val tokens: TokenSource) : ApolloInterce
             },
         )
     }
+}
+
+private fun <D : Operation.Data> ApolloRequest<D>.refusedWithoutToken(): ApolloResponse<D> {
+    val refusal = DefaultApolloException("There is no token to send ${operation.name()} with", AppError.TokenRefused())
+    return ApolloResponse.Builder(operation, requestUuid).exception(refusal).build()
 }
 
 private val ApolloRequest<*>.goesToAniList: Boolean

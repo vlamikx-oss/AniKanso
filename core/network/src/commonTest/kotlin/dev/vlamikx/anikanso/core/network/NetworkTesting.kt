@@ -61,6 +61,10 @@ internal class NetworkTest(
     fun send(label: String, lane: Lane? = Lane.Now): Deferred<Result<Operation.Data>> =
         send(client.query(TestQuery(label)), lane)
 
+    /** Sends a query that only the Viewer may send. */
+    fun sendAsViewer(label: String): Deferred<Result<Operation.Data>> =
+        send(client.query(TestQuery(label)).asViewer(), Lane.Now)
+
     fun sendMutation(label: String): Deferred<Result<Operation.Data>> =
         send(client.mutation(TestMutation(label)), Lane.Now)
 

@@ -104,8 +104,13 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
 ## Amendment (2026-12-22): how a full fetch ends
 - **The entries are stored first,** as soon as both types are here, and the ones AniList didn't list are asked about
   after that. An entry that AniList then returns is stored too, because it may have changed.
-- **The time of the last full fetch moves only once that check is done.** When the check fails, the next Sync fetches
-  everything again, so a deletion made elsewhere never waits for a second day. The very first full fetch sets the time
+- **The time of the last full fetch moves only once that check is done.** When the check fails, the daily full fetch is as
+  due as it was, so a deletion made elsewhere never waits for a second day. The very first full fetch sets the time
   with its entries.
 - **An entry the app can't read,** such as one with a status it doesn't know, isn't stored, but it isn't deleted either.
   An answer that lacks its list is a failure, not an empty Library.
+- **It is always asked as the Viewer.** AniList answers a Guest too, without the private entries, and those would look
+  deleted. So once the Session lapses, the requests that are left aren't sent (ADR-0073), and nothing is removed.
+- **It stores nothing for a Viewer who logged out meanwhile:** each transaction first checks that the `viewer` row is
+  still theirs.
+- **One entry for each media.** When a media was removed and added again between two chunks, the newer entry stays.

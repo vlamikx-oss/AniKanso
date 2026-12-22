@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.library.data
 import androidx.room3.useReaderConnection
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
+import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
@@ -13,6 +14,9 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
 import kotlin.time.Instant
 
@@ -30,7 +34,7 @@ internal fun libraryEntry(
         scoreRaw = 85,
         progress = 3,
         progressVolumes = 0,
-        repeat = 0,
+        rewatches = 0,
         priority = 0,
         private = false,
         notes = null,
@@ -72,3 +76,21 @@ internal const val ENTRY_IDS = 100_000
 internal suspend fun AppDatabase.texts(query: String): List<String> = useReaderConnection { connection ->
     connection.usePrepared(query) { statement -> buildList { while (statement.step()) add(statement.getText(0)) } }
 }
+
+/** The Viewer [id], whose data is on the device. */
+internal fun viewer(id: Int): ViewerEntity = ViewerEntity(
+    id = id,
+    name = "Viewer $id",
+    avatarMedium = null,
+    avatarLarge = null,
+    bannerImage = null,
+    siteUrl = null,
+    titleLanguage = TitleLanguage.ROMAJI,
+    staffNameLanguage = StaffNameLanguage.ROMAJI,
+    displayAdultContent = false,
+    scoreFormat = ScoreFormat.POINT_10,
+    animeCustomLists = listOf("First", "Second"),
+    mangaCustomLists = emptyList(),
+    advancedScoringEnabled = false,
+    advancedScoringSections = emptyList(),
+)

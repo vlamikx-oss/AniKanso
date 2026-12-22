@@ -25,7 +25,7 @@ data class LibraryEntryEntity(
     val progress: Int,
     val progressVolumes: Int,
     /** How often it was watched or read again. */
-    val repeat: Int,
+    val rewatches: Int,
     /** Kept as AniList has it. The app never changes it. */
     val priority: Int,
     val private: Boolean,
