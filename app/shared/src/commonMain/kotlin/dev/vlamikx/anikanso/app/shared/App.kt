@@ -68,14 +68,9 @@ fun App(
     // in the wrong theme first.
     val themeSetting by remember(graph) { graph.settingsRepository.theme() }.collectAsState(initial = null)
     val theme = themeSetting ?: return
-    val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
-        .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
 
     AniKansoTheme(themeMode = theme.toThemeMode()) {
-        CompositionLocalProvider(
-            LocalMetroViewModelFactory provides graph.metroViewModelFactory,
-            LocalBlurAdultCovers provides blurAdultCovers,
-        ) {
+        ProvideToScreens(graph) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
 
             // The opened link only counts for a new back stack: a restored one already holds it.
@@ -140,6 +135,18 @@ fun App(
             }
         }
     }
+}
+
+/** Gives [content] what the screens read from the app around them: their ViewModels, and whether to blur adult covers. */
+@Composable
+private fun ProvideToScreens(graph: AppGraphBase, content: @Composable () -> Unit) {
+    val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
+        .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
+    CompositionLocalProvider(
+        LocalMetroViewModelFactory provides graph.metroViewModelFactory,
+        LocalBlurAdultCovers provides blurAdultCovers,
+        content = content,
+    )
 }
 
 /** A screen the navigation bar or rail leads to, and the [shortcut] that opens it, if its position has one. */

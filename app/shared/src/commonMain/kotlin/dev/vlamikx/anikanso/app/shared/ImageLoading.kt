@@ -32,13 +32,12 @@ object ImageLoaderBindings {
     fun provideImageLoaderFactory(
         httpClient: Lazy<HttpClient>,
         diskCacheSetup: DiskCacheSetup,
-    ): SingletonImageLoader.Factory =
-        SingletonImageLoader.Factory { context ->
-            ImageLoader.Builder(context)
-                .components { add(KtorNetworkFetcherFactory(httpClient = { httpClient.value })) }
-                .apply(diskCacheSetup::applyTo)
-                .build()
-        }
+    ): SingletonImageLoader.Factory = SingletonImageLoader.Factory { context ->
+        ImageLoader.Builder(context)
+            .components { add(KtorNetworkFetcherFactory(httpClient = { httpClient.value })) }
+            .apply(diskCacheSetup::applyTo)
+            .build()
+    }
 }
 
 /** Puts the image loader's disk cache in the platform's place for it. Each platform's source set provides one. */

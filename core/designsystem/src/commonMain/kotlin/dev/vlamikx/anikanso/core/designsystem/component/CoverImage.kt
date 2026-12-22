@@ -27,13 +27,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
-import coil3.compose.useExistingImageAsPlaceholder
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
@@ -68,37 +69,60 @@ fun CoverImage(
             .clip(shape)
             .background(image.color ?: MaterialTheme.colorScheme.surfaceContainerHighest),
     ) {
-        check(constraints.hasBoundedWidth && constraints.hasBoundedHeight) { "Give the CoverImage a width and a height" }
+        check(constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
+            "Give the CoverImage a width and a height"
+        }
         // A picture this small can't be seen, and Coil refuses to load one without a width or a height.
         if (constraints.maxWidth == 0 || constraints.maxHeight == 0) return@BoxWithConstraints
 
         // The key keeps a list's reused item from showing its last picture while this one loads.
         key(image) {
+            val shown = remember { ShownPicture() }
             AsyncImage(
-                model = imageRequest(image.urlFor(constraints.maxWidth), constraints.maxWidth, constraints.maxHeight),
+                model = imageRequest(image.urlFor(constraints.maxWidth), constraints, fadeIn = shown.painter == null),
                 contentDescription = contentDescription,
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (blurred) Modifier.coverBlur(minOf(maxWidth, maxHeight), shape) else Modifier),
+                transform = shown.keep,
                 contentScale = ContentScale.Crop,
             )
         }
     }
 }
 
-/** Loads [url], decoded for [widthPx] × [heightPx]. While a resized picture loads again, the one shown stays. */
-@OptIn(ExperimentalCoilApi::class)
+/**
+ * Loads [url], decoded for the size [constraints] allow. [fadeIn] counts when a load starts, so a change of it alone,
+ * once the picture is there, loads nothing.
+ */
 @Composable
-private fun imageRequest(url: String?, widthPx: Int, heightPx: Int): ImageRequest {
+private fun imageRequest(url: String?, constraints: Constraints, fadeIn: Boolean): ImageRequest {
     val context = LocalPlatformContext.current
-    return remember(context, url, widthPx, heightPx) {
+    return remember(context, url, constraints.maxWidth, constraints.maxHeight) {
         ImageRequest.Builder(context)
             .data(url)
-            .size(widthPx, heightPx)
+            .size(constraints.maxWidth, constraints.maxHeight)
             // Coil leaves the fade out for a picture from its memory cache.
-            .crossfade(true)
-            .useExistingImageAsPlaceholder(true)
+            .crossfade(fadeIn)
             .build()
+    }
+}
+
+/**
+ * The picture a [CoverImage] shows. A resized one loads again, for its new size: the one shown stays until the new one
+ * replaces it, or for good when that can't be loaded, as while offline.
+ */
+private class ShownPicture {
+    var painter: Painter? = null
+        private set
+
+    val keep: (AsyncImagePainter.State) -> AsyncImagePainter.State = { state ->
+        when (state) {
+            is AsyncImagePainter.State.Success -> state.also { painter = it.painter }
+            is AsyncImagePainter.State.Loading -> state.copy(painter = painter)
+            is AsyncImagePainter.State.Error -> state.copy(painter = painter)
+            is AsyncImagePainter.State.Empty -> state
+        }
     }
 }
 
@@ -111,7 +135,7 @@ private const val BLUR_FRACTION = 4
 
 private val CoverShape = RoundedCornerShape(AniKansoTheme.sizes.coverCorner)
 
-/** A banner, covers from Compact to a poster, and avatars: loaded, blurred and without a picture. */
+/** A banner, covers in a list's two sizes and as a poster, and avatars: loaded, blurred and without a picture. */
 @FormFactorPreviews
 @Composable
 internal fun CoverImagePreview() {
@@ -144,7 +168,11 @@ private fun PreviewCovers(cover: StoredImage) {
     WrappingRow(Modifier.padding(horizontal = AniKansoTheme.spacing.medium)) {
         CoverImage(cover, contentDescription = null, Modifier.size(width = 40.dp, height = 56.dp))
         CoverImage(cover, contentDescription = null, Modifier.size(width = 72.dp, height = 104.dp))
-        CoverImage(cover, contentDescription = null, Modifier.size(width = 80.dp, height = 120.dp))
+        CoverImage(
+            cover,
+            contentDescription = null,
+            Modifier.size(AniKansoTheme.sizes.posterWidth, height = 192.dp),
+        )
     }
 }
 

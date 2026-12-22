@@ -25,7 +25,7 @@ interface AppGraphBase : ViewModelGraph {
     /** One per `api` Layer. */
     val navKeySerializers: Set<SerializersModule>
 
-    /** Creates the image loader behind every `AsyncImage`. */
+    /** Creates the image loader behind every `CoverImage`. */
     val imageLoaderFactory: SingletonImageLoader.Factory
 
     /** The Settings that several Features read, such as whether adult covers are blurred. */

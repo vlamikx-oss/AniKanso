@@ -19,7 +19,8 @@ class StoredImage private constructor(
     internal val isAdult: Boolean,
 ) {
     /** The smallest size at least [widthPx] wide, else the largest there is. */
-    internal fun urlFor(widthPx: Int): String? = (sizes.firstOrNull { it.widthPx >= widthPx } ?: sizes.lastOrNull())?.url
+    internal fun urlFor(widthPx: Int): String? =
+        (sizes.firstOrNull { it.widthPx >= widthPx } ?: sizes.lastOrNull())?.url
 
     override fun equals(other: Any?): Boolean =
         other is StoredImage && sizes == other.sizes && color == other.color && isAdult == other.isAdult

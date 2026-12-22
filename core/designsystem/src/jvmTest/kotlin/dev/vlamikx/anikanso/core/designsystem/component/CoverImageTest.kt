@@ -44,6 +44,7 @@ import coil3.size.Size
 import coil3.size.pxOrElse
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import org.jetbrains.skia.Bitmap
@@ -86,10 +87,37 @@ class CoverImageTest {
     }
 
     @Test
+    fun aPictureThatGrowsStaysWhenItsLargerSizeCannotBeLoaded() = runComposeUiTest {
+        var size by mutableStateOf(100.dp)
+        show { CoverImage(Cover, contentDescription = null, Modifier.size(size)) }
+        waitUntilFadedIn()
+
+        pictures.outcome = Outcome.Failure
+        size = 200.dp
+        waitForIdle()
+
+        assertEquals(listOf("medium", "large"), pictures.loads.map { it.url })
+        assertSharp()
+    }
+
+    @Test
+    fun aPictureThatGrowsDoesNotFadeInAgain() = runComposeUiTest {
+        var size by mutableStateOf(100.dp)
+        show { CoverImage(Cover, contentDescription = null, Modifier.size(size)) }
+        waitUntilFadedIn()
+
+        size = 200.dp
+        waitForIdle()
+
+        assertEquals(0, pictures.successes.last().request.crossfadeMillis)
+        assertSharp()
+    }
+
+    @Test
     fun theCoversColourShowsWhileItLoads() = runComposeUiTest {
         pictures.outcome = Outcome.Loading
 
-        show { CoverImage(Cover, contentDescription = null, CoverSize) }
+        show { CoverImage(Cover, contentDescription = null, SquareSize) }
 
         assertEquals(CoverColor, pixels().center())
     }
@@ -98,7 +126,7 @@ class CoverImageTest {
     fun theCoversColourStaysWhenTheLoadFails() = runComposeUiTest {
         pictures.outcome = Outcome.Failure
 
-        show { CoverImage(Cover, contentDescription = null, CoverSize) }
+        show { CoverImage(Cover, contentDescription = null, SquareSize) }
 
         assertEquals(CoverColor, pixels().center())
     }
@@ -110,7 +138,7 @@ class CoverImageTest {
 
         show {
             neutral = MaterialTheme.colorScheme.surfaceContainerHighest
-            CoverImage(Portrait, contentDescription = null, CoverSize)
+            CoverImage(Portrait, contentDescription = null, SquareSize)
         }
 
         assertEquals(neutral, pixels().center())
@@ -120,7 +148,7 @@ class CoverImageTest {
     fun aPictureAniListLacksShowsItsColourAndLoadsNothing() = runComposeUiTest {
         val noBanner = StoredImage.banner(url = null, CoverColor, isAdult = false)
 
-        show { CoverImage(noBanner, contentDescription = null, CoverSize) }
+        show { CoverImage(noBanner, contentDescription = null, SquareSize) }
 
         assertEquals(CoverColor, pixels().center())
         assertEquals(emptyList(), pictures.loads)
@@ -128,7 +156,7 @@ class CoverImageTest {
 
     @Test
     fun aLoadedPictureFadesIn() = runComposeUiTest {
-        show { CoverImage(Cover, contentDescription = null, CoverSize) }
+        show { CoverImage(Cover, contentDescription = null, SquareSize) }
 
         assertTrue(pictures.successes.single().request.crossfadeMillis > 0)
     }
@@ -136,7 +164,7 @@ class CoverImageTest {
     @Test
     fun aPictureFromTheMemoryCacheShowsAtOnce() = runComposeUiTest {
         var shown by mutableStateOf(true)
-        show { if (shown) CoverImage(Cover, contentDescription = null, CoverSize) else Box(CoverSize) }
+        show { if (shown) CoverImage(Cover, contentDescription = null, SquareSize) else Box(SquareSize) }
         shown = false
         waitForIdle()
 
@@ -153,7 +181,7 @@ class CoverImageTest {
         var blurAdultCovers by mutableStateOf(true)
         show {
             CompositionLocalProvider(LocalBlurAdultCovers provides blurAdultCovers) {
-                CoverImage(AdultCover, contentDescription = null, CoverSize)
+                CoverImage(AdultCover, contentDescription = null, SquareSize)
             }
         }
         waitUntilFadedIn()
@@ -167,7 +195,7 @@ class CoverImageTest {
 
     @Test
     fun anAdultCoverIsBlurredWhenNobodySaysWhetherToBlur() = runComposeUiTest {
-        show { CoverImage(AdultCover, contentDescription = null, CoverSize) }
+        show { CoverImage(AdultCover, contentDescription = null, SquareSize) }
         waitUntilFadedIn()
 
         assertBlurred()
@@ -176,7 +204,7 @@ class CoverImageTest {
     @Test
     fun revealingABlurredCoverDrawsItSharpWithoutLoadingItAgain() = runComposeUiTest {
         var revealed by mutableStateOf(false)
-        show { CoverImage(AdultCover, contentDescription = null, CoverSize, revealed = revealed) }
+        show { CoverImage(AdultCover, contentDescription = null, SquareSize, revealed = revealed) }
         waitUntilFadedIn()
         assertBlurred()
 
@@ -189,7 +217,7 @@ class CoverImageTest {
 
     @Test
     fun aCoverThatIsNotAdultIsNeverBlurred() = runComposeUiTest {
-        show { CoverImage(Cover, contentDescription = null, CoverSize) }
+        show { CoverImage(Cover, contentDescription = null, SquareSize) }
         waitUntilFadedIn()
 
         assertSharp()
@@ -197,7 +225,7 @@ class CoverImageTest {
 
     @Test
     fun aPersonIsNeverBlurred() = runComposeUiTest {
-        show { CoverImage(Portrait, contentDescription = null, CoverSize) }
+        show { CoverImage(Portrait, contentDescription = null, SquareSize) }
         waitUntilFadedIn()
 
         assertSharp()
@@ -205,7 +233,7 @@ class CoverImageTest {
 
     @Test
     fun theBlurStaysInsideTheShape() = runComposeUiTest {
-        show { CoverImage(AdultCover, contentDescription = null, CoverSize) }
+        show { CoverImage(AdultCover, contentDescription = null, SquareSize) }
         waitUntilFadedIn()
 
         val pixels = pixels()
@@ -237,7 +265,7 @@ class CoverImageTest {
 
 private const val COVER = "cover"
 
-private val CoverSize = Modifier.size(100.dp)
+private val SquareSize = Modifier.size(100.dp)
 
 private val CoverColor = Color(0xFF1A78BB)
 
@@ -259,7 +287,7 @@ private data class Load(val url: String, val size: Size)
 private enum class Outcome { Success, Failure, Loading }
 
 /** Answers every load as [outcome] says. A success is a picture of the size asked for, black left and white right. */
-private class FakePictures {
+private class FakePictures(private val dispatcher: CoroutineDispatcher = Dispatchers.Unconfined) {
     var outcome = Outcome.Success
     val loads = mutableListOf<Load>()
     val successes = mutableListOf<SuccessResult>()
@@ -270,7 +298,9 @@ private class FakePictures {
             when (outcome) {
                 // Marked as sampled, as a stored picture decoded at a smaller size is.
                 Outcome.Success -> ImageFetchResult(blackAndWhite(options.size), isSampled = true, DataSource.NETWORK)
+
                 Outcome.Failure -> error("No connection")
+
                 Outcome.Loading -> awaitCancellation()
             }
         }
@@ -286,7 +316,7 @@ private class FakePictures {
         .components { add(fetcherFactory) }
         .eventListener(listener)
         .diskCache(null)
-        .coroutineContext(Dispatchers.Unconfined)
+        .coroutineContext(dispatcher)
         .build()
 
     private fun blackAndWhite(size: Size): Image {

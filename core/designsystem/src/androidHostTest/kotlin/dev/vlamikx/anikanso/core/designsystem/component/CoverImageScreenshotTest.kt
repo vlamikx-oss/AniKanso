@@ -70,7 +70,13 @@ class CoverImageScreenshotTest : ScreenshotTest() {
                     Surface(Modifier.fillMaxSize()) {
                         Box(Modifier.padding(AniKansoTheme.spacing.medium)) {
                             CoverImage(
-                                image = StoredImage.cover("medium", "large", "extraLarge", color = null, isAdult = true),
+                                image = StoredImage.cover(
+                                    "medium",
+                                    "large",
+                                    "extraLarge",
+                                    color = null,
+                                    isAdult = true,
+                                ),
                                 contentDescription = null,
                                 modifier = Modifier.size(width = 120.dp, height = 180.dp),
                                 revealed = revealed,
