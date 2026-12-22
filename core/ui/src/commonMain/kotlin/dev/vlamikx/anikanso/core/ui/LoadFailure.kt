@@ -26,7 +26,8 @@ enum class LoadFailure {
             // Exhaustive, so a new kind of `AppError` has to be placed here.
             is AppError -> when (error) {
                 is AppError.Network -> Network
-                is AppError.Http, is AppError.GraphQl -> Server
+                is AppError.NotAnswering, is AppError.Http, is AppError.GraphQl -> Server
+                is AppError.TokenRefused, is AppError.Unauthorized, is AppError.Validation -> Server
                 is AppError.NotFound -> NotFound
                 is AppError.Unknown -> Unknown
             }

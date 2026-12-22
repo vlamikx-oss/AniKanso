@@ -5,15 +5,9 @@ package dev.vlamikx.anikanso.core.network
 
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.testing.ScriptedAnswer
-import dev.vlamikx.anikanso.core.testing.ScriptedHttpEngine
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestResult
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -33,7 +27,7 @@ import kotlin.time.Instant
 class AniListThrottleTest {
 
     @Test
-    fun sendsNoMoreThan30RequestsAMinuteUntilAniListTellsItsLimit() = throttleTest {
+    fun sendsNoMoreThan30RequestsAMinuteUntilAniListTellsItsLimit() = networkTest {
         engine.enqueue(ScriptedAnswer(), times = 31)
 
         repeat(31) { send("$it") }
@@ -43,7 +37,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun takesTheLimitFromAniListsLastAnswer() = throttleTest {
+    fun takesTheLimitFromAniListsLastAnswer() = networkTest {
         engine.enqueue(ScriptedAnswer(rateLimit = 2), times = 3)
 
         repeat(3) {
@@ -56,7 +50,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun sendsNoMoreThanAniListSaysRemain() = throttleTest {
+    fun sendsNoMoreThanAniListSaysRemain() = networkTest {
         // Another client has spent the rest of the budget.
         engine.enqueue(ScriptedAnswer(rateLimitRemaining = 1))
         engine.enqueue(ScriptedAnswer(), times = 2)
@@ -71,7 +65,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun ignoresWhatRemainedOnceItIs60SecondsOld() = throttleTest {
+    fun ignoresWhatRemainedOnceItIs60SecondsOld() = networkTest {
         engine.enqueue(ScriptedAnswer(rateLimitRemaining = 0, after = 5.seconds))
         engine.enqueue(ScriptedAnswer())
         send("first")
@@ -86,7 +80,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun readsTheRateLimitOfAnErrorAnswerToo() = throttleTest {
+    fun readsTheRateLimitOfAnErrorAnswerToo() = networkTest {
         engine.enqueue(ScriptedAnswer(status = 500, rateLimitRemaining = 0))
         engine.enqueue(ScriptedAnswer())
         send("first")
@@ -99,7 +93,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun keepsAThirdOfTheLimitForTheNowLane() = throttleTest {
+    fun keepsAThirdOfTheLimitForTheNowLane() = networkTest {
         engine.enqueue(ScriptedAnswer(rateLimit = 30, rateLimitRemaining = 11))
         engine.enqueue(ScriptedAnswer(), times = 3)
         send("first")
@@ -118,7 +112,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun sendsTheNowLaneFirstThoughTheLaterLaneHasWaitedLonger() = throttleTest {
+    fun sendsTheNowLaneFirstThoughTheLaterLaneHasWaitedLonger() = networkTest {
         engine.enqueue(ScriptedAnswer(rateLimitRemaining = 0))
         engine.enqueue(ScriptedAnswer(), times = 2)
         send("first")
@@ -133,7 +127,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun sendsARequestWithoutALaneInTheNowLane() = throttleTest {
+    fun sendsARequestWithoutALaneInTheNowLane() = networkTest {
         engine.enqueue(ScriptedAnswer(rateLimitRemaining = 1))
         engine.enqueue(ScriptedAnswer())
         send("first")
@@ -146,7 +140,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun sendsEachLaneInTheOrderItsRequestsCame() = throttleTest {
+    fun sendsEachLaneInTheOrderItsRequestsCame() = networkTest {
         engine.enqueue(ScriptedAnswer(rateLimitRemaining = 0))
         engine.enqueue(ScriptedAnswer(), times = 6)
         send("first")
@@ -163,7 +157,7 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun spendsNothingOnAWaiterThatIsCancelled() = throttleTest {
+    fun spendsNothingOnAWaiterThatIsCancelled() = networkTest {
         engine.enqueue(ScriptedAnswer(rateLimit = 1), times = 3)
         send("first")
         scope.runCurrent()
@@ -182,7 +176,7 @@ class AniListThrottleTest {
     @Test
     fun waitsNoLongerThanAMinuteWhenTheDevicesClockIsSetBack() = runTest {
         val clock = AdjustableClock(testClock())
-        val test = ThrottleTest(this, clock)
+        val test = NetworkTest(this, clock)
         test.engine.enqueue(ScriptedAnswer(rateLimit = 1), times = 2)
         test.send("first")
         runCurrent()
@@ -196,7 +190,26 @@ class AniListThrottleTest {
     }
 
     @Test
-    fun serverClockIsAniListsDateMinusTheDevicesClock() = throttleTest {
+    fun aHoldLastsNoLongerThanItsLengthWhenTheDevicesClockIsSetBack() = runTest {
+        val clock = AdjustableClock(testClock())
+        val test = NetworkTest(this, clock)
+        test.engine.enqueue(ScriptedAnswer(status = 429, retryAfter = 40.seconds))
+        test.engine.enqueue(ScriptedAnswer())
+        test.send("locked out")
+        runCurrent()
+
+        clock.adjustment = -(5.hours)
+        test.send("wakes the throttle")
+        test.engine.enqueue(ScriptedAnswer())
+        advanceTimeBy(40.seconds)
+        runCurrent()
+
+        assertEquals(listOf("locked out", "locked out", "wakes the throttle"), test.sentLabels)
+        assertNull(test.throttle.until.value)
+    }
+
+    @Test
+    fun serverClockIsAniListsDateMinusTheDevicesClock() = networkTest {
         assertEquals(Instant.parse("2026-01-15T18:00:00Z"), TestStart)
         engine.enqueue(ScriptedAnswer(date = "Thu, 15 Jan 2026 18:01:30 GMT"))
         engine.enqueue(ScriptedAnswer(status = 500, date = "Thu, 15 Jan 2026 17:59:50 GMT"))
@@ -212,46 +225,9 @@ class AniListThrottleTest {
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
-private class ThrottleTest(val scope: TestScope, clock: Clock) {
-    val engine = ScriptedHttpEngine(clock)
-    val throttle = AniListThrottle(clock)
-    private val client = createApolloClient(
-        config = NetworkConfig(
-            graphQlUrl = "https://graphql.anilist.co",
-            userAgent = "AniKanso",
-            timeout = 30.seconds,
-            maxRetries = 0,
-            retryDelay = 1.seconds,
-            logRequests = false,
-        ),
-        throttle = throttle,
-        dispatcher = StandardTestDispatcher(scope.testScheduler),
-        engine = engine,
-    )
-
-    /** Which requests reached the server, in order, by the label they were sent with. */
-    val sentLabels: List<String>
-        get() = engine.requests.map { Label.find(it.body)!!.groupValues[1] }
-
-    /** When each request reached the server, counted from the start of the test. */
-    val sentAfter: List<Duration> get() = engine.requests.map { it.sentAt - TestStart }
-
-    fun send(label: String, lane: Lane? = Lane.Now): Job = scope.launch {
-        val call = client.query(TestQuery(label))
-        (if (lane == null) call else call.inLane(lane)).execute()
-    }
-}
-
-private fun throttleTest(test: suspend ThrottleTest.() -> Unit): TestResult = runTest {
-    ThrottleTest(this, testClock()).test()
-}
-
 /** A device clock that someone sets while the app runs. */
 private class AdjustableClock(private val clock: Clock) : Clock {
     var adjustment: Duration = Duration.ZERO
 
     override fun now(): Instant = clock.now() + adjustment
 }
-
-private val Label = Regex(""""label":"([^"]*)"""")
