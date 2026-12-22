@@ -64,8 +64,9 @@ class NavigationLabelTest {
             }
             Destinations.forEach { label ->
                 val results = mutableListOf<TextLayoutResult>()
-                onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
-                    .config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                val getLayout = onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+                    .config[SemanticsActions.GetTextLayoutResult].action
+                assertEquals(true, getLayout?.invoke(results), "$label has no text layout")
                 layouts[label] = results.single()
             }
         }
