@@ -243,10 +243,10 @@ put features/settings/data/src/commonMain/graphql/Selftest.graphql \
     'query Selftest { Viewer { id } media: Media(id: 1) { id } }'
 expect AF-NET-01 "query Selftest has 2 top-level fields: Viewer, media: Media"
 
-# checkLiveSchema reads a schema that stands in for the downloaded one: the committed one without a field the cards ask
-# for. The download is left out below, so AniList is never asked.
+# checkLiveSchema reads a schema that stands in for the downloaded one: the committed one with a field the cards ask
+# for renamed. The download is left out below, so AniList is never asked.
 mkdir -p "$work/core/network/build/liveSchema"
-sed "/^  weightedScore: Int/d" "$repo/core/network/src/commonMain/graphql/schema.graphqls" \
+sed "s/^  weightedScore: Int/  selftestScore: Int/" "$repo/core/network/src/commonMain/graphql/schema.graphqls" \
     >"$work/core/network/build/liveSchema/schema.graphqls"
 expect AF-RELEASE-08 "rejects fragment MediaCardFields, field weightedScore: Can't query \`weightedScore\` on type \`Media\`"
 

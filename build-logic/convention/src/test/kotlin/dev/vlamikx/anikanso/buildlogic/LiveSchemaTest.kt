@@ -12,7 +12,11 @@ class LiveSchemaTest {
     @Test
     fun `passes valid documents, a fragment of another module and one nothing spreads`() {
         val violations = violations(
-            file("core/network", "Cards", "fragment Card on Media { id title { romaji } }\nfragment Lone on Title { romaji }"),
+            file(
+                "core/network",
+                "Cards",
+                "fragment Card on Media { id title { romaji } }\nfragment Lone on Title { romaji }",
+            ),
             file("features/media/data", "Media", "query Media(\$id: Int) { Media(id: \$id, sort: [ID]) { ...Card } }"),
         )
 
@@ -22,7 +26,11 @@ class LiveSchemaTest {
     @Test
     fun `names the operation, the path of the field and the file for a field the schema lacks`() {
         val violations = violations(
-            file("features/media/data", "Media", "query Fine { Media { id } }\nquery Media {\n  Media { title { native } }\n}"),
+            file(
+                "features/media/data",
+                "Media",
+                "query Fine { Media { id } }\nquery Media {\n  Media { title { native } }\n}",
+            ),
         )
 
         assertEquals(
@@ -46,7 +54,10 @@ class LiveSchemaTest {
         )
 
         assertEquals(1, violations.size, violations.joinToString("\n"))
-        assertContains(violations.single(), "rejects fragment Card, field gone: Can't query `gone` on type `Media`, at core/network/")
+        assertContains(
+            violations.single(),
+            "rejects fragment Card, field gone: Can't query `gone` on type `Media`, at core/network/",
+        )
     }
 
     @Test
@@ -69,7 +80,11 @@ class LiveSchemaTest {
     fun `reads a module's own fragment when another module has one of the same name`() {
         val violations = violations(
             file("features/a/data", "A", "fragment Shared on Media { id }"),
-            file("features/b/data", "B", "fragment Shared on Title { romaji }\nquery B { Media { title { ...Shared } } }"),
+            file(
+                "features/b/data",
+                "B",
+                "fragment Shared on Title { romaji }\nquery B { Media { title { ...Shared } } }",
+            ),
         )
 
         assertEquals(emptyList(), violations)

@@ -91,7 +91,7 @@ class CheckLiveSchemaTest {
         setUp("query Media { Media { gone } }")
 
         answer = null
-        assertOutage("no answer within 1 s")
+        assertOutage("no answer within 1 s", "-Ptimeout=1")
         answer = 503 to "<html>"
         assertOutage("HTTP 503")
         answer = 524 to "<html>"
@@ -116,7 +116,10 @@ class CheckLiveSchemaTest {
             "[AF-RELEASE-08] AniList's live schema couldn't be read: HTTP 403, at http://$address. Fix: ",
         )
         answer = 200 to "<html>"
-        assertContains(run("ciRelease").buildAndFail().output, "couldn't be read: the answer isn't an introspected schema")
+        assertContains(
+            run("ciRelease").buildAndFail().output,
+            "couldn't be read: the answer isn't an introspected schema",
+        )
     }
 
     @Test
@@ -133,14 +136,14 @@ class CheckLiveSchemaTest {
 
     private val schema get() = File(project.root, "build/liveSchema/schema.graphqls")
 
-    private fun assertOutage(reason: String) {
+    private fun assertOutage(reason: String, vararg options: String) {
         val message = "AniList's live schema couldn't be downloaded: $reason"
-        val watch = run("ciWatch").build()
+        val watch = run("ciWatch", *options).build()
         assertContains(watch.output, message)
         assertContains(watch.output, "so no operation was checked against it")
         assertEquals(TaskOutcome.SKIPPED, watch.task(":checkLiveSchema")?.outcome)
 
-        val release = run("ciRelease").buildAndFail().output
+        val release = run("ciRelease", *options).buildAndFail().output
         assertContains(release, "[AF-RELEASE-08] $message")
         assertContains(release, "Fix: wait until AniList answers, then run the release again.")
     }
@@ -159,7 +162,9 @@ class CheckLiveSchemaTest {
 
             kotlin { jvm() }
             graphqlSchema { introspectionUrl = "http://$address" }
-            tasks.named<DownloadLiveSchemaTask>("downloadLiveSchema") { timeoutSeconds = 1 }
+            tasks.named<DownloadLiveSchemaTask>("downloadLiveSchema") {
+                providers.gradleProperty("timeout").orNull?.let { timeoutSeconds = it.toInt() }
+            }
             // The apps' ciRelease depends on the check by its path.
             tasks.register("ciRelease") { dependsOn("checkLiveSchema") }
             """.trimIndent(),
@@ -169,10 +174,10 @@ class CheckLiveSchemaTest {
 
     private fun file(path: String) = File(project.root, path).apply { parentFile.mkdirs() }
 
-    private fun run(task: String): GradleRunner = GradleRunner.create()
+    private fun run(vararg arguments: String): GradleRunner = GradleRunner.create()
         .withProjectDir(project.root)
         .withPluginClasspath()
-        .withArguments(task, "--configuration-cache", "--stacktrace")
+        .withArguments(*arguments, "--configuration-cache", "--stacktrace")
 
     private companion object {
         /** What a server answers for `type Query { Media: Media } type Media { id: Int }`. */

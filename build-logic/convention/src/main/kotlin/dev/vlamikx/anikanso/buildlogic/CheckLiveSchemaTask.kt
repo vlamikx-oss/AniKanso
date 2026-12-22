@@ -77,7 +77,7 @@ abstract class DownloadLiveSchemaTask : DefaultTask() {
 
             is LiveSchemaAnswer.Unreadable -> fail(
                 "${service.get()}'s live schema couldn't be read: ${answer.reason}",
-                fix = "send INTROSPECTION_QUERY in LiveSchema.kt to the endpoint, and change it to what the server accepts",
+                fix = "change INTROSPECTION_QUERY in LiveSchema.kt to what the endpoint accepts",
             )
         }
     }
@@ -163,7 +163,7 @@ abstract class CheckLiveSchemaTask : DefaultTask() {
         val files = readGraphQlFiles(documents, rootDirectory.get().asFile)
         val violations = liveSchemaViolations(service.get(), files, schema.singleFile.readText())
         if (violations.isNotEmpty()) throw GradleException(violations.joinToString(separator = "\n"))
-        report.get().asFile.writeText("${service.get()}'s live schema accepts every document. Files read: ${files.size}.\n")
+        report.get().asFile.writeText("${service.get()}'s live schema accepts every document (files: ${files.size}).\n")
     }
 }
 

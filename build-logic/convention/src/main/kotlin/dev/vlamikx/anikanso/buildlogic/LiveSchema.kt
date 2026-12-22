@@ -40,6 +40,7 @@ internal sealed interface LiveSchemaAnswer {
 }
 
 /** Sorts an answer by its HTTP [status], its [body] and its `Retry-After` header. */
+@OptIn(ApolloExperimental::class)
 internal fun liveSchemaAnswer(status: Int, body: String, retryAfter: String?): LiveSchemaAnswer = when {
     status == TOO_MANY_REQUESTS -> LiveSchemaAnswer.RateLimited(
         // AniList's window is a minute, so a longer wait isn't its own.
