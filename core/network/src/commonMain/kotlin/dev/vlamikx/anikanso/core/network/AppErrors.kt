@@ -20,7 +20,7 @@ fun Throwable.toAppError(): AppError = when (this) {
 
     is ApolloHttpException -> AppError.Http(code = statusCode, cause = this)
 
-    // An I/O failure that Apollo didn't wrap.
+    // Any other I/O failure, should one arrive without Apollo's wrapper.
     is IOException -> AppError.Network(this)
 
     else -> AppError.Unknown(this)
