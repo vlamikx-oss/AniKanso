@@ -11,7 +11,7 @@ import kotlin.time.Instant
 /**
  * One anime or manga in the Viewer's Library, as AniList has it. Its media is a row of `media`, and what the Library
  * searches and filters by is in `library_media` and `library_media_genre`. Those rows, and the ones of its Custom lists
- * in `custom_list_membership`, come and go with this one.
+ * in `custom_list_membership`, are deleted with this one.
  */
 @Entity(tableName = "library_entry")
 data class LibraryEntryEntity(

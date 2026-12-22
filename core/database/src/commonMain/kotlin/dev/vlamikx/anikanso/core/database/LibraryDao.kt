@@ -75,9 +75,6 @@ abstract class LibraryWriteDao {
     @Transaction
     open suspend fun delete(mediaIds: Collection<Int>) {
         for (some in mediaIds.chunked(ROWS_AT_ONCE)) {
-            deleteGenres(some)
-            deleteMemberships(some)
-            deleteMedia(some)
             deleteEntries(some)
         }
     }
@@ -103,9 +100,6 @@ abstract class LibraryWriteDao {
 
     @Query("DELETE FROM library_entry WHERE mediaId IN (:mediaIds)")
     protected abstract suspend fun deleteEntries(mediaIds: List<Int>)
-
-    @Query("DELETE FROM library_media WHERE mediaId IN (:mediaIds)")
-    protected abstract suspend fun deleteMedia(mediaIds: List<Int>)
 
     @Query("DELETE FROM library_media_genre WHERE mediaId IN (:mediaIds)")
     protected abstract suspend fun deleteGenres(mediaIds: List<Int>)

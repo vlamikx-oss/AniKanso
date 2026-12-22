@@ -138,7 +138,11 @@ class ApolloLibraryRemoteDataSourceTest {
         LibraryChunkQuery.MediaListCollection(
             hasNextChunk = hasNext,
             lists = lists?.map { entries ->
-                LibraryChunkQuery.List(entries?.map { it?.let { LibraryChunkQuery.Entry("MediaList", it) } })
+                LibraryChunkQuery.List(
+                    entries?.map { entry ->
+                        entry?.let { LibraryChunkQuery.Entry("MediaList", it) }
+                    },
+                )
             },
         ),
     )
@@ -147,7 +151,7 @@ class ApolloLibraryRemoteDataSourceTest {
         LibraryEntriesOfQuery(userId = 7, mediaIds = listOf(1)),
         LibraryEntriesOfQuery.Data(
             LibraryEntriesOfQuery.Page(
-                entries?.map { it?.let { LibraryEntriesOfQuery.MediaList("MediaList", it) } },
+                entries?.map { entry -> entry?.let { LibraryEntriesOfQuery.MediaList("MediaList", it) } },
             ),
         ),
     )

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "e6ed2153eaca5e5a34b4f2ce40b1453d",
+    "identityHash": "c201b2c1ddf8ba765ca1dcfba0efa20c",
     "entities": [
       {
         "tableName": "media",
@@ -420,7 +420,7 @@
       },
       {
         "tableName": "library_media",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `synonyms` TEXT NOT NULL, `searchText` TEXT NOT NULL, PRIMARY KEY(`mediaId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `synonyms` TEXT NOT NULL, `searchText` TEXT NOT NULL, PRIMARY KEY(`mediaId`), FOREIGN KEY(`mediaId`) REFERENCES `library_entry`(`mediaId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "mediaId",
@@ -446,11 +446,24 @@
           "columnNames": [
             "mediaId"
           ]
-        }
+        },
+        "foreignKeys": [
+          {
+            "table": "library_entry",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "mediaId"
+            ],
+            "referencedColumns": [
+              "mediaId"
+            ]
+          }
+        ]
       },
       {
         "tableName": "library_media_genre",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `genre` TEXT NOT NULL, PRIMARY KEY(`mediaId`, `genre`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `genre` TEXT NOT NULL, PRIMARY KEY(`mediaId`, `genre`), FOREIGN KEY(`mediaId`) REFERENCES `library_entry`(`mediaId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "mediaId",
@@ -471,11 +484,24 @@
             "mediaId",
             "genre"
           ]
-        }
+        },
+        "foreignKeys": [
+          {
+            "table": "library_entry",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "mediaId"
+            ],
+            "referencedColumns": [
+              "mediaId"
+            ]
+          }
+        ]
       },
       {
         "tableName": "custom_list_membership",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`listName` TEXT NOT NULL, `mediaId` INTEGER NOT NULL, PRIMARY KEY(`listName`, `mediaId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`listName` TEXT NOT NULL, `mediaId` INTEGER NOT NULL, PRIMARY KEY(`listName`, `mediaId`), FOREIGN KEY(`mediaId`) REFERENCES `library_entry`(`mediaId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "listName",
@@ -506,6 +532,19 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_custom_list_membership_mediaId` ON `${TABLE_NAME}` (`mediaId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "library_entry",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "mediaId"
+            ],
+            "referencedColumns": [
+              "mediaId"
+            ]
           }
         ]
       },
@@ -541,7 +580,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e6ed2153eaca5e5a34b4f2ce40b1453d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c201b2c1ddf8ba765ca1dcfba0efa20c')"
     ]
   }
 }
