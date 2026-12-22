@@ -1,6 +1,6 @@
 # 0069. The session: the token in the Android Keystore or the desktop keyring, and no session scope
 
-Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20 (below)
+Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20 and 2026-12-22 (below)
 
 ## Context
 AniKanso logs in to AniList with the implicit grant. It uses two API clients: Android's redirects to `anikanso://auth`,
@@ -83,3 +83,21 @@ Three of its choices don't fit as written:
 - **`SessionState` lives in `core:model`.** `data` Layers read it and can't see `auth:api`.
 - **The recipe is gone.** `docs/recipes/session.md` is deleted with the template residue (ADR-0031 and ADR-0026,
   amended 2026-12-19), so the Consequences' last line no longer holds.
+
+## Amendment (2026-12-22): how the session file is read and written
+- **The key.** `anikanso_session` is used straight from the Android Keystore through Tink's `AndroidKeystore`, with no
+  key set of Tink's own in between. The first write makes it, so a Guest's start never touches the Keystore. A read
+  or a write that fails is tried once more a moment later, because the Keystore can be busy.
+- **An unreadable file** is replaced by an empty one. A file that can't be opened at all counts as empty for that start,
+  and stays as it is.
+- **A refused token that can't be deleted**, on a full disk say, is gone from memory at once. The next start may send it
+  once more, and AniList refuses it again.
+- **The app waits for the first read** before it draws, as it does for the theme, so a Viewer never sees a Guest's app
+  first. `auth:api`'s `Session` has `awaitState()` for code that runs before that, such as background work.
+- **An expired token** lapses the Session when it is next asked for, and at the next start. No timer watches it. A
+  Session that lapsed stays so while the app runs, even if the clock is set back.
+- **One object**, `TokenStore`, is both the `Session` and the `TokenSource`, so the state and the token can't disagree.
+- **On the desktop** the 0600 file holds the token too until the keyring arrives. Until then one
+  `TokenStore` serves both platforms, and only the file under it differs.
+- **Versions.** `datastore-tink` shares DataStore's version in `gradle/libs.versions.toml`. `tink-android` is in
+  `gradle/app.versions.toml` (ADR-0029), newer than the one `datastore-tink` asks for.

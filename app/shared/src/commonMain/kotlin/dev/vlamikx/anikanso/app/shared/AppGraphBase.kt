@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.app.shared
 
 import coil3.SingletonImageLoader
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
+import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
@@ -27,6 +28,9 @@ interface AppGraphBase : ViewModelGraph {
 
     /** Creates the image loader behind every `CoverImage`. */
     val imageLoaderFactory: SingletonImageLoader.Factory
+
+    /** Who is using the app. */
+    val session: Session
 
     /** The Settings that several Features read, such as whether adult covers are blurred. */
     val deviceSettings: DeviceSettings

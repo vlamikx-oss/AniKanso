@@ -106,6 +106,8 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-mu
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
 # The Preferences DataStore without Android's `Context` extensions, so the same code runs on both targets (ADR-0008).
 datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
+# Encrypts a DataStore file with Tink. The template lacks it, but it has to match DataStore (ADR-0029, ADR-0069).
+datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }

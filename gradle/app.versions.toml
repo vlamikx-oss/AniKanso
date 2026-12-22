@@ -7,6 +7,9 @@
 [versions]
 # Time zones and calendar dates, and the HTTP date format. `kotlin.time` has the clock and `Instant` (ADR-0078).
 kotlinx-datetime = "0.9.1"
+# Encrypts the session file on Android, with a key in the Android Keystore (ADR-0069).
+tink = "1.24.0"
 
 [libraries]
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }

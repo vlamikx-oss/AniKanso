@@ -21,6 +21,9 @@ kotlin {
             implementation(project(":core:sample"))
             // The app-wide keyboard shortcuts.
             implementation(project(":core:ui"))
+            implementation(project(":features:auth:api"))
+            implementation(project(":features:auth:data"))
+            implementation(project(":features:auth:presentation"))
             implementation(project(":features:settings:api"))
             implementation(project(":features:settings:data"))
             implementation(project(":features:settings:presentation"))
