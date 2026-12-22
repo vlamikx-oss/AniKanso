@@ -43,13 +43,9 @@ internal fun ApolloHttpException.toAppError(errors: List<Error>): AppError = whe
 
     UNAUTHORIZED -> AppError.Unauthorized(this)
 
-    FORBIDDEN -> if (errors.any {
-            it.saysApiIsDisabled
-        }
-    ) {
-        AppError.NotAnswering(this)
-    } else {
-        AppError.Http(statusCode, this)
+    FORBIDDEN -> when {
+        errors.any { it.saysApiIsDisabled } -> AppError.NotAnswering(this)
+        else -> AppError.Http(statusCode, this)
     }
 
     NOT_FOUND -> AppError.NotFound(this)

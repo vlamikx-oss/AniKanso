@@ -190,6 +190,25 @@ class AniListThrottleTest {
     }
 
     @Test
+    fun aHoldLastsNoLongerThanItsLengthWhenTheDevicesClockIsSetBack() = runTest {
+        val clock = AdjustableClock(testClock())
+        val test = NetworkTest(this, clock)
+        test.engine.enqueue(ScriptedAnswer(status = 429, retryAfter = 40.seconds))
+        test.engine.enqueue(ScriptedAnswer())
+        test.send("locked out")
+        runCurrent()
+
+        clock.adjustment = -(5.hours)
+        test.send("wakes the throttle")
+        test.engine.enqueue(ScriptedAnswer())
+        advanceTimeBy(40.seconds)
+        runCurrent()
+
+        assertEquals(listOf("locked out", "locked out", "wakes the throttle"), test.sentLabels)
+        assertNull(test.throttle.until.value)
+    }
+
+    @Test
     fun serverClockIsAniListsDateMinusTheDevicesClock() = networkTest {
         assertEquals(Instant.parse("2026-01-15T18:00:00Z"), TestStart)
         engine.enqueue(ScriptedAnswer(date = "Thu, 15 Jan 2026 18:01:30 GMT"))

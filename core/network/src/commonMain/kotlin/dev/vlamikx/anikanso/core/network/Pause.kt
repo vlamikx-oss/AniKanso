@@ -16,11 +16,15 @@ internal class Pause {
     private var start: Instant? = null
     private var length = Duration.ZERO
 
-    /** Pauses for [length] from [now]. A pause that already lasts longer stays as it is. */
-    fun atLeast(length: Duration, now: Instant) {
-        if (length <= left(now)) return
+    /** Pauses for [length] from [now], whatever was left before. */
+    fun restart(length: Duration, now: Instant) {
         start = now
         this.length = length
+    }
+
+    /** Pauses for [length] from [now], unless the pause already lasts longer. */
+    fun atLeast(length: Duration, now: Instant) {
+        if (length > left(now)) restart(length, now)
     }
 
     fun end() {
@@ -30,8 +34,8 @@ internal class Pause {
     /** How long the pause still lasts at [now]. Zero when there is none. */
     fun left(now: Instant): Duration {
         val from = start ?: return Duration.ZERO
-        // When the device's clock is set back, the start lies in the future. It counts as now, so the pause never gets
-        // longer than it was meant to be.
+        // When the device's clock is set back, the start lies in the future. The pause then starts over, so it lasts at
+        // most its length from now and not hours.
         if (from > now) start = now
         val left = minOf(from, now) + length - now
         if (left.isPositive()) return left

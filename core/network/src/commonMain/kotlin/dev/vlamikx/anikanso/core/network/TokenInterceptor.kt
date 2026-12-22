@@ -37,7 +37,9 @@ internal class TokenInterceptor(private val tokens: TokenSource) : ApolloInterce
                     is AppError.TokenRefused -> if (token != null) tokens.reportRefused(token)
 
                     is AppError.Unauthorized ->
-                        networkLog.e { "${request.operation.name()} needs a token and was sent without one" }
+                        networkLog.e {
+                            "${request.operation.name()} was refused with a 401, sent ${if (token == null) "without" else "with"} a token"
+                        }
 
                     else -> Unit
                 }

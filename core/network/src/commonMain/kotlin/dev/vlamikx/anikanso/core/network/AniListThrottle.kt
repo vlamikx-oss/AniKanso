@@ -121,7 +121,7 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
                     val now = clock.now()
                     updateLockout(now)
                     turn.followItsRequest()
-                    if (turn === first(turn.lane)) {
+                    if (turn === firstWaiting(turn.lane)) {
                         if (mayGo(turn.lane, now)) {
                             budget.spend(now)
                             return
@@ -154,7 +154,7 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
         ticket = nextTicket++
     }
 
-    private fun first(lane: Lane): Turn? = waiting.filter { it.lane == lane }.minWithOrNull(TurnOrder)
+    private fun firstWaiting(lane: Lane): Turn? = waiting.filter { it.lane == lane }.minWithOrNull(TurnOrder)
 
     /** Whether the first request of [lane] may go at [now]. */
     private fun mayGo(lane: Lane, now: Instant): Boolean = hold.left(now) == Duration.ZERO &&
@@ -162,7 +162,7 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
             Lane.Now -> budget.left(now) > 0
 
             Lane.Later ->
-                first(Lane.Now) == null && outage.left(now) == Duration.ZERO && budget.isAboveReserve(now)
+                firstWaiting(Lane.Now) == null && outage.left(now) == Duration.ZERO && budget.isAboveReserve(now)
         }
 
     /** How long the first request of [lane] waits at [now] unless something changes, or null when only a change helps. */
@@ -219,12 +219,13 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
     private fun pauseLater(headers: List<HttpHeader>, now: Instant) {
         val retryAfter = headers.retryAfter
         when {
-            retryAfter != null -> outage.atLeast(retryAfter, now)
+            // AniList knows best, even when it names a shorter wait than the one that runs.
+            retryAfter != null -> outage.restart(retryAfter, now)
 
             // Requests that were in flight together fail together. Only the first failure counts, or a single outage
             // would reach the longest pause at once.
             outage.left(now) == Duration.ZERO -> {
-                outage.atLeast(nextOutagePause, now)
+                outage.restart(nextOutagePause, now)
                 nextOutagePause = minOf(nextOutagePause * 2, LongestOutagePause)
             }
         }

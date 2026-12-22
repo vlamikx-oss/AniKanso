@@ -110,6 +110,19 @@ class InFlightQueriesTest {
         assertEquals(listOf("first"), sentLabels)
     }
 
+    @Test
+    fun aQueryAfterEveryWaiterLeftGetsARequestOfItsOwn() = networkTest {
+        engine.enqueue(SlowAnswer, times = 2)
+        val cancelled = send("same")
+        scope.advanceTimeBy(1.seconds)
+
+        cancelled.cancel()
+        scope.runCurrent()
+
+        assertTrue(send("same").await().isSuccess)
+        assertEquals(listOf("same", "same"), sentLabels)
+    }
+
     private companion object {
         val SlowAnswer = ScriptedAnswer(after = 5.seconds)
     }

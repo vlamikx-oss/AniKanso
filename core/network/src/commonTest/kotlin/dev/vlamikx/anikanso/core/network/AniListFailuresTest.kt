@@ -144,6 +144,22 @@ class AniListFailuresTest {
     }
 
     @Test
+    fun aNewRetryAfterReplacesALongerPause() = networkTest {
+        engine.enqueue(Unavailable)
+        engine.enqueue(Unavailable.copy(retryAfter = 20.seconds))
+        engine.enqueue(ScriptedAnswer())
+        send("the outage begins")
+        scope.runCurrent()
+        send("now")
+        scope.runCurrent()
+
+        send("later", Lane.Later)
+        scope.advanceUntilIdle()
+
+        assertEquals(20.seconds, sentAfter.last())
+    }
+
+    @Test
     fun doublesThePauseUpTo30MinutesWhileTheOutageLasts() = networkTest {
         engine.enqueue(Unavailable, times = 7)
 
