@@ -6,6 +6,7 @@ The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its
   the Composition root import Room (`[AF-ARCH-13]`).
 - Write media and people through `CatalogueDao.upsert`. A query that gives out media filters
   `isAdult = 0 OR :showAdult`.
+- Titles, names, scores and `showAdult` follow `ViewerDao.optionValues()`, which has a Guest's too.
 - A single row that goes stale is read through `cached`, with its TTL from `CacheTtl` (ADR-0065).
 - `PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives:
   Android's private databases folder, or `AppDirs`' data folder on the desktop (ADR-0050). The offline sample's
@@ -13,7 +14,8 @@ The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its
 
 ## Who owns a table
 
-Any `data` reads any table. Only the owner's `data` writes it (ADR-0067). A table named here may not exist yet.
+Any `data` reads any table. Only the owner's `data` writes it, through a DAO named `XxxWriteDao` (`[AF-ARCH-16]`,
+ADR-0067), such as `auth`'s `ViewerWriteDao`. A table named here may not exist yet.
 
 | Owner | Tables |
 | :--- | :--- |
@@ -23,7 +25,8 @@ Any `data` reads any table. Only the owner's `data` writes it (ADR-0067). A tabl
 | `profile` | `favourite`, `favourite_sync`, and `snapshot`'s `viewer:stats` row |
 | `notifications` | `notification`, `notification_state` |
 
-A new table joins this list: it is either the Viewer's, and wiped at logout, or part of the Catalogue.
+A new table joins this list. One other writer exists, the logout wipe: `SessionDataDao.wipe()` deletes the Viewer's
+tables and the paged lists, and `resetLists()` the latter at login. `SessionDataDaoTest` fails on a table not listed.
 
 ## Migrations
 

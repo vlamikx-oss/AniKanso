@@ -125,6 +125,14 @@ Only the Composition root reads the system clock or time zone: `Clock.System`, `
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md](adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md)
 
+## AF-ARCH-16
+
+Only the `data` Layer that owns a Viewer-owned table uses its write DAO, a DAO of `core:database` named `XxxWriteDao`. Every write DAO has an owner. Tests may use any.
+
+- Fix: call the owner's api from presentation, or contribute a SyncStep in the owner's data; a new write DAO gets its owner in WriteDaoOwners in LayerRulesTest.kt.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0067-feature-map-and-table-owners.md](adr/0067-feature-map-and-table-owners.md)
+
 ## AF-ARCH-17
 
 `core:sample` is imported only in a Feature's `data`, by its `Sample*.kt` files, and in the Composition root. No test imports it.

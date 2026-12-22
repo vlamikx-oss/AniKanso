@@ -121,6 +121,21 @@ expect AF-ARCH-15 "features/settings/domain reads System.currentTimeMillis"
 expect AF-ARCH-15 "features/settings/domain reads TimeZone.currentSystemDefault"
 expect AF-ARCH-15 "features/settings/domain reads TimeZoneContext.System"
 
+put features/settings/data/$pkg/feature/settings/data/SelftestWriteDao.kt \
+    'package dev.vlamikx.anikanso.feature.settings.data
+
+import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.ViewerWriteDao
+
+internal fun selftestWriteDao(database: AppDatabase) = database.viewerWriteDao()'
+expect AF-ARCH-16 "features/settings/data uses ViewerWriteDao"
+expect AF-ARCH-16 "features/settings/data uses viewerWriteDao"
+put core/database/$pkg/core/database/SelftestWriteDao.kt \
+    'package dev.vlamikx.anikanso.core.database
+
+interface SelftestWriteDao'
+expect AF-ARCH-16 "SelftestWriteDao has no owner"
+
 # core:sample from a data file that isn't a sample one, a domain, a presentation, and a sample file among the tests.
 for plant in data/src/commonMain/SelftestCatalogue domain/src/commonMain/SelftestCatalogue \
     presentation/src/commonMain/SelftestCatalogue data/src/commonTest/SampleSelftestTest; do

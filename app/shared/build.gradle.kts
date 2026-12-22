@@ -35,6 +35,9 @@ kotlin {
             implementation(libs.navigation3.ui)
         }
         commonTest.dependencies {
+            // `InMemorySettingsFile`, for the window placement kept across launches, and the test clock.
+            implementation(project(":core:testing"))
+            implementation(project(":features:auth:testing"))
             implementation(libs.kotlinx.coroutines.test)
         }
         jvmMain.dependencies {
@@ -42,10 +45,6 @@ kotlin {
             api(project(":core:common"))
             // Gives the desktop app its main dispatcher.
             implementation(libs.kotlinx.coroutines.swing)
-        }
-        jvmTest.dependencies {
-            // `InMemorySettingsFile`, for the window placement kept across launches.
-            implementation(project(":core:testing"))
         }
     }
 }

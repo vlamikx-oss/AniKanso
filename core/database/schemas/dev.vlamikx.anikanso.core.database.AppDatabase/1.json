@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "f38c106536bc97e4fe9caac35be0a653",
+    "identityHash": "8f3440ebcef0401175378558bc1150e0",
     "entities": [
       {
         "tableName": "media",
@@ -202,11 +202,103 @@
             "label"
           ]
         }
+      },
+      {
+        "tableName": "viewer",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `avatarMedium` TEXT, `avatarLarge` TEXT, `bannerImage` TEXT, `siteUrl` TEXT, `titleLanguage` TEXT NOT NULL, `staffNameLanguage` TEXT NOT NULL, `displayAdultContent` INTEGER NOT NULL, `scoreFormat` TEXT NOT NULL, `animeCustomLists` TEXT NOT NULL, `mangaCustomLists` TEXT NOT NULL, `advancedScoringEnabled` INTEGER NOT NULL, `advancedScoringSections` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avatarMedium",
+            "columnName": "avatarMedium",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "avatarLarge",
+            "columnName": "avatarLarge",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bannerImage",
+            "columnName": "bannerImage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "siteUrl",
+            "columnName": "siteUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleLanguage",
+            "columnName": "titleLanguage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "staffNameLanguage",
+            "columnName": "staffNameLanguage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayAdultContent",
+            "columnName": "displayAdultContent",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scoreFormat",
+            "columnName": "scoreFormat",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "animeCustomLists",
+            "columnName": "animeCustomLists",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mangaCustomLists",
+            "columnName": "mangaCustomLists",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "advancedScoringEnabled",
+            "columnName": "advancedScoringEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "advancedScoringSections",
+            "columnName": "advancedScoringSections",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f38c106536bc97e4fe9caac35be0a653')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8f3440ebcef0401175378558bc1150e0')"
     ]
   }
 }

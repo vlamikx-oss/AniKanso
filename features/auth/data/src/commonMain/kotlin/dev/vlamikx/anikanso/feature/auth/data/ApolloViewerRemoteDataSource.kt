@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.auth.data
+
+import com.apollographql.apollo.ApolloClient
+import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.ViewerEntity
+import dev.vlamikx.anikanso.core.model.ViewerOptionValues
+import dev.vlamikx.anikanso.core.network.executeForData
+import dev.vlamikx.anikanso.core.network.inLane
+import dev.vlamikx.anikanso.feature.auth.data.graphql.ViewerQuery
+import dev.zacsweers.metro.Inject
+
+/** Asks AniList, with the operations in `src/commonMain/graphql`. */
+@Inject
+internal class ApolloViewerRemoteDataSource(private val client: ApolloClient) : ViewerRemoteDataSource {
+
+    override suspend fun viewer(lane: Lane): Result<ViewerEntity> =
+        client.query(ViewerQuery()).inLane(lane).executeForData().fold(
+            onSuccess = { data ->
+                // AniList answers a request without a token with a 401, so this is an answer it never gives.
+                data.Viewer?.let { Result.success(it.toEntity()) } ?: Result.failure(AppError.NotFound())
+            },
+            onFailure = { Result.failure(it) },
+        )
+}
+
+/** An option AniList leaves out, or has a new value for, is as a Guest's. */
+private fun ViewerQuery.Viewer.toEntity(): ViewerEntity {
+    val guest = ViewerOptionValues.Guest
+    val anime = mediaListOptions?.animeList
+    return ViewerEntity(
+        id = id,
+        name = name,
+        avatarMedium = avatar?.medium,
+        avatarLarge = avatar?.large,
+        bannerImage = bannerImage,
+        siteUrl = siteUrl,
+        titleLanguage = options?.titleLanguage.toModel(guest.titleLanguage),
+        staffNameLanguage = options?.staffNameLanguage.toModel(guest.staffNameLanguage),
+        displayAdultContent = options?.displayAdultContent ?: guest.displayAdultContent,
+        scoreFormat = mediaListOptions?.scoreFormat.toModel(guest.scoreFormat),
+        animeCustomLists = anime?.customLists.orEmpty().filterNotNull(),
+        mangaCustomLists = mediaListOptions?.mangaList?.customLists.orEmpty().filterNotNull(),
+        advancedScoringEnabled = anime?.advancedScoringEnabled ?: false,
+        advancedScoringSections = anime?.advancedScoring.orEmpty().filterNotNull(),
+    )
+}
+
+/** The value of [E] with the same name as Apollo's enum value, or [default] when [E] has none. */
+private inline fun <reified E : Enum<E>> Enum<*>?.toModel(default: E): E =
+    enumValues<E>().find { it.name == this?.name } ?: default
