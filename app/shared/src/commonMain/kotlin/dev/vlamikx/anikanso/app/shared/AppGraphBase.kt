@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.app.shared
 
 import coil3.SingletonImageLoader
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
+import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import kotlinx.serialization.modules.SerializersModule
@@ -26,6 +27,9 @@ interface AppGraphBase : ViewModelGraph {
 
     /** Creates the image loader behind every `AsyncImage`. */
     val imageLoaderFactory: SingletonImageLoader.Factory
+
+    /** The Settings that several Features read, such as whether adult covers are blurred. */
+    val deviceSettings: DeviceSettings
 
     /** The settings the user picked, such as the theme the whole app is drawn in. */
     val settingsRepository: SettingsRepository

@@ -25,6 +25,7 @@ import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_settings
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveNavigationScaffold
+import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.NavigationLabel
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -38,6 +39,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.withShortcut
+import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
@@ -66,9 +68,14 @@ fun App(
     // in the wrong theme first.
     val themeSetting by remember(graph) { graph.settingsRepository.theme() }.collectAsState(initial = null)
     val theme = themeSetting ?: return
+    val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
+        .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
 
     AniKansoTheme(themeMode = theme.toThemeMode()) {
-        CompositionLocalProvider(LocalMetroViewModelFactory provides graph.metroViewModelFactory) {
+        CompositionLocalProvider(
+            LocalMetroViewModelFactory provides graph.metroViewModelFactory,
+            LocalBlurAdultCovers provides blurAdultCovers,
+        ) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
 
             // The opened link only counts for a new back stack: a restored one already holds it.

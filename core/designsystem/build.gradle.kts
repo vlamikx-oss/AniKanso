@@ -17,6 +17,8 @@ kotlin {
             api(libs.compose.material3.adaptive.navigation.suite)
             // The window size class, which picks the navigation bar or rail.
             implementation(libs.compose.material3.adaptive)
+            // `CoverImage` draws every picture; the Composition root sets the image loader up (ADR-0026).
+            implementation(libs.coil.compose)
             implementation(libs.kotlinx.collections.immutable)
             implementation(libs.materialkolor.core)
         }

@@ -23,13 +23,25 @@ import io.ktor.client.HttpClient
 @BindingContainer
 object ImageLoaderBindings {
 
-    /** [httpClient] is lazy, so the client is created for the first picture, not for the first frame. */
+    /**
+     * [httpClient] is lazy, so the client is created for the first picture, not for the first frame. The cache sizes are
+     * Coil's own, and nothing is prefetched (ADR-0077).
+     */
     @Provides
     @SingleIn(AppScope::class)
-    fun provideImageLoaderFactory(httpClient: Lazy<HttpClient>): SingletonImageLoader.Factory =
+    fun provideImageLoaderFactory(
+        httpClient: Lazy<HttpClient>,
+        diskCacheSetup: DiskCacheSetup,
+    ): SingletonImageLoader.Factory =
         SingletonImageLoader.Factory { context ->
             ImageLoader.Builder(context)
                 .components { add(KtorNetworkFetcherFactory(httpClient = { httpClient.value })) }
+                .apply(diskCacheSetup::applyTo)
                 .build()
         }
+}
+
+/** Puts the image loader's disk cache in the platform's place for it. Each platform's source set provides one. */
+fun interface DiskCacheSetup {
+    fun applyTo(builder: ImageLoader.Builder)
 }
