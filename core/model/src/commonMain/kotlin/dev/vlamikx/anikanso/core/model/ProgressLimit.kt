@@ -4,7 +4,7 @@
 package dev.vlamikx.anikanso.core.model
 
 /** The known total of what progress counts: the episodes of an anime, the chapters of a manga. */
-val MediaCard.total: Int?
+val MediaCard.progressTotal: Int?
     get() = when (type) {
         MediaType.ANIME -> episodes
         MediaType.MANGA -> chapters
@@ -12,9 +12,11 @@ val MediaCard.total: Int?
 
 /**
  * How far a Library entry of this media can get by now, or null when that's unknown: the [airedEpisodes] of an airing
- * anime, where they're known, else the [total]. An entry being watched or read that is this far is Caught up.
+ * anime, where they're known, and never more than the [progressTotal]. An entry being watched or read that is this far is
+ * Caught up.
  */
-fun MediaCard.progressLimit(airedEpisodes: Int?): Int? = airedEpisodes?.takeIf { isAiringAnime } ?: total
+fun MediaCard.progressLimit(airedEpisodes: Int?): Int? =
+    listOfNotNull(airedEpisodes?.takeIf { isAiringAnime }, progressTotal).minOrNull()
 
 /** Whether episodes of this media are coming out. AniList doesn't know when the chapters of a manga do. */
 val MediaCard.isAiringAnime: Boolean

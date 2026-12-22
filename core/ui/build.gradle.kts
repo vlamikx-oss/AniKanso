@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
-    // The shared messages have screenshot tests, on the Android host.
+    // The shared media UI has screenshot tests, on the Android host.
     id("anikanso.screenshots")
 }
 

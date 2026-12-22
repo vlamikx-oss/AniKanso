@@ -13,11 +13,13 @@ class ProgressLimitTest {
     @Test
     fun anEntryGoesAsFarAsWhatIsOut() {
         val cases = listOf(
-            // An airing anime: the episodes aired so far, else its total.
+            // An airing anime: the episodes aired so far, up to its total.
             Case(anime(MediaStatus.RELEASING, episodes = 12), airedEpisodes = 9, expected = 9),
             Case(anime(MediaStatus.RELEASING, episodes = null), airedEpisodes = 1180, expected = 1180),
             Case(anime(MediaStatus.RELEASING, episodes = 12), airedEpisodes = null, expected = 12),
             Case(anime(MediaStatus.RELEASING, episodes = null), airedEpisodes = null, expected = null),
+            // AniList can count more aired episodes than its total has.
+            Case(anime(MediaStatus.RELEASING, episodes = 12), airedEpisodes = 13, expected = 12),
             // Any other anime: its total, whatever aired.
             Case(anime(MediaStatus.FINISHED, episodes = 12), airedEpisodes = 9, expected = 12),
             Case(anime(MediaStatus.HIATUS, episodes = null), airedEpisodes = 9, expected = null),

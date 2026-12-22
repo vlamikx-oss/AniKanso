@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
@@ -23,10 +22,11 @@ import dev.vlamikx.anikanso.core.designsystem.component.Hint
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.model.total
+import dev.vlamikx.anikanso.core.model.progressTotal
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.caught_up
 import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_number
@@ -66,17 +66,11 @@ private fun coverColor(hex: String?): Color? {
 private const val RGB_DIGITS = 6
 private const val OPAQUE = 0xFF shl 24
 
-/** An icon that says it all, as tall as a line of [textStyle]. [hint] names it. */
+/** An icon that says it all, as tall as the icon of an [IconValue]. [hint] names it. */
 @Composable
-internal fun HintedIcon(
-    icon: AppIcons,
-    hint: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    textStyle: TextStyle = MaterialTheme.typography.labelLarge,
-) {
+internal fun HintedIcon(icon: AppIcons, hint: String, tint: Color, modifier: Modifier = Modifier) {
     Hint(hint, modifier) {
-        val size = with(LocalDensity.current) { textStyle.lineHeight.toDp() }
+        val size = with(LocalDensity.current) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
         Icon(icon.painter(), contentDescription = null, modifier = Modifier.size(size), tint = tint)
     }
 }
@@ -84,7 +78,7 @@ internal fun HintedIcon(
 /** The episodes or chapters done, such as "9 / 12", or "34" while no total is known. */
 @Composable
 internal fun Progress(item: LibraryItem) {
-    val total = item.media.total
+    val total = item.media.progressTotal
     val progress = item.progress
     val isAnime = item.media.type == MediaType.ANIME
     IconValue(
@@ -129,7 +123,7 @@ private fun NewEpisodesBadge(count: Int) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
         Text(
             text = pluralStringResource(Res.plurals.new_episodes, count, count),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.small, vertical = 2.dp),
             style = MaterialTheme.typography.labelMedium,
         )
     }

@@ -36,7 +36,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /** The word for a format, such as "TV Short". */
-internal val MediaFormat.label: StringResource
+val MediaFormat.label: StringResource
     get() = when (this) {
         MediaFormat.TV -> Res.string.format_tv
         MediaFormat.TV_SHORT -> Res.string.format_tv_short
@@ -51,7 +51,7 @@ internal val MediaFormat.label: StringResource
     }
 
 /** The word for a Library entry's status: a manga is read where an anime is watched. */
-internal fun MediaListStatus.label(type: MediaType): StringResource = when (this) {
+fun MediaListStatus.label(type: MediaType): StringResource = when (this) {
     MediaListStatus.CURRENT ->
         if (type == MediaType.ANIME) Res.string.entry_status_watching else Res.string.entry_status_reading
 
@@ -67,7 +67,8 @@ internal fun MediaListStatus.label(type: MediaType): StringResource = when (this
     MediaListStatus.DROPPED -> Res.string.entry_status_dropped
 }
 
-internal val MediaListStatus.icon: AppIcons
+/** The icon of a Library entry's status. */
+val MediaListStatus.icon: AppIcons
     get() = when (this) {
         MediaListStatus.CURRENT -> AppIcons.Watching
         MediaListStatus.REPEATING -> AppIcons.Rewatching

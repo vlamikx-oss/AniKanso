@@ -11,7 +11,7 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.isAiringAnime
 import dev.vlamikx.anikanso.core.model.progressLimit
-import dev.vlamikx.anikanso.core.model.total
+import dev.vlamikx.anikanso.core.model.progressTotal
 
 /** A Library entry as a [StandardItem] or a [CompactItem] shows it, in the Viewer's title language and Score format. */
 @Immutable
@@ -46,9 +46,14 @@ data class LibraryItem(
 
     /** The aired episodes still to watch. Only an anime that airs, and is being watched, has new ones. */
     internal val newEpisodes: Int
-        get() = if (isInProgress && media.isAiringAnime) maxOf(0, (airedEpisodes ?: 0) - progress) else 0
+        get() {
+            if (!isInProgress || !media.isAiringAnime || airedEpisodes == null) return 0
+            return maxOf(0, (media.progressLimit(airedEpisodes) ?: 0) - progress)
+        }
 
     /** How much of the total is done, or of what has aired while no total is known. Null when neither is known. */
     internal val fractionDone: Float?
-        get() = (media.total ?: airedEpisodes)?.takeIf { it > 0 }?.let { (progress.toFloat() / it).coerceIn(0f, 1f) }
+        get() = (media.progressTotal ?: airedEpisodes)?.takeIf {
+            it > 0
+        }?.let { (progress.toFloat() / it).coerceIn(0f, 1f) }
 }

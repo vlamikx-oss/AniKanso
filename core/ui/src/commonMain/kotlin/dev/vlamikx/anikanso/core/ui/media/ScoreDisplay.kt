@@ -11,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.WrappingRow
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -37,12 +36,7 @@ import kotlin.math.roundToInt
  * AniList's average is no score of the Viewer's: it has its own icon, `AppIcons.AverageScore`.
  */
 @Composable
-fun ScoreDisplay(
-    raw: Int,
-    format: ScoreFormat,
-    modifier: Modifier = Modifier,
-    textStyle: TextStyle = MaterialTheme.typography.labelLarge,
-) {
+fun ScoreDisplay(raw: Int, format: ScoreFormat, modifier: Modifier = Modifier) {
     val shown = format.shownScore(raw) ?: return
     if (format == ScoreFormat.POINT_3) {
         val (icon, name) = when (shown.toInt()) {
@@ -51,14 +45,14 @@ fun ScoreDisplay(
             else -> AppIcons.Liked to Res.string.score_liked
         }
         val hint = stringResource(Res.string.your_score, stringResource(name))
-        HintedIcon(icon, hint, MaterialTheme.colorScheme.primary, modifier, textStyle)
+        HintedIcon(icon, hint, MaterialTheme.colorScheme.primary, modifier)
     } else {
         val value = scoreText(shown)
         val hint = when (format) {
             ScoreFormat.POINT_5 -> stringResource(Res.string.your_score_stars, shown.toInt())
             else -> stringResource(Res.string.your_score, value)
         }
-        IconValue(AppIcons.OwnScore, value, hint, modifier, filled = true, textStyle = textStyle)
+        IconValue(AppIcons.OwnScore, value, hint, modifier, filled = true)
     }
 }
 
