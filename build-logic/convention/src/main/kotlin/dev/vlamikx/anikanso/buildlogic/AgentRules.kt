@@ -141,6 +141,15 @@ internal enum class AgentRule(
         SOURCE_CHECK,
         CLOCK_AND_MIGRATIONS_ADR,
     ),
+    ARCH_16(
+        "AF-ARCH-16",
+        "Only the `data` Layer that owns a Viewer-owned table uses its write DAO, a DAO of `core:database` named " +
+            "`XxxWriteDao`. Every write DAO has an owner. Tests may use any.",
+        "call the owner's api from presentation, or contribute a SyncStep in the owner's data; a new write DAO " +
+            "gets its owner in WriteDaoOwners in LayerRulesTest.kt",
+        SOURCE_CHECK,
+        "0067-feature-map-and-table-owners.md",
+    ),
     ARCH_17(
         "AF-ARCH-17",
         "`core:sample` is imported only in a Feature's `data`, by its `Sample*.kt` files, and in the " +

@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Who the token belongs to, and what they chose on AniList.
+query Viewer {
+  Viewer {
+    id
+    name
+    avatar {
+      medium
+      large
+    }
+    bannerImage
+    siteUrl
+    options {
+      titleLanguage
+      staffNameLanguage
+      displayAdultContent
+    }
+    mediaListOptions {
+      scoreFormat
+      animeList {
+        customLists
+        advancedScoring
+        advancedScoringEnabled
+      }
+      mangaList {
+        customLists
+      }
+    }
+  }
+}

@@ -77,6 +77,7 @@ include(":features:auth:api")
 include(":features:auth:domain")
 include(":features:auth:data")
 include(":features:auth:presentation")
+include(":features:auth:testing")
 
 include(":features:settings:api")
 include(":features:settings:domain")

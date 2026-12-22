@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
@@ -50,16 +51,16 @@ internal fun ChartRowItem(row: ChartRow, onRetry: () -> Unit) {
         when (val content = row.content) {
             RowContent.Loading -> LoadingPosters()
             is RowContent.Failed -> LoadFailureMessage(content.failure, onRetry, Modifier.heightIn(min = MessageHeight))
-            is RowContent.Loaded -> Posters(content.media)
+            is RowContent.Loaded -> Posters(content.media, content.titleLanguage)
         }
     }
 }
 
 @Composable
-private fun Posters(media: ImmutableList<MediaCard>) {
+private fun Posters(media: ImmutableList<MediaCard>, titleLanguage: TitleLanguage) {
     LazyRow(contentPadding = RowPadding, horizontalArrangement = Arrangement.spacedBy(PosterGap)) {
         items(media, key = { it.id }) {
-            MediaPoster(it, titleLanguage = null, modifier = Modifier.testTag(TestTags.CHART_CARD))
+            MediaPoster(it, titleLanguage, modifier = Modifier.testTag(TestTags.CHART_CARD))
         }
     }
 }

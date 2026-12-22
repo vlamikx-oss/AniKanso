@@ -34,6 +34,9 @@ interface AppGraphBase : ViewModelGraph {
     /** Who is using the app. */
     val session: Session
 
+    /** Runs the Syncs, for the triggers that start one. */
+    val syncRunner: SyncRunner
+
     /** The Settings that several Features read, such as whether adult covers are blurred. */
     val deviceSettings: DeviceSettings
 

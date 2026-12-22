@@ -9,10 +9,12 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.Chart
+import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -34,7 +36,7 @@ class DiscoverViewModelTest {
             assertEquals(emptyList(), repository.loads)
 
             viewModel.onEvent(TrendingOnScreen)
-            repository.rows.emit(Cached.Content(listOf(first), refreshing = false))
+            repository.rows.emit(Cached.Content(titles(first), refreshing = false))
 
             assertEquals(showing(loaded(first)), awaitState())
             assertEquals(listOf(false), repository.loads)
@@ -43,7 +45,7 @@ class DiscoverViewModelTest {
 
     @Test
     fun aRowThatComesBackOnScreenIsCheckedAgain() = runViewModelTest {
-        openWith(Cached.Content(listOf(first), refreshing = false))
+        openWith(Cached.Content(titles(first), refreshing = false))
 
         viewModel.onEvent(TrendingOnScreen)
         runCurrent()
@@ -73,38 +75,38 @@ class DiscoverViewModelTest {
 
     @Test
     fun aChartWithNothingInItFailed() = runViewModelTest {
-        openWith(Cached.Content(emptyList(), refreshing = false))
+        openWith(Cached.Content(titles(), refreshing = false))
 
         assertEquals(showing(RowContent.Failed(LoadFailure.Other)), viewModel.state.value)
 
         viewModel.onEvent(DiscoverEvent.Retry(Chart.TRENDING_ANIME))
-        repository.rows.emit(Cached.Content(emptyList(), refreshing = true))
+        repository.rows.emit(Cached.Content(titles(), refreshing = true))
         runCurrent()
         assertEquals(showing(RowContent.Loading), viewModel.state.value)
     }
 
     @Test
     fun aBackgroundRefreshThatFailsIsSilent() = runViewModelTest {
-        openWith(Cached.Content(listOf(first), refreshing = true))
+        openWith(Cached.Content(titles(first), refreshing = true))
 
         viewModel.test {
             assertEquals(showing(loaded(first)), awaitState())
-            repository.rows.emit(Cached.Content(listOf(first), refreshing = false, failure = AppError.Network()))
+            repository.rows.emit(Cached.Content(titles(first), refreshing = false, failure = AppError.Network()))
             runCurrent()
         }
     }
 
     @Test
     fun aRefreshShowsUntilTheRowIsNew() = runViewModelTest {
-        openWith(Cached.Content(listOf(first), refreshing = false))
+        openWith(Cached.Content(titles(first), refreshing = false))
 
         viewModel.test {
             awaitState()
-            repository.rows.emit(Cached.Content(listOf(first), refreshing = true))
+            repository.rows.emit(Cached.Content(titles(first), refreshing = true))
             viewModel.onEvent(DiscoverEvent.Refresh)
             assertEquals(showing(loaded(first), refreshing = true), awaitState())
 
-            repository.rows.emit(Cached.Content(listOf(second), refreshing = false))
+            repository.rows.emit(Cached.Content(titles(second), refreshing = false))
 
             assertEquals(showing(loaded(second), refreshing = true), awaitState())
             assertEquals(showing(loaded(second)), awaitState())
@@ -114,15 +116,15 @@ class DiscoverViewModelTest {
 
     @Test
     fun aRefreshThatFailsKeepsThePostersAndSaysWhy() = runViewModelTest {
-        openWith(Cached.Content(listOf(first), refreshing = false))
+        openWith(Cached.Content(titles(first), refreshing = false))
 
         viewModel.test {
             awaitState()
-            repository.rows.emit(Cached.Content(listOf(first), refreshing = true))
+            repository.rows.emit(Cached.Content(titles(first), refreshing = true))
             viewModel.onEvent(DiscoverEvent.Refresh)
             assertEquals(showing(loaded(first), refreshing = true), awaitState())
 
-            repository.rows.emit(Cached.Content(listOf(first), refreshing = false, failure = AppError.NotAnswering()))
+            repository.rows.emit(Cached.Content(titles(first), refreshing = false, failure = AppError.NotAnswering()))
 
             assertEquals(showing(loaded(first)), awaitState())
             assertEquals(DiscoverSideEffect.RefreshFailed(LoadFailure.NotAnswering), awaitSideEffect())
@@ -131,7 +133,7 @@ class DiscoverViewModelTest {
 
     @Test
     fun aRefreshJoinsTheRequestThatIsRunning() = runViewModelTest {
-        openWith(Cached.Content(listOf(first), refreshing = true))
+        openWith(Cached.Content(titles(first), refreshing = true))
 
         viewModel.onEvent(DiscoverEvent.Refresh)
         runCurrent()
@@ -139,7 +141,7 @@ class DiscoverViewModelTest {
         assertEquals(showing(loaded(first), refreshing = true), viewModel.state.value)
         assertEquals(listOf(false), repository.loads)
 
-        repository.rows.emit(Cached.Content(listOf(second), refreshing = false))
+        repository.rows.emit(Cached.Content(titles(second), refreshing = false))
         runCurrent()
         assertEquals(showing(loaded(second)), viewModel.state.value)
     }
@@ -173,7 +175,7 @@ class DiscoverViewModelTest {
     }
 
     /** The ViewModel with its row on screen, showing [row]. */
-    private suspend fun TestScope.openWith(row: Cached<List<MediaCard>>) {
+    private suspend fun TestScope.openWith(row: Cached<ChartTitles>) {
         repository.rows.emit(row)
         viewModel.onEvent(TrendingOnScreen)
         runCurrent()
@@ -182,7 +184,9 @@ class DiscoverViewModelTest {
     private fun showing(content: RowContent, refreshing: Boolean = false) =
         DiscoverState(persistentListOf(ChartRow(Chart.TRENDING_ANIME, content)), refreshing)
 
-    private fun loaded(media: MediaCard) = RowContent.Loaded(persistentListOf(media))
+    private fun loaded(media: MediaCard) = RowContent.Loaded(persistentListOf(media), TitleLanguage.ENGLISH)
+
+    private fun titles(vararg media: MediaCard) = ChartTitles(media.toList(), TitleLanguage.ENGLISH)
 
     private companion object {
         val TrendingOnScreen = DiscoverEvent.RowsOnScreen(setOf(Chart.TRENDING_ANIME))

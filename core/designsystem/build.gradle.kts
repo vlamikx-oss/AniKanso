@@ -23,6 +23,8 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.kotlinx.collections.immutable)
             implementation(libs.materialkolor.core)
+            // `ReorderableAdaptiveGrid` wraps it, so no Feature imports it (ADR-0068).
+            implementation(appLibs.reorderable)
         }
         androidMain.dependencies {
             // `enableEdgeToEdge()`, which styles the system bars for the app's theme rather than the system's.

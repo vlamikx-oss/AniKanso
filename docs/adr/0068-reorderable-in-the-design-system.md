@@ -1,6 +1,6 @@
 # 0068. Drag to reorder with Reorderable, inside the design system
 
-Status: accepted (2026-12-12)
+Status: accepted (2026-12-12), amended 2026-12-22 (below)
 
 ## Context
 The Viewer reorders their Favourites, a feature kept from AniHyou. The Favourites screen is an adaptive grid used with
@@ -40,3 +40,11 @@ The options:
   fix it upstream, or replace it with our own code behind the same component.
 - If Compose gains a reorderable lazy grid, the component moves to it and the dependency goes.
 - Renovate updates it on its own, outside the `kotlin` and `compose-multiplatform` groups.
+
+## Amendment (2026-12-22): the app's catalog, and the component
+- The library is in `gradle/app.versions.toml` (`appLibs`), not `gradle/libs.versions.toml`: the template doesn't have
+  it, and Renovate updates only that file (ADR-0029).
+- The component is `ReorderableAdaptiveGrid`. It reports a drag once, when the tile is dropped. A tile's menu offers
+  only the moves it can make, so the first tile has no "Move earlier" and the last no "Move later".
+- A click on a tile opens its menu too. The tile has no action of its own while it is being put in order, and a screen
+  reader would otherwise offer a click that does nothing.

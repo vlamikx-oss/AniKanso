@@ -103,6 +103,36 @@ class LayerRulesTest {
     }
 
     @Test
+    fun `only the data Layer that owns a table uses its write DAO`() {
+        val violations = ProjectSources.main.filter { it.invariantModuleName != CORE_DATABASE }.flatMap { file ->
+            val text = file.text.withoutComments()
+            WriteDao.findAll(text)
+                .distinctBy { it.value }
+                .filter { match ->
+                    WriteDaoOwners[match.value.replaceFirstChar(Char::uppercase)] !=
+                        file.invariantModuleName
+                }
+                .map { match ->
+                    AgentRule.ARCH_16.message(
+                        what = "${file.invariantModuleName} uses ${match.value}",
+                        where = file.whereAt(match.range.first, text),
+                    )
+                }
+        }
+        assertNoViolations(violations)
+    }
+
+    @Test
+    fun `every write DAO has an owner`() {
+        val violations = ProjectSources.main.filter { it.invariantModuleName == CORE_DATABASE }.flatMap { file ->
+            (file.classes() + file.interfaces())
+                .filter { it.name.endsWith("WriteDao") && it.name !in WriteDaoOwners }
+                .map { AgentRule.ARCH_16.message(what = "${it.name} has no owner", where = it.where) }
+        }
+        assertNoViolations(violations)
+    }
+
+    @Test
     fun `only the sample files of a data Layer and the Composition root import the Offline sample`() {
         val violations = ProjectSources.files.filterNot { it.maySeeSample }.flatMap { file ->
             file.imports
@@ -159,6 +189,14 @@ private val KoFileDeclaration.maySeeSample: Boolean
     }
 
 private const val CORE_SAMPLE = "dev.vlamikx.anikanso.core.sample."
+
+private const val CORE_DATABASE = "core/database"
+
+/** The module that writes the tables of each write DAO, as `core/database/AGENTS.md` lists them. */
+private val WriteDaoOwners = mapOf("ViewerWriteDao" to "features/auth/data")
+
+/** A write DAO's type, or the function of `AppDatabase` that gives it out, which needs no import. */
+private val WriteDao = Regex("""\b[A-Za-z]\w*WriteDao\b""")
 
 /** What reads the system's clock or time zone. */
 private val SystemTime = Regex(

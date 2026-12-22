@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.database
+
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Transaction
+
+/**
+ * What a login and a logout delete, in one transaction each, whichever Feature owns the table (ADR-0067). `auth` calls
+ * it. `SessionDataDaoTest` fails on a table that is neither wiped nor listed there as the Catalogue's.
+ */
+@Dao
+abstract class SessionDataDao {
+
+    /**
+     * The logout wipe: deletes the Viewer's data, the paged lists that were fetched for them, and the adult media only
+     * a Viewer sees.
+     */
+    @Transaction
+    open suspend fun wipe() {
+        deleteViewer()
+        deleteAdultMedia()
+        deletePagedLists()
+    }
+
+    /** The login reset: deletes the paged lists alone, because a Guest's lack adult content. */
+    @Transaction
+    open suspend fun resetLists() {
+        deletePagedLists()
+    }
+
+    private suspend fun deletePagedLists() {
+        deletePagedListItems()
+        deleteRemoteKeys()
+    }
+
+    @Query("DELETE FROM viewer")
+    protected abstract suspend fun deleteViewer()
+
+    @Query("DELETE FROM media WHERE isAdult = 1")
+    protected abstract suspend fun deleteAdultMedia()
+
+    @Query("DELETE FROM paged_list_item")
+    protected abstract suspend fun deletePagedListItems()
+
+    @Query("DELETE FROM remote_keys")
+    protected abstract suspend fun deleteRemoteKeys()
+}

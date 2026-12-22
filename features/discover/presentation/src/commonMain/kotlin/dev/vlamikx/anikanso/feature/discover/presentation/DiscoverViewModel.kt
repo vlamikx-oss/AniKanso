@@ -6,10 +6,10 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.Cached
-import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.discover.domain.Chart
+import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -67,7 +67,7 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
         }
     }
 
-    private fun show(chart: Chart, row: Cached<List<MediaCard>>) {
+    private fun show(chart: Chart, row: Cached<ChartTitles>) {
         updateState {
             copy(
                 rows = rows.map {
@@ -89,7 +89,7 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
             if (awaited.remove(chart)) {
                 finishRefresh(
                     (row as? Cached.Content)?.takeIf {
-                        it.value.isNotEmpty()
+                        it.value.media.isNotEmpty()
                     }?.failure,
                 )
             }
@@ -109,16 +109,16 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
     }
 }
 
-private fun Cached<List<MediaCard>>.toContent(): RowContent = when (this) {
+private fun Cached<ChartTitles>.toContent(): RowContent = when (this) {
     Cached.Loading -> RowContent.Loading
 
     is Cached.Failed -> RowContent.Failed(LoadFailure.of(failure))
 
     // No Chart is ever empty, so AniList's answer was broken, and it says nothing worth keeping.
-    is Cached.Content if value.isEmpty() -> when {
+    is Cached.Content if value.media.isEmpty() -> when {
         refreshing -> RowContent.Loading
         else -> RowContent.Failed(failure?.let(LoadFailure::of) ?: LoadFailure.Other)
     }
 
-    is Cached.Content -> RowContent.Loaded(value.toImmutableList())
+    is Cached.Content -> RowContent.Loaded(value.media.toImmutableList(), value.titleLanguage)
 }

@@ -1,0 +1,100 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.database
+
+import androidx.room3.useReaderConnection
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestStart
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** What a logout and a login delete. A new table joins [Wiped] or [Kept], and gets a row in [seed]. */
+class SessionDataDaoTest {
+
+    @Test
+    fun everyTableIsEitherWipedOrTheCatalogues() = runSeededTest { database ->
+        assertEquals(
+            (Wiped + Kept).sorted(),
+            database.tables(),
+            "A new table is either the Viewer's, and SessionDataDao.wipe() deletes it, or the Catalogue's.",
+        )
+        for (table in database.tables()) assertTrue(database.rowsIn(table) > 0, "seed() leaves $table empty.")
+    }
+
+    @Test
+    fun logoutDeletesTheViewersDataAndAdultMediaAndKeepsTheCatalogue() = runSeededTest { database ->
+        database.sessionDataDao().wipe()
+
+        for (table in Wiped) assertEquals(0, database.rowsIn(table), table)
+        for (table in Kept) assertTrue(database.rowsIn(table) > 0, table)
+        assertNotNull(database.catalogueDao().media(fullMedia.id, showAdult = true).first())
+        assertEquals(null, database.catalogueDao().media(adultMedia.id, showAdult = true).first())
+    }
+
+    @Test
+    fun loginDeletesThePagedListsAlone() = runSeededTest { database ->
+        val before = database.tables().associateWith { database.rowsIn(it) }
+
+        database.sessionDataDao().resetLists()
+
+        for ((table, rows) in before) {
+            assertEquals(if (table in PagedLists) 0 else rows, database.rowsIn(table), table)
+        }
+    }
+
+    private fun runSeededTest(test: suspend (AppDatabase) -> Unit): TestResult = runTest {
+        val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        database.seed()
+        test(database)
+        database.close()
+    }
+
+    /** Puts at least one row in every table. */
+    private suspend fun AppDatabase.seed() {
+        catalogueDao().upsert(
+            media = listOf(fullMedia, adultMedia),
+            people = listOf(PersonCard(PersonKind.STUDIO, id = 1, name = PersonName(full = "Studio"))),
+        )
+        remoteKeyDao().upsert(RemoteKeyEntity("items", nextPage = 2, fetchedAt = TestStart, lastUsedAt = TestStart))
+        pagedListDao().insert(
+            listOf(PagedListItemEntity("items", position = 0, PagedItemKind.MEDIA, fullMedia.id, edge = null)),
+        )
+        viewerWriteDao().replace(testViewer)
+    }
+
+    private val adultMedia = fullMedia.copy(id = 22, isAdult = true)
+}
+
+/** The lists that were fetched with or without adult content. */
+private val PagedLists = setOf("paged_list_item", "remote_keys")
+
+/** What logout empties: every Viewer-owned table, and the paged lists. */
+private val Wiped = PagedLists + "viewer"
+
+/** The Catalogue's tables. Logout deletes only the adult media in them. */
+private val Kept = setOf("media", "person")
+
+/** The tables of the app's entities, sorted: neither SQLite's own nor Room's. */
+private suspend fun AppDatabase.tables(): List<String> = useReaderConnection { connection ->
+    connection.usePrepared(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
+            "AND name NOT LIKE 'room_%' AND name != 'android_metadata' ORDER BY name",
+    ) { statement -> buildList { while (statement.step()) add(statement.getText(0)) } }
+}
+
+internal suspend fun AppDatabase.rowsIn(table: String): Int = useReaderConnection { connection ->
+    connection.usePrepared("SELECT COUNT(*) FROM `$table`") { statement ->
+        statement.step()
+        statement.getLong(0).toInt()
+    }
+}

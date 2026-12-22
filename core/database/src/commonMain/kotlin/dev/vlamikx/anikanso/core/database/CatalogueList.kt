@@ -13,6 +13,7 @@ import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.mapFailure
+import dev.vlamikx.anikanso.core.common.mapValue
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.PersonCard
@@ -195,11 +196,5 @@ private const val FIRST_PAGE = 1
 /** Runs [block] on the database. Its failure becomes an [AppError], as every repository promises. */
 private suspend fun <T> databaseAccess(block: suspend () -> T): Result<T> =
     runSuspendCatching { block() }.mapFailure { AppError.Unknown(it) }
-
-private fun <T, R> Cached<T>.mapValue(transform: (T) -> R): Cached<R> = when (this) {
-    Cached.Loading -> Cached.Loading
-    is Cached.Content -> Cached.Content(transform(value), refreshing, failure)
-    is Cached.Failed -> this
-}
 
 private val log = Logger.withTag("CatalogueList")

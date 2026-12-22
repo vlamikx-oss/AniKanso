@@ -22,6 +22,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.Chart
@@ -36,7 +37,7 @@ import kotlin.test.assertTrue
 class DiscoverScreenTest {
 
     private val events = mutableListOf<DiscoverEvent>()
-    private val posters = RowContent.Loaded((1..15).map(::media).toImmutableList())
+    private val posters = RowContent.Loaded((1..15).map(::media).toImmutableList(), TitleLanguage.ROMAJI)
 
     /** The smoke test's flow, `.maestro/smoke.yaml`, waits for these tags, so they are spelled out here. */
     @Test

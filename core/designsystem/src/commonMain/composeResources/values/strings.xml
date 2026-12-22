@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- In the menu of a tile the user can reorder, such as a favourite: swaps it with the one before or after it. -->
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <!-- The tooltip of the handle on such a tile. -->
+    <string name="drag_to_reorder">Drag to reorder</string>
     <!-- At the end of a list whose next page failed, with the button "Retry". -->
     <string name="load_more_failed">Couldn’t load more</string>
     <!-- The button of the card a Guest sees where a screen needs a login. -->

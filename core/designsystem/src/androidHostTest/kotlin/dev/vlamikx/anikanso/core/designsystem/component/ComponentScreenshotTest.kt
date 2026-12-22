@@ -43,4 +43,10 @@ class ComponentScreenshotTest : ScreenshotTest() {
 
     @Test
     fun iconToggle() = captureFormFactors("IconToggle") { IconTogglePreview() }
+
+    @Test
+    fun reorderableAdaptiveGrid() = captureFormFactors("ReorderableAdaptiveGrid") { ReorderableAdaptiveGridPreview() }
+
+    @Test
+    fun reorderableTileLifted() = captureFormFactors("ReorderableTileLifted") { ReorderableTileLiftedPreview() }
 }

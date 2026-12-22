@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="move_earlier">Nach vorne verschieben</string>
+    <string name="move_later">Nach hinten verschieben</string>
+    <string name="drag_to_reorder">Zum Sortieren ziehen</string>
     <string name="load_more_failed">Weitere konnten nicht geladen werden</string>
     <string name="log_in_with_anilist">Mit AniList anmelden</string>
     <string name="lapsed_banner">AniList hat dich abgemeldet. Melde dich an, um deine Änderungen zu synchronisieren</string>

@@ -38,6 +38,7 @@ import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
@@ -128,7 +129,7 @@ internal val LoadFailure.refreshMessage: StringResource
 @FormFactorPreviews
 @Composable
 internal fun DiscoverScreenPreview() {
-    DiscoverPreview(RowContent.Loaded(PreviewMedia))
+    DiscoverPreview(RowContent.Loaded(PreviewMedia, TitleLanguage.ROMAJI))
 }
 
 @FormFactorPreviews
@@ -166,7 +167,7 @@ internal fun DiscoverFailedPreview() {
 @FormFactorPreviews
 @Composable
 internal fun DiscoverRefreshFailedPreview() {
-    DiscoverPreview(RowContent.Loaded(PreviewMedia)) {
+    DiscoverPreview(RowContent.Loaded(PreviewMedia, TitleLanguage.ROMAJI)) {
         Snackbar(
             modifier = Modifier.padding(12.dp),
             action = {

@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.Chart
 import kotlinx.collections.immutable.ImmutableList
@@ -29,8 +30,8 @@ internal sealed interface RowContent {
     /** Nothing is stored, and it couldn't be fetched. */
     data class Failed(val failure: LoadFailure) : RowContent
 
-    /** The start of the Chart. A later failure doesn't take it away. */
-    data class Loaded(val media: ImmutableList<MediaCard>) : RowContent
+    /** The start of the Chart, named in [titleLanguage]. A later failure doesn't take it away. */
+    data class Loaded(val media: ImmutableList<MediaCard>, val titleLanguage: TitleLanguage) : RowContent
 }
 
 /** What the landing reports to its ViewModel. */

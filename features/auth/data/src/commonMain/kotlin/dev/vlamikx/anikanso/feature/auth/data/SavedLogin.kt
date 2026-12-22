@@ -32,9 +32,6 @@ internal class SavedLogin(private val store: SessionStore) {
         }
     }
 
-    /** Whose login this is or, after [forgetToken], was. */
-    suspend fun viewerId(): Result<Int?> = store.read().map { it[ViewerId] }
-
     /** Saves [token] in place of any earlier one. */
     suspend fun save(token: ViewerToken): Result<Unit> = store.edit { saved ->
         saved[Token] = token.value
