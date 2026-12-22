@@ -38,6 +38,11 @@ tasks.test {
     val catalog = layout.settingsDirectory.file("../gradle/libs.versions.toml").asFile
     inputs.file(catalog).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("anikanso.versionCatalog", catalog.absolutePath)
+    // The scripts that ProbeAniListTest runs, and the flow that android-smoke.sh reads the app's ID from.
+    val repository = layout.settingsDirectory.dir("..")
+    inputs.files(repository.dir("scripts/ci").asFileTree, repository.file(".maestro/smoke.yaml"))
+        .withPropertyName("ciScripts").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("anikanso.ciScripts", repository.dir("scripts/ci").asFile.absolutePath)
 }
 
 gradlePlugin {

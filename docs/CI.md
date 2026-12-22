@@ -9,8 +9,9 @@ rewriting the workflow files, nothing else.
 | Workflow | Runs on | Jobs |
 | :--- | :--- | :--- |
 | `.github/workflows/verify.yml` | every pull request, every push to `main` | `lint`, `check`, `smoke`, `rules`, `scaffolder` |
-| `.github/workflows/release.yml` | a pushed tag `vX.Y.Z` | `release` |
-| `.github/workflows/watch.yml` | every Monday at 05:00 UTC on `main`, and by hand | `live` |
+| `.github/workflows/release.yml` | a pushed tag `vX.Y.Z` | `smoke`, then `release` |
+| `.github/workflows/watch.yml` | every Monday at 05:00 UTC on `main`, and by hand | `live`, `smoke` |
+| `.github/workflows/smoke.yml` | a call from the other three | `smoke` |
 
 **verify:**
 
@@ -25,22 +26,32 @@ rewriting the workflow files, nothing else.
   desktop smoke log (`reports`), the unsigned release APK with its R8 mapping (`android-release-unsigned`) and the
   desktop app folder (`desktop-app-linux-x64`).
   The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).
-- `smoke`: `./gradlew :app:android:ciAssemble`, then `./gradlew ciSmoke` on an Android 15 (API 35) emulator, after
-  `scripts/ci/free-disk-space.sh`, `scripts/ci/enable-kvm.sh` and `scripts/ci/install-tool.sh maestro`. It uploads
-  `app/android/build/smoke/` (`smoke`). See docs/RELEASING.md.
+- `smoke`: the workflow `smoke.yml`, below.
 - `rules`: `scripts/ci/selftest-rules.sh`, which proves that every rule in docs/RULES.md still fails (ADR-0035).
 - `scaffolder`: `scripts/ci/check-scaffolder.sh`, which checks in a copy of the repository that
   `scripts/new-feature.sh` refuses bad names and leaves the copy as it was, then generates a Feature and a second
   screen in it and runs `ciCheck` there, which must be green with no edits (ADR-0024).
 
-**release:** `scripts/ci/release-keystore.sh`, `./gradlew ciRelease` (the Android files and the Linux `.deb`, `.rpm`
-and `.tar.gz`), `actions/attest` over every file in `build/release/`, then `scripts/ci/publish-release.sh`, which
-creates the GitHub Release with git-cliff's notes for the tag. docs/RELEASING.md describes the whole release.
+**release:** `smoke.yml` with skipping off, and once it passed: `scripts/ci/release-keystore.sh`, `./gradlew ciRelease`
+(the Android files and the Linux `.deb`, `.rpm` and `.tar.gz`), `actions/attest` over every file in `build/release/`,
+then `scripts/ci/publish-release.sh`, which creates the GitHub Release with git-cliff's notes for the tag.
+docs/RELEASING.md describes the whole release.
 
-**watch:** `./gradlew ciWatch`, the checks against live APIs that no pull request runs (ADR-0031, ADR-0078). It runs
-`checkLiveSchema`, which downloads AniList's schema into `core/network/build/liveSchema/` and fails with
-`[AF-RELEASE-08]` for each operation the schema rejects. While AniList isn't answering, it passes with a warning.
-`ciRelease` runs the same check and fails then, so the release waits.
+**smoke:** `./gradlew :app:android:ciAssemble`, then `./gradlew ciSmoke` on an Android 15 (API 35) emulator, after
+`scripts/ci/free-disk-space.sh`, `scripts/ci/enable-kvm.sh` and `scripts/ci/install-tool.sh maestro`. It uploads
+`app/android/build/smoke/` (`smoke`). See docs/RELEASING.md. The other three workflows call it, so a pull request runs
+the very steps a release depends on (ADR-0060).
+
+- **The probe.** `ciSmoke` first runs `scripts/ci/probe-anilist.sh`, which sends AniList one tiny query. While AniList
+  isn't answering, the job passes with a warning on the run's page, and no flow runs. A 429 is waited out as its
+  `Retry-After` says.
+- **Skipping off.** `-Panikanso.liveChecks.skipOnOutage=false` makes an outage a failure. `release.yml` sets it through
+  the workflow's input `skip-on-outage`, and `ciRelease` never skips a live check.
+
+**watch:** `smoke.yml` on `main`, and `./gradlew ciWatch`, the checks against live APIs that no pull request runs
+(ADR-0031, ADR-0078). It runs `checkLiveSchema`, which downloads AniList's schema into `core/network/build/liveSchema/`
+and fails with `[AF-RELEASE-08]` for each operation the schema rejects. While AniList isn't answering, it passes with a
+warning. `ciRelease` runs the same check and fails then, so the release waits.
 
 - **A failed `watch` run emails the owner.** GitHub mails whoever last changed the workflow's `cron` line, when
   their notification settings (Settings → Notifications → Actions) send email for failed workflows. A run started by
@@ -59,7 +70,8 @@ creates the GitHub Release with git-cliff's notes for the tag. docs/RELEASING.md
   never into the command: `${{ }}` in a command is a script injection waiting to happen.
 - `[AF-CI-02]`: a workflow sets top-level `permissions:` (jobs widen them for themselves), and every `uses:` is an
   action from the allowlist at the top of the script, pinned by its full commit SHA with the version as a comment:
-  `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. Renovate moves both (ADR-0023).
+  `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. Renovate moves both (ADR-0023). A reusable
+  workflow of this repository, `./.github/workflows/<name>.yml`, needs no pin: it comes from the same commit.
 
 `gradle/actions/setup-gradle` runs with `cache-provider: basic`, GitHub's own cache. Its default is a commercial
 caching service with its own terms (ADR-0023).
@@ -72,10 +84,10 @@ allowlist and pin it.
 Done once, by the owner, in the repository's settings:
 
 1. **Branch protection of `main`:** require pull requests, and require the checks of `verify`: `workflows, Renovate,
-   REUSE`, `ciCheck, ciAssemble`, `ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow auto-merge, which
-   Renovate's automerge needs. Allow squash merging only, with the pull request's title as the commit's subject: the
-   release notes are made from the subjects of `main`, so only the title has to be a Conventional Commit
-   (CONTRIBUTING.md).
+   REUSE`, `ciCheck, ciAssemble`, `smoke / ciSmoke on an emulator`, `rule self-test` and `scaffolder`. Allow
+   auto-merge, which Renovate's automerge needs. Allow squash merging only, with the pull request's title as the
+   commit's subject: the release notes are made from the subjects of `main`, so only the title has to be a Conventional
+   Commit (CONTRIBUTING.md).
 2. **Renovate:** install the [Renovate GitHub app](https://github.com/apps/renovate) for the repository. It reads
    `renovate.json5`: grouped toolchain updates (`kotlin`, `agp`, `compose-multiplatform`, `androidx-room`), minor
    and patch updates merged once `verify` is green except for the toolchain groups and pre-releases, majors never,
@@ -109,7 +121,9 @@ scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Do
 ./gradlew ciCheck ciAssemble
 scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle skips the task lookup
 ./gradlew ciDesktopSmoke                  # needs xvfb-run, or opens the window on your display
-./gradlew ciSmoke                         # with an emulator running
+./gradlew ciSmoke                         # with an emulator running; asks the probe first
+scripts/ci/probe-anilist.sh; echo $?      # 0: AniList answers, 75: it doesn't, so a live test would be skipped
+SKIP_ON_OUTAGE=false scripts/ci/probe-anilist.sh   # as before a release: 1 when AniList isn't answering
 ./gradlew ciWatch                         # asks AniList for its live schema; warns in an outage
 scripts/ci/selftest-rules.sh              # about five minutes
 scripts/ci/check-scaffolder.sh            # a generated Feature, then ciCheck on it
@@ -141,4 +155,5 @@ Two scripts also write GitHub's files when GitHub runs them: `release-keystore.s
   boots: some runners have less, and it then exits with "Not enough space to create userdata partition". The image
   raises a smaller `disk-size` or `-partition-size` back to 6 GiB, so `scripts/ci/free-disk-space.sh` deletes
   toolchains the job doesn't use first. If it reports too little space, add another to its list.
-- **Required checks:** renaming a job changes its check's name, so update the branch protection with it.
+- **Required checks:** renaming a job changes its check's name, so update the branch protection with it. A job of
+  `smoke.yml` is checked as `<calling job> / <its own name>`.

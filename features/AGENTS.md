@@ -10,8 +10,8 @@ One folder per Feature, with four Layer modules. `features/settings/` is the sma
 - `data`: `XxxRepositoryImpl`, DTOs and mappers, all `internal` (`[AF-ARCH-10]`), contributed to the graph by Metro.
   A remote data source's method takes a `lane: Lane = Lane.Now` and passes it on with `inLane` (ADR-0073).
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
-  `XxxScreen.kt`, and an `EntryInstaller` that adds its entry to the navigation. A top-level destination is also
-  wired in `app/shared`. To open another Feature, put its `api`'s NavKey on the back stack (`[AF-ARCH-05]`).
+  `XxxScreen.kt`, an `EntryInstaller` for the navigation, and `TestTags` for the smoke test (`docs/RELEASING.md`). A
+  top-level destination is also wired in `app/shared`. Open another Feature by its `api`'s NavKey (`[AF-ARCH-05]`).
 - `testing`: fakes of the `api`, made once another module's test needs one (`[AF-ARCH-09]`).
 
 **The Contract pattern.** One ViewModel per entry (ADR-0011) extends `core/ui`'s `ContractViewModel`, with an immutable

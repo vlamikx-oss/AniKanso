@@ -5,6 +5,8 @@ package dev.vlamikx.anikanso.feature.settings.presentation
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -19,6 +21,18 @@ import kotlin.test.assertEquals
 /** The settings, driven by the keyboard alone. On the JVM they run with the desktop renderer, offscreen. */
 @OptIn(ExperimentalTestApi::class)
 class SettingsScreenTest {
+
+    /** The smoke test's flow, `.maestro/smoke.yaml`, waits for this tag, so it is spelled out here. */
+    @Test
+    fun theScreenHasTheTagTheSmokeTestWaitsFor() = runComposeUiTest {
+        setContent {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                SettingsScreen(state = SettingsState(theme = ThemeSetting.System), onEvent = {})
+            }
+        }
+
+        onNodeWithTag("settings-screen").assertIsDisplayed()
+    }
 
     @Test
     fun theKeyboardAlonePicksATheme() = runComposeUiTest {

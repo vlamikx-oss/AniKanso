@@ -297,7 +297,7 @@ Two release builds with `-Panikanso.reproducible=true` give the same APK, byte f
 
 The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` against the live API.
 
-- Fix: retrace the device's crash with the release's R8 mapping and add the keep rule that is missing, best by updating the library that should ship it.
+- Fix: retrace the device's crash with the release's R8 mapping and add the keep rule that is missing, best by updating the library that should ship it; when AniList isn't answering, run it again later.
 - Checked by: `ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator.
 - Why: [adr/0060-minified-smoke-test.md](adr/0060-minified-smoke-test.md)
 
@@ -335,7 +335,7 @@ A workflow's `run:` step, and the emulator runner's `script:`, is one line that 
 
 ## AF-CI-02
 
-A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted action pinned by its full commit SHA.
+A workflow sets top-level `permissions:`, and every `uses:` names an allowlisted action pinned by its full commit SHA, or a reusable workflow of this repository.
 
 - Fix: add top-level permissions: {}; pin each action as owner/repo@<40-character commit SHA> # vX.Y.Z; add a new action to the allowlist in scripts/ci/lint-workflows.sh only after reading its source.
 - Checked by: `scripts/ci/lint-workflows.sh`, in `verify`.

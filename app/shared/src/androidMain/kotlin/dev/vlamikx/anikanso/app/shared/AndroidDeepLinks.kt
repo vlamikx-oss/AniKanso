@@ -5,6 +5,9 @@ package dev.vlamikx.anikanso.app.shared
 
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import kotlinx.coroutines.channels.Channel
@@ -50,8 +53,16 @@ class AndroidDeepLinks(graph: AppGraphBase, private val scheme: String, private 
     }
 }
 
-/** The whole app on Android, opened on the screens [deepLinks] link to. */
+/**
+ * The whole app on Android, opened on the screens [deepLinks] link to. Its test tags are resource IDs too, which is how
+ * the smoke test's Maestro flow finds a screen in any language (ADR-0060).
+ */
 @Composable
-fun App(graph: AppGraphBase, deepLinks: AndroidDeepLinks) {
-    App(graph, openedLink = deepLinks.openedLink, newLinks = deepLinks.newLinks)
+fun App(graph: AppGraphBase, deepLinks: AndroidDeepLinks, modifier: Modifier = Modifier) {
+    App(
+        graph = graph,
+        modifier = modifier.semantics { testTagsAsResourceId = true },
+        openedLink = deepLinks.openedLink,
+        newLinks = deepLinks.newLinks,
+    )
 }

@@ -42,3 +42,4 @@ Apollo talks to `https://graphql.anilist.co`. `core:network`'s schema is AniList
   with a warning, since an outage isn't a change on AniList's side. `ciRelease` fails, and the release waits.
 - **A 429** is waited out once, as `Retry-After` says. A second one counts as not answering.
 - **Any other answer** that isn't a schema fails both, so the weekly run can't go on passing without a check.
+- **`-Panikanso.liveChecks.skipOnOutage=false`** makes an outage fail `ciWatch` too (ADR-0060).
