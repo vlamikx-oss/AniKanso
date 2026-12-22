@@ -11,8 +11,12 @@ kotlin {
         commonMain.dependencies {
             // `api`, because the bindings take `DispatcherProvider`, and on desktop `AppDirs`.
             api(project(":core:common"))
+            // `api`, because the card tables take and give out `MediaCard` and `PersonCard`.
+            api(project(":core:model"))
             // `api`, because a DAO gives out Paging's `PagingSource` (ADR-0054).
             api(libs.room3.paging)
+            // The columns that hold JSON.
+            implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))

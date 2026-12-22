@@ -189,6 +189,14 @@ put core/database/src/jvmMain/kotlin/dev/vlamikx/anikanso/core/database/Selftest
 actual fun selftestPlatformName(): String = "jvm"'
 expect AF-DB-01 "actual selftestPlatformName in core:database"
 
+# The copy becomes a repository with no origin, whose one commit is a release with the schema file as it is.
+schema=core/database/schemas/dev.vlamikx.anikanso.core.database.AppDatabase/1.json
+(cd "$work" && git init -q . && git add "$schema" &&
+    git -c user.name=selftest -c user.email=selftest@localhost -c commit.gpgsign=false commit -q -m release &&
+    git tag v0.0.1)
+printf '\n' >>"$work/$schema"
+expect AF-DB-02 "the schema file differs from the one v0.0.1 was released with, at $schema"
+
 put features/settings/data/src/commonTest/kotlin/dev/vlamikx/anikanso/feature/settings/data/SelftestMockTest.kt \
     'package dev.vlamikx.anikanso.feature.settings.data
 
@@ -308,7 +316,7 @@ echo "Running the checks in $work …"
 if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
     RELEASE_TAG=v9.9.9 ./gradlew $gradle_memory --continue --console=plain -Panikanso.strictExperimentalApis=true \
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings \
-    checkGraphQlOperations checkRulesDoc \
+    checkGraphQlOperations checkRulesDoc :core:database:checkReleasedSchemas \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
     exit 1
@@ -342,8 +350,8 @@ if (cd "$work" && scripts/ci/lint-workflows.sh) >>"$log" 2>&1; then
 fi
 
 echo "Checking the agent context …"
-# The check reads what git tracks, so the copy becomes a repository with every file staged.
-if (cd "$work" && git init -q . && git add -A && scripts/ci/check-agent-context.sh) \
+# The check reads what git tracks, so every file of the copy is staged.
+if (cd "$work" && git add -A && scripts/ci/check-agent-context.sh) \
     >>"$log" 2>&1; then
     echo "FAIL  the agent context check passed a broken AGENTS.md"
     exit 1

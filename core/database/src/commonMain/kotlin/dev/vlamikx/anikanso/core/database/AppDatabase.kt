@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.core.database
 
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.ConstructedBy
 import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Database
@@ -13,18 +14,25 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 /**
  * The app's one database. Repositories read it to work offline (ADR-0007).
  *
- * Changing an entity changes the schema: raise `version` in `@Database` and add a migration, or users lose what is stored.
+ * Changing an entity changes the schema. Once 0.1.0 is released, raise [SCHEMA_VERSION] with it and add a migration: an
+ * `AutoMigration` here, or a hand-written one in [Migrations] (ADR-0078). Until then version 1 changes freely, and a
+ * developer's install clears its data.
  */
 @Database(
     entities = [
+        MediaEntity::class,
+        PersonEntity::class,
         RemoteKeyEntity::class,
     ],
-    version = 1,
+    version = SCHEMA_VERSION,
 )
+@ColumnTypeConverters(Converters::class)
 // A DAO may return a Paging `PagingSource`.
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun catalogueDao(): CatalogueDao
+
     abstract fun remoteKeyDao(): RemoteKeyDao
 }
 
@@ -33,6 +41,9 @@ abstract class AppDatabase : RoomDatabase() {
 internal expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
     override fun initialize(): AppDatabase
 }
+
+/** The version of the schema that the entities describe. `schemas/` holds a file for each. */
+internal const val SCHEMA_VERSION = 1
 
 /** The database file's name. Each platform decides which folder it is in. */
 internal const val DATABASE_FILE_NAME = "anikanso.db"

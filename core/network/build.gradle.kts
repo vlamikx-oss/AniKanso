@@ -20,6 +20,8 @@ kotlin {
         commonMain.dependencies {
             // `api`, because the graph bindings take `BuildInfo` and give out the two clients.
             api(project(":core:common"))
+            // `api`, because the card mappers give out `MediaCard` and `PersonCard`.
+            api(project(":core:model"))
             api(libs.apollo.runtime)
             api(libs.ktor.client.core)
             implementation(libs.ktor.client.logging)

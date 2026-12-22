@@ -189,6 +189,14 @@ No `runCatching` in a `suspend` function or in a `launch` or `async` block.
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0053-database-platform-seam.md](adr/0053-database-platform-seam.md)
 
+## AF-DB-02
+
+A Room schema file that was released never changes: every file of the newest `v*` tag under `core/database/schemas` is still there, with the same content.
+
+- Fix: raise the version in AppDatabase, add a migration to it, and restore the released file (git checkout <tag> -- <file>).
+- Checked by: `checkReleasedSchemas` in `:core:database`, which fetches the tag.
+- Why: [adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md](adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md)
+
 ## AF-TEST-01
 
 No test imports a mocking library.

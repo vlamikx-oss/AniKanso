@@ -66,8 +66,9 @@ lists keep `PagingData` out of the State (ADR-0054).
   (`[AF-NET-01]`).
 - **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
   (`[AF-ARCH-15]`, ADR-0078).
-- **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). Paged lists
-  load through a `RemoteMediator` into Room (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
+- **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). It
+  migrates from 0.1.0 on, never destructively (ADR-0078). Paged lists load through a `RemoteMediator` into Room
+  (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
 - **Images:** Coil, on the shared Ktor client, set up in the Composition root (ADR-0026).
 

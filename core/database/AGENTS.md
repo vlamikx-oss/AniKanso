@@ -2,30 +2,35 @@
 
 The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its `data` Layer to work offline.
 
-## Where things go
+- Entities and DAOs live here, next to `AppDatabase`, because `@Database` has to list them. Only `data`, `core/*` and
+  the Composition root import Room (`[AF-ARCH-13]`).
+- Write media and people through `CatalogueDao.upsert`. A query that gives out media filters
+  `isAdult = 0 OR :showAdult`.
+- A single row that goes stale is read through `cached`, with its TTL from `CacheTtl` (ADR-0065).
+- `PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives:
+  Android's private databases folder, or `AppDirs`' data folder on the desktop (ADR-0050). The offline sample's
+  database is in memory, so it never replaces the live app's cache.
 
-- Entities and DAOs live here, next to `AppDatabase`, because `@Database` has to list them. A Feature's `data` maps
-  them to its domain types. Only `data`, `core/*` and the Composition root import Room (`[AF-ARCH-13]`).
-- All code is common, except one seam.
+## Who owns a table
 
-## The single `actual`
+Any `data` reads any table. Only the owner's `data` writes it (ADR-0067). A table named here may not exist yet.
 
-`PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives:
+| Owner | Tables |
+| :--- | :--- |
+| the Catalogue: any `data` | `media`, `person`, `media_detail`, `media_section`, `snapshot`, `paged_list_item`, `remote_keys` |
+| `auth` | `viewer` |
+| `library` | `library_entry`, `library_media`, `library_media_genre`, `custom_list_membership`, `library_sync`, `pending_edit`, `airing_schedule` |
+| `profile` | `favourite`, `favourite_sync`, and `snapshot`'s `viewer:stats` row |
+| `notifications` | `notification`, `notification_state` |
 
-- Android: the app's private databases folder (`Context.getDatabasePath`).
-- Desktop: the per-user data folder of `AppDirs` in `core/common`: `$XDG_DATA_HOME/<app>/`, by default
-  `~/.local/share/<app>/` (ADR-0050).
-- The offline sample uses an in-memory database, so it never replaces the live app's cache.
-
-The driver and the query dispatcher are set once, in common code. Room generates `AppDatabaseConstructor`'s `actual`.
+A new table joins this list: it is either the Viewer's, and wiped at logout, or part of the Catalogue.
 
 ## Migrations
 
-- Changing an entity changes the schema: raise `version` in `AppDatabase` and add an `AutoMigration`, or a
-  hand-written `Migration` where Room can't infer it (a rename, a split). Otherwise users lose what is stored.
-- Room exports each version's schema to `schemas/`, which is committed: commit the new file and never edit an old one.
-- Test each migration from every older version with Room's `MigrationTestHelper`, in `src/jvmTest/`.
+- No build has a destructive fallback (ADR-0078). Room writes each version's schema to `schemas/`: commit it.
+- Until `v0.1.0` is tagged the schema stays at version 1 and its file is regenerated. Clear a dev install's data.
+- From then on, an entity change raises `SCHEMA_VERSION` and adds an `AutoMigration`, or a `Migration` in
+  `Migrations.all` for a rename or a split. A released schema file never changes (`[AF-DB-02]`).
+- `MigrationTest` covers a new version by itself. A hand-written migration also gets a test of its data there.
 
-## Tests
-
-They run on the JVM with the bundled SQLite driver and an in-memory database, never mocks (`[AF-TEST-01]`).
+Tests run on real Room in memory (`inMemoryAppDatabase`), and no DAO is faked.

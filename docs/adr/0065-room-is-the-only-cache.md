@@ -1,6 +1,6 @@
 # 0065. Room is the only cache, no Apollo normalized cache
 
-Status: accepted (2026-12-12), amends ADR-0007
+Status: accepted (2026-12-12), amends ADR-0007; amended 2026-12-22 (below)
 
 ## Context
 ADR-0007 says the Apollo normalized cache is memory-only. No normalized cache is configured: in Apollo 5 it is a
@@ -20,3 +20,10 @@ second owner of media data.
 ## Consequences
 ADR-0007's "the Apollo normalized cache is memory-only" no longer holds. Adding a normalized cache later takes a new
 ADR and a dependency. Every repository writes its responses into Room before the UI sees them.
+
+## Amendment (2026-12-22): the JSON library
+- `kotlinx-serialization-json`, in `core:database`, writes and reads the columns that hold JSON, such as a media's
+  genres. It has the version of `kotlinx-serialization-core`, which the app already uses, so it stays in
+  `gradle/libs.versions.toml` (ADR-0029). It adds nothing to minSdk or to the desktop's Java runtime.
+- A row fetched one at a time checks its TTL in `core:database`'s `cached`, which every repository calls, and not in
+  each repository. The TTLs are in `CacheTtl`, next to it.
