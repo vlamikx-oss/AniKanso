@@ -13,11 +13,11 @@ import com.materialkolor.ktx.toDynamicScheme
 
 /**
  * The app's brand colour. Every colour of the seed scheme is derived from it. Change it to rebrand a fork; dynamic
- * colour on Android 12+ replaces it with the wallpaper's colours.
+ * colour on Android replaces it with the wallpaper's colours.
  */
 val SeedColor: Color = Color(0xFF3F7D20)
 
-/** A Material 3 colour scheme generated from [seed], as Android 12+ generates one from the wallpaper. */
+/** A Material 3 colour scheme generated from [seed], as Android generates one from the wallpaper. */
 fun seedColorScheme(seed: Color, dark: Boolean): ColorScheme {
     val colors = MaterialKolors(seed.toDynamicScheme(isDark = dark, style = PaletteStyle.TonalSpot))
     val base = if (dark) darkColorScheme() else lightColorScheme()

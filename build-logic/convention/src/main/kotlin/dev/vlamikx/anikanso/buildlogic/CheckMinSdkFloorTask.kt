@@ -26,7 +26,7 @@ import org.gradle.work.DisableCachingByDefault
 
 /**
  * Fails with `[AF-BUILD-01]` when the catalog's `android-minSdk` is below the minSdk a library of the app needs
- * (ADR-0004). minSdk is derived from the dependencies, so the fix is always to raise it, never to pin an old library.
+ * (ADR-0004). Newest stable libraries come first, so the fix is always to raise it, never to pin an old library.
  */
 @DisableCachingByDefault(because = "It reads a few small manifests and writes a one-line report.")
 abstract class CheckMinSdkFloorTask : DefaultTask() {
