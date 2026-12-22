@@ -32,7 +32,7 @@ class ApolloConventionPlugin : Plugin<Project> {
         }
         extensions.configure<KotlinMultiplatformExtension> {
             sourceSets.commonTest.dependencies {
-                // Fakes the network at Apollo's transport, for tests of a repository.
+                // Fakes the network at Apollo's transport, for tests of an Apollo remote data source.
                 implementation(libs.library("apollo-testing-support"))
             }
         }

@@ -3,7 +3,6 @@
 
 package __PACKAGE__.feature.__feature__.data
 
-import __PACKAGE__.core.common.AppError
 import __PACKAGE__.core.common.Lane
 import __PACKAGE__.core.model.PersonCard
 import __PACKAGE__.core.model.PersonKind
@@ -11,9 +10,11 @@ import __PACKAGE__.core.model.PersonName
 import __PACKAGE__.core.testing.TestStart
 import __PACKAGE__.core.testing.testClock
 import __PACKAGE__.feature.__feature__.data.Scripted__Feature__RemoteDataSource.Call
+import __PACKAGE__.feature.__feature__.data.Scripted__Feature__RemoteDataSource.Companion.EntryDeletedElsewhere
+import __PACKAGE__.feature.__feature__.data.Scripted__Feature__RemoteDataSource.Companion.RefusedToken
+import __PACKAGE__.feature.__feature__.data.Scripted__Feature__RemoteDataSource.Companion.RejectedEdit
 import __PACKAGE__.feature.__feature__.domain.__Feature__Item
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,23 +46,22 @@ class __Feature__RepositoryImplTest {
         delay(1.hours)
         repository.items()
 
-        assertEquals(listOf(Call(Lane.Now, TestStart), Call(Lane.Now, TestStart + 1.hours)), remote.calls)
+        assertEquals(
+            listOf(Call.Items(Lane.Now, TestStart), Call.Items(Lane.Now, TestStart + 1.hours)),
+            remote.calls,
+        )
     }
 
     @Test
-    fun saysThatTheTokenWasRefused() = passesOn(Scripted__Feature__RemoteDataSource.RefusedToken)
-
-    @Test
-    fun saysThatTheEntryWasDeletedElsewhere() = passesOn(Scripted__Feature__RemoteDataSource.EntryDeletedElsewhere)
-
-    @Test
-    fun saysWhyTheEditWasRejected() = passesOn(Scripted__Feature__RemoteDataSource.RejectedEdit)
-
-    private fun passesOn(failure: AppError): TestResult = runTest {
+    fun givesEveryFailureOnAsItIs() = runTest {
         val remote = Scripted__Feature__RemoteDataSource(testClock())
-        remote.enqueueItems(Result.failure(failure))
+        val repository = __Feature__RepositoryImpl(remote)
 
-        assertSame(failure, __Feature__RepositoryImpl(remote).items().exceptionOrNull())
+        for (failure in listOf(RefusedToken, EntryDeletedElsewhere, RejectedEdit)) {
+            remote.enqueueItems(Result.failure(failure))
+
+            assertSame(failure, repository.items().exceptionOrNull())
+        }
     }
 
     private fun studio(id: Int, name: String) = PersonCard(PersonKind.STUDIO, id, PersonName(full = name))

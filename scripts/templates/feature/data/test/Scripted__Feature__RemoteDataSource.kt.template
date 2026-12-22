@@ -12,7 +12,7 @@ import kotlin.time.Instant
 /**
  * Stands in for AniList under the repository: it answers each call with the next queued answer and records the call,
  * at the time of the test's [clock] (ADR-0078). A call with no answer left fails the test. Give each method you add its
- * own queue.
+ * own queue and its own [Call].
  *
  * ```
  * val remote = Scripted__Feature__RemoteDataSource(testClock())
@@ -33,12 +33,14 @@ internal class Scripted__Feature__RemoteDataSource(private val clock: Clock) : _
     }
 
     override suspend fun items(lane: Lane): Result<List<PersonCard>> {
-        recorded += Call(lane, clock.now())
+        recorded += Call.Items(lane, clock.now())
         return checkNotNull(itemAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
-    /** A call that was made in [lane], [at] the test clock's time. */
-    data class Call(val lane: Lane, val at: Instant)
+    /** One call: which method, with what, and when by the test clock. */
+    sealed interface Call {
+        data class Items(val lane: Lane, val at: Instant) : Call
+    }
 
     companion object {
         /** AniList no longer accepts the Viewer's token. */

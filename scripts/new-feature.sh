@@ -7,8 +7,8 @@
 #   scripts/new-feature.sh <feature> [--screen <Screen>]
 #
 # A new <feature> gets its four Layers (api, domain, data, presentation), registered in settings.gradle.kts and in
-# app/shared, with a repository on a remote data source (AniList's, or the Offline sample's), the fakes and tests of
-# both, and one screen: <Screen>, or the Feature's name.
+# app/shared, with a repository on a remote data source (AniList's, or the Offline sample's), their tests and the
+# fakes those need, and one screen: <Screen>, or the Feature's name.
 # For a Feature that exists, --screen adds the screen <Screen> to it.
 #
 # Each screen gets its NavKey and deep link, Contract, ViewModel, Route, Screen with @FormFactorPreviews, entry
@@ -230,7 +230,7 @@ next_data=
 [ "$mode" = screen ] || next_data="
 - Replace what the data Layer asks for with the Feature's own: the operation in
   $feature_dir/data/src/commonMain/graphql, then ${Feature}RemoteDataSource with its Apollo,
-  Sample and Scripted implementations, and their tests."
+  Sample and Scripted implementations, the repository, the domain's model, and their tests and fakes."
 
 cat <<EOF
 
