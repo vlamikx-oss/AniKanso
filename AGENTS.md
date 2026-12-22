@@ -46,7 +46,8 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 - Apollo and Room only in `data`, `core/*` and the Composition root; Ktor only in `core/network` and the
   Composition root (`[AF-ARCH-13]`).
 - Strings in the module's `composeResources/values/strings.xml` (`[AF-L10N-01]`, `[AF-L10N-02]`).
-- Tests: fakes, never mocks (`[AF-TEST-01]`); `core/testing` only from test source sets (`[AF-ARCH-09]`).
+- Tests: fakes, never mocks (`[AF-TEST-01]`); `core/testing` and a Feature's `testing` only from test source sets
+  (`[AF-ARCH-09]`).
 
 ## Gotchas
 

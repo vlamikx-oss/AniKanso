@@ -22,20 +22,13 @@ internal class SettingsRepositoryImpl(private val store: SettingsStore) : Settin
     override suspend fun setTheme(theme: ThemeSetting): Result<Unit> = store.set(Theme, theme)
 }
 
-/**
- * The theme, under its own stored names rather than the enum's, so renaming a constant can't lose what users picked.
- * A name this version doesn't know, written by a newer one, follows the system.
- */
+/** The theme. A name this version doesn't know, written by a newer one, follows the system. */
 private val Theme = Setting(
     name = "theme",
     default = ThemeSetting.System,
-    encode = { theme -> StoredThemeNames.getValue(theme) },
-    decode = { stored -> StoredThemeNames.entries.firstOrNull { it.value == stored }?.key },
-)
-
-/** One table for both ways, so writing and reading can't disagree. */
-private val StoredThemeNames = mapOf(
-    ThemeSetting.System to "system",
-    ThemeSetting.Light to "light",
-    ThemeSetting.Dark to "dark",
+    storedValues = mapOf(
+        ThemeSetting.System to "system",
+        ThemeSetting.Light to "light",
+        ThemeSetting.Dark to "dark",
+    ),
 )

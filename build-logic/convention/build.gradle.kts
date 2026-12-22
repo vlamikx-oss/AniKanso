@@ -59,6 +59,7 @@ gradlePlugin {
         convention("anikanso.feature.domain", "FeatureDomainConventionPlugin")
         convention("anikanso.feature.data", "FeatureDataConventionPlugin")
         convention("anikanso.feature.presentation", "FeaturePresentationConventionPlugin")
+        convention("anikanso.feature.testing", "FeatureTestingConventionPlugin")
         convention("anikanso.android.application", "AndroidApplicationConventionPlugin")
         convention("anikanso.baselineprofile", "BaselineProfileConventionPlugin")
         convention("anikanso.desktop.application", "DesktopApplicationConventionPlugin")

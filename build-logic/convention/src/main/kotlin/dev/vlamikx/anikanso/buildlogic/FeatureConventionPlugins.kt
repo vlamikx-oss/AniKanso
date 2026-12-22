@@ -98,3 +98,18 @@ class FeaturePresentationConventionPlugin : Plugin<Project> {
         }
     }
 }
+
+/** A Feature's `testing`: the fakes of its `api`, for the tests of every module that calls the `api` (ADR-0078). */
+class FeatureTestingConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply(KmpLibraryConventionPlugin::class.java)
+
+        extensions.configure<KotlinMultiplatformExtension> {
+            sourceSets.commonMain.dependencies {
+                // `api`, because a fake implements the contract, and a test tells it which `AppError` to fail with.
+                api(project(layerPath("api")))
+                api(project(":core:common"))
+            }
+        }
+    }
+}

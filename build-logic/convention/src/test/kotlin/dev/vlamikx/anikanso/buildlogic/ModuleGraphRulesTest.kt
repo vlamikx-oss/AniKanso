@@ -41,6 +41,9 @@ class ModuleGraphRulesTest {
             ":features:characters:domain" to ":core:model",
             ":features:characters:data" to ":core:model",
             ":features:characters:presentation" to ":core:model",
+            ":features:characters:testing" to ":features:characters:api",
+            ":features:characters:testing" to ":core:model",
+            ":features:characters:testing" to ":core:common",
         )
 
         assertEquals(emptyList(), moduleGraphViolations(edges))
@@ -78,6 +81,12 @@ class ModuleGraphRulesTest {
             ":core:sample" to ":core:common" to "AF-ARCH-07",
             ":app:android" to ":features:characters:presentation" to "AF-ARCH-08",
             ":features:characters:data" to ":core:testing" to "AF-ARCH-09",
+            ":features:characters:data" to ":features:characters:testing" to "AF-ARCH-09",
+            ":features:characters:presentation" to ":features:settings:testing" to "AF-ARCH-09",
+            ":app:shared" to ":features:settings:testing" to "AF-ARCH-09",
+            ":features:characters:testing" to ":features:characters:domain" to "AF-ARCH-09",
+            ":features:characters:testing" to ":features:settings:api" to "AF-ARCH-09",
+            ":features:characters:testing" to ":core:testing" to "AF-ARCH-09",
         )
         for ((edge, id) in cases) {
             val violations = moduleGraphViolations(listOf(edge))
@@ -87,7 +96,7 @@ class ModuleGraphRulesTest {
 
     @Test
     fun `module-graph-assert gets a well-formed expression for each of the nine graph rules`() {
-        assertEquals(16, moduleGraphExpressions().size)
+        assertEquals(17, moduleGraphExpressions().size)
         assertTrue(moduleGraphExpressions().all { it.split(" -X> ").size == 2 })
     }
 }

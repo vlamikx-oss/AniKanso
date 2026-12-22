@@ -87,8 +87,10 @@ internal enum class AgentRule(
     ),
     ARCH_09(
         "AF-ARCH-09",
-        "No main source set depends on `core:testing`.",
-        "depend on core:testing from a test source set (commonTest, jvmTest, androidHostTest) instead",
+        "No main source set depends on `core:testing` or on a Feature's `testing`. A Feature's `testing` depends " +
+            "only on its own `api`, `core:model` and `core:common`.",
+        "depend on a testing module from a test source set (commonTest, jvmTest, androidHostTest) instead; in a " +
+            "Feature's testing module, keep only fakes of its own api",
         GRAPH_CHECK,
         LAYERS_ADR,
     ),
@@ -189,7 +191,7 @@ internal enum class AgentRule(
     TEST_01(
         "AF-TEST-01",
         "No test imports a mocking library.",
-        "write a fake of the interface (core:testing holds the shared ones) and pass it in",
+        "write a fake of the interface (core:testing and a Feature's testing hold the shared ones) and pass it in",
         SOURCE_CHECK,
         "0042-portable-common-code.md",
     ),
