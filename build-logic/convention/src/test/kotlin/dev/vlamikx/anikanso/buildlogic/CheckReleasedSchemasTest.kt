@@ -18,7 +18,8 @@ class CheckReleasedSchemasTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val project get() = File(folder.root, "project")
+    private val project get() = File(folder.root, projectName)
+    private var projectName = "project"
     private val origin get() = File(folder.root, "origin")
 
     @Test
@@ -79,7 +80,7 @@ class CheckReleasedSchemasTest {
         schema(1, "changed")
         commit()
         git(project, "push", "--quiet", "origin", "HEAD:main")
-        project.deleteRecursively()
+        projectName = "clone"
         git(
             folder.root,
             "clone",
@@ -88,7 +89,7 @@ class CheckReleasedSchemasTest {
             "--no-tags",
             "--branch=main",
             origin.gitUrl(),
-            "project",
+            projectName,
         )
 
         assertContains(check().buildAndFail().output, "the one v0.1.0 was released with, at $SCHEMAS/1.json")
