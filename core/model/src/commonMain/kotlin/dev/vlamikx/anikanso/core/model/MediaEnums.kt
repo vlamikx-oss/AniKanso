@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.model
+
+// AniList's own values, under AniList's names, so that a mapper matches them one to one.
+
+enum class MediaType { ANIME, MANGA }
+
+enum class MediaFormat { TV, TV_SHORT, MOVIE, SPECIAL, OVA, ONA, MUSIC, MANGA, NOVEL, ONE_SHOT }
+
+/** Whether a media is out yet. A Library entry's status is [MediaListStatus]. */
+enum class MediaStatus { FINISHED, RELEASING, NOT_YET_RELEASED, CANCELLED, HIATUS }
+
+/** The season an anime starts in, in the order of the year. */
+enum class MediaSeason { WINTER, SPRING, SUMMER, FALL }
+
+/** The status of a Library entry. */
+enum class MediaListStatus { CURRENT, PLANNING, COMPLETED, DROPPED, PAUSED, REPEATING }
+
+/** What the Viewer can add to their Favourites. */
+enum class FavouriteKind { ANIME, MANGA, CHARACTER, STAFF, STUDIO }

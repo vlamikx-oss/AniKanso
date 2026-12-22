@@ -172,6 +172,15 @@ internal enum class AgentRule(
         SOURCE_CHECK,
         "0011-one-viewmodel-per-entry.md",
     ),
+    UI_03(
+        "AF-UI-03",
+        "A Contract's State is `@Immutable`, and its collection properties are `ImmutableList`, `ImmutableSet` or " +
+            "`ImmutableMap`.",
+        "annotate the State with @Immutable, and hold its collections as kotlinx.collections.immutable's " +
+            "ImmutableList, ImmutableSet or ImmutableMap",
+        SOURCE_CHECK,
+        "0077-performance-budget.md",
+    ),
     DOMAIN_01(
         "AF-DOMAIN-01",
         "A `*UseCase` lives in a Feature's `domain`, has one public function, `operator fun invoke`, and imports " +

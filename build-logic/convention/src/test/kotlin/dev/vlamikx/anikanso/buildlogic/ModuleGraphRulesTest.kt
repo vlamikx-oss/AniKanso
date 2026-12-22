@@ -25,6 +25,10 @@ class ModuleGraphRulesTest {
             ":core:ui" to ":core:common",
             ":core:network" to ":core:common",
             ":core:database" to ":core:common",
+            ":core:ui" to ":core:model",
+            ":core:network" to ":core:model",
+            ":core:database" to ":core:model",
+            ":core:sample" to ":core:model",
             ":features:characters:api" to ":core:navigation",
             ":features:characters:domain" to ":core:common",
             ":features:characters:data" to ":features:characters:domain",
@@ -33,6 +37,10 @@ class ModuleGraphRulesTest {
             ":features:characters:presentation" to ":features:characters:domain",
             ":features:characters:presentation" to ":features:settings:api",
             ":features:characters:presentation" to ":core:ui",
+            ":features:characters:api" to ":core:model",
+            ":features:characters:domain" to ":core:model",
+            ":features:characters:data" to ":core:model",
+            ":features:characters:presentation" to ":core:model",
         )
 
         assertEquals(emptyList(), moduleGraphViolations(edges))
@@ -64,6 +72,10 @@ class ModuleGraphRulesTest {
             ":core:navigation" to ":features:characters:api" to "AF-ARCH-06",
             ":core:common" to ":core:ui" to "AF-ARCH-07",
             ":core:designsystem" to ":core:network" to "AF-ARCH-07",
+            ":core:designsystem" to ":core:model" to "AF-ARCH-07",
+            ":core:datastore" to ":core:model" to "AF-ARCH-07",
+            ":core:model" to ":core:common" to "AF-ARCH-07",
+            ":core:sample" to ":core:common" to "AF-ARCH-07",
             ":app:android" to ":features:characters:presentation" to "AF-ARCH-08",
             ":features:characters:data" to ":core:testing" to "AF-ARCH-09",
         )
@@ -75,7 +87,7 @@ class ModuleGraphRulesTest {
 
     @Test
     fun `module-graph-assert gets a well-formed expression for each of the nine graph rules`() {
-        assertEquals(14, moduleGraphExpressions().size)
+        assertEquals(16, moduleGraphExpressions().size)
         assertTrue(moduleGraphExpressions().all { it.split(" -X> ").size == 2 })
     }
 }

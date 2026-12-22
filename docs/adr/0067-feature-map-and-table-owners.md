@@ -1,6 +1,6 @@
 # 0067. The Feature map: nine Features, one writer per Viewer table
 
-Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20 (below)
+Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20 and 2026-12-22 (below)
 
 ## Context
 AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
@@ -71,3 +71,8 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
     delete stands.
 - **Background code that needs another Feature's contract** declares a port in its own `domain`, which the Composition
   root binds to that contract.
+
+## Amendment (2026-12-22): what `core:model` holds
+- `core:model` also holds `SessionState` (ADR-0069), the cards `MediaCard` and `PersonCard` with the types their fields
+  need (ADR-0058), and `MediaSeason`, because `discover:api`'s seasonal chart key carries a season that `media` links to.
+- The picks of a title and of a name are there too, so every screen shows them the same way.

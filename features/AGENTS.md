@@ -17,6 +17,7 @@ complete one. Don't copy it by hand: `scripts/new-feature.sh <name> [--screen <S
 ## The Contract pattern
 
 - The ViewModel extends `ContractViewModel` from `core/ui`; one ViewModel per entry (ADR-0011).
+- The State and its collections are immutable (`[AF-UI-03]`).
 - The Screen is stateless: State in, `(Event) -> Unit` out. Previews and tests render the Screen, not the Route.
 - The Route gets the ViewModel and collects its side effects once, with `CollectSideEffects` (`[AF-UI-02]`).
 - A side effect is a one-off instruction, such as navigate or show a snackbar. Data that must survive is State.

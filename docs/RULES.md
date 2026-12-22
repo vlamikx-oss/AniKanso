@@ -157,6 +157,14 @@ A ViewModel's side effects are collected exactly once, by `CollectSideEffects` i
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0011-one-viewmodel-per-entry.md](adr/0011-one-viewmodel-per-entry.md)
 
+## AF-UI-03
+
+A Contract's State is `@Immutable`, and its collection properties are `ImmutableList`, `ImmutableSet` or `ImmutableMap`.
+
+- Fix: annotate the State with @Immutable, and hold its collections as kotlinx.collections.immutable's ImmutableList, ImmutableSet or ImmutableMap.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0077-performance-budget.md](adr/0077-performance-budget.md)
+
 ## AF-DOMAIN-01
 
 A `*UseCase` lives in a Feature's `domain`, has one public function, `operator fun invoke`, and imports no framework.
