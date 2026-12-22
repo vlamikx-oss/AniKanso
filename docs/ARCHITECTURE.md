@@ -81,6 +81,11 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). It
   migrates from 0.1.0 on, never destructively (ADR-0078). Paged lists load through a `RemoteMediator` into Room
   (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
+- **Sync:** each Feature that keeps something of the Viewer's contributes a `SyncStep`. `SyncRunner`, in the Composition
+  root, runs them in order, one Sync at a time and only while a Viewer is logged in. A screen starts one, and reads how
+  the last one went, through `Sync` in `core/common` (ADR-0067, ADR-0072).
+- **The Viewer:** the first of these steps keeps the `viewer` row, which holds their Viewer options. Every `data` Layer
+  reads those from the database, so titles, names, scores and adult content follow them on every screen.
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
 - **Images:** Coil, on the shared Ktor client, set up in the Composition root (ADR-0026). `CoverImage` in
   `core/designsystem` draws every one of them (ADR-0077).

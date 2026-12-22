@@ -3,6 +3,7 @@
 
 plugins {
     id("anikanso.feature.data")
+    id("anikanso.apollo")
 }
 
 kotlin {

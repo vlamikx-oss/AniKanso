@@ -8,7 +8,8 @@ One folder per Feature, with four Layer modules. `features/settings/` is the sma
 - `domain`: the `XxxRepository` interface and the models. A use case only when it spans repositories or is
   non-trivial, with one `operator fun invoke` (`[AF-DOMAIN-01]`, ADR-0012).
 - `data`: `XxxRepositoryImpl`, DTOs and mappers, all `internal` (`[AF-ARCH-10]`), contributed to the graph by Metro.
-  A remote data source's method takes a `lane: Lane = Lane.Now` and passes it on with `inLane` (ADR-0073).
+  A remote data source's method takes a `lane: Lane = Lane.Now` and passes it on with `inLane` (ADR-0073). Data of the
+  Viewer's is kept by a `SyncStep` (ADR-0067), and Viewer options come from `ViewerDao`, not `auth`.
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
   `XxxScreen.kt`, an `EntryInstaller` for the navigation, and `TestTags` for the smoke test (`docs/RELEASING.md`). A
   top-level destination is also wired in `app/shared`. Open another Feature by its `api`'s NavKey (`[AF-ARCH-05]`).
@@ -29,8 +30,7 @@ Route. The Route collects the side effects once (`[AF-UI-02]`): one-off instruct
 The sample one answers from `SampleData`, which only `data`'s `Sample*.kt` files import (`[AF-ARCH-17]`).
 
 **Settings** several Features read are `DeviceSettings`, in `settings`'s `api`. A Feature's own (ADR-0057) are
-`Setting`s in its `data`, in the one `SettingsStore` behind a `domain` interface, under a unique name that never
-changes, such as `discover_type`: `discover`'s Anime/Manga switch, or `library`'s type, last tabs and sort.
+`Setting`s of the one `SettingsStore` in its `data`, under unique names that never change, such as `discover_type`.
 
 **Tests** (ADR-0078) use fakes, the shared ones in `core/testing` (`[AF-TEST-01]`). `domain`: common tests. `data`: the
 repository on `ScriptedXxxRemoteDataSource` and the virtual clock, the Apollo source on Apollo's test transport.

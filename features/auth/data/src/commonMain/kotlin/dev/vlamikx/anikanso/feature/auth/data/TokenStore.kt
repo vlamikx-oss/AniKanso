@@ -46,7 +46,9 @@ internal class TokenStore(
         val saved = login.token().onFailure { log.w(it) { "The session file can't be read" } }.getOrNull()
         val now = clock.now()
         token = saved?.takeIf { it.isGoodAt(now) }
-        mutableState.value = sessionAtStart(saved, storedViewer.id(), now)
+        // Only a start without a token needs the database, so a Viewer's first frame never waits for it.
+        val storedViewerId = if (saved == null) storedViewer.id() else null
+        mutableState.value = sessionAtStart(saved, storedViewerId, now)
     }
 
     override suspend fun awaitState(): SessionState {

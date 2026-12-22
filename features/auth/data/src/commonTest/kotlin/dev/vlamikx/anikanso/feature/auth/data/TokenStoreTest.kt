@@ -111,7 +111,22 @@ class TokenStoreTest {
             preferencesOf(intPreferencesKey("viewerId") to 7),
             file.withStore { it.read().getOrThrow() },
         )
-        assertEquals(SessionState.Lapsed(7), withTokenStore(file) { it.awaitState() }, "after a restart")
+        withDatabase { database ->
+            database.viewerWriteDao().replace(viewer(id = 7))
+            val session = withTokenStore(file, DatabaseViewer(database)) { it.awaitState() }
+            assertEquals(SessionState.Lapsed(7), session, "after a restart")
+        }
+    }
+
+    @Test
+    fun withoutATokenTheViewerRowDecidesWhoseSessionLapsed() = runTest {
+        withDatabase { database ->
+            assertEquals(SessionState.Guest, withTokenStore(file, DatabaseViewer(database)) { it.awaitState() })
+
+            database.viewerWriteDao().replace(viewer(id = 7))
+
+            assertEquals(SessionState.Lapsed(7), withTokenStore(file, DatabaseViewer(database)) { it.awaitState() })
+        }
     }
 
     @Test

@@ -23,6 +23,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
         MediaEntity::class,
         PersonEntity::class,
         RemoteKeyEntity::class,
+        ViewerEntity::class,
     ],
     version = SCHEMA_VERSION,
 )
@@ -34,6 +35,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun catalogueDao(): CatalogueDao
 
     abstract fun remoteKeyDao(): RemoteKeyDao
+
+    abstract fun viewerDao(): ViewerDao
+
+    abstract fun viewerWriteDao(): ViewerWriteDao
+
+    abstract fun sessionDataDao(): SessionDataDao
 }
 
 /** Room generates the `actual` for each target. It creates the database without reflection. */

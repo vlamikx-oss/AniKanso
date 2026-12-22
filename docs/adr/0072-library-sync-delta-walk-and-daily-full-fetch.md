@@ -1,6 +1,6 @@
 # 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
 
-Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075
+Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, and 2026-12-22 (below)
 
 ## Context
 The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
@@ -90,3 +90,12 @@ So the full fetch:
 
 Both walks also carry each media's `genres` and `synonyms` for the Library's filters and search: about 17% more than
 the card fields alone. A 3,500-entry Library's full fetch is about 8 requests and 410 KB compressed.
+
+## Amendment (2026-12-22): how a Sync ends
+- **A refused token** stops a Sync, as a temporary failure does: the later steps would be refused too. So does a Session
+  that ends or lapses while a step runs.
+- **A step that throws** counts as rejected, so a bug in one Feature's step doesn't keep the others from running.
+- **A Sync has finished** unless a temporary failure stopped it, and the time it did is what the triggers count from. One
+  that a refused token stopped counts too, because only a new login helps, and that starts a Sync of its own.
+- **Whoever started a Sync** can stop waiting for it, such as a screen that closes. It runs on, because others may wait
+  for the same one.
