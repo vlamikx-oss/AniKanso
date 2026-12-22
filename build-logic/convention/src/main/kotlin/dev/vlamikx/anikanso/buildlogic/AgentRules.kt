@@ -48,7 +48,7 @@ internal enum class AgentRule(
     ARCH_04(
         "AF-ARCH-04",
         "A Feature's `data` depends only on its own `domain` and `api`, `core:network`, `core:database`, " +
-            "`core:datastore`, `core:di`, `core:common` and `core:model`.",
+            "`core:datastore`, `core:di`, `core:common`, `core:model` and `core:sample`.",
         "remove the dependency; reach another Feature through the contract in its api, never through its data",
         GRAPH_CHECK,
         LAYERS_ADR,
@@ -141,6 +141,15 @@ internal enum class AgentRule(
         SOURCE_CHECK,
         CLOCK_AND_MIGRATIONS_ADR,
     ),
+    ARCH_17(
+        "AF-ARCH-17",
+        "`core:sample` is imported only in a Feature's `data`, by its `Sample*.kt` files, and in the " +
+            "Composition root. No test imports it.",
+        "move what needs the sample to the data Layer's SampleXxxRemoteDataSource.kt, as features/AGENTS.md " +
+            "shows; a preview or a test builds its own fixtures",
+        SOURCE_CHECK,
+        SAMPLE_ADR,
+    ),
     NET_01(
         "AF-NET-01",
         "Every GraphQL operation has exactly one top-level field. Fragments spread at the root are looked into, and " +
@@ -148,6 +157,13 @@ internal enum class AgentRule(
         "split the operation into one per field, or nest what it asks for under one field",
         "`checkGraphQlOperations`",
         "0073-one-throttle-for-anilist.md",
+    ),
+    NET_02(
+        "AF-NET-02",
+        "The Offline sample sends no request: its Apollo client refuses each one.",
+        "bind the Feature's sample remote data source, as features/AGENTS.md shows",
+        "`SampleRefusal` in `core:network`, while the Offline sample runs",
+        SAMPLE_ADR,
     ),
     NAV_01(
         "AF-NAV-01",
@@ -305,6 +321,13 @@ internal enum class AgentRule(
         "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify`",
         "0049-desktop-testing.md",
     ),
+    RELEASE_07(
+        "AF-RELEASE-07",
+        "A release isn't the Offline sample: `anikanso.sample.offline` isn't `true`.",
+        "drop -Panikanso.sample.offline=true, or take it out of gradle.properties; `ciSmoke` accepts it",
+        RELEASE_CHECK,
+        SAMPLE_ADR,
+    ),
     CI_01(
         "AF-CI-01",
         "A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or " +
@@ -357,6 +380,7 @@ internal enum class AgentRule(
 private const val GRAPH_CHECK = "`assertModuleGraph` (module-graph-assert)"
 private const val SOURCE_CHECK = "`:architecture-tests:test` (Konsist)"
 private const val LAYERS_ADR = "0058-layer-dependency-rules.md"
+private const val SAMPLE_ADR = "0070-offline-sample-on-invented-data.md"
 private const val CLOCK_AND_MIGRATIONS_ADR =
     "0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md"
 private const val RELEASE_CHECK = "`checkRelease` in `:app:android`, which `ciRelease` runs first"

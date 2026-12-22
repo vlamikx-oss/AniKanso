@@ -121,6 +121,18 @@ expect AF-ARCH-15 "features/settings/domain reads System.currentTimeMillis"
 expect AF-ARCH-15 "features/settings/domain reads TimeZone.currentSystemDefault"
 expect AF-ARCH-15 "features/settings/domain reads TimeZoneContext.System"
 
+# core:sample from a data file that isn't a sample one, a domain, a presentation, and a sample file among the tests.
+for plant in data/src/commonMain/SelftestCatalogue domain/src/commonMain/SelftestCatalogue \
+    presentation/src/commonMain/SelftestCatalogue data/src/commonTest/SampleSelftestTest; do
+    layer=${plant%%/*}
+    source_set=$(printf '%s' "$plant" | cut -d/ -f3)
+    put "features/settings/$layer/src/$source_set/kotlin/dev/vlamikx/anikanso/feature/settings/$layer/${plant##*/}.kt" \
+        "package dev.vlamikx.anikanso.feature.settings.$layer
+
+import dev.vlamikx.anikanso.core.sample.SampleData"
+    expect AF-ARCH-17 "$source_set of features/settings/$layer imports dev.vlamikx.anikanso.core.sample.SampleData"
+done
+
 put features/settings/api/$pkg/feature/settings/api/SelftestKey.kt \
     'package dev.vlamikx.anikanso.feature.settings.api
 
@@ -239,12 +251,13 @@ put features/settings/data/src/commonMain/graphql/Selftest.graphql \
     'query Selftest { Viewer { id } media: Media(id: 1) { id } }'
 expect AF-NET-01 "query Selftest has 2 top-level fields: Viewer, media: Media"
 
-# checkRelease runs with RELEASE_TAG=v9.9.9 and no signing variables (below).
+# checkRelease runs with RELEASE_TAG=v9.9.9, no signing variables and the Offline sample (below).
 sed 's/^versionCode=.*/versionCode=1001/' "$work/version.properties" >"$work/version.tmp"
 mv "$work/version.tmp" "$work/version.properties"
 expect AF-RELEASE-01 "versionCode 1001 doesn't match versionName"
 expect AF-RELEASE-02 "tag v9.9.9 doesn't match versionName"
 expect AF-RELEASE-03 "SIGNING_STORE_FILE, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD aren't set"
+expect AF-RELEASE-07 "the release would run on the Offline sample"
 
 # checkReproducibleRelease builds the APK, which the plants above break, so it runs in a clean copy of its own (below),
 # with a version name that changes on every build. R8 can't strip it: it is in the manifest.
@@ -256,6 +269,20 @@ mkdir "$repro"
 printf '\nandroid { defaultConfig { versionNameSuffix = "-" + System.nanoTime() } }\n' \
     >>"$repro/app/android/build.gradle.kts"
 expect AF-RELEASE-04 "a second build of the release APK differs"
+
+# The Offline sample's refusal happens in the running app, so its plant is a test that sends a request in the sample and
+# wants an answer, as a Feature without its sample binding would. It runs in the clean copy, where the code compiles.
+refusal_test=core/network/src/commonTest/kotlin/dev/vlamikx/anikanso/core/network/SelftestRefusalTest.kt
+printf '%s\n' 'package dev.vlamikx.anikanso.core.network
+
+import kotlin.test.Test
+import kotlin.test.assertNull
+
+class SelftestRefusalTest {
+    @Test
+    fun sendsARequest() = networkTest(offlineSample = true) { assertNull(send("planted").await().exceptionOrNull()) }
+}' >"$repro/$refusal_test"
+expect AF-NET-02 "the Offline sample sent TestQuery to AniList"
 
 # The smoke test needs a device to find a missing keep rule, so its plant is a flow that fails: android-smoke.sh runs
 # with stand-ins for adb, apksigner and maestro, the last of which fails (ADR-0060). It proves the message.
@@ -323,6 +350,7 @@ log="$work/selftest.log"
 echo "Running the checks in $work …"
 if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
     RELEASE_TAG=v9.9.9 ./gradlew $gradle_memory --continue --console=plain -Panikanso.strictExperimentalApis=true \
+    -Panikanso.sample.offline=true \
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings \
     checkGraphQlOperations checkRulesDoc :core:database:checkReleasedSchemas \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
@@ -336,6 +364,22 @@ if (cd "$repro" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_A
     :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
     echo "FAIL  the release was reproducible with a time stamp in it"
     exit 1
+fi
+
+echo "Sending a request in the Offline sample …"
+refusal_log="$work/selftest-refusal.log"
+if (cd "$repro" && ./gradlew $gradle_memory --console=plain :core:network:jvmTest --tests '*SelftestRefusalTest') \
+    >"$refusal_log" 2>&1; then
+    echo "FAIL  the Offline sample sent a request"
+    exit 1
+fi
+# The build names only the exception; the test's report has its message.
+refusal_report="$repro/core/network/build/test-results/jvmTest/TEST-dev.vlamikx.anikanso.core.network.SelftestRefusalTest.xml"
+if [ -f "$refusal_report" ]; then
+    cat "$refusal_report" >>"$log"
+else
+    echo "FAIL  the planted request was never sent. The build says:"
+    grep -A 20 -E '^(e:|FAILURE:)' "$refusal_log" || tail -n 40 "$refusal_log"
 fi
 
 echo "Running the smoke test against a flow that fails …"

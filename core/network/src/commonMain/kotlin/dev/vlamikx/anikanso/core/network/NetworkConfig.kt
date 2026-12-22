@@ -25,4 +25,6 @@ data class NetworkConfig(
     val retryDelay: Duration,
     /** Whether to log each request line and response status. Headers and bodies are never logged. */
     val logRequests: Boolean,
+    /** Whether the app runs on the Offline sample, where the Apollo client refuses every request (ADR-0070). */
+    val offlineSample: Boolean,
 )

@@ -30,7 +30,8 @@ private val GraphRules: List<Pair<AgentRule, List<String>>> = listOf(
     AgentRule.ARCH_02 to listOf(":features:[^:]+:domain -X> (?!:core:(common|model)$).*"),
     AgentRule.ARCH_03 to listOf(":features:[^:]+:api -X> (?!:core:(navigation|model)$).*"),
     AgentRule.ARCH_04 to listOf(
-        """:features:([^:]+):data -X> (?!:features:\1:(domain|api)$|:core:(network|database|datastore|di|common|model)$).*""",
+        """:features:([^:]+):data -X> (?!:features:\1:(domain|api)$|""" +
+            """:core:(network|database|datastore|di|common|model|sample)$).*""",
     ),
     AgentRule.ARCH_05 to listOf(
         """:features:([^:]+):presentation -X> (?!:features:\1:domain$|:features:[^:]+:api$|""" +
