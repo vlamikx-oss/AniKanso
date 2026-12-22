@@ -36,6 +36,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "AniList"
 SPDX-License-Identifier = "LicenseRef-AniList-API-Terms"
 
+# Google's Material Symbols, the icons of `AppIcons` (ADR-0074).
+[[annotations]]
+path = "core/designsystem/src/commonMain/composeResources/drawable/symbol_*.xml"
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
 # The Contributor Covenant 3.0, adapted.
 [[annotations]]
 path = "CODE_OF_CONDUCT.md"

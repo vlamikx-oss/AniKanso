@@ -17,7 +17,11 @@ import androidx.compose.ui.Modifier
  * Shows [text] above the one control in [content] while a mouse hovers it, the keyboard focuses it or a finger
  * long-presses it. It names an icon-only control, or the shortcut of a control, for whoever can't guess it.
  *
- * It never replaces the control's own label: an icon keeps its `contentDescription` for a screen reader.
+ * It never replaces the control's own label: an icon keeps its `contentDescription` for a screen reader. Where the
+ * tooltip and the label are the same words, use [Hint] or [ControlHint], which set both.
+ *
+ * In a [ClickableSurface] with a context menu, a finger's long press on [content] shows the tooltip and not the
+ * menu.
  */
 // `TooltipBox` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,7 +31,7 @@ fun Tooltip(text: String, modifier: Modifier = Modifier, content: @Composable ()
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(text) } },
         state = rememberTooltipState(),
-        modifier = modifier,
+        modifier = modifier.claimLongPress(),
         // A focusable tooltip would take the focus from the control it names as soon as the keyboard shows it.
         focusable = false,
         content = content,

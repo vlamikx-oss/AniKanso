@@ -181,6 +181,14 @@ A Contract's State is `@Immutable`, and its collection properties are `Immutable
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0077-performance-budget.md](adr/0077-performance-budget.md)
 
+## AF-UI-04
+
+Icons come from `core:designsystem`'s `AppIcons`: nothing imports `androidx.compose.material.icons`.
+
+- Fix: draw an AppIcons entry with its painter(); for a new meaning, add an entry with its two Material Symbols files.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0074-design-language-shelf-vermilion-sumi-enso.md](adr/0074-design-language-shelf-vermilion-sumi-enso.md)
+
 ## AF-DOMAIN-01
 
 A `*UseCase` lives in a Feature's `domain`, has one public function, `operator fun invoke`, and imports no framework.

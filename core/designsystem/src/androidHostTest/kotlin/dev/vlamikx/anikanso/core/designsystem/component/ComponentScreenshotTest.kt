@@ -3,12 +3,13 @@
 
 package dev.vlamikx.anikanso.core.designsystem.component
 
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIconsPreview
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverThemePreview
 import dev.vlamikx.anikanso.core.testing.screenshot.ScreenshotTest
 import dev.vlamikx.anikanso.core.testing.screenshot.captureFormFactors
 import kotlin.test.Test
 
-/** The components whose layout depends on the window, in every window of the form-factor matrix. */
+/** The components in every window of the form-factor matrix. */
 class ComponentScreenshotTest : ScreenshotTest() {
 
     @Test
@@ -27,4 +28,19 @@ class ComponentScreenshotTest : ScreenshotTest() {
 
     @Test
     fun coverTheme() = captureFormFactors("CoverTheme") { CoverThemePreview() }
+
+    @Test
+    fun appIcons() = captureFormFactors("AppIcons") { AppIconsPreview() }
+
+    @Test
+    fun hint() = captureFormFactors("Hint") { HintPreview() }
+
+    @Test
+    fun iconValue() = captureFormFactors("IconValue") { IconValuePreview() }
+
+    @Test
+    fun statTile() = captureFormFactors("StatTile") { StatTilePreview() }
+
+    @Test
+    fun iconToggle() = captureFormFactors("IconToggle") { IconTogglePreview() }
 }
