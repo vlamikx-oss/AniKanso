@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -75,7 +74,7 @@ private fun CardPlaceholder() {
 @Composable
 private fun CompactPlaceholder() {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Placeholder(Modifier.size(40.dp, 56.dp), MaterialTheme.shapes.extraSmall)
+        Placeholder(Modifier.size(40.dp, 56.dp), RoundedCornerShape(AniKansoTheme.sizes.coverCorner))
         Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
             Placeholder(Modifier.size(200.dp, 12.dp))
             Placeholder(Modifier.size(110.dp, 10.dp))
@@ -85,9 +84,8 @@ private fun CompactPlaceholder() {
 
 @Composable
 private fun PosterPlaceholder() {
-    val width = AniKansoTheme.sizes.posterWidth
     Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
-        Placeholder(Modifier.width(width).height(width * 3 / 2), MaterialTheme.shapes.medium)
+        Placeholder(Modifier.size(AniKansoTheme.sizes.posterWidth, 192.dp), MaterialTheme.shapes.medium)
         Placeholder(Modifier.size(80.dp, 12.dp))
     }
 }

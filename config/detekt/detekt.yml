@@ -39,6 +39,8 @@ Compose:
       - LocalThemeTone
       # Which part of a row with a context menu a finger presses: the row or a tooltip in it (core:designsystem).
       - LocalLongPressClaim
+      # Whether adult covers are blurred, from the Setting, which the design system may not read (ADR-0077).
+      - LocalBlurAdultCovers
       # The time left of a wait AniList asked for, which every spinner shows (core:ui, ADR-0073).
       - LocalAniListCountdown
       # The keyboard shortcuts the shown screens add (core:ui).

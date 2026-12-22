@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package __PACKAGE__.feature.__feature__.data
+
+import __PACKAGE__.core.common.Lane
+import __PACKAGE__.core.model.PersonCard
+
+/**
+ * What the __feature__ Feature asks AniList for. [Apollo__Feature__RemoteDataSource] asks it,
+ * [Sample__Feature__RemoteDataSource] answers in the Offline sample, and [Bound__Feature__RemoteDataSource] picks one
+ * of them.
+ *
+ * Every method takes the lane of its request, because only the caller knows whether someone waits for the answer.
+ */
+internal interface __Feature__RemoteDataSource {
+
+    /** The items, as the cards they are shown as. A failure is an `AppError`. */
+    suspend fun items(lane: Lane = Lane.Now): Result<List<PersonCard>>
+}

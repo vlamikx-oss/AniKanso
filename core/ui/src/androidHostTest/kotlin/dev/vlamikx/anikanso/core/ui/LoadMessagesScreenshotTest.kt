@@ -11,7 +11,7 @@ import kotlin.test.Test
 class LoadMessagesScreenshotTest : ScreenshotTest() {
 
     @Test
-    fun loading() = captureFormFactors("LoadingMessage") { LoadingMessagePreview() }
+    fun loading() = captureFormFactors("LoadingMessage", inspectionMode = true) { LoadingMessagePreview() }
 
     @Test
     fun offline() = captureFormFactors("LoadFailureMessage_Offline") { OfflineMessagePreview() }

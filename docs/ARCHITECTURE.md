@@ -82,7 +82,8 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
   `core/ui`'s `LoadFailure` turns the error into one of the three reasons a screen gives. Its `LoadingMessage` counts down
   while AniList asks the app to wait (ADR-0073).
-- **Images:** Coil, on the shared Ktor client, set up in the Composition root (ADR-0026).
+- **Images:** Coil, on the shared Ktor client, set up in the Composition root (ADR-0026). `CoverImage` in
+  `core/designsystem` draws every one of them (ADR-0077).
 
 ## UI and the desktop
 

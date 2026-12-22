@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package __PACKAGE__.feature.__feature__.data
+
+import __PACKAGE__.core.common.Lane
+import __PACKAGE__.core.model.PersonCard
+import __PACKAGE__.core.network.executeForData
+import __PACKAGE__.core.network.inLane
+import __PACKAGE__.core.network.toPersonCard
+import __PACKAGE__.feature.__feature__.data.graphql.__Feature__ItemsQuery
+import com.apollographql.apollo.ApolloClient
+import dev.zacsweers.metro.Inject
+
+/** Asks AniList, with the operations in `src/commonMain/graphql`. */
+@Inject
+internal class Apollo__Feature__RemoteDataSource(private val client: ApolloClient) : __Feature__RemoteDataSource {
+
+    override suspend fun items(lane: Lane): Result<List<PersonCard>> =
+        client.query(__Feature__ItemsQuery()).inLane(lane).executeForData().map { data ->
+            data.Page?.studios.orEmpty().filterNotNull().map { it.studioCardFields.toPersonCard() }
+        }
+}

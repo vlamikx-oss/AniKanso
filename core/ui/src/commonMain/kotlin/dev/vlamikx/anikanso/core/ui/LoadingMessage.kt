@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,7 +31,8 @@ import kotlin.time.Duration.Companion.seconds
  * A spinner, centred where the content would be, for a screen with nothing to show yet. While AniList asks the app to
  * wait, the time left counts down under it (ADR-0073).
  *
- * A preview shows it still, by `LocalInspectionMode`: a screenshot waits for animations to end, and a spinner never does.
+ * In inspection mode, as in a preview, the spinner stands still. Capture a screenshot of it with `inspectionMode = true`:
+ * a capture waits for animations to end, and this one never does.
  */
 @Composable
 fun LoadingMessage(modifier: Modifier = Modifier) {
@@ -74,8 +74,6 @@ private fun Duration.minutesAndSeconds(): String =
 @Composable
 internal fun LoadingMessagePreview() {
     AniKansoPreview {
-        CompositionLocalProvider(LocalInspectionMode provides true) {
-            Surface { SpinnerWithWait(wait = 42.seconds) }
-        }
+        Surface { SpinnerWithWait(wait = 42.seconds) }
     }
 }

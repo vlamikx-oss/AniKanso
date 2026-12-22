@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package __PACKAGE__.feature.__feature__.data
+
+import __PACKAGE__.core.common.AppError
+import __PACKAGE__.core.model.PersonCard
+import __PACKAGE__.core.model.PersonKind
+import __PACKAGE__.core.model.PersonName
+import __PACKAGE__.core.network.graphql.fragment.StudioCardFields
+import __PACKAGE__.feature.__feature__.data.graphql.__Feature__ItemsQuery
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.annotations.ApolloExperimental
+import com.apollographql.apollo.testing.QueueTestNetworkTransport
+import com.apollographql.apollo.testing.enqueueTestNetworkError
+import com.apollographql.apollo.testing.enqueueTestResponse
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+/** What the Feature makes of AniList's answers, which Apollo's test transport gives (ADR-0078). */
+// Apollo's test transport is experimental. Every opt-in is allowed where an API needs it (ADR-0014).
+@OptIn(ApolloExperimental::class)
+class Apollo__Feature__RemoteDataSourceTest {
+
+    private val client = ApolloClient.Builder().networkTransport(QueueTestNetworkTransport()).build()
+    private val remote = Apollo__Feature__RemoteDataSource(client)
+
+    @Test
+    fun givesTheCardsAndSkipsWhatAniListLeavesOut() = runTest {
+        val studio = __Feature__ItemsQuery.Studio("Studio", StudioCardFields(id = 1, name = "First"))
+        val page = __Feature__ItemsQuery.Page(studios = listOf(studio, null))
+        client.enqueueTestResponse(__Feature__ItemsQuery(), __Feature__ItemsQuery.Data(page))
+
+        val cards = remote.items().getOrThrow()
+
+        assertEquals(listOf(PersonCard(PersonKind.STUDIO, 1, PersonName(full = "First"))), cards)
+    }
+
+    @Test
+    fun failsWithAnAppError() = runTest {
+        client.enqueueTestNetworkError()
+
+        assertIs<AppError.Network>(remote.items().exceptionOrNull())
+    }
+}

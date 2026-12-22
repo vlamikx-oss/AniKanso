@@ -9,6 +9,7 @@ translation is a set of small files, one per module, plus a line for Android.
 | :--- | :--- |
 | A Feature's screens | `features/<name>/presentation/src/commonMain/composeResources/values/strings.xml` |
 | Strings that several Features share | `core/resources/src/commonMain/composeResources/values/strings.xml` |
+| The shared components, such as the login card | `core/designsystem/src/commonMain/composeResources/values/strings.xml` |
 | The app shell and the desktop menu bar | `app/shared/src/commonMain/composeResources/values/strings.xml` |
 | The app's name on Android | `app/android/src/main/res/values/strings.xml` |
 | The store listing | `fastlane/metadata/android/<locale>/` |

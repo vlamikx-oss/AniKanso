@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.app.shared
 import coil3.SingletonImageLoader
 import dev.vlamikx.anikanso.core.common.AniListLockout
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
+import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import kotlinx.serialization.modules.SerializersModule
@@ -26,8 +27,11 @@ interface AppGraphBase : ViewModelGraph {
     /** One per `api` Layer. */
     val navKeySerializers: Set<SerializersModule>
 
-    /** Creates the image loader behind every `AsyncImage`. */
+    /** Creates the image loader behind every `CoverImage`. */
     val imageLoaderFactory: SingletonImageLoader.Factory
+
+    /** The Settings that several Features read, such as whether adult covers are blurred. */
+    val deviceSettings: DeviceSettings
 
     /** The settings the user picked, such as the theme the whole app is drawn in. */
     val settingsRepository: SettingsRepository
@@ -35,5 +39,6 @@ interface AppGraphBase : ViewModelGraph {
     /** The wait AniList asks for after too many requests, which every spinner counts down. */
     val aniListLockout: AniListLockout
 
+    /** The one clock of the app, which that wait ends by. */
     val clock: Clock
 }

@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# AniList's favourite studios, to have something to show. Replace it with the Feature's own operations. Each has one
+# top-level field ([AF-NET-01]), a Page asks for 50, and what fills a card spreads a fragment of core:network.
+query __Feature__Items {
+  Page(page: 1, perPage: 50) {
+    studios(sort: FAVOURITES_DESC) {
+      ...StudioCardFields
+    }
+  }
+}

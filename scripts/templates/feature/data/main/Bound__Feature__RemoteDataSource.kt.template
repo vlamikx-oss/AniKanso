@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package __PACKAGE__.feature.__feature__.data
+
+import __PACKAGE__.core.common.BuildInfo
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+
+/** The [__Feature__RemoteDataSource] of this build: the sample one in the Offline sample, else AniList (ADR-0070). */
+@ContributesBinding(AppScope::class)
+@Inject
+internal class Bound__Feature__RemoteDataSource(
+    buildInfo: BuildInfo,
+    apollo: () -> Apollo__Feature__RemoteDataSource,
+    sample: () -> Sample__Feature__RemoteDataSource,
+) : __Feature__RemoteDataSource by if (buildInfo.offlineSample) sample() else apollo()
