@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="move_earlier">Nach vorne verschieben</string>
+    <string name="move_later">Nach hinten verschieben</string>
+</resources>

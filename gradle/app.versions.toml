@@ -7,6 +7,9 @@
 [versions]
 # Time zones and calendar dates, and the HTTP date format. `kotlin.time` has the clock and `Instant` (ADR-0078).
 kotlinx-datetime = "0.9.1"
+# Drag to reorder, only inside `core:designsystem` (ADR-0068).
+reorderable = "3.1.0"
 
 [libraries]
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }

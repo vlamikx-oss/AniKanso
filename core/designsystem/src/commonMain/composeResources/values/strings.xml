@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- In the menu of a tile the user can reorder, such as a favourite: swaps it with the one before or after it. -->
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+</resources>
