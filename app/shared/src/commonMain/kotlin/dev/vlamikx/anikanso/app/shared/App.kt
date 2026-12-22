@@ -5,7 +5,6 @@ package dev.vlamikx.anikanso.app.shared
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +26,7 @@ import dev.vlamikx.anikanso.app.shared.generated.resources.Res
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_settings
 import dev.vlamikx.anikanso.app.shared.generated.resources.settings
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveNavigationScaffold
+import dev.vlamikx.anikanso.core.designsystem.component.NavigationLabel
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
@@ -102,7 +102,7 @@ fun App(
                                 selected = backStack.firstOrNull() == destination.key,
                                 onClick = { navigator.replaceRoot(destination.key) },
                                 icon = { DestinationIcon(destination) },
-                                label = { Text(stringResource(destination.label)) },
+                                label = { NavigationLabel(stringResource(destination.label)) },
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             )
                         }
