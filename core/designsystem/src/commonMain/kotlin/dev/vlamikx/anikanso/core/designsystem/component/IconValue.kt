@@ -28,7 +28,8 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
  * An icon and its [value], such as the episodes icon and "9 / 12", which [hint] says in words: "Episode 9 of 12".
  *
  * The icon is outlined and quiet, or [filled] in the primary colour where the value stands out, as the Viewer's score
- * does. It grows with [textStyle] and with the font size the user picked.
+ * does. It is as tall as a line of [textStyle], whose line height is in sp as Material's are, so it grows with
+ * the font size the user picked.
  */
 @Composable
 fun IconValue(
@@ -42,7 +43,10 @@ fun IconValue(
     Hint(hint, modifier) { IconAndValue(icon, value, filled, textStyle) }
 }
 
-/** A headline number in a tonal tile, such as a title's average score, which [hint] says in words. */
+/**
+ * A headline number in a tonal tile, such as a title's average score, which [hint] says in words. Its icon is filled,
+ * as an [IconValue] that stands out is; it isn't a control, so that says nothing about a state.
+ */
 @Composable
 fun StatTile(icon: AppIcons, value: String, hint: String, modifier: Modifier = Modifier) {
     Hint(hint, modifier) {

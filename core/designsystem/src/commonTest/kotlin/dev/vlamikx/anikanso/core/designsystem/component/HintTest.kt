@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -12,10 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -78,6 +81,19 @@ class HintTest {
         onNodeWithContentDescription(INBOX).assert(hasRole(Role.Button)).performClick()
 
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun aButtonWithATerseTextIsReadAsItsHintOnly() = runComposeUiTest {
+        setContent {
+            Themed {
+                ControlHint("Watched episode 10") { label ->
+                    FilledTonalButton(onClick = {}, modifier = label) { Text("+1", Modifier.clearAndSetSemantics {}) }
+                }
+            }
+        }
+
+        assertEquals(listOf("Watched episode 10 | "), spokenNodes())
     }
 
     @Test

@@ -142,11 +142,11 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Every icon of the app, one entry per meaning, so an icon means the same thing on every screen (ADR-0074). No other
- * icon is drawn (`[AF-UI-04]`).
+ * Every icon of the app, one entry per meaning, so an icon means the same thing on every screen (ADR-0074). Draw no
+ * other; importing Material's own icons fails `[AF-UI-04]`.
  *
- * Each entry has two styles: outlined while idle or unselected, and filled while selected or on. An icon never stands
- * alone: `Hint`, or a component built on it, names it.
+ * Each entry has two styles: outlined while idle or unselected, and filled while selected or on. An icon with no
+ * words beside it needs a name: give it one with `Hint`, `ControlHint` or a component built on them.
  *
  * They are Google's Material Symbols Rounded at weight 400, grade 0 and optical size 24. To add one, save its two files
  * from `https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/<symbol>/default/24px.xml`, and

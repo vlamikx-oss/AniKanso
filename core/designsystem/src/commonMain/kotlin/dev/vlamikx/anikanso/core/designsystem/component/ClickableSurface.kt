@@ -61,8 +61,8 @@ import kotlinx.collections.immutable.persistentListOf
  * background, so the tint shows through.
  *
  * When [contextMenu] has items, they open in a menu on a right click, a long press, Shift+F10 or the Menu key, and a
- * screen reader offers each of them as an action of the area. A long press on something in [content] that has a
- * [Tooltip] shows that tooltip instead of the menu.
+ * screen reader offers each of them as an action of the area. A finger's long press on something in [content] that
+ * has a [Tooltip] shows that tooltip instead of the menu.
  */
 @Composable
 fun ClickableSurface(

@@ -1,6 +1,6 @@
 # 0061. REUSE: headers on code, REUSE.toml for the rest
 
-Status: accepted (2026-11-28)
+Status: accepted (2026-11-28), amended 2026-12-22 (below)
 
 ## Context
 Every file must state its license and copyright in a form REUSE 3.3 reads (ADR-0001, §12), and `init-template.sh
@@ -35,3 +35,8 @@ Kotlin file; the git history is the record of who wrote what. Init renames the h
 names, so an app's files say "The <Name> contributors". A file type that is neither headed nor covered fails
 `reuse-lint.sh`, which names the fix. The `fsfe/reuse` image is pinned by tag, not digest, because Renovate's regex
 manager here reads versions only.
+
+## Amendment (2026-12-22): the Material Symbols icons are covered by path
+The icon set of ADR-0074 is over a hundred vectors, committed almost as Google serves them. `REUSE.toml` marks them
+Apache-2.0 by their name, `symbol_*.xml`, in place of a header in each. A drawable of our own in the same folder has
+another name, and carries the project's header.
