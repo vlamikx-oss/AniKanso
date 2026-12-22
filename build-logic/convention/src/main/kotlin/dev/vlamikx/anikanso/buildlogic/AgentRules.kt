@@ -139,7 +139,7 @@ internal enum class AgentRule(
         "take a kotlin.time.Clock, or core:common's TimeZoneProvider for a calendar date, from the dependency graph; " +
             "a test passes core:testing's testClock() and TestTimeZoneProvider",
         SOURCE_CHECK,
-        "0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md",
+        CLOCK_AND_MIGRATIONS_ADR,
     ),
     ARCH_17(
         "AF-ARCH-17",
@@ -220,6 +220,15 @@ internal enum class AgentRule(
         "move the platform code into PlatformDatabaseBindings, or into the module that needs it",
         SOURCE_CHECK,
         "0053-database-platform-seam.md",
+    ),
+    DB_02(
+        "AF-DB-02",
+        "A Room schema file that was released never changes: every file of the newest `v*` tag under " +
+            "`core/database/schemas` is still there, with the same content.",
+        "raise the version in AppDatabase, add a migration to it, and restore the released file " +
+            "(git checkout <tag> -- <file>)",
+        "`checkReleasedSchemas` in `:core:database`, which fetches the tag",
+        CLOCK_AND_MIGRATIONS_ADR,
     ),
     TEST_01(
         "AF-TEST-01",
@@ -364,6 +373,8 @@ private const val GRAPH_CHECK = "`assertModuleGraph` (module-graph-assert)"
 private const val SOURCE_CHECK = "`:architecture-tests:test` (Konsist)"
 private const val LAYERS_ADR = "0058-layer-dependency-rules.md"
 private const val SAMPLE_ADR = "0070-offline-sample-on-invented-data.md"
+private const val CLOCK_AND_MIGRATIONS_ADR =
+    "0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md"
 private const val RELEASE_CHECK = "`checkRelease` in `:app:android`, which `ciRelease` runs first"
 private const val VERSIONING_ADR = "0022-versioning.md"
 private const val WORKFLOW_CHECK = "`scripts/ci/lint-workflows.sh`, in `verify`"

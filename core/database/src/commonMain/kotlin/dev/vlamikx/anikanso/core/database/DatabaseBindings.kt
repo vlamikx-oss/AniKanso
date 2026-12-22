@@ -48,8 +48,12 @@ object DatabaseBindings {
 fun inMemoryAppDatabase(dispatchers: DispatcherProvider): AppDatabase =
     Room.inMemoryDatabaseBuilder(AppDatabaseConstructor::initialize).buildAppDatabase(dispatchers)
 
-/** What every platform shares: the bundled SQLite (ADR-0007), and queries on the I/O dispatcher. */
+/**
+ * What every platform shares: the bundled SQLite (ADR-0007), queries on the I/O dispatcher, and the migrations. There is
+ * no destructive fallback, in any build: the database holds edits that AniList doesn't have yet (ADR-0078).
+ */
 internal fun RoomDatabase.Builder<AppDatabase>.buildAppDatabase(dispatchers: DispatcherProvider): AppDatabase =
     setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(dispatchers.io)
+        .apply { Migrations.all.forEach { addMigrations(it) } }
         .build()
