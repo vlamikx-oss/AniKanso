@@ -317,6 +317,14 @@ A release isn't the Offline sample: `anikanso.sample.offline` isn't `true`.
 - Checked by: `checkRelease` in `:app:android`, which `ciRelease` runs first.
 - Why: [adr/0070-offline-sample-on-invented-data.md](adr/0070-offline-sample-on-invented-data.md)
 
+## AF-RELEASE-08
+
+AniList's live schema accepts every AniList operation and fragment.
+
+- Fix: change the operation, or refresh the committed schema with ./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection.
+- Checked by: `checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't.
+- Why: [adr/0031-apollo-default-engines.md](adr/0031-apollo-default-engines.md)
+
 ## AF-CI-01
 
 A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or `scripts/ci/<name>.sh`, with no shell syntax and no `${{ }}` expression.

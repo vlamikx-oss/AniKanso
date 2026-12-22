@@ -37,8 +37,7 @@ abstract class CheckGraphQlOperationsTask : DefaultTask() {
 
     @TaskAction
     fun check() {
-        val root = rootDirectory.get().asFile
-        val files = documents.files.map { GraphQlFile(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
+        val files = readGraphQlFiles(documents, rootDirectory.get().asFile)
         val violations = topLevelFieldViolations(files)
         if (violations.isNotEmpty()) throw GradleException(violations.joinToString(separator = "\n"))
         report.get().asFile.writeText("Every operation in ${files.size} files has one top-level field.\n")

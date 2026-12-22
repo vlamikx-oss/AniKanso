@@ -328,6 +328,14 @@ internal enum class AgentRule(
         RELEASE_CHECK,
         SAMPLE_ADR,
     ),
+    RELEASE_08(
+        "AF-RELEASE-08",
+        "AniList's live schema accepts every AniList operation and fragment.",
+        "change the operation, or refresh the committed schema with " +
+            "./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection",
+        "`checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't",
+        "0031-apollo-default-engines.md",
+    ),
     CI_01(
         "AF-CI-01",
         "A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or " +

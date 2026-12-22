@@ -10,7 +10,7 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 - `anikanso.feature.api`, `.domain`, `.data`, `.presentation`: one per Layer, each with what that Layer may use.
   `anikanso.feature.testing`: the fakes of a Feature's `api`.
 - `anikanso.screenshots`: Roborazzi with accessibility checks. `anikanso.metro`: Metro DI.
-- `anikanso.apollo`: GraphQL operations. `anikanso.apollo.schema`: the schema, in `core:network`.
+- `anikanso.apollo`: GraphQL operations. `anikanso.apollo.schema`: the schema, in `core:network`, and its live check.
 - `anikanso.serialization`: kotlinx.serialization outside a Feature. `anikanso.room`: Room, with KSP.
 - A module applies only these, never a third-party plugin by its ID: the plugins are on this build's classpath.
 - `anikanso.android.application`, `anikanso.desktop.application`, `anikanso.baselineprofile`: the apps.

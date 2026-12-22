@@ -18,13 +18,16 @@ A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.de
    signing secrets, attests the files' build provenance, and creates the GitHub Release with git-cliff's notes for the
    version (`scripts/ci/publish-release.sh`). docs/CI.md lists the secrets it needs.
 
-`ciRelease` runs `checkRelease` first, and nothing is built when it fails. It prints one line per problem:
+`ciRelease` runs `checkRelease` and `checkLiveSchema` first, and nothing is built when one fails. They print one line
+per problem:
 
 - `[AF-RELEASE-01]`: `versionName` isn't `MAJOR.MINOR.PATCH`, or `versionCode` doesn't follow the formula. The line
   gives the right code.
 - `[AF-RELEASE-02]`: no tag of the built commit is `v<versionName>`.
 - `[AF-RELEASE-03]`: a signing variable is missing, or the keystore doesn't exist.
 - `[AF-RELEASE-07]`: `anikanso.sample.offline=true` is set, so the release would be the Offline sample.
+- `[AF-RELEASE-08]`: AniList's live schema rejects an operation, or couldn't be downloaded. While AniList isn't
+  answering, the release waits: run it again later.
 
 The release tag is, first found first: `RELEASE_TAG`, the tag a GitHub Actions run was pushed for
 (`GITHUB_REF_TYPE=tag`, `GITHUB_REF_NAME`), or the `v…` tags on HEAD. Set `RELEASE_TAG=v<versionName>` to try a

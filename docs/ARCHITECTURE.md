@@ -65,6 +65,7 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **Network:** Apollo talks to AniList's GraphQL API. Ktor only loads pictures, for Coil. Both run on OkHttp
   (ADR-0031). AniList's schema and the card fragments are in `core/network`; each `data` Layer adds its own
   operations.
+  A release and a weekly CI run check every operation against AniList's live schema (`[AF-RELEASE-08]`).
 - **Rate limit:** every AniList request passes one throttle in `core/network`, which waits when the budget is spent and
   sends what a person waits for before background work (ADR-0073). It also waits out a 429, and pauses background
   work while AniList isn't answering. Identical queries in flight share one request. Each operation has one top-level

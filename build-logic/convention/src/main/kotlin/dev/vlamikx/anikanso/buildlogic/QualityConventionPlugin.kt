@@ -52,8 +52,7 @@ class QualityConventionPlugin : Plugin<Project> {
             group = "verification"
             description = "Checks that every GraphQL operation has exactly one top-level field."
             rootDirectory.set(layout.projectDirectory)
-            // Apollo reads both extensions.
-            documents.from(moduleMainFiles("graphql/**/*.graphql"), moduleMainFiles("graphql/**/*.gql"))
+            documents.from(graphQlDocuments())
             report.set(layout.buildDirectory.file("reports/checkGraphQlOperations.txt"))
         }
         ciCheck(checkGraphQlOperations)
@@ -77,7 +76,12 @@ internal val STRINGS_ADR = AgentRule.L10N_01.why
  * The files under [path] in every module's main source sets (`main`, `commonMain`, `androidMain`, `jvmMain` …), never
  * a test's. Build output, hidden folders and `build-logic` are left out.
  */
-private fun Project.moduleMainFiles(path: String): FileTree = layout.projectDirectory.asFileTree.matching {
-    include("**/src/main/$path", "**/src/*Main/$path")
-    exclude("**/build/**", ".*/**", "build-logic/**")
-}
+internal fun Project.moduleMainFiles(path: String): FileTree =
+    isolated.rootProject.projectDirectory.asFileTree.matching {
+        include("**/src/main/$path", "**/src/*Main/$path")
+        exclude("**/build/**", ".*/**", "build-logic/**")
+    }
+
+/** Every module's GraphQL operations and fragments. Apollo reads both extensions. */
+internal fun Project.graphQlDocuments(): FileTree =
+    moduleMainFiles("graphql/**/*.graphql") + moduleMainFiles("graphql/**/*.gql")

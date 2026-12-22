@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Every week, the checks against AniList's live API, so that a change on its side is found between releases (ADR-0078).
+# They never run on a pull request, which an outage would fail. A failed run emails the owner (docs/CI.md).
+name: watch
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # Monday, 05:00 UTC, on the default branch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live:
+    name: ciWatch
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      # Reads verify's cache and never writes its own.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - run: ./gradlew ciWatch

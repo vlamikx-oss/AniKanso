@@ -130,12 +130,12 @@ private fun Project.registerDesktopReleaseTasks(versionName: String) {
         group = "build"
         description = "Checks the release, then builds the desktop .deb, .rpm and .tar.gz."
         // The one check of the version, the tag and the sample switch, which `:app:android` owns (checkRelease).
-        dependsOn(RELEASE_CHECK_TASK, collect)
+        dependsOn(RELEASE_CHECK_TASK, LIVE_SCHEMA_CHECK_TASK, collect)
     }
     if (runsTask(CI_RELEASE)) {
-        // A wrong version or tag stops the release before anything is packaged, as on Android.
+        // A failed check stops the release before anything is packaged, as on Android.
         tasks.named { it.startsWith("packageRelease") || it == "createReleaseDistributable" }.configureEach {
-            mustRunAfter(RELEASE_CHECK_TASK)
+            mustRunAfter(RELEASE_CHECK_TASK, LIVE_SCHEMA_CHECK_TASK)
         }
     }
     registerCiDesktopSmoke(appFolder)
