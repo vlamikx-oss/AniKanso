@@ -16,6 +16,7 @@ import com.github.takahirom.roborazzi.RoborazziComposeOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.checkRoboAccessibility
 import com.github.takahirom.roborazzi.fontScale
+import com.github.takahirom.roborazzi.inspectionMode
 import com.github.takahirom.roborazzi.roborazziSystemPropertyOutputDirectory
 import com.github.takahirom.roborazzi.size
 import com.github.takahirom.roborazzi.uiMode
@@ -38,6 +39,8 @@ abstract class ScreenshotTest
 /**
  * Captures [content] in every window of [variants], one image each, named `<name>_<variant>.png`. Pass a screen's
  * `@FormFactorPreviews` function as [content], so the previews and the goldens show the same thing.
+ * [inspectionMode] draws it as Android Studio's preview does, where a test gives the pictures to Coil's preview handler
+ * instead of loading them.
  *
  * Roborazzi captures nothing in a plain test run: `recordRoborazziAndroidHostTest` records the goldens, and
  * `verifyRoborazziAndroidHostTest`, which `ciCheck` runs, compares with them.
@@ -45,21 +48,23 @@ abstract class ScreenshotTest
 fun captureFormFactors(
     name: String,
     variants: List<FormFactorVariant> = FormFactorMatrix,
+    inspectionMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     variants.forEach { variant ->
         captureRoboImage(
             file = File(roborazziSystemPropertyOutputDirectory(), "${name}_${variant.name}.png"),
-            roborazziComposeOptions = variant.toComposeOptions(),
+            roborazziComposeOptions = variant.toComposeOptions(inspectionMode),
             content = content,
         )
     }
 }
 
-private fun FormFactorVariant.toComposeOptions() = RoborazziComposeOptions {
+private fun FormFactorVariant.toComposeOptions(inspectionMode: Boolean) = RoborazziComposeOptions {
     size(widthDp = formFactor.widthDp, heightDp = formFactor.heightDp)
     uiMode(if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
     fontScale(fontScale)
+    inspectionMode(inspectionMode)
     addOption(AccessibilityCheck)
 }
 

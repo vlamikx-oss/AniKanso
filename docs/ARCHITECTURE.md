@@ -80,7 +80,8 @@ lists keep `PagingData` out of the State (ADR-0054).
   migrates from 0.1.0 on, never destructively (ADR-0078). Paged lists load through a `RemoteMediator` into Room
   (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
-- **Images:** Coil, on the shared Ktor client, set up in the Composition root (ADR-0026).
+- **Images:** Coil, on the shared Ktor client, set up in the Composition root (ADR-0026). `CoverImage` in
+  `core/designsystem` draws every one of them (ADR-0077).
 
 ## UI and the desktop
 

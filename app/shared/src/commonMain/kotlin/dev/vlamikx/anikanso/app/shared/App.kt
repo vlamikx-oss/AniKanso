@@ -25,6 +25,7 @@ import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_settings
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveNavigationScaffold
+import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.NavigationLabel
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -38,6 +39,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.withShortcut
+import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
@@ -68,7 +70,7 @@ fun App(
     val theme = themeSetting ?: return
 
     AniKansoTheme(themeMode = theme.toThemeMode()) {
-        CompositionLocalProvider(LocalMetroViewModelFactory provides graph.metroViewModelFactory) {
+        ProvideToScreens(graph) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
 
             // The opened link only counts for a new back stack: a restored one already holds it.
@@ -133,6 +135,18 @@ fun App(
             }
         }
     }
+}
+
+/** Gives [content] what the screens read from the app around them: their ViewModels, and whether to blur adult covers. */
+@Composable
+private fun ProvideToScreens(graph: AppGraphBase, content: @Composable () -> Unit) {
+    val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
+        .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
+    CompositionLocalProvider(
+        LocalMetroViewModelFactory provides graph.metroViewModelFactory,
+        LocalBlurAdultCovers provides blurAdultCovers,
+        content = content,
+    )
 }
 
 /** A screen the navigation bar or rail leads to, and the [shortcut] that opens it, if its position has one. */
