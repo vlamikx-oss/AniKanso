@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: The AniKanso contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Newest stable versions, always (ADR-0004). minSdk is the highest minSdk any dependency needs.
+# Newest stable versions, always (ADR-0004). minSdk is the highest minSdk any dependency needs, and at least 31, the
+# product floor (ADR-0077).
 
 [versions]
 android-compileSdk = "37.1"
-android-minSdk = "26"
+android-minSdk = "31"
 android-targetSdk = "37"
 # The JDK that runs the compilers, and the bytecode they produce. D8 and R8 take bytecode 25 (spike S12, ADR-0005).
 jdk-toolchain = "25"
