@@ -10,6 +10,7 @@ complete one. Don't copy it by hand: `scripts/new-feature.sh <name> [--screen <S
 - `domain`: the `XxxRepository` interface and the models. A use case only when it spans repositories or is
   non-trivial, with one `operator fun invoke` (`[AF-DOMAIN-01]`, ADR-0012).
 - `data`: `XxxRepositoryImpl`, DTOs and mappers, all `internal` (`[AF-ARCH-10]`), contributed to the graph by Metro.
+  A remote data source's method takes a `lane: Lane = Lane.Now` and passes it on with `inLane` (ADR-0073).
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
   `XxxScreen.kt`, and an `EntryInstaller` that adds its entry to the navigation.
 

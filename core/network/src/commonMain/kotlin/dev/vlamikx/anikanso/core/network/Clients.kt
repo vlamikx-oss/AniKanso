@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.network
 import co.touchlab.kermit.Logger
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.network.http.DefaultHttpEngine
+import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.apollo.network.http.LoggingInterceptor
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -18,6 +19,7 @@ import io.ktor.client.plugins.UserAgent
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpMethod
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.IOException
 import io.ktor.client.plugins.logging.Logger as KtorLogger
 
@@ -65,11 +67,21 @@ internal fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
     }
 }
 
-/** The Apollo client, set up from the same [config]. */
-internal fun createApolloClient(config: NetworkConfig): ApolloClient {
+/**
+ * The AniList client, set up from the same [config]. Every request passes [throttle]. The client runs on [dispatcher], and
+ * a test gives both of them virtual time and scripts the server with [engine].
+ */
+internal fun createApolloClient(
+    config: NetworkConfig,
+    throttle: AniListThrottle,
+    dispatcher: CoroutineDispatcher,
+    engine: HttpEngine = DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds),
+): ApolloClient {
     val builder = ApolloClient.Builder()
         .serverUrl(config.graphQlUrl)
-        .httpEngine(DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds))
+        .httpEngine(engine)
+        .dispatcher(dispatcher)
+        .addInterceptor(throttle)
         .addHttpHeader("User-Agent", config.userAgent)
     if (config.logRequests) {
         builder.addHttpInterceptor(

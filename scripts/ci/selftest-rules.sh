@@ -98,6 +98,25 @@ put features/settings/domain/$pkg/feature/settings/domain/SelftestCompose.kt \
 import androidx.compose.runtime.Immutable'
 expect AF-ARCH-14 "features/settings/domain imports androidx.compose.runtime.Immutable"
 
+put features/settings/domain/$pkg/feature/settings/domain/SelftestClock.kt \
+    'package dev.vlamikx.anikanso.feature.settings.domain
+
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+
+internal fun selftestNow() = Clock.System.now()
+
+internal fun selftestMillis() = System.currentTimeMillis()
+
+internal fun selftestZone() = TimeZone.currentSystemDefault()
+
+internal fun selftestNewZone() = TimeZoneContext.System.currentTimeZone()'
+expect AF-ARCH-15 "features/settings/domain reads Clock.System"
+expect AF-ARCH-15 "features/settings/domain reads System.currentTimeMillis"
+expect AF-ARCH-15 "features/settings/domain reads TimeZone.currentSystemDefault"
+expect AF-ARCH-15 "features/settings/domain reads TimeZoneContext.System"
+
 put features/settings/api/$pkg/feature/settings/api/SelftestKey.kt \
     'package dev.vlamikx.anikanso.feature.settings.api
 
@@ -178,6 +197,10 @@ internal fun SelftestText() {
     Text("Planted by the self-test")
 }'
 expect AF-L10N-02 "SelftestText.kt"
+
+put features/settings/data/src/commonMain/graphql/Selftest.graphql \
+    'query Selftest { Viewer { id } media: Media(id: 1) { id } }'
+expect AF-NET-01 "query Selftest has 2 top-level fields: Viewer, media: Media"
 
 # checkRelease runs with RELEASE_TAG=v9.9.9 and no signing variables (below).
 sed 's/^versionCode=.*/versionCode=1001/' "$work/version.properties" >"$work/version.tmp"
@@ -263,7 +286,8 @@ log="$work/selftest.log"
 echo "Running the checks in $work …"
 if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD &&
     RELEASE_TAG=v9.9.9 ./gradlew $gradle_memory --continue --console=plain -Panikanso.strictExperimentalApis=true \
-    :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings checkRulesDoc \
+    :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings \
+    checkGraphQlOperations checkRulesDoc \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
     exit 1

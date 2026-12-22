@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.network
 
 import com.apollographql.apollo.ApolloClient
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -35,5 +36,11 @@ object NetworkBindings {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun provideApolloClient(config: NetworkConfig): ApolloClient = createApolloClient(config)
+    fun provideApolloClient(
+        config: NetworkConfig,
+        throttle: AniListThrottle,
+        dispatchers: DispatcherProvider,
+    ): ApolloClient = createApolloClient(config, throttle, dispatchers.io)
+
+    fun provideServerClock(throttle: AniListThrottle): ServerClock = throttle
 }

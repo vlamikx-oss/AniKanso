@@ -1,6 +1,6 @@
 # 0078. Tests on fakes and real Room, a virtual clock, and migrations from 0.1.0
 
-Status: accepted (2026-12-19)
+Status: accepted (2026-12-19), amended 2026-12-22 (below)
 
 ## Context
 - **Device-only state.** Room is the only cache (ADR-0065). Two things in it can't be fetched again from AniList:
@@ -144,3 +144,12 @@ Status: accepted (2026-12-19)
   - `coil-test`'s `FakeImageLoaderEngine`: a dependency for one test.
   - Pinning the blur test to SDK 35: it would download another Android jar.
   - A nightly job.
+
+## Amendment (2026-12-22): two libraries, and the clock rule's id
+- **`kotlinx-datetime`,** in `core:common`. `TimeZone` and the calendar dates come from it, because `kotlin.time` has
+  only the clock and `Instant`. It also parses AniList's `Date` header. It adds nothing to minSdk or to the desktop's
+  Java runtime: both of its targets build on `java.time`.
+- **`apollo-ast`,** in `build-logic` only. It parses the GraphQL operations for `[AF-NET-01]`, the one-top-level-field
+  check of ADR-0073. It has Apollo's version, so it reads every document Apollo's own compiler reads.
+- **The Konsist rule is `[AF-ARCH-15]`.** It also forbids `TimeZoneContext.System`, which replaces the now
+  deprecated `TimeZone.currentSystemDefault()`. It covers tests too: a test that reads the system clock isn't repeatable.

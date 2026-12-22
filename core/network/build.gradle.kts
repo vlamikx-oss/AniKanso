@@ -26,6 +26,8 @@ kotlin {
             implementation(libs.kermit)
         }
         commonTest.dependencies {
+            // The test clock and the scripted server.
+            implementation(project(":core:testing"))
             implementation(libs.ktor.client.mock)
             implementation(libs.kotlinx.coroutines.test)
         }

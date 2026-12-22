@@ -13,6 +13,8 @@ kotlin {
             api(project(":core:common"))
             api(project(":core:datastore"))
             api(project(":core:ui"))
+            // `api`, because a test of the network code gives `ScriptedHttpEngine` to an Apollo client.
+            api(libs.apollo.runtime)
             api(libs.kotlinx.coroutines.test)
             // The settings file of `InMemorySettingsFile`.
             implementation(libs.okio.fakefilesystem)

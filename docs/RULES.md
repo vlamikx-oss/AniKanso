@@ -117,6 +117,22 @@ A Feature's `domain` imports no Compose, Metro, Android, Ktor, Apollo or Room.
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0043-domain-independent-of-api.md](adr/0043-domain-independent-of-api.md)
 
+## AF-ARCH-15
+
+Only the Composition root reads the system clock or time zone: `Clock.System`, `System.currentTimeMillis`, `TimeZone.currentSystemDefault()` and `TimeZoneContext.System` appear nowhere else.
+
+- Fix: take a kotlin.time.Clock, or core:common's TimeZoneProvider for a calendar date, from the dependency graph; a test passes core:testing's testClock() and TestTimeZoneProvider.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md](adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md)
+
+## AF-NET-01
+
+Every GraphQL operation has exactly one top-level field. Fragments spread at the root are looked into, and an alias counts as a field.
+
+- Fix: split the operation into one per field, or nest what it asks for under one field.
+- Checked by: `checkGraphQlOperations`.
+- Why: [adr/0073-one-throttle-for-anilist.md](adr/0073-one-throttle-for-anilist.md)
+
 ## AF-NAV-01
 
 Every `NavKey` is registered with `subclass(…)` in its `api`'s `SerializersModule`.
