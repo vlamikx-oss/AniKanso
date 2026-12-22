@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.security.GeneralSecurityException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -73,6 +74,14 @@ class EncryptedSessionFileTest {
         assertEquals(preferencesOf(token to "newer"), withSession(key(2)) { it.read().getOrThrow() })
     }
 
+    @Test
+    fun `a Keystore that fails for a moment costs neither the write nor the login`() = runTest {
+        val flaky = FailsEveryFirstTry(key(1))
+        withSession(flaky) { it.edit { saved -> saved[token] = "secret" }.getOrThrow() }
+
+        assertEquals(preferencesOf(token to "secret"), withSession(flaky) { it.read().getOrThrow() })
+    }
+
     private fun key(seed: Byte): Aead = AesGcmJce(ByteArray(size = 32) { seed })
 
     private suspend fun <T> TestScope.withSession(aead: Aead, block: suspend (SessionStore) -> T): T {
@@ -82,5 +91,24 @@ class EncryptedSessionFileTest {
         } finally {
             job.cancelAndJoin()
         }
+    }
+}
+
+/** Fails the first of every two calls, as a busy Android Keystore does. */
+private class FailsEveryFirstTry(private val aead: Aead) : Aead {
+    private var calls = 0
+
+    override fun encrypt(plaintext: ByteArray, associatedData: ByteArray): ByteArray {
+        failFirst()
+        return aead.encrypt(plaintext, associatedData)
+    }
+
+    override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray): ByteArray {
+        failFirst()
+        return aead.decrypt(ciphertext, associatedData)
+    }
+
+    private fun failFirst() {
+        if (calls++ % 2 == 0) throw GeneralSecurityException("The Keystore is busy.")
     }
 }

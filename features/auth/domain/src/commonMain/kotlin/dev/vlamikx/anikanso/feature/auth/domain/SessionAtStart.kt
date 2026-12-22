@@ -11,7 +11,7 @@ import kotlin.time.Instant
  * [storedViewerId], has a lapsed Session: only logout makes them a Guest (ADR-0069).
  */
 fun sessionAtStart(token: ViewerToken?, storedViewerId: Int?, now: Instant): SessionState = when {
-    token != null && now < token.expiresAt -> SessionState.LoggedIn(token.viewerId)
+    token != null && token.isGoodAt(now) -> SessionState.LoggedIn(token.viewerId)
     token != null -> SessionState.Lapsed(token.viewerId)
     storedViewerId != null -> SessionState.Lapsed(storedViewerId)
     else -> SessionState.Guest

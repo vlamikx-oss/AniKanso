@@ -57,7 +57,7 @@ class TokenOnTheWireTest {
     private fun wireTest(test: suspend Wire.(TestScope) -> Unit): TestResult = runTest {
         val file = InMemorySessionFile()
         withTokenStore(file) { store ->
-            store.store(token).getOrThrow()
+            store.logIn(token).getOrThrow()
             Wire(this, store).test(this)
         }
     }
@@ -84,7 +84,7 @@ class TokenOnTheWireTest {
         val refused = scope.async { send("sent with the old token") }
         delay(1.minutes)
 
-        store.store(newer).getOrThrow()
+        store.logIn(newer).getOrThrow()
         assertIs<AppError.TokenRefused>(refused.await().exceptionOrNull())
         assertEquals(TestQuery.Data, send("next").getOrThrow())
 

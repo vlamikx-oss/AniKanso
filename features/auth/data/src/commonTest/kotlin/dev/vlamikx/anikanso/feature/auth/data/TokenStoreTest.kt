@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.InMemorySessionFile
 import dev.vlamikx.anikanso.core.testing.TestStart
-import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -18,8 +17,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 /** What the Session is after each start, and what changes it (ADR-0069). */
 class TokenStoreTest {
@@ -61,7 +62,7 @@ class TokenStoreTest {
 
     private suspend fun TestScope.check(start: Start) {
         val file = InMemorySessionFile()
-        start.saved?.let { token -> withTokenStore(file) { it.store(token).getOrThrow() } }
+        start.saved?.let { token -> withTokenStore(file) { it.logIn(token).getOrThrow() } }
         if (start.garbled) file.garble()
 
         withTokenStore(file, storedViewer = { start.storedViewerId }) { store ->
@@ -73,16 +74,16 @@ class TokenStoreTest {
 
     @Test
     fun aViewerCanLogInAgainAfterTheFileWasUnreadable() = runTest {
-        withTokenStore(file) { it.store(good).getOrThrow() }
+        withTokenStore(file) { it.logIn(good).getOrThrow() }
         file.garble()
-        withTokenStore(file) { it.store(good).getOrThrow() }
+        withTokenStore(file) { it.logIn(good).getOrThrow() }
 
         assertEquals(SessionState.LoggedIn(7), withTokenStore(file) { it.awaitState() })
     }
 
     @Test
     fun theFileKeepsTheLoginUnderTheNamesEveryInstalledAppHas() = runTest {
-        withTokenStore(file) { it.store(good).getOrThrow() }
+        withTokenStore(file) { it.logIn(good).getOrThrow() }
 
         val saved = file.withStore { it.read().getOrThrow() }
 
@@ -99,7 +100,7 @@ class TokenStoreTest {
     @Test
     fun aRefusedTokenIsDeletedAndTheViewersIdIsKept() = runTest {
         withTokenStore(file) { store ->
-            store.store(good).getOrThrow()
+            store.logIn(good).getOrThrow()
 
             store.reportRefused(good.value)
 
@@ -117,8 +118,8 @@ class TokenStoreTest {
     fun aReportAboutAReplacedTokenChangesNothing() = runTest {
         val newer = token(viewerId = 7, expiresAt = TestStart + 365.days, login = "second")
         withTokenStore(file) { store ->
-            store.store(good).getOrThrow()
-            store.store(newer).getOrThrow()
+            store.logIn(good).getOrThrow()
+            store.logIn(newer).getOrThrow()
 
             store.reportRefused(good.value)
 
@@ -130,8 +131,8 @@ class TokenStoreTest {
 
     @Test
     fun aTokenIsNotGivenOutFromItsExpiryOn() = runTest {
-        withTokenStore(file, clock = testClock()) { store ->
-            store.store(good).getOrThrow()
+        withTokenStore(file) { store ->
+            store.logIn(good).getOrThrow()
             assertEquals(good.value, store.current())
 
             delay(1.hours)
@@ -142,11 +143,39 @@ class TokenStoreTest {
     }
 
     @Test
+    fun aLapsedSessionDoesNotSendItsTokenWhenTheClockIsSetBack() = runTest {
+        val clock = SettableClock(TestStart)
+        withTokenStore(file, clock = clock) { store ->
+            store.logIn(good).getOrThrow()
+            clock.now = good.expiresAt
+            assertNull(store.current())
+
+            clock.now = TestStart
+
+            assertNull(store.current())
+            assertEquals(SessionState.Lapsed(7), store.state.value)
+        }
+        clock.now = good.expiresAt
+        withTokenStore(file, clock = clock) { store ->
+            assertEquals(SessionState.Lapsed(7), store.awaitState())
+
+            clock.now = TestStart
+
+            assertNull(store.current(), "after a start past the expiry")
+        }
+    }
+
+    @Test
     fun thereIsNoTokenToRefreshTo() = runTest {
         withTokenStore(file) { store ->
-            store.store(good).getOrThrow()
+            store.logIn(good).getOrThrow()
 
             assertNull(store.refresh())
         }
     }
+}
+
+/** The device's clock, which its owner can set. */
+private class SettableClock(var now: Instant) : Clock {
+    override fun now(): Instant = now
 }

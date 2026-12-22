@@ -5,6 +5,9 @@ package dev.vlamikx.anikanso.core.datastore
 
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import co.touchlab.kermit.LogWriter
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import dev.vlamikx.anikanso.core.common.AppDirs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -51,11 +54,19 @@ class DesktopSessionFileTest {
     }
 
     @Test
-    fun `only the owner can read the file, after every write`() = runTest {
-        for (value in listOf("first", "second")) {
+    fun `every write leaves the file to its owner alone, or warns that it can't`() = runTest {
+        val warnings = Warnings()
+        Logger.addLogWriter(warnings)
+
+        for ((index, value) in listOf("first", "second").withIndex()) {
             withSession { it.edit { saved -> saved[token] = value }.getOrThrow() }
 
-            if (hasPosix) assertEquals("rw-------", permissions(file))
+            // Without POSIX permissions the warning shows that DataStore's write came through here.
+            if (hasPosix) {
+                assertEquals("rw-------", permissions(file))
+            } else {
+                assertEquals(index + 1, warnings.count { "session.preferences_pb" in it })
+            }
         }
     }
 
@@ -75,6 +86,18 @@ class DesktopSessionFileTest {
         }
     }
 
+    @Test
+    fun `opening a file as DataStore does closes it to others too`() {
+        val target = home.resolve("opened")
+
+        OwnerOnlyFileSystem().openReadWrite(target.toOkioPath()).use { handle ->
+            if (hasPosix) assertEquals("rw-------", permissions(target))
+            handle.sink().buffer().use { it.writeUtf8("secret") }
+        }
+
+        assertEquals("secret", target.readText())
+    }
+
     private fun permissions(path: Path): String = PosixFilePermissions.toString(Files.getPosixFilePermissions(path))
 
     private suspend fun <T> TestScope.withSession(block: suspend (SessionStore) -> T): T {
@@ -85,5 +108,15 @@ class DesktopSessionFileTest {
         } finally {
             job.cancelAndJoin()
         }
+    }
+}
+
+/** Keeps the warnings that are logged. The logger can't give a writer back, so it stays, and harms no other test. */
+private class Warnings(private val messages: MutableList<String> = mutableListOf()) :
+    LogWriter(),
+    List<String> by messages {
+
+    override fun log(severity: Severity, message: String, tag: String, throwable: Throwable?) {
+        if (severity == Severity.Warn) messages += message
     }
 }
