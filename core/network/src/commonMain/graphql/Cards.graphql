@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What every list and card shows. An operation that fills the Catalogue spreads one of these, and Cards.kt maps it to
+# core:model, so a row in the database always has the same fields filled, whichever request wrote it.
+
+fragment MediaCardFields on Media {
+  id
+  type
+  format
+  status(version: 2)
+  isAdult
+  title {
+    romaji
+    english
+    native
+  }
+  coverImage {
+    medium
+    large
+    extraLarge
+    color
+  }
+  episodes
+  chapters
+  volumes
+  startDate {
+    year
+  }
+  weightedScore
+  genres
+  nextAiringEpisode {
+    episode
+    airingAt
+  }
+}
+
+fragment CharacterCardFields on Character {
+  id
+  name {
+    first
+    middle
+    last
+    full
+    native
+  }
+  image {
+    medium
+    large
+  }
+}
+
+fragment StaffCardFields on Staff {
+  id
+  name {
+    first
+    middle
+    last
+    full
+    native
+  }
+  image {
+    medium
+    large
+  }
+}
+
+fragment StudioCardFields on Studio {
+  id
+  name
+}
