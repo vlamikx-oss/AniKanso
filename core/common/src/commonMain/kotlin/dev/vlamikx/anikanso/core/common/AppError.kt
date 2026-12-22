@@ -12,6 +12,25 @@ sealed class AppError(cause: Throwable?) : Exception(cause) {
     /** The request got no usable answer: no connection, a timeout, or a response that was cut off. */
     class Network(cause: Throwable? = null) : AppError(cause)
 
+    /** AniList is down, overloaded or switched off. Every other request would fail as well (ADR-0073). */
+    class NotAnswering(cause: Throwable? = null) : AppError(cause)
+
+    /** AniList no longer accepts the token the request was sent with. The token is never sent again (ADR-0073). */
+    class TokenRefused(cause: Throwable? = null) : AppError(cause)
+
+    /** A request only the Viewer may make was sent without a token. That is a bug in the app: the Session goes on. */
+    class Unauthorized(cause: Throwable? = null) : AppError(cause)
+
+    /** AniList rejected what the request asked it to do. Sending the same request again can't help. */
+    sealed class Validation(cause: Throwable?) : AppError(cause) {
+
+        /** The id in the request is gone from AniList: a Library entry deleted elsewhere, say (ADR-0066). */
+        class InvalidId(cause: Throwable? = null) : Validation(cause)
+
+        /** Anything else AniList finds wrong with the request, in its own [messages]. */
+        class Other(val messages: List<String>, cause: Throwable? = null) : Validation(cause)
+    }
+
     /** The server answered with the HTTP error status [code]. */
     class Http(val code: Int, cause: Throwable? = null) : AppError(cause)
 

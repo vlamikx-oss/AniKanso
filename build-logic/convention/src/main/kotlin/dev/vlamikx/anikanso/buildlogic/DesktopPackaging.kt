@@ -31,8 +31,8 @@ private const val DESKTOP_APP_NAME = "AniKanso"
 /** The name of the `.deb` and `.rpm` package, which `apt` and `dnf` install and remove. */
 private const val LINUX_PACKAGE_NAME = "anikanso"
 
-/** The launcher icon, also the window's: `main()` loads it from the resources. Its source is `packaging/icon.svg`. */
-private const val ICON_FILE = "src/main/resources/anikanso.png"
+/** The launcher icon of the packages, made from the window's, `anikanso.svg` in the resources. */
+private const val ICON_FILE = "packaging/anikanso.png"
 
 /** The one-line description of the store listing, which the packages reuse. */
 private const val DESCRIPTION_FILE = "fastlane/metadata/android/en-US/short_description.txt"

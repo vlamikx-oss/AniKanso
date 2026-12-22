@@ -2,5 +2,8 @@
 <!-- SPDX-FileCopyrightText: The AniKanso contributors -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <style name="Theme.AniKanso" parent="@android:style/Theme.Material.NoActionBar" />
+    <style name="Theme.AniKanso" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_enso</item>
+    </style>
 </resources>

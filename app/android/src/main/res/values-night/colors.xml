@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The AniKanso contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <!-- The splash of a dark system: the ensō on ink. -->
+    <color name="splash_background">@color/ink</color>
+    <color name="splash_enso">@color/washi</color>
+</resources>

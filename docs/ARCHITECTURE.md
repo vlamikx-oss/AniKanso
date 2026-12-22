@@ -63,8 +63,10 @@ lists keep `PagingData` out of the State (ADR-0054).
   (ADR-0031). AniList's schema and the card fragments are in `core/network`; each `data` Layer adds its own
   operations.
 - **Rate limit:** every AniList request passes one throttle in `core/network`, which waits when the budget is spent and
-  sends what a person waits for before background work (ADR-0073). Each operation has one top-level field
-  (`[AF-NET-01]`).
+  sends what a person waits for before background work (ADR-0073). It also waits out a 429, and pauses background
+  work while AniList isn't answering. Identical queries in flight share one request. Each operation has one top-level
+  field (`[AF-NET-01]`).
+- **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only (ADR-0069).
 - **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
   (`[AF-ARCH-15]`, ADR-0078).
 - **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). It

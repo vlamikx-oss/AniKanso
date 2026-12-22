@@ -45,6 +45,11 @@ internal class RateBudget {
         if (remaining != null) reported = Reported(remaining, at = now)
     }
 
+    /** Drops what AniList said is left. After a 429, only the wait it asks for counts. */
+    fun forgetRemaining() {
+        reported = null
+    }
+
     /** How long after [now] the budget next grows without another answer, or null when nothing holds it down. */
     fun untilItGrows(now: Instant): Duration? {
         forgetOld(now)
