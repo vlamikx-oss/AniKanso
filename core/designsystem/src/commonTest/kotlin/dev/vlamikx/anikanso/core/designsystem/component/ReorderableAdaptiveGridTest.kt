@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.designsystem.component
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseInjectionScope
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
@@ -48,16 +51,14 @@ class ReorderableAdaptiveGridTest {
 
     /** Every order the grid reported, oldest first. The grid shows the newest, as a screen's state would. */
     private val reported = mutableListOf<ImmutableList<String>>()
+    private val gridState = LazyGridState()
+    private var gridIsShown by mutableStateOf(true)
 
     @Test
     fun aFingerDragsATileByItsHandle() = runComposeUiTest {
         showGrid()
 
-        onNodeWithText("A").performTouchInput {
-            down(topRight + HANDLE_INSET)
-            repeat(DRAG_STEPS) { moveBy(Offset(width.toFloat() / DRAG_STEPS + 4f, 0f)) }
-            up()
-        }
+        onNodeWithText("A").performTouchInput { dragOnePlace(from = topRight + HANDLE_INSET) }
         waitForIdle()
 
         // Once, when the tile is dropped, not for each place it passes.
@@ -68,12 +69,7 @@ class ReorderableAdaptiveGridTest {
     fun aMouseDragsATileByItsHandle() = runComposeUiTest {
         showGrid()
 
-        onNodeWithText("A").performMouseInput {
-            moveTo(topRight + HANDLE_INSET)
-            press()
-            repeat(DRAG_STEPS) { moveBy(Offset(width.toFloat() / DRAG_STEPS + 4f, 0f)) }
-            release()
-        }
+        onNodeWithText("A").performMouseInput { dragOnePlace(from = topRight + HANDLE_INSET) }
         waitForIdle()
 
         assertEquals(listOf<List<String>>(listOf("B", "A", "C", "D", "E")), reported)
@@ -83,12 +79,7 @@ class ReorderableAdaptiveGridTest {
     fun aFingerThatRestsOnTheHandleStillDrags() = runComposeUiTest {
         showGrid()
 
-        onNodeWithText("A").performTouchInput {
-            down(topRight + HANDLE_INSET)
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis * 2)
-            repeat(DRAG_STEPS) { moveBy(Offset(width.toFloat() / DRAG_STEPS + 4f, 0f)) }
-            up()
-        }
+        onNodeWithText("A").performTouchInput { dragOnePlace(from = topRight + HANDLE_INSET, rest = true) }
         waitForIdle()
 
         assertEquals(listOf<List<String>>(listOf("B", "A", "C", "D", "E")), reported)
@@ -99,13 +90,7 @@ class ReorderableAdaptiveGridTest {
     fun aMouseThatRestsOnTheHandleStillDrags() = runComposeUiTest {
         showGrid()
 
-        onNodeWithText("A").performMouseInput {
-            moveTo(topRight + HANDLE_INSET)
-            press()
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis * 2)
-            repeat(DRAG_STEPS) { moveBy(Offset(width.toFloat() / DRAG_STEPS + 4f, 0f)) }
-            release()
-        }
+        onNodeWithText("A").performMouseInput { dragOnePlace(from = topRight + HANDLE_INSET, rest = true) }
         waitForIdle()
 
         assertEquals(listOf<List<String>>(listOf("B", "A", "C", "D", "E")), reported)
@@ -116,15 +101,55 @@ class ReorderableAdaptiveGridTest {
     fun aDragOutsideTheHandleMovesNothing() = runComposeUiTest {
         showGrid()
 
-        onNodeWithText("A").performMouseInput {
-            moveTo(bottomLeft + Offset(4f, -4f))
-            press()
-            repeat(DRAG_STEPS) { moveBy(Offset(width.toFloat() / DRAG_STEPS + 4f, 0f)) }
-            release()
-        }
+        onNodeWithText("A").performMouseInput { dragOnePlace(from = bottomLeft + Offset(4f, -4f)) }
         waitForIdle()
 
         assertEquals(emptyList(), reported)
+    }
+
+    @Test
+    fun aQuickFlickOfATileThatIsPartlyScrolledAwayLeavesTheHandlesWorking() = runComposeUiTest {
+        showGrid(('A'..'L').map { "$it" })
+        runOnIdle { gridState.requestScrollToItem(0, scrollOffset = 10) }
+        waitForIdle()
+
+        // The grid scrolls such a tile into view first, which here takes longer than the drag.
+        onNodeWithText("A").performTouchInput {
+            down(topRight + HANDLE_INSET)
+            repeat(2) { moveBy(Offset(viewConfiguration.touchSlop + 1f, 0f), delayMillis = 1) }
+            up()
+        }
+        waitForIdle()
+        reported.clear()
+        onNodeWithText("C").performTouchInput { dragOnePlace(from = topRight + HANDLE_INSET) }
+        waitForIdle()
+
+        assertEquals(listOf("A", "B", "D", "C"), reported.single().take(4))
+    }
+
+    @Test
+    fun aGridThatGoesAwayDuringADragReportsNothing() = runComposeUiTest {
+        showGrid()
+
+        onNodeWithText("A").performTouchInput {
+            down(topRight + HANDLE_INSET)
+            moveOnePlace()
+        }
+        waitForIdle()
+        // As when Back leaves the screen while a finger still holds a tile.
+        gridIsShown = false
+        waitForIdle()
+
+        assertEquals(emptyList(), reported)
+    }
+
+    @Test
+    fun aHoverNamesTheHandle() = runComposeUiTest {
+        showGrid()
+
+        onNodeWithText("A").performMouseInput { moveTo(topRight + HANDLE_INSET) }
+
+        waitUntilExactlyOneExists(hasText("Drag to reorder"))
     }
 
     @Test
@@ -250,6 +275,7 @@ class ReorderableAdaptiveGridTest {
         var shown: ImmutableList<String> by mutableStateOf(items.toPersistentList())
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                if (!gridIsShown) return@AniKansoTheme
                 ReorderableAdaptiveGrid(
                     items = shown,
                     key = { it },
@@ -259,6 +285,7 @@ class ReorderableAdaptiveGridTest {
                     },
                     modifier = Modifier.requiredSize(width = 320.dp, height = 248.dp),
                     minColumnWidth = 128.dp,
+                    state = gridState,
                 ) { item ->
                     Text(item, Modifier.fillMaxWidth().height(100.dp))
                 }
@@ -290,3 +317,23 @@ class ReorderableAdaptiveGridTest {
 /** From a tile's top end corner to the middle of its handle, at the tests' density of 1. */
 private val HANDLE_INSET = Offset(-24f, 24f)
 private const val DRAG_STEPS = 10
+
+/** A little more than a tile and its gap. */
+private const val ONE_PLACE = 160f
+
+private fun TouchInjectionScope.moveOnePlace() = repeat(DRAG_STEPS) { moveBy(Offset(ONE_PLACE / DRAG_STEPS, 0f)) }
+
+private fun TouchInjectionScope.dragOnePlace(from: Offset, rest: Boolean = false) {
+    down(from)
+    if (rest) advanceEventTime(viewConfiguration.longPressTimeoutMillis * 2)
+    moveOnePlace()
+    up()
+}
+
+private fun MouseInjectionScope.dragOnePlace(from: Offset, rest: Boolean = false) {
+    moveTo(from)
+    press()
+    if (rest) advanceEventTime(viewConfiguration.longPressTimeoutMillis * 2)
+    repeat(DRAG_STEPS) { moveBy(Offset(ONE_PLACE / DRAG_STEPS, 0f)) }
+    release()
+}

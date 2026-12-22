@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,9 +43,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.Res
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.drag_to_reorder
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.move_earlier
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.move_later
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -83,7 +86,7 @@ fun <T> ReorderableAdaptiveGrid(
 ) {
     val report by rememberUpdatedState(onReorder)
     val order = remember { TileOrder(items) }
-    LaunchedEffect(items) { order.tiles = items }
+    LaunchedEffect(items) { order.replace(items) }
     val scope = rememberCoroutineScope()
     val dragState = rememberReorderableLazyGridState(
         lazyGridState = state,
@@ -96,7 +99,8 @@ fun <T> ReorderableAdaptiveGrid(
         order.move(from = order.tiles.indexOfFirst { key(it) == from.key }, to = to.index)
     }
 
-    fun moveByOne(from: Int, to: Int) {
+    fun moveByOne(from: Int, step: Int) {
+        val to = from + step
         val scroll = state.scrollToShowMove(from, to)
         // Otherwise the grid scrolls along with its first visible tile when that one moves.
         state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
@@ -105,16 +109,27 @@ fun <T> ReorderableAdaptiveGrid(
         if (scroll != 0f) scope.launch { state.animateScrollBy(scroll) }
     }
 
+    fun drop() {
+        val changed = order.endDrag()
+        // Launched, so that a grid which goes away while a tile is held reports nothing.
+        scope.launch {
+            if (changed) report(order.tiles)
+            // The library first scrolls a tile that is partly out of view, and lifts it after that. A drop that comes
+            // sooner has to end the scroll, or the tile would be lifted with nothing holding it.
+            state.stopScroll()
+        }
+    }
+
     AdaptiveGrid(modifier, minColumnWidth, state, contentPadding) {
         itemsIndexed(order.tiles, key = { _, item -> key(item) }) { index, item ->
             ReorderableItem(dragState, key(item)) { dragging ->
                 ReorderableTile(
                     lifted = dragging,
-                    onMoveEarlier = if (index > 0) ({ moveByOne(index, index - 1) }) else null,
-                    onMoveLater = if (index < order.tiles.lastIndex) ({ moveByOne(index, index + 1) }) else null,
+                    onMoveEarlier = if (index > 0) ({ moveByOne(index, step = -1) }) else null,
+                    onMoveLater = if (index < order.tiles.lastIndex) ({ moveByOne(index, step = 1) }) else null,
                     handle = Modifier.draggableHandle(
                         onDragStarted = { order.startDrag() },
-                        onDragStopped = { if (order.endDrag()) report(order.tiles) },
+                        onDragStopped = ::drop,
                     ),
                 ) {
                     tile(item)
@@ -128,11 +143,18 @@ fun <T> ReorderableAdaptiveGrid(
 @Stable
 private class TileOrder<T>(initial: ImmutableList<T>) {
     var tiles: ImmutableList<T> by mutableStateOf(initial)
+        private set
     private var beforeDrag: ImmutableList<T>? = null
 
     fun move(from: Int, to: Int) {
         if (from !in tiles.indices || to !in tiles.indices) return
         tiles = tiles.toMutableList().apply { add(to, removeAt(from)) }.toImmutableList()
+    }
+
+    /** Shows the caller's [items], from which a drag that goes on counts its change. */
+    fun replace(items: ImmutableList<T>) {
+        tiles = items
+        if (beforeDrag != null) beforeDrag = items
     }
 
     fun startDrag() {
@@ -202,23 +224,25 @@ private fun ReorderableTile(
     }
 }
 
-/** Silent for a screen reader, which moves the tile by its actions. */
+/** Named by a tooltip, but silent for a screen reader, which moves the tile by its actions. */
 @Composable
 private fun DragHandle(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.keepPressFromTile().pointerHoverIcon(PointerIcon.Hand).size(HandleTouchSize),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            modifier = Modifier.size(HandleSize),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-        ) {
-            Icon(
-                AppIcons.DragHandle.painter(),
-                contentDescription = null,
-                modifier = Modifier.padding(AniKansoTheme.spacing.extraSmall),
-            )
+        Tooltip(stringResource(Res.string.drag_to_reorder), Modifier.clearAndSetSemantics {}) {
+            Surface(
+                modifier = Modifier.size(HandleSize),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Icon(
+                    AppIcons.DragHandle.painter(),
+                    contentDescription = null,
+                    modifier = Modifier.padding(AniKansoTheme.spacing.extraSmall),
+                )
+            }
         }
     }
 }

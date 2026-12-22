@@ -2,4 +2,5 @@
 <resources>
     <string name="move_earlier">Nach vorne verschieben</string>
     <string name="move_later">Nach hinten verschieben</string>
+    <string name="drag_to_reorder">Zum Sortieren ziehen</string>
 </resources>

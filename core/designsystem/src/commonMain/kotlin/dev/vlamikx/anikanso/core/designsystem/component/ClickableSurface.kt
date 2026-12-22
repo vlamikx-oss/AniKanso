@@ -64,7 +64,8 @@ import kotlinx.collections.immutable.persistentListOf
  * screen reader offers each of them as an action of the area. A finger's long press on something in [content] that
  * has a [Tooltip] shows that tooltip instead of the menu.
  *
- * An area that does nothing of its own has a null [onClick]: a click then opens the menu too.
+ * An area that does nothing of its own has a null [onClick]: a click then opens the menu too, and
+ * without a menu the area is disabled.
  */
 @Composable
 fun ClickableSurface(
