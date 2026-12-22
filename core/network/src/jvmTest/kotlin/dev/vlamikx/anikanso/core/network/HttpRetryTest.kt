@@ -31,6 +31,7 @@ class HttpRetryTest {
         maxRetries = 2,
         retryDelay = 1.milliseconds,
         logRequests = false,
+        offlineSample = false,
     )
 
     @Test

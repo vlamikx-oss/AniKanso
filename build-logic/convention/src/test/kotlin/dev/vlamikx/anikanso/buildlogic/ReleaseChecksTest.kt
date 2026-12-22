@@ -122,4 +122,19 @@ class ReleaseChecksTest {
             releaseSigningViolation(missingVariables = emptyList(), storeFile = "/ci/release.jks", false),
         )
     }
+
+    @Test
+    fun `passes a release of the live app`() {
+        assertNull(releaseSampleViolation(offlineSample = false))
+    }
+
+    @Test
+    fun `fails when the release would be the Offline sample`() {
+        assertEquals(
+            "[AF-RELEASE-07] the release would run on the Offline sample, at anikanso.sample.offline=true. Fix: drop " +
+                "-Panikanso.sample.offline=true, or take it out of gradle.properties; `ciSmoke` accepts it. " +
+                "Why: docs/adr/0070-offline-sample-on-invented-data.md",
+            releaseSampleViolation(offlineSample = true),
+        )
+    }
 }

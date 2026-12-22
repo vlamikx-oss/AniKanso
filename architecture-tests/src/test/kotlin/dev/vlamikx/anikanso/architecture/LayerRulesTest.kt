@@ -101,6 +101,21 @@ class LayerRulesTest {
         }
         assertNoViolations(violations)
     }
+
+    @Test
+    fun `only the sample files of a data Layer and the Composition root import the Offline sample`() {
+        val violations = ProjectSources.files.filterNot { it.maySeeSample }.flatMap { file ->
+            file.imports
+                .filter { it.name.startsWith(CORE_SAMPLE) }
+                .map {
+                    AgentRule.ARCH_17.message(
+                        what = "${file.sourceSetName} of ${file.invariantModuleName} imports ${it.name}",
+                        where = it.where,
+                    )
+                }
+        }
+        assertNoViolations(violations)
+    }
 }
 
 /** A domain is pure Kotlin. Plain libraries such as Paging's common module and kotlinx are fine. */
@@ -130,6 +145,20 @@ private val KoFileDeclaration.maySeeKtor: Boolean
     get() = invariantModuleName == "core/network" || invariantModuleName == COMPOSITION_ROOT
 
 private const val COMPOSITION_ROOT = "app/shared"
+
+/**
+ * A `data` Layer reads the Offline sample only in its `Sample*.kt` files, such as its sample remote data source
+ * (ADR-0070). `core:sample` itself may, tests included.
+ */
+private val KoFileDeclaration.maySeeSample: Boolean
+    get() = when {
+        invariantModuleName == "core/sample" -> true
+        isTest -> false
+        layer == "data" -> name.startsWith("Sample")
+        else -> invariantModuleName == COMPOSITION_ROOT
+    }
+
+private const val CORE_SAMPLE = "dev.vlamikx.anikanso.core.sample."
 
 /** What reads the system's clock or time zone. */
 private val SystemTime = Regex(

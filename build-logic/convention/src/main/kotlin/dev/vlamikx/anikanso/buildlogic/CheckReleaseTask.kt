@@ -15,8 +15,9 @@ import java.io.File
 
 /**
  * Fails with `[AF-RELEASE-01…03]` when the release would ship a wrong version or couldn't be signed (ADR-0022,
- * ADR-0020). It prints every violation it finds, not only the first, so one run lists all the fixes. It declares no
- * outputs, so it runs every time: a keystore can appear, or a tag be added, without any input changing.
+ * ADR-0020), and with `[AF-RELEASE-07]` when it would be the Offline sample (ADR-0070). It prints every violation it
+ * finds, not only the first, so one run lists all the fixes. It declares no outputs, so it runs every time: a keystore
+ * can appear, or a tag be added, without any input changing.
  */
 @DisableCachingByDefault(because = "It reads a few strings and checks that one file exists.")
 abstract class CheckReleaseTask : DefaultTask() {
@@ -38,6 +39,9 @@ abstract class CheckReleaseTask : DefaultTask() {
     @get:Optional
     abstract val storeFile: Property<String>
 
+    @get:Input
+    abstract val offlineSample: Property<Boolean>
+
     @TaskAction
     fun check() {
         val violations = listOfNotNull(
@@ -48,6 +52,7 @@ abstract class CheckReleaseTask : DefaultTask() {
                 storeFile.orNull,
                 storeFile.orNull?.let { File(it).isFile } ?: false,
             ),
+            releaseSampleViolation(offlineSample.get()),
         )
         if (violations.isNotEmpty()) throw GradleException(violations.joinToString("\n"))
         logger.lifecycle("Releasing ${versionName.get()} (versionCode ${versionCode.get()}), signed.")

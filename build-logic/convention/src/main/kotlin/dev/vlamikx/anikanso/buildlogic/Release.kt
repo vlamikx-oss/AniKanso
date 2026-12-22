@@ -61,12 +61,13 @@ internal fun Project.registerCiAssemble() {
 internal fun Project.registerCiRelease(applicationId: String, versionName: String, versionCode: String) {
     val check = tasks.register<CheckReleaseTask>("checkRelease") {
         group = "verification"
-        description = "Checks the version literals, the release tag and the signing variables of a release."
+        description = "Checks the version, the tag and the signing of a release, and that it isn't the Offline sample."
         this.versionName.set(versionName)
         this.versionCode.set(versionCode)
         tags.set(releaseTags())
         missingSigningVariables.set(SIGNING_VARIABLES.filter { signingVariable(it) == null })
         signingVariable(SIGNING_STORE_FILE)?.let { storeFile.set(file(it).absolutePath) }
+        offlineSample.set(this@registerCiRelease.offlineSample)
     }
     val releaseFiles = registerReleaseFiles(applicationId, versionName)
     val ciRelease = tasks.register(CI_RELEASE) {

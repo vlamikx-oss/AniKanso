@@ -31,7 +31,7 @@ A Feature's `api` depends only on `core:navigation` and `core:model`.
 
 ## AF-ARCH-04
 
-A Feature's `data` depends only on its own `domain` and `api`, `core:network`, `core:database`, `core:datastore`, `core:di`, `core:common` and `core:model`.
+A Feature's `data` depends only on its own `domain` and `api`, `core:network`, `core:database`, `core:datastore`, `core:di`, `core:common`, `core:model` and `core:sample`.
 
 - Fix: remove the dependency; reach another Feature through the contract in its api, never through its data.
 - Checked by: `assertModuleGraph` (module-graph-assert).
@@ -125,6 +125,14 @@ Only the Composition root reads the system clock or time zone: `Clock.System`, `
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md](adr/0078-tests-on-fakes-and-room-a-virtual-clock-migrations-from-0-1-0.md)
 
+## AF-ARCH-17
+
+`core:sample` is imported only in a Feature's `data`, by its `Sample*.kt` files, and in the Composition root. No test imports it.
+
+- Fix: move what needs the sample to the data Layer's SampleXxxRemoteDataSource.kt, as features/AGENTS.md shows; a preview or a test builds its own fixtures.
+- Checked by: `:architecture-tests:test` (Konsist).
+- Why: [adr/0070-offline-sample-on-invented-data.md](adr/0070-offline-sample-on-invented-data.md)
+
 ## AF-NET-01
 
 Every GraphQL operation has exactly one top-level field. Fragments spread at the root are looked into, and an alias counts as a field.
@@ -132,6 +140,14 @@ Every GraphQL operation has exactly one top-level field. Fragments spread at the
 - Fix: split the operation into one per field, or nest what it asks for under one field.
 - Checked by: `checkGraphQlOperations`.
 - Why: [adr/0073-one-throttle-for-anilist.md](adr/0073-one-throttle-for-anilist.md)
+
+## AF-NET-02
+
+The Offline sample sends no request: its Apollo client refuses each one.
+
+- Fix: bind the Feature's sample remote data source, as features/AGENTS.md shows.
+- Checked by: `SampleRefusal` in `core:network`, while the Offline sample runs.
+- Why: [adr/0070-offline-sample-on-invented-data.md](adr/0070-offline-sample-on-invented-data.md)
 
 ## AF-NAV-01
 
@@ -284,6 +300,14 @@ The packaged desktop app, started with `--smoke-test` on a virtual display, draw
 - Fix: read the app's output for the error; for a missing java.* or jdk.* class, add the module that `:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt.
 - Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify`.
 - Why: [adr/0049-desktop-testing.md](adr/0049-desktop-testing.md)
+
+## AF-RELEASE-07
+
+A release isn't the Offline sample: `anikanso.sample.offline` isn't `true`.
+
+- Fix: drop -Panikanso.sample.offline=true, or take it out of gradle.properties; `ciSmoke` accepts it.
+- Checked by: `checkRelease` in `:app:android`, which `ciRelease` runs first.
+- Why: [adr/0070-offline-sample-on-invented-data.md](adr/0070-offline-sample-on-invented-data.md)
 
 ## AF-CI-01
 
