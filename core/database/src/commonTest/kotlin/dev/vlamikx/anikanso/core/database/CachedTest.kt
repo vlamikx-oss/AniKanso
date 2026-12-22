@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.database
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
@@ -146,6 +147,39 @@ class CachedTest {
             store(new)
 
             assertEquals(Cached.Content(new, refreshing = false), awaitItem())
+        }
+    }
+
+    @Test
+    fun aRowDeletedWhileItShowsIsFetchedAgain() = runCacheTest {
+        store(old)
+
+        cachedMedia().test {
+            assertEquals(Cached.Content(old, refreshing = false), awaitItem())
+
+            // Hidden, as when adult content is turned off: the fetch brings nothing that may show.
+            store(old.copy(isAdult = true))
+
+            assertEquals(Cached.Loading, awaitItem())
+            answer(Result.success(old.copy(isAdult = true)))
+            assertIs<AppError.NotFound>(assertIs<Cached.Failed>(awaitItem()).failure)
+            assertEquals(1, fetches)
+        }
+    }
+
+    @Test
+    fun aRowThatAnotherWriteBringsEndsAFailure() = runCacheTest {
+        val error = AppError.Network()
+        cachedMedia().test {
+            assertEquals(Cached.Loading, awaitItem())
+            answer(Result.failure(error))
+            assertEquals(Cached.Failed(error), awaitItem())
+
+            store(new)
+
+            assertEquals(Cached.Content(new, refreshing = false), awaitItem())
+            scope.testScheduler.advanceUntilIdle()
+            expectNoEvents()
         }
     }
 
