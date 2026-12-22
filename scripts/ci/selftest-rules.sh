@@ -243,6 +243,13 @@ put features/settings/data/src/commonMain/graphql/Selftest.graphql \
     'query Selftest { Viewer { id } media: Media(id: 1) { id } }'
 expect AF-NET-01 "query Selftest has 2 top-level fields: Viewer, media: Media"
 
+# checkLiveSchema reads a schema that stands in for the downloaded one: the committed one without a field the cards ask
+# for. The download is left out below, so AniList is never asked.
+mkdir -p "$work/core/network/build/liveSchema"
+sed "/^  weightedScore: Int/d" "$repo/core/network/src/commonMain/graphql/schema.graphqls" \
+    >"$work/core/network/build/liveSchema/schema.graphqls"
+expect AF-RELEASE-08 "rejects fragment MediaCardFields, field weightedScore: Can't query \`weightedScore\` on type \`Media\`"
+
 # checkRelease runs with RELEASE_TAG=v9.9.9, no signing variables and the Offline sample (below).
 sed 's/^versionCode=.*/versionCode=1001/' "$work/version.properties" >"$work/version.tmp"
 mv "$work/version.tmp" "$work/version.properties"
@@ -345,6 +352,7 @@ if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_AL
     -Panikanso.sample.offline=true \
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings \
     checkGraphQlOperations checkRulesDoc :core:database:checkReleasedSchemas \
+    :core:network:checkLiveSchema -x :core:network:downloadLiveSchema \
     :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
     exit 1

@@ -2,7 +2,7 @@
 
 CI runs on GitHub Actions, and only there (ADR-0019). Every piece of its logic is a `./gradlew ci…` task or a
 `scripts/ci/*.sh` script, so you can run each job's commands on your own machine, and moving to another forge means
-rewriting the two workflow files, nothing else.
+rewriting the workflow files, nothing else.
 
 ## The workflows
 
@@ -10,6 +10,7 @@ rewriting the two workflow files, nothing else.
 | :--- | :--- | :--- |
 | `.github/workflows/verify.yml` | every pull request, every push to `main` | `lint`, `check`, `smoke`, `rules`, `scaffolder` |
 | `.github/workflows/release.yml` | a pushed tag `vX.Y.Z` | `release` |
+| `.github/workflows/watch.yml` | every Monday at 05:00 UTC on `main`, and by hand | `live` |
 
 **verify:**
 
@@ -35,6 +36,18 @@ rewriting the two workflow files, nothing else.
 **release:** `scripts/ci/release-keystore.sh`, `./gradlew ciRelease` (the Android files and the Linux `.deb`, `.rpm`
 and `.tar.gz`), `actions/attest` over every file in `build/release/`, then `scripts/ci/publish-release.sh`, which
 creates the GitHub Release with git-cliff's notes for the tag. docs/RELEASING.md describes the whole release.
+
+**watch:** `./gradlew ciWatch`, the checks against live APIs that no pull request runs (ADR-0031, ADR-0078). It runs
+`checkLiveSchema`, which downloads AniList's schema into `core/network/build/liveSchema/` and fails with
+`[AF-RELEASE-08]` for each operation the schema rejects. While AniList isn't answering, it passes with a warning.
+`ciRelease` runs the same check and fails then, so the release waits.
+
+- **A failed `watch` run emails the owner.** GitHub mails whoever last changed the workflow's `cron` line, when
+  their notification settings (Settings → Notifications → Actions) send email for failed workflows. A run started by
+  hand mails whoever started it.
+- **By hand:** Actions → watch → Run workflow, or `gh workflow run watch.yml`.
+- **In a public repository,** GitHub turns a schedule off after 60 days with no activity. Turn it on again on the
+  workflow's page.
 
 ## The rules for the YAML
 
@@ -97,6 +110,7 @@ scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Do
 scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle skips the task lookup
 ./gradlew ciDesktopSmoke                  # needs xvfb-run, or opens the window on your display
 ./gradlew ciSmoke                         # with an emulator running
+./gradlew ciWatch                         # asks AniList for its live schema; warns in an outage
 scripts/ci/selftest-rules.sh              # about five minutes
 scripts/ci/check-scaffolder.sh            # a generated Feature, then ciCheck on it
 ```
@@ -107,7 +121,7 @@ checksum file each release publishes. Their versions are pinned in the script an
 
 ## Porting to another forge
 
-Rewrite the two workflow files for the new forge. Each step maps to a command above. Two of the steps are GitHub's:
+Rewrite the workflow files for the new forge. Each step maps to a command above. Two of the steps are GitHub's:
 
 - **Release:** `scripts/ci/publish-release.sh` calls `gh release create`. Swap it for the forge's own release command.
 - **Attestation:** `actions/attest` writes SLSA build provenance to GitHub. Drop it, or use the forge's equivalent.

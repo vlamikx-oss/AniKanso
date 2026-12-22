@@ -45,7 +45,7 @@ class ApolloConventionPlugin : Plugin<Project> {
  *
  * The schema is `src/commonMain/graphql/schema.graphqls`. The module's build script names only the API it describes,
  * in `graphqlSchema { introspectionUrl = … }`: `downloadServiceApolloSchemaFromIntrospection` refreshes the file from
- * there.
+ * there. `checkLiveSchema` checks every module's operations against what that API serves now.
  */
 class ApolloSchemaConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -64,6 +64,7 @@ class ApolloSchemaConventionPlugin : Plugin<Project> {
                 }
             }
         }
+        registerCheckLiveSchema(schema.introspectionUrl)
     }
 }
 
@@ -77,4 +78,4 @@ interface GraphqlSchemaExtension {
 private const val APOLLO_SERVICE = "service"
 
 /** The module that holds the GraphQL schema. */
-private const val SCHEMA_MODULE = ":core:network"
+internal const val SCHEMA_MODULE = ":core:network"
