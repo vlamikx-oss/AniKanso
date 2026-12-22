@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The Android smoke test on an emulator, which verify, watch and release call, so a pull request runs the very steps a
+# release depends on (ADR-0060). docs/CI.md explains it.
+name: smoke
+
+on:
+  workflow_call:
+    inputs:
+      skip-on-outage:
+        description: Whether the job passes with a warning, and runs no flow, while AniList isn't answering.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ciSmoke on an emulator
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          # Only a push to main writes the cache, not the weekly run or a release.
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
+      # The emulator needs about 7.2 GB free, more than some runners have (docs/CI.md).
+      - run: scripts/ci/free-disk-space.sh
+      - run: scripts/ci/enable-kvm.sh
+      - run: scripts/ci/install-tool.sh maestro
+      # Built before the emulator starts, so the emulator only waits for the flow. The APK only, no desktop app.
+      - run: ./gradlew :app:android:ciAssemble
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: ./gradlew ciSmoke
+        env:
+          # `-Panikanso.liveChecks.skipOnOutage=…` for Gradle: a command holds no expression ([AF-CI-01]).
+          GRADLE_OPTS: -Dorg.gradle.project.anikanso.liveChecks.skipOnOutage=${{ inputs.skip-on-outage }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke
+          path: app/android/build/smoke/
+          if-no-files-found: ignore

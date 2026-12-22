@@ -1,6 +1,6 @@
 # 0060. The minified smoke test runs the release APK against the live API
 
-Status: accepted (2026-11-27), by ticket 18 (spike S10), amended 2026-12-19 by ADR-0078 (below)
+Status: accepted (2026-11-27), by ticket 18 (spike S10), amended 2026-12-19 by ADR-0078 and 2026-12-22 (both below)
 
 ## Context
 ADR-0038 relies on the libraries' own R8 rules and has a Maestro flow on the minified APK catch a rule that is missing. `verify` runs on every pull request, where no `SIGNING_*` secrets exist, so the release APK is unsigned and can't be installed. Two release-like APKs that install without secrets were weighed:
@@ -57,3 +57,15 @@ The app now talks to AniList, so this section replaces two parts above:
   skips as a pull request does, since an outage isn't a change on AniList's side. A failure emails the owner.
 - **The new consequence.** An AniList outage no longer blocks a pull request. A missing keep rule merged during one is
   found by the next pull request, the weekly run or the release.
+
+## Amendment (2026-12-22): the probe's own script, and one smoke workflow
+- **`scripts/ci/probe-anilist.sh`** asks the question, not `android-smoke.sh` itself, so other live tests can share it.
+  `android-smoke.sh` calls it before it touches the device, except for an APK of the Offline sample.
+- **What counts as not answering,** besides the list above: a failed connection, a second 429 after the first one was
+  waited out, and a `Retry-After` of more than five minutes. After any other answer the flow runs, so a change on
+  AniList's side can't go on being skipped.
+- **The switch** is `-Panikanso.liveChecks.skipOnOutage`, true by default. With `false`, an outage fails `ciSmoke` with
+  `[AF-RELEASE-05]` before the flow. `ciRelease` never skips a live check, whatever the switch says. `ciWatch` reads it
+  too (ADR-0031).
+- **One workflow.** `.github/workflows/smoke.yml` holds the emulator job, and `verify.yml`, `watch.yml` and
+  `release.yml` call it. The release's build waits for it.

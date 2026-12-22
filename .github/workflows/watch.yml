@@ -36,3 +36,8 @@ jobs:
           cache-provider: basic
           cache-read-only: true
       - run: ./gradlew ciWatch
+
+  # On main as it is, so a keep rule that went missing while an outage skipped the pull request's run is found here.
+  smoke:
+    name: smoke
+    uses: ./.github/workflows/smoke.yml
