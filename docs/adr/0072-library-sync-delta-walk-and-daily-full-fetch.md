@@ -95,7 +95,8 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
 - **A refused token** stops a Sync, as a temporary failure does: the later steps would be refused too. So does a Session
   that ends or lapses while a step runs.
 - **A step that throws** counts as rejected, so a bug in one Feature's step doesn't keep the others from running.
-- **A Sync has finished** unless a temporary failure stopped it, and the time it did is what the triggers count from. One
-  that a refused token stopped counts too, because only a new login helps, and that starts a Sync of its own.
+- **A Sync has finished** unless a temporary failure or a logout stopped it, and the time it did is what the
+  triggers count from. One that a refused token stopped counts too: only a new login helps, and
+  that starts a Sync of its own.
 - **Whoever started a Sync** can stop waiting for it, such as a screen that closes. It runs on, because others may wait
   for the same one.

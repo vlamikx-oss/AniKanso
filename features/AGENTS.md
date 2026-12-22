@@ -30,7 +30,7 @@ Route. The Route collects the side effects once (`[AF-UI-02]`): one-off instruct
 The sample one answers from `SampleData`, which only `data`'s `Sample*.kt` files import (`[AF-ARCH-17]`).
 
 **Settings** several Features read are `DeviceSettings`, in `settings`'s `api`. A Feature's own (ADR-0057) are
-`Setting`s of the one `SettingsStore` in its `data`, under unique names that never change, such as `discover_type`.
+`Setting`s of the one `SettingsStore`, in `data` behind a `domain` interface, under unique names that never change.
 
 **Tests** (ADR-0078) use fakes, the shared ones in `core/testing` (`[AF-TEST-01]`). `domain`: common tests. `data`: the
 repository on `ScriptedXxxRemoteDataSource` and the virtual clock, the Apollo source on Apollo's test transport.

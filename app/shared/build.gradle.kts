@@ -37,6 +37,7 @@ kotlin {
         commonTest.dependencies {
             // `InMemorySettingsFile`, for the window placement kept across launches, and the test clock.
             implementation(project(":core:testing"))
+            implementation(project(":features:auth:testing"))
             implementation(libs.kotlinx.coroutines.test)
         }
         jvmMain.dependencies {

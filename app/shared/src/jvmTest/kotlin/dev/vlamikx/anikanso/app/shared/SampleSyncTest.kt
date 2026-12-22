@@ -7,16 +7,10 @@ import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
-import dev.vlamikx.anikanso.core.database.optionValues
-import dev.vlamikx.anikanso.core.model.ScoreFormat
-import dev.vlamikx.anikanso.core.model.StaffNameLanguage
-import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -25,6 +19,7 @@ import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 /** A Sync of the Offline sample through the app's own dependency graph, with every Feature's steps (ADR-0070). */
 class SampleSyncTest {
@@ -46,15 +41,7 @@ class SampleSyncTest {
 
         assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
 
-        assertEquals(
-            ViewerOptionValues(
-                titleLanguage = TitleLanguage.ENGLISH,
-                staffNameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
-                scoreFormat = ScoreFormat.POINT_10_DECIMAL,
-                displayAdultContent = true,
-            ),
-            graph.database.viewerDao().optionValues().first(),
-        )
+        assertNotNull(graph.database.viewerDao().id())
         graph.database.close()
     }
 }

@@ -15,12 +15,11 @@ import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
-import dev.vlamikx.anikanso.feature.auth.api.Session
+import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -30,7 +29,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -49,8 +47,10 @@ class SyncRunnerTest {
     private val offline = TemporaryFailure(Reason.Offline)
     private val rejected = SyncOutcome.Rejected(AppError.NotFound())
 
-    private fun TestScope.runner(steps: Set<SyncStep> = setOf(third, first, second)) =
-        SyncRunner(steps, session, testClock(), TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+    private fun TestScope.runner(
+        steps: Set<SyncStep> = setOf(third, first, second),
+        session: FakeSession = this@SyncRunnerTest.session,
+    ) = SyncRunner(steps, session, testClock(), TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
 
     @Test
     fun theStepsRunByTheirOrder() = runTest {
@@ -94,9 +94,9 @@ class SyncRunnerTest {
 
     @Test
     fun aSyncWaitsUntilTheStoredSessionIsRead() = runTest {
-        session.readAfter = 5.seconds
+        val unread = FakeSession(SessionState.LoggedIn(7), readAfter = 5.seconds)
 
-        assertEquals(SyncOutcome.Done, runner().sync(SyncTrigger.Automatic))
+        assertEquals(SyncOutcome.Done, runner(session = unread).sync(SyncTrigger.Automatic))
     }
 
     @Test
@@ -233,6 +233,37 @@ class SyncRunnerTest {
         assertEquals(finished.copy(lastOutcome = offline), runner.status.value, "it didn't finish")
     }
 
+    @Test
+    fun theStatusStaysRunningUntilTheFollowUpEnds() = runTest {
+        val runner = runner(setOf(first))
+        launch { runner.sync(SyncTrigger.Automatic) }
+        delay(30.seconds)
+        launch { runner.syncNow() }
+
+        delay(1.minutes)
+        assertEquals(SyncStatus(true, SyncOutcome.Done, TestStart + 1.minutes), runner.status.value)
+
+        delay(1.minutes)
+        assertEquals(SyncStatus(false, SyncOutcome.Done, TestStart + 2.minutes), runner.status.value)
+    }
+
+    @Test
+    fun aViewerWhoLogsInDuringAnothersSyncGetsTheirOwnAndTheirOwnStatus() = runTest {
+        first.answers += listOf(SyncOutcome.Done, SyncOutcome.Done, offline)
+        val runner = runner(setOf(first))
+        runner.sync(SyncTrigger.Automatic)
+        val old = async { runner.sync(SyncTrigger.Automatic) }
+        delay(30.seconds)
+        session.state.value = SessionState.LoggedIn(8)
+
+        val login = async { runner.sync(SyncTrigger.Login) }
+
+        assertNull(old.await())
+        assertEquals(offline, login.await())
+        assertEquals(listOf(7, 7, 8), first.contexts.map { it.viewerId })
+        assertEquals(SyncStatus(lastOutcome = offline), runner.status.value, "nothing of theirs has finished")
+    }
+
     /** Takes a minute and ends with the next of [answers], or Done when there is none. */
     private inner class FakeStep(override val order: Int, private val work: suspend () -> Unit = { delay(1.minutes) }) :
         SyncStep {
@@ -246,25 +277,5 @@ class SyncRunnerTest {
             work()
             return answers.removeFirstOrNull() ?: SyncOutcome.Done
         }
-    }
-}
-
-/** A Session the test changes. It is known only [readAfter] the app started. */
-private class FakeSession(private val stored: SessionState) : Session {
-
-    var readAfter: Duration = Duration.ZERO
-        set(value) {
-            field = value
-            state.value = SessionState.Guest
-        }
-
-    override val state = MutableStateFlow(stored)
-
-    override suspend fun awaitState(): SessionState {
-        if (readAfter > Duration.ZERO) {
-            delay(readAfter)
-            state.value = stored
-        }
-        return state.value
     }
 }

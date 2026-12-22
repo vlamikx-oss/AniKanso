@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.app.shared
 
 import co.touchlab.kermit.Logger
+import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncContext
@@ -20,12 +21,10 @@ import dev.zacsweers.metro.ExposeImplBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,6 +76,9 @@ class SyncRunner(
     /** The Sync that runs after [running]. */
     private var followUp: Booking? = null
 
+    /** Whose Syncs [status] is about. Only the running Sync touches it. */
+    private var lastViewerId: Int? = null
+
     override suspend fun syncNow(): SyncOutcome? = sync(SyncTrigger.Person)
 
     /**
@@ -121,7 +123,17 @@ class SyncRunner(
 
     private suspend fun runSteps(triggers: Set<SyncTrigger>): SyncOutcome? {
         val viewer = session.awaitState() as? SessionState.LoggedIn ?: return null
-        mutableStatus.update { it.copy(running = true) }
+        // What an earlier Viewer's Syncs came to says nothing about this one's.
+        mutableStatus.update {
+            if (viewer.viewerId ==
+                lastViewerId
+            ) {
+                it.copy(running = true)
+            } else {
+                SyncStatus(running = true)
+            }
+        }
+        lastViewerId = viewer.viewerId
         val context = SyncContext(
             viewerId = viewer.viewerId,
             startedByPerson = SyncTrigger.Person in triggers,
@@ -152,12 +164,13 @@ class SyncRunner(
     }
 
     /** What the step returns. One that throws is rejected, so it takes neither the app nor the other steps down. */
-    private suspend fun SyncStep.outcome(context: SyncContext): SyncOutcome = try {
-        runSuspendCatching { run(context) }.getOrElse { it.toSyncOutcome() }
-    } catch (e: CancellationException) {
-        // Either this Sync was cancelled, or something inside the step was, such as a timeout.
-        currentCoroutineContext().ensureActive()
-        e.toSyncOutcome()
+    private suspend fun SyncStep.outcome(context: SyncContext): SyncOutcome {
+        // It stays so when something inside the step cancels it, such as a timeout.
+        var outcome: SyncOutcome = SyncOutcome.Rejected(AppError.Unknown())
+        coroutineScope {
+            launch { outcome = runSuspendCatching { this@outcome.run(context) }.getOrElse { it.toSyncOutcome() } }
+        }
+        return outcome
     }
 
     private fun SyncStatus.after(outcome: SyncOutcome?, running: Boolean): SyncStatus = when (outcome) {

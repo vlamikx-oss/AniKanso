@@ -24,7 +24,7 @@ internal class ViewerSyncStep(private val remote: ViewerRemoteDataSource, privat
     override suspend fun run(context: SyncContext): SyncOutcome {
         val viewer = remote.viewer(context.lane).getOrElse { return it.toSyncOutcome() }
         // Someone else logged in while the request was on its way. Their own Sync stores them.
-        if (viewer.id != context.viewerId) return SyncOutcome.Rejected(AppError.NotFound())
+        if (viewer.id != context.viewerId) return SyncOutcome.Rejected(AppError.Unknown())
         database.viewerWriteDao().replace(viewer)
         return SyncOutcome.Done
     }

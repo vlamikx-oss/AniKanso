@@ -25,12 +25,15 @@ data class SyncContext(
     val viewerId: Int,
     /** Whether a person started it, with a pull-to-refresh or "Sync now", and waits for it. */
     val startedByPerson: Boolean,
-    /** Whether it's the first one after a login, when the device has nothing of the Viewer's yet. */
+    /** Whether it's the first one after a login. A Viewer whose Session lapsed may still have their data on the device. */
     val firstAfterLogin: Boolean,
     /** Whether to fetch everything, and not only what changed since the last Sync. */
     val full: Boolean,
 ) {
-    /** The lane of the step's requests: someone waits for a person's Sync and for the first one after a login. */
+    /**
+     * The lane to send in, unless what the step fetches can always wait: someone waits for a person's Sync and for the
+     * first one after a login.
+     */
     val lane: Lane get() = if (startedByPerson || firstAfterLogin) Lane.Now else Lane.Later
 }
 

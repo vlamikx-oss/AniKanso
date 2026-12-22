@@ -26,7 +26,7 @@ ADR-0067), such as `auth`'s `ViewerWriteDao`. A table named here may not exist y
 | `notifications` | `notification`, `notification_state` |
 
 A new table joins this list. One other writer exists, the logout wipe: `SessionDataDao.wipe()` deletes the Viewer's
-tables and the paged lists, and `resetLists()` the paged lists at login. `SessionDataDaoTest` fails on a table it doesn't list.
+tables and the paged lists, and `resetLists()` the latter at login. `SessionDataDaoTest` fails on a table not listed.
 
 ## Migrations
 

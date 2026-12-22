@@ -20,11 +20,11 @@ interface Sync {
     suspend fun syncNow(): SyncOutcome?
 }
 
-/** What the Syncs since the app started came to. It is kept in memory alone. */
+/** What the Viewer's Syncs since the app started came to. It is kept in memory alone. */
 data class SyncStatus(
     val running: Boolean = false,
     /** How the last one ended. Null before the first. */
     val lastOutcome: SyncOutcome? = null,
-    /** When the last one ended that no [SyncOutcome.TemporaryFailure] stopped. */
+    /** When the last one ended that neither a [SyncOutcome.TemporaryFailure] nor a logout stopped. */
     val lastFinishedAt: Instant? = null,
 )

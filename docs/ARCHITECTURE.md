@@ -85,7 +85,7 @@ lists keep `PagingData` out of the State (ADR-0054).
   root, runs them in order, one Sync at a time and only while a Viewer is logged in. A screen starts one, and reads how
   the last one went, through `Sync` in `core/common` (ADR-0067, ADR-0072).
 - **The Viewer:** the first of these steps keeps the `viewer` row, which holds their Viewer options. Every `data` Layer
-  reads those from the database, so titles, names, scores and adult content follow them on every screen.
+  reads those from the database, for its screens to follow in titles, names, scores and adult content.
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
   `core/ui`'s `LoadFailure` turns the error into one of the three reasons a screen gives. Its `LoadingMessage` counts down
   while AniList asks the app to wait (ADR-0073).

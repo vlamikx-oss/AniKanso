@@ -75,4 +75,6 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
 ## Amendment (2026-12-22): what `core:model` holds
 - `core:model` also holds `SessionState` (ADR-0069), the cards `MediaCard` and `PersonCard` with the types their fields
   need (ADR-0058), and `MediaSeason`, because `discover:api`'s seasonal chart key carries a season that `media` links to.
+- `ViewerOptionValues` is there as well: the Viewer options, or a Guest's, which every `data` Layer reads from the
+  `viewer` row and every screen follows.
 - The picks of a title and of a name are there too, so every screen shows them the same way.
