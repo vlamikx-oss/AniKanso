@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="load_failure_network">Prüfe deine Verbindung und versuche es erneut.</string>
-    <string name="load_failure_server">Der Server hatte ein Problem. Versuche es gleich noch einmal.</string>
-    <string name="load_failure_not_found">Das gibt es nicht oder nicht mehr.</string>
-    <string name="load_failure_unknown">Etwas ist schiefgelaufen. Versuche es erneut.</string>
-    <string name="load_failure_retry">Erneut versuchen</string>
+    <string name="load_failure_offline">Du bist offline</string>
+    <string name="load_failure_not_answering">AniList antwortet nicht</string>
+    <string name="load_failure_not_answering_line">Vielleicht ist es kurz nicht erreichbar.</string>
+    <string name="load_failure_other">Laden fehlgeschlagen</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="anilist_wait">AniList bittet uns zu warten · %1$s</string>
     <string name="navigate_back">Zurück</string>
     <string name="refresh">Aktualisieren</string>
     <string name="key_ctrl">Strg</string>

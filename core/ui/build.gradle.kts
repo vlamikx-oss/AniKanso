@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
-    id("anikanso.kmp.compose")
+    // The shared messages have screenshot tests, on the Android host.
+    id("anikanso.screenshots")
 }
 
 kotlin {
@@ -10,7 +11,7 @@ kotlin {
         commonMain.dependencies {
             // `LoadFailure` turns a repository's `AppError` into what the user is told.
             implementation(project(":core:common"))
-            // The tooltip of `BackButton`.
+            // The tooltip of `BackButton`, and the state component behind `LoadFailureMessage`.
             implementation(project(":core:designsystem"))
             // The strings of the shared components, such as `LoadFailureMessage`.
             implementation(project(":core:resources"))
@@ -22,6 +23,8 @@ kotlin {
             implementation(libs.lifecycle.runtime.compose)
         }
         commonTest.dependencies {
+            // The virtual clock.
+            implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.turbine)
         }

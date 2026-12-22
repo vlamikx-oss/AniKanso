@@ -26,6 +26,10 @@ needs in a stable composable here, so an API change touches one module; a Featur
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
 - `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
   `IconValue`, `StatTile` and `IconToggle` are built on them.
+- `StateMessage` stands where content would be: an empty state, in its Feature's words. `core/ui`'s `LoadFailureMessage`
+  and `LoadingMessage` are the failed load and the spinner. `Placeholder` is one block of a loading item, and
+  `LoadMoreFailure` ends a list whose next page failed.
+- `LoginCard` stands where a Guest would need a Viewer, `LapsedBanner` above a lapsed Viewer's Library.
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The
   keyboard shortcuts live in `core/ui`, and the desktop menu bar shows the same ones.
 

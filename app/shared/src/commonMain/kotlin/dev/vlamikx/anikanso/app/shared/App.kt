@@ -37,6 +37,8 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
+import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.withShortcut
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
@@ -68,7 +70,10 @@ fun App(
     val theme = themeSetting ?: return
 
     AniKansoTheme(themeMode = theme.toThemeMode()) {
-        CompositionLocalProvider(LocalMetroViewModelFactory provides graph.metroViewModelFactory) {
+        CompositionLocalProvider(
+            LocalMetroViewModelFactory provides graph.metroViewModelFactory,
+            LocalAniListCountdown provides remember(graph) { graph.aniListLockout.countdown(graph.clock) },
+        ) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
 
             // The opened link only counts for a new back stack: a restored one already holds it.

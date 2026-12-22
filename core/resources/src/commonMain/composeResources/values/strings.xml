@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="load_failure_network">Check your connection and try again.</string>
-    <string name="load_failure_server">The server had a problem. Try again in a moment.</string>
-    <string name="load_failure_not_found">It doesn’t exist, or no longer does.</string>
-    <string name="load_failure_unknown">Something went wrong. Try again.</string>
-    <string name="load_failure_retry">Try again</string>
+    <!-- Why nothing could be loaded, each with the button "Retry". -->
+    <string name="load_failure_offline">You’re offline</string>
+    <string name="load_failure_not_answering">AniList isn’t answering</string>
+    <string name="load_failure_not_answering_line">It may be down for a moment.</string>
+    <string name="load_failure_other">Couldn’t load</string>
+    <string name="retry">Retry</string>
+    <!-- Under a spinner: AniList allows no request for now. The time left counts down, such as "0:42". -->
+    <string name="anilist_wait">AniList asked us to wait · %1$s</string>
     <string name="navigate_back">Back</string>
     <!-- Load the current screen's content again, as a keyboard shortcut does. -->
     <string name="refresh">Refresh</string>
