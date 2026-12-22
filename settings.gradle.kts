@@ -73,6 +73,11 @@ include(":core:sample")
 include(":core:testing")
 include(":core:ui")
 
+include(":features:auth:api")
+include(":features:auth:domain")
+include(":features:auth:data")
+include(":features:auth:presentation")
+
 include(":features:settings:api")
 include(":features:settings:domain")
 include(":features:settings:data")

@@ -17,4 +17,56 @@
     <string name="key_shift">Shift</string>
     <!-- A control's name with its keyboard shortcut, in a tooltip, such as "Back (Alt+←)". -->
     <string name="with_shortcut">%1$s (%2$s)</string>
+    <!-- The formats of anime and manga, as AniList names them. -->
+    <string name="format_tv">TV</string>
+    <string name="format_tv_short">TV Short</string>
+    <string name="format_movie">Movie</string>
+    <string name="format_special">Special</string>
+    <string name="format_ova">OVA</string>
+    <string name="format_ona">ONA</string>
+    <string name="format_music">Music</string>
+    <string name="format_manga">Manga</string>
+    <string name="format_novel">Novel</string>
+    <string name="format_one_shot">One Shot</string>
+    <!-- The status of a title in the Library. A manga is read, so it has its own words for the first two. -->
+    <string name="entry_status_watching">Watching</string>
+    <string name="entry_status_reading">Reading</string>
+    <string name="entry_status_rewatching">Rewatching</string>
+    <string name="entry_status_rereading">Rereading</string>
+    <string name="entry_status_planning">Planning</string>
+    <string name="entry_status_completed">Completed</string>
+    <string name="entry_status_paused">Paused</string>
+    <string name="entry_status_dropped">Dropped</string>
+    <!-- Every episode aired so far is watched, or every known chapter read. -->
+    <string name="caught_up">Caught up</string>
+    <!-- How far the Viewer is, beside an icon, such as "9 / 12", and the same in words. -->
+    <string name="progress_of_total">%1$d / %2$d</string>
+    <string name="episode_of_total">Episode %1$d of %2$d</string>
+    <string name="episode_number">Episode %1$d</string>
+    <string name="chapter_of_total">Chapter %1$d of %2$d</string>
+    <string name="chapter_number">Chapter %1$d</string>
+    <!-- The button that counts one more episode or chapter, and what it does, in a tooltip. -->
+    <string name="plus_one">+1</string>
+    <string name="watched_episode">Watched episode %1$d</string>
+    <string name="read_chapter">Read chapter %1$d</string>
+    <!-- A badge: how many aired episodes the Viewer hasn't watched. -->
+    <plurals name="new_episodes">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <!-- The time until an episode airs, as short as it gets: days and hours, hours and minutes, or minutes. -->
+    <string name="countdown_days">%1$dd %2$dh</string>
+    <string name="countdown_hours">%1$dh %2$dm</string>
+    <string name="countdown_minutes">%1$dm</string>
+    <!-- The same in a sentence, such as "Episode 7 airs in 2d 4h". -->
+    <string name="episode_airs_in">Episode %1$d airs in %2$s</string>
+    <!-- The score the Viewer gave, such as "Your score: 8.5" or "Your score: Liked". -->
+    <string name="your_score">Your score: %1$s</string>
+    <string name="your_score_stars">Your score: %1$d of 5 stars</string>
+    <!-- A score with one decimal, such as "8.5": use the language's decimal separator. -->
+    <string name="score_decimal">%1$d.%2$d</string>
+    <!-- The three scores of someone who scores with smileys. -->
+    <string name="score_disliked">Disliked</string>
+    <string name="score_average">Average</string>
+    <string name="score_liked">Liked</string>
 </resources>

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.core.network
+package dev.vlamikx.anikanso.core.testing
 
 import com.apollographql.apollo.api.Adapter
 import com.apollographql.apollo.api.CompiledField
@@ -14,10 +14,10 @@ import com.apollographql.apollo.api.json.JsonReader
 import com.apollographql.apollo.api.json.JsonWriter
 
 /**
- * A query written by hand, because this module holds the schema but no operations. Its only variable is [label], which
+ * A query written by hand, for a test of what every request does, whatever it asks. Its only variable is [label], which
  * tells a test which request is which. Its data is whatever object the server answers with.
  */
-internal class TestQuery(val label: String) : Query<TestQuery.Data> {
+class TestQuery(val label: String) : Query<TestQuery.Data> {
 
     object Data : Query.Data, Mutation.Data
 
@@ -50,6 +50,6 @@ internal class TestQuery(val label: String) : Query<TestQuery.Data> {
 }
 
 /** [TestQuery] as a mutation. It looks the same to the server, and only the client treats it differently. */
-internal class TestMutation(label: String) :
+class TestMutation(label: String) :
     Mutation<TestQuery.Data>,
     Operation<TestQuery.Data> by TestQuery(label)

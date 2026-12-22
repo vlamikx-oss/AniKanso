@@ -25,6 +25,8 @@ kotlin {
         androidMain.dependencies {
             // The form factors to capture, and the theme the captures are drawn in.
             implementation(project(":core:designsystem"))
+            // The pictures `WithTestCover` gives to Coil.
+            implementation(libs.coil.compose)
             // `api`, because a screenshot test runs with Robolectric's runner and may use Roborazzi directly.
             api(libs.robolectric)
             api(libs.roborazzi)

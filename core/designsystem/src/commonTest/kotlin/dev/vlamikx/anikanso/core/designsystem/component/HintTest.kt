@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -150,6 +151,24 @@ class HintTest {
         longPress(onNodeWithText(TITLE, useUnmergedTree = true))
 
         assertTrue(isShown(MENU_ITEM))
+    }
+
+    @Test
+    fun aLongPressOnTheTitleRightAboveAHintOpensTheMenu() = runComposeUiTest {
+        setContent {
+            Themed {
+                ClickableSurface(onClick = {}, contextMenu = persistentListOf(ContextMenuItem(MENU_ITEM) {})) {
+                    Column {
+                        Text(TITLE)
+                        EpisodeValue()
+                    }
+                }
+            }
+        }
+
+        longPress(onNodeWithText(TITLE, useUnmergedTree = true))
+
+        assertEquals(listOf(false, true), listOf(isShown(EPISODE), isShown(MENU_ITEM)))
     }
 
     @Test
