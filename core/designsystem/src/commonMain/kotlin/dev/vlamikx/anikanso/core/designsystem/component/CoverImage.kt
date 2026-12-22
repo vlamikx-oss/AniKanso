@@ -146,7 +146,7 @@ internal fun CoverImagePreview() {
                 CoverImage(
                     image = StoredImage.banner(PREVIEW_URL, PreviewColor, isAdult = false),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                    modifier = Modifier.fillMaxWidth().height(120.dp),
                     shape = RectangleShape,
                 )
                 PreviewCovers(previewCover(PREVIEW_URL, isAdult = false))
