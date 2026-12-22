@@ -107,14 +107,23 @@ class UiRulesTest {
         val types = ProjectSources.main.flatMap { file ->
             (file.classes() + file.interfaces() + file.objects()).map { StateType(file.invariantModuleName, it) }
         }
-        val violations = ProjectSources.main.flatMap { file ->
-            file.classes().mapNotNull { it.contractTypeArgument(0) }
-                .flatMap { name ->
-                    val named = types.filter { it.name == name.substringAfterLast('.') }
-                    // Another module's State may have the same name.
-                    named.filter { it.module == file.invariantModuleName }.ifEmpty { named }
+        val unknown = mutableListOf<String>()
+        val states = ProjectSources.main.flatMap { file ->
+            file.classes().filterNot { it.hasAbstractModifier }.flatMap { viewModel ->
+                val name = viewModel.contractTypeArgument(0)?.substringAfterLast('.') ?: return@flatMap emptyList()
+                val named = types.filter { it.name == name }
+                if (named.isEmpty()) {
+                    unknown += AgentRule.UI_03.message(
+                        what = "no type $name, the State of ${viewModel.name}, is declared in the project",
+                        where = viewModel.where,
+                        fix = "declare the State in the screen's Contract, and name it without an alias",
+                    )
                 }
-        }.distinct().flatMap { state ->
+                // Another module's State may have the same name.
+                named.filter { it.module == file.invariantModuleName }.ifEmpty { named }
+            }
+        }.distinct()
+        val violations = states.flatMap { state ->
             val notAnnotated = AgentRule.UI_03.message(
                 what = "the State ${state.name} isn't @Immutable",
                 where = state.where,
@@ -130,7 +139,7 @@ class UiRulesTest {
                 }
             }
         }
-        assertNoViolations(violations)
+        assertNoViolations(unknown + violations)
     }
 }
 
@@ -161,20 +170,28 @@ private fun KoFunctionDeclaration.collectorCount(): Int = CollectorCall.findAll(
 
 /** Kotlin's own collections and arrays, which Compose can't take as stable. `ImmutableList` and its kind don't match. */
 private val OtherCollection = Regex(
-    """\b(Mutable|Persistent|Array|Hash|Linked|LinkedHash)?(List|Set|Map|Collection|Iterable|Sequence)\b|\b\w*Array\b""",
+    """\b(Mutable|Persistent|SnapshotState|Array|Hash|Linked|LinkedHash|Sorted|Tree|Enum)?""" +
+        """(List|Set|Map|Collection|Iterable|Sequence)\b|\bArrayDeque\b|\b\w*Array\b""",
 )
 
 private fun KoClassDeclaration.sideEffectType(): String? = contractTypeArgument(2)
 
-/** A type argument of `ContractViewModel<State, Event, SideEffect>`, or null for any other class. */
+/** The name of a type argument of `ContractViewModel<State, Event, SideEffect>`, or null for any other class. */
 private fun KoClassDeclaration.contractTypeArgument(index: Int): String? = parents()
     .firstOrNull { it.name.substringBefore('<') == CONTRACT_VIEW_MODEL }
     ?.text
     ?.substringAfter('<', missingDelimiterValue = "")
     ?.substringBeforeLast('>')
+    ?.withoutTypeArguments()
     ?.split(',')
     ?.getOrNull(index)
     ?.trim()
+
+/** `Paged<Item, Key>, Event` as `Paged, Event`. */
+private fun String.withoutTypeArguments(): String =
+    generateSequence(this) { it.replace(InnermostTypeArguments, "") }.zipWithNext().first { (a, b) -> a == b }.first
+
+private val InnermostTypeArguments = Regex("<[^<>]*>")
 
 /**
  * Every module's Gradle script but the design system's, which may opt its own module in, and the convention plugins

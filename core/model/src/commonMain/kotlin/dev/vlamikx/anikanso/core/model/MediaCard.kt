@@ -18,7 +18,7 @@ data class MediaCard(
     val chapters: Int?,
     val volumes: Int?,
     val startYear: Int?,
-    /** AniList's average score, from 1 to 100. */
+    /** The average of AniList's users, weighted by AniList, from 1 to 100. */
     val weightedScore: Int?,
     val genres: List<String>,
     val nextAiringEpisode: AiringEpisode?,

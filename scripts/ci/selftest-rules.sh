@@ -130,12 +130,16 @@ put features/settings/presentation/$pkg/feature/settings/presentation/SelftestCo
 import kotlinx.collections.immutable.ImmutableList
 
 internal sealed interface SelftestState {
-    data class Loaded(val fine: ImmutableList<String>, val names: List<String>) : SelftestState
+    data class Loaded(val fine: ImmutableList<String>, val names: List<String>, val ids: SnapshotStateList<Int>) : SelftestState
 }
 
-internal class SelftestStateViewModel : ContractViewModel<SelftestState, SettingsEvent, Nothing>(TODO())'
+internal class SelftestStateViewModel : ContractViewModel<SelftestState, SettingsEvent, Nothing>(TODO())
+
+internal class SelftestAliasViewModel : ContractViewModel<SelftestAlias<Int, Int>, SettingsEvent, Nothing>(TODO())'
 expect AF-UI-03 "the State SelftestState isn't @Immutable"
 expect AF-UI-03 "Loaded.names, in the State SelftestState, is a List"
+expect AF-UI-03 "Loaded.ids, in the State SelftestState, is a SnapshotStateList"
+expect AF-UI-03 "no type SelftestAlias, the State of SelftestAliasViewModel"
 
 put features/settings/domain/$pkg/feature/settings/domain/SelftestUseCase.kt \
     'package dev.vlamikx.anikanso.feature.settings.domain
