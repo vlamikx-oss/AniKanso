@@ -44,37 +44,28 @@ fun <T : Any> cached(
         refresh.value = Refresh(running = false, failure)
     }
     if (due) startFetch()
-
     var shown: T? = stored
-    combine(row, refresh, ::Pair).collect { (value, current) ->
-        val idle = !current.running
-        when {
-            // Deleted while it was shown, as at logout.
-            value == null && shown != null && idle -> {
-                send(Cached.Loading)
-                startFetch()
-            }
-
-            // Another write brought a newer row since the fetch failed, so the failure is over.
-            value != null && value != shown && idle && current.failure != null -> {
-                send(Cached.Content(value, refreshing = false))
-                refresh.value = Refresh(running = false)
-            }
-
-            value != null -> send(Cached.Content(value, refreshing = current.running, current.failure))
-
-            current.failure != null -> send(Cached.Failed(current.failure))
-
-            // Being fetched, or just written and about to arrive.
-            else -> send(Cached.Loading)
-        }
-        // While a fetch runs, a deleted row is on its way back.
+    combine(row, refresh, ::Pair).collect { (value, latest) ->
+        // Something other than the fetch changed the row, so how the last fetch ended no longer matters.
+        val changedSince = !latest.running && value != shown
+        val current = if (changedSince) Refresh(running = false).also { refresh.value = it } else latest
+        // Deleted while it was shown, as at logout.
+        if (changedSince && value == null) startFetch()
+        send(stateOf(value, current))
         shown = value
     }
 }.distinctUntilChanged()
 
 private data class Refresh(val running: Boolean, val failure: Throwable? = null)
 
+private fun <T : Any> stateOf(value: T?, refresh: Refresh): Cached<T> = when {
+    value != null -> Cached.Content(value, refresh.running, refresh.failure)
+
+    refresh.failure != null -> Cached.Failed(refresh.failure)
+
+    // Being fetched, or just written and about to arrive.
+    else -> Cached.Loading
+}
+
 /** A row from the future is stale: the device's clock was ahead when it was fetched, and it could stay for years. */
-private fun isFresh(fetchedAt: Instant, ttl: Duration, now: Instant): Boolean =
-    now - fetchedAt in Duration.ZERO..<ttl
+private fun isFresh(fetchedAt: Instant, ttl: Duration, now: Instant): Boolean = now - fetchedAt in Duration.ZERO..<ttl

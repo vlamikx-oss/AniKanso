@@ -55,5 +55,5 @@ fun inMemoryAppDatabase(dispatchers: DispatcherProvider): AppDatabase =
 internal fun RoomDatabase.Builder<AppDatabase>.buildAppDatabase(dispatchers: DispatcherProvider): AppDatabase =
     setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(dispatchers.io)
-        .addMigrations(*Migrations.all.toTypedArray())
+        .apply { Migrations.all.forEach { addMigrations(it) } }
         .build()

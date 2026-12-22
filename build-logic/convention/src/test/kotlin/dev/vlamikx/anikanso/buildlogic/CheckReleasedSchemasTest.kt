@@ -87,7 +87,7 @@ class CheckReleasedSchemasTest {
             "--depth=1",
             "--no-tags",
             "--branch=main",
-            origin.toURI().toString(),
+            origin.gitUrl(),
             "project",
         )
 
@@ -101,7 +101,7 @@ class CheckReleasedSchemasTest {
         release("v0.1.0")
         // A release this clone hasn't seen.
         git(project, "tag", "--delete", "v0.1.0")
-        git(folder.root, "clone", "--quiet", origin.toURI().toString(), "other")
+        git(folder.root, "clone", "--quiet", origin.gitUrl(), "other")
         File(folder.root, "other/$SCHEMAS/2.json").writeText("two")
         commit(File(folder.root, "other"))
         git(File(folder.root, "other"), "tag", "v0.2.0")
@@ -116,7 +116,7 @@ class CheckReleasedSchemasTest {
         setUp()
         release("v0.1.0")
         schema(1, "changed")
-        git(project, "remote", "set-url", "origin", File(folder.root, "missing").toURI().toString())
+        git(project, "remote", "set-url", "origin", File(folder.root, "missing").gitUrl())
 
         assertContains(check().buildAndFail().output, "the one v0.1.0 was released with, at $SCHEMAS/1.json")
         val inCi = check(ci = true).buildAndFail().output
@@ -137,7 +137,7 @@ class CheckReleasedSchemasTest {
     private fun setUp() {
         git(folder.root, "init", "--quiet", "--bare", "--initial-branch=main", "origin")
         git(folder.root, "init", "--quiet", "--initial-branch=main", "project")
-        git(project, "remote", "add", "origin", origin.toURI().toString())
+        git(project, "remote", "add", "origin", origin.gitUrl())
         file(".gitignore").writeText(".gradle/\nbuild/\n")
         file("settings.gradle.kts").writeText("rootProject.name = \"sample\"\n")
         // The Room plugin registers the task the same way, but needs an Android SDK and a Kotlin module.
@@ -154,6 +154,9 @@ class CheckReleasedSchemasTest {
         )
         schema(1, "one")
     }
+
+    /** With a `file://` URL a clone is fetched, as over a network, and can be shallow. Java writes only one slash. */
+    private fun File.gitUrl(): String = "file://${toURI().path}"
 
     private fun schema(version: Int, text: String) = file("$SCHEMAS/$version.json").writeText(text)
 
