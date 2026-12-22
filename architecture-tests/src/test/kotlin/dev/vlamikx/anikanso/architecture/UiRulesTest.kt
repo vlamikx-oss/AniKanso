@@ -5,12 +5,13 @@ package dev.vlamikx.anikanso.architecture
 
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
+import com.lemonappdev.konsist.api.declaration.combined.KoClassAndInterfaceAndObjectDeclaration
 import java.io.File
 import kotlin.test.Test
 
 /**
  * The experimental Compose APIs stay in the design system when the build asks for it (ADR-0014), and side effects
- * have one collector.
+ * have one collector. A Contract's State is immutable (ADR-0077).
  */
 class UiRulesTest {
     @Test
@@ -100,6 +101,59 @@ class UiRulesTest {
         }
         assertNoViolations(outsideRoutes + perViewModel)
     }
+
+    @Test
+    fun `a Contract's State is Immutable and holds immutable collections`() {
+        val types = ProjectSources.main.flatMap { file ->
+            (file.classes() + file.interfaces() + file.objects()).map { StateType(file.invariantModuleName, it) }
+        }
+        val unknown = mutableListOf<String>()
+        val states = ProjectSources.main.flatMap { file ->
+            file.classes().filterNot { it.hasAbstractModifier }.flatMap { viewModel ->
+                val name = viewModel.contractTypeArgument(0)?.substringAfterLast('.') ?: return@flatMap emptyList()
+                val named = types.filter { it.name == name }
+                if (named.isEmpty()) {
+                    unknown += AgentRule.UI_03.message(
+                        what = "no type $name, the State of ${viewModel.name}, is declared in the project",
+                        where = viewModel.where,
+                        fix = "declare the State in the screen's Contract, and name it without an alias",
+                    )
+                }
+                // Another module's State may have the same name.
+                named.filter { it.module == file.invariantModuleName }.ifEmpty { named }
+            }
+        }.distinct()
+        val violations = states.flatMap { state ->
+            val notAnnotated = AgentRule.UI_03.message(
+                what = "the State ${state.name} isn't @Immutable",
+                where = state.where,
+                fix = "annotate ${state.name} with @Immutable",
+            ).takeUnless { state.isImmutable }
+            listOfNotNull(notAnnotated) + state.withSubtypes(types).flatMap { type ->
+                type.properties.mapNotNull { property ->
+                    val collection = property.type?.text?.let(OtherCollection::find) ?: return@mapNotNull null
+                    AgentRule.UI_03.message(
+                        what = "${type.name}.${property.name}, in the State ${state.name}, is a ${collection.value}",
+                        where = property.where,
+                    )
+                }
+            }
+        }
+        assertNoViolations(unknown + violations)
+    }
+}
+
+/** A class, interface or object of a module that may be a Contract's State or one of its cases. */
+private data class StateType(val module: String, private val declaration: KoClassAndInterfaceAndObjectDeclaration) {
+    val name = declaration.name
+    val where = declaration.where
+    val isImmutable = declaration.hasAnnotation { it.name == "Immutable" }
+    val properties = declaration.properties(includeNested = false)
+
+    /** This type and every type of its module that extends it, such as the cases of a sealed interface. */
+    fun withSubtypes(types: List<StateType>): List<StateType> =
+        listOf(this) + types.filter { it.module == module && it.name != name && name in it.declaration.parentNames() }
+            .flatMap { it.withSubtypes(types) }
 }
 
 private val ExperimentalApiNames = listOf(
@@ -114,15 +168,30 @@ private val CollectorCall = Regex("""\bCollectSideEffects\s*[({]""")
 
 private fun KoFunctionDeclaration.collectorCount(): Int = CollectorCall.findAll(text.withoutComments()).count()
 
-/** The third type argument of `ContractViewModel<State, Event, SideEffect>`, or null for any other class. */
-private fun KoClassDeclaration.sideEffectType(): String? = parents()
+/** Kotlin's own collections and arrays, which Compose can't take as stable. `ImmutableList` and its kind don't match. */
+private val OtherCollection = Regex(
+    """\b(Mutable|Persistent|SnapshotState|Array|Hash|Linked|LinkedHash|Sorted|Tree|Enum)?""" +
+        """(List|Set|Map|Collection|Iterable|Sequence)\b|\bArrayDeque\b|\b\w*Array\b""",
+)
+
+private fun KoClassDeclaration.sideEffectType(): String? = contractTypeArgument(2)
+
+/** The name of a type argument of `ContractViewModel<State, Event, SideEffect>`, or null for any other class. */
+private fun KoClassDeclaration.contractTypeArgument(index: Int): String? = parents()
     .firstOrNull { it.name.substringBefore('<') == CONTRACT_VIEW_MODEL }
     ?.text
     ?.substringAfter('<', missingDelimiterValue = "")
     ?.substringBeforeLast('>')
+    ?.withoutTypeArguments()
     ?.split(',')
-    ?.getOrNull(2)
+    ?.getOrNull(index)
     ?.trim()
+
+/** `Paged<Item, Key>, Event` as `Paged, Event`. */
+private fun String.withoutTypeArguments(): String =
+    generateSequence(this) { it.replace(InnermostTypeArguments, "") }.zipWithNext().first { (a, b) -> a == b }.first
+
+private val InnermostTypeArguments = Regex("<[^<>]*>")
 
 /**
  * Every module's Gradle script but the design system's, which may opt its own module in, and the convention plugins

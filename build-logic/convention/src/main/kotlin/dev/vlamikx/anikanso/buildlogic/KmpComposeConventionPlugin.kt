@@ -27,7 +27,7 @@ class KmpComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(KmpLibraryConventionPlugin::class.java)
         pluginManager.apply("org.jetbrains.compose")
-        pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+        applyComposeCompiler()
         val compose = extensions.getByType<ComposeExtension>()
 
         extensions.configure<KotlinMultiplatformExtension> {

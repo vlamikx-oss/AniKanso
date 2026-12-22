@@ -36,8 +36,10 @@ private val GraphRules: List<Pair<AgentRule, List<String>>> = listOf(
     AgentRule.ARCH_07 to listOf(
         ":core:navigation -X> (?!:core:di$).*",
         ":core:designsystem -X> (?!:core:resources$).*",
-        ":core:ui -X> (?!:core:(designsystem|resources|common)$).*",
-        ":core:(network|database|datastore) -X> (?!:core:(common|di)$).*",
+        ":core:ui -X> (?!:core:(designsystem|resources|common|model)$).*",
+        ":core:(network|database) -X> (?!:core:(common|di|model)$).*",
+        ":core:datastore -X> (?!:core:(common|di)$).*",
+        ":core:sample -X> (?!:core:model$).*",
         ":core:(common|model|di|resources) -X> .*",
     ),
     AgentRule.ARCH_08 to listOf(
