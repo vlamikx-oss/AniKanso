@@ -38,8 +38,6 @@ coil = "3.7.0"
 kermit = "2.2.1"
 kotlinx-collections-immutable = "0.5.2"
 kotlinx-coroutines = "1.11.0"
-# Time zones and calendar dates, and the HTTP date format. `kotlin.time` has the clock and `Instant` (ADR-0078).
-kotlinx-datetime = "0.9.1"
 kotlinx-serialization = "1.13.0"
 # KSP 2 no longer follows Kotlin's version numbers, but it still moves with Kotlin (Renovate group `kotlin`).
 ksp = "2.3.14"
@@ -88,6 +86,7 @@ androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", 
 # Replaces the Espresso that Roborazzi brings, for the screenshot tests' accessibility checks.
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-test-espresso" }
 # Parses the GraphQL operations for `checkGraphQlOperations`, in `build-logic` (ADR-0073).
+# The template lacks it, but it has to match Apollo, whose version arrives with template updates.
 apollo-ast = { module = "com.apollographql.apollo:apollo-ast", version.ref = "apollo" }
 apollo-runtime = { module = "com.apollographql.apollo:apollo-runtime", version.ref = "apollo" }
 apollo-testing-support = { module = "com.apollographql.apollo:apollo-testing-support", version.ref = "apollo" }
@@ -112,7 +111,6 @@ kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collec
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
-kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }

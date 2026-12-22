@@ -8,8 +8,9 @@ desktop. It collects no data ([PRIVACY.md](PRIVACY.md)).
 ## Tech stack
 
 One Kotlin code base, two targets: Android 12+ (phones, foldables, tablets, Googlebooks) and the Linux desktop on
-the JVM. Every library is on its newest stable version, in one version catalog (`gradle/libs.versions.toml`), kept
-current by Renovate.
+the JVM. Every library is on its newest stable version, kept current by
+template updates (`gradle/libs.versions.toml`) and, for what the template lacks, by Renovate
+(`gradle/app.versions.toml`).
 
 | Area | What the template uses |
 | :--- | :--- |
