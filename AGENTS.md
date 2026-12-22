@@ -38,8 +38,9 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 - `domain`: pure Kotlin, interfaces and models, use cases only when needed (`[AF-ARCH-01]`, `[AF-ARCH-02]`,
   `[AF-ARCH-14]`, `[AF-DOMAIN-01]`).
 - `data`: repositories, DTOs, mappers, all `internal` (`[AF-ARCH-04]`, `[AF-ARCH-10]`, `[AF-ARCH-11]`).
-- `presentation`: Contract, ViewModel, Route and Screen (`[AF-ARCH-05]`, `[AF-ARCH-12]`, `[AF-UI-02]`).
-- `core/*`: shared by every Feature, never depending on one (`[AF-ARCH-06]`, `[AF-ARCH-07]`).
+- `presentation`: Contract, ViewModel, Route and Screen (`[AF-ARCH-05]`, `[AF-ARCH-12]`, `[AF-UI-02]`, `[AF-UI-03]`).
+- `core/*`: shared by every Feature, never depending on one (`[AF-ARCH-06]`, `[AF-ARCH-07]`). Shared values, and the
+  picks of a title or a name, are in `core/model`.
 - `app/shared`: the Composition root and the desktop shell. `app/android`, `app/desktop`: entry points only
   (`[AF-ARCH-08]`).
 - Network and database libraries only in `data`, `core/*` and the Composition root (`[AF-ARCH-13]`).

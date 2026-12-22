@@ -19,17 +19,20 @@ app/android    app/desktop          entry points: Activity, main() and packaging
       /     |     \
 features/<name>/{api,domain,data,presentation}
       \     |     /
-core/{common,navigation,network,database,datastore,designsystem,ui,resources,testing}
+core/{common,model,navigation,network,database,datastore,designsystem,ui,resources,testing}
 ```
 
-The Layer rules also name `core:model` and `core:di`. Neither exists yet: each is created when the first shared
-model or the first DI qualifier needs it (ADR-0051).
+The Layer rules also name `core:di`, which doesn't exist yet: it is created when the first DI qualifier needs it
+(ADR-0051), and `core:sample`, the Offline sample's catalogue (ADR-0070), which is still to come.
 
 - **Features** are vertical slices, each split into four Layers (ADR-0013, ADR-0058). `domain` is pure Kotlin and
   declares interfaces; `data` implements them; `presentation` holds the screens; `api` holds the NavKeys that other
   Features navigate with. A Feature never sees another Feature's `domain`, `data` or `presentation`.
 - **core** modules serve every Feature and never depend on one. Which core module may see which is the Layer table
   of ADR-0058, enforced by `assertModuleGraph` (`[AF-ARCH-06]`, `[AF-ARCH-07]`).
+- **`core/model`** holds the values the Features and other core modules share, and the picks of the title and the name a
+  screen shows (`shownIn`, `nameIn`). It has no Compose: `config/compose/stability.conf` tells every Compose module that
+  its types are stable (ADR-0077).
 - **The Composition root**, `app/shared`, is the one module that sees every Feature. It builds the dependency graph,
   the navigation and the image loader, and holds the desktop shell (ADR-0050).
 
