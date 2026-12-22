@@ -49,10 +49,10 @@ data class SampleLibraryEntry(
     val status: MediaListStatus,
     /** The episodes watched or the chapters read. */
     val progress: Int,
-    /** Out of 100, whatever the Viewer's score format. 0 is unscored. */
+    /** Out of 100, whatever the Viewer's Score format. 0 is unscored. */
     val scoreRaw: Int,
     /** How often it was watched or read again. */
-    val repeat: Int,
+    val rewatches: Int,
     /** The Custom lists it is in, by name. */
     val customLists: Set<String>,
     val startedOn: LocalDate?,

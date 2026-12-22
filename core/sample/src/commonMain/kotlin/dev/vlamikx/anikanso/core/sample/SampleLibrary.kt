@@ -14,6 +14,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** The Viewer's anime Custom lists. */
 internal val SampleCustomLists = listOf("Rainy evenings", "Watch with Mum")
@@ -40,6 +41,7 @@ internal fun sampleLibrary(catalogue: SampleCatalogue, calendar: SampleCalendar)
         ) +
         catalogue.upcomingAnime.inRuns(PLANNING to 5)
     return media.mapIndexed { index, (sampleMedia, status) -> entry(index, sampleMedia, status, calendar) }
+        .sortedByDescending { it.updatedAt }
 }
 
 /** Gives the first media of the list the first status, for as many as its run is long, then the next. */
@@ -53,17 +55,23 @@ private fun entry(
     status: MediaListStatus,
     calendar: SampleCalendar,
 ): SampleLibraryEntry {
-    val updatedAt = calendar.now - LAST_CHANGE - BETWEEN_CHANGES * index
-    val createdAt = updatedAt - 30.days - 1.days * spread(index, step = 37, size = 300)
     val started = status != PLANNING
+    val progress = progress(index, media, status)
+    // An airing anime can't be begun before its premiere, nor an episode watched before it aired.
+    val premiere = media.airingOf(episode = 1)?.takeIf { started }
+    val watched = media.airingOf(episode = progress)?.takeIf { started }
+    val changed = calendar.now - LAST_CHANGE - BETWEEN_CHANGES * index
+    val updatedAt = maxOf(changed, watched?.plus(1.hours) ?: changed)
+    val added = changed - 30.days - 1.days * spread(index, step = 37, size = 300)
+    val createdAt = maxOf(added, premiere ?: added)
     return SampleLibraryEntry(
         id = SampleData.FIRST_ID + index,
         mediaId = media.card.id,
         status = status,
-        progress = progress(index, media, status),
+        progress = progress,
         // Every fourth is unscored, and so is all that hasn't begun.
         scoreRaw = if (!started || index % UNSCORED_EVERY == 0) 0 else score(index),
-        repeat = if (status == REPEATING) 1 else 0,
+        rewatches = if (status == REPEATING) 1 else 0,
         customLists = customLists(index, media),
         startedOn = if (started) calendar.dateOf(createdAt) else null,
         completedOn = when (status) {
@@ -79,6 +87,10 @@ private fun entry(
     )
 }
 
+/** When this airing anime had or has its [episode], one a week. Null for any other media. */
+private fun SampleMedia.airingOf(episode: Int): Instant? =
+    card.nextAiringEpisode?.let { it.airingAt - 7.days * (it.episode - episode) }
+
 /** From 45 to 100, in steps of 5. */
 private fun score(index: Int) = LOWEST_SCORE + SCORE_STEP * spread(index, step = 7, size = 12)
 
@@ -90,7 +102,7 @@ private fun progress(index: Int, media: SampleMedia, status: MediaListStatus): I
     return when {
         status == PLANNING -> 0
         status == COMPLETED -> checkNotNull(length) { "${card.title.romaji} is completed but has no end." }
-        aired != null -> (aired - (index + 1) % BEHIND_STEPS).coerceAtLeast(0)
+        aired != null -> (aired - (index + 1) % BEHIND_STEPS).coerceAtLeast(1)
         length != null -> spread(index, step = 5, size = length)
         else -> 1 + spread(index, step = 13, size = 90)
     }

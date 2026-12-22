@@ -26,7 +26,7 @@ internal val CharacterNames = listOf(
     personName("Mugi", "Funabashira", "船柱 麦"),
     PersonName(native = "名無しの灯台"),
     personName("Hana", "Amayado", "雨宿 花"),
-    personName("Goro", "Sokuryo", "測量 五郎"),
+    personName("Gorou", "Sokuryou", "測量 五郎"),
     personName("Seo-ah", "Yurim", "유림 서아"),
     personName("Do-gyeom", "Mun", "문 도겸"),
     personName("Isolde", "Quillfeather", "イゾルデ・クイルフェザー"),
@@ -51,8 +51,8 @@ internal val StaffNames = listOf(
     personName("Eleanor", "Thwaite", native = null, middle = "June"),
     personName("Daigo", "Senzakiya", "千崎屋 大悟"),
     personName("Mio", "Kagerouda", "陽炎田 澪"),
-    personName("Soichi", "Yaguruma", "矢車 壮一"),
-    personName("Nagi", null, "凪"),
+    personName("Souichi", "Yaguruma", "矢車 壮一"),
+    personName("Nagimaru", null, "凪丸"),
     personName("Hisako", "Tachibanagi", "立花木 久子"),
 )
 

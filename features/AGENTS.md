@@ -29,10 +29,12 @@ Route. The Route collects the side effects once (`[AF-UI-02]`): one-off instruct
 The sample one answers from `SampleData`, which only `data`'s `Sample*.kt` files import (`[AF-ARCH-17]`).
 
 **Settings** several Features read are `DeviceSettings`, in `settings`'s `api`. A Feature's own (ADR-0057) are
-`Setting`s in its `data`, in the one `SettingsStore` behind a `domain` interface, under a unique name that never changes.
+`Setting`s in its `data`, in the one `SettingsStore` behind a `domain` interface, under a unique name that never
+changes, such as `discover_type`: `discover`'s Anime/Manga switch, or `library`'s type, last tabs and sort.
 
 **Tests.** `domain`, `data`: common tests with fakes, the shared ones in `core/testing` (`[AF-TEST-01]`).
 `presentation`: a ViewModel test, a common UI test of the Screen, and a Roborazzi test with accessibility checks in
-`src/androidHostTest/`, its goldens in `presentation/screenshots/`. Coverage: `koverVerifyCoverage`, 70%.
+`src/androidHostTest/`, its goldens in `presentation/screenshots/`. Coverage: 70% of `domain`, `data` and the
+ViewModels (`koverVerifyCoverage`).
 
 **Strings:** `src/commonMain/composeResources/values/strings.xml` (`[AF-L10N-02]`, `docs/TRANSLATING.md`).

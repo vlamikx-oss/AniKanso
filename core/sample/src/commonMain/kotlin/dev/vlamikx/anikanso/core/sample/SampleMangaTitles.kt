@@ -13,7 +13,7 @@ internal val JapaneseManga = listOf(
     SampleTitle("Kawauso Shokudou", "The Otter Diner", "川獺食堂", "Comedy, Slice of Life", MANGA, null),
     SampleTitle("Ougon Suidou", "The Golden Aqueduct", "黄金水道", "Action, Adventure", MANGA, length = 148, volumes = 17),
     SampleTitle(
-        "Tensei Shitara Suibun Datta Ore no Shizuka na Kaji",
+        "Tensei Shitara Mizuoke Datta Ore no Shizuka na Kaji",
         "Reborn as a Smithy's Water Bucket",
         "転生したら水桶だった俺の静かな鍛冶",
         "Comedy, Fantasy",
@@ -72,7 +72,7 @@ internal val JapaneseManga = listOf(
 
 /** Manga from South Korea, for Discover's manhwa row. */
 internal val KoreanManga = listOf(
-    SampleTitle("Yurisung-ui Munjigi", "Gatekeeper of the Glass Castle", "유리성의 문지기", "Action, Fantasy", MANGA, null),
+    SampleTitle("Yuriseong-ui Munjigi", "Gatekeeper of the Glass Castle", "유리성의 문지기", "Action, Fantasy", MANGA, null),
     SampleTitle(
         "Saebyeok Sijang Saramdeul",
         "People of the Dawn Market",

@@ -356,7 +356,7 @@ if (cd "$repro" && ./gradlew $gradle_memory --console=plain :core:network:jvmTes
     exit 1
 fi
 # The build names only the exception; the test's report has its message.
-cat "$repro"/core/network/build/test-results/jvmTest/*SelftestRefusalTest.xml >>"$log"
+cat "$repro"/core/network/build/test-results/jvmTest/*SelftestRefusalTest.xml >>"$log" || true
 
 echo "Running the smoke test against a flow that fails …"
 if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 "$work/scripts/ci/android-smoke.sh" "$smoke/apk" "$smoke/mapping.txt" \

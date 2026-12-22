@@ -147,6 +147,19 @@ class SampleDataTest {
     }
 
     @Test
+    fun anAiringAnimeIsWatchedAfterItAired() = everyStart { _, zone, sample ->
+        val cards = sample.media.associate { it.card.id to it.card }
+        for (entry in sample.library.filter { it.status == MediaListStatus.CURRENT }) {
+            val next = cards.getValue(entry.mediaId).nextAiringEpisode ?: continue
+            val premiere = next.airingAt - 7.days * (next.episode - 1)
+            val watched = next.airingAt - 7.days * (next.episode - entry.progress)
+
+            assertTrue(assertNotNull(entry.startedOn) >= premiere.dateIn(zone), "$entry began before $premiere")
+            assertTrue(entry.updatedAt >= watched, "$entry changed before $watched")
+        }
+    }
+
+    @Test
     fun libraryAnimeAirEarlierAndLaterToday() = everyStart { start, zone, sample ->
         val watched = sample.library.filter { it.status in ShownInAirsToday }.map { it.mediaId }
         val today = sample.airingSchedule

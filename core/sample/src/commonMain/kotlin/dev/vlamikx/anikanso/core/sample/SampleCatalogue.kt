@@ -64,7 +64,7 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
         }
     }.sortedBy { it.episode.airingAt }
 
-    private fun airedEpisodes(index: Int) = 1 + spread(index, step = 5, size = 9)
+    private fun airedEpisodes(index: Int) = 2 + spread(index, step = 5, size = 8)
 
     /** An episode earlier today is out, so what comes next is a week later. */
     private fun nextAiring(index: Int): Instant {
@@ -134,7 +134,10 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
     private fun trending(place: Int) = 1 + spread(place, step = 83, size = 211)
 }
 
-/** Mixes the places of a list: neighbours land [step] apart below [size]. With no factor in common, [size] places give [size] numbers. */
+/**
+ * Mixes the places of a list: neighbours land [step] apart below [size]. When [step] and [size] share no factor, [size]
+ * places in a row give [size] different numbers.
+ */
 internal fun spread(place: Int, step: Int, size: Int): Int = place * step % size
 
 /** Where in the day, before and after now, the first airing anime have today's episode. */
