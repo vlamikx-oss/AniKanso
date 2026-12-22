@@ -11,7 +11,7 @@ import kotlin.test.Test
 
 /**
  * The experimental Compose APIs stay in the design system when the build asks for it (ADR-0014), and side effects
- * have one collector. A Contract's State is immutable (ADR-0077).
+ * have one collector. A Contract's State is immutable (ADR-0077). Icons come from `AppIcons` (ADR-0074).
  */
 class UiRulesTest {
     @Test
@@ -140,6 +140,18 @@ class UiRulesTest {
             }
         }
         assertNoViolations(unknown + violations)
+    }
+
+    @Test
+    fun `icons come from AppIcons, never from a Material icon library`() {
+        val violations = ProjectSources.files.flatMap { file ->
+            file.imports
+                .filter { it.name.startsWith("androidx.compose.material.icons.") }
+                .map {
+                    AgentRule.UI_04.message(what = "${file.invariantModuleName} imports ${it.name}", where = it.where)
+                }
+        }
+        assertNoViolations(violations)
     }
 }
 

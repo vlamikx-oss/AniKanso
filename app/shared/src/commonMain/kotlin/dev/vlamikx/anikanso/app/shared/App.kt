@@ -24,10 +24,10 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_settings
-import dev.vlamikx.anikanso.app.shared.generated.resources.settings
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveNavigationScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.NavigationLabel
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
 import dev.vlamikx.anikanso.core.navigation.Navigator
@@ -43,9 +43,7 @@ import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -98,10 +96,11 @@ fun App(
                 AdaptiveNavigationScaffold(
                     navigationItems = {
                         TopLevelDestinations.forEach { destination ->
+                            val selected = backStack.firstOrNull() == destination.key
                             item(
-                                selected = backStack.firstOrNull() == destination.key,
+                                selected = selected,
                                 onClick = { navigator.replaceRoot(destination.key) },
-                                icon = { DestinationIcon(destination) },
+                                icon = { DestinationIcon(destination, selected) },
                                 label = { NavigationLabel(stringResource(destination.label)) },
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             )
@@ -140,17 +139,17 @@ fun App(
 internal class TopLevelDestination(
     val key: NavKey,
     val label: StringResource,
-    val icon: DrawableResource,
+    val icon: AppIcons,
     val shortcut: KeyboardShortcut?,
 )
 
 /**
- * The icon of [destination] in the bar or rail. The label below it already names the destination, so the icon has no
- * description, and its tooltip is there to show the destination's shortcut.
+ * The icon of [destination] in the bar or rail, filled while it is [selected]. The label below it already names the
+ * destination, so the icon has no description, and its tooltip is there to show the destination's shortcut.
  */
 @Composable
-private fun DestinationIcon(destination: TopLevelDestination) {
-    val icon = @Composable { Icon(painterResource(destination.icon), contentDescription = null) }
+private fun DestinationIcon(destination: TopLevelDestination, selected: Boolean) {
+    val icon = @Composable { Icon(destination.icon.painter(filled = selected), contentDescription = null) }
     val shortcut = destination.shortcut
     if (shortcut == null) {
         icon()
@@ -164,7 +163,7 @@ internal val TopLevelDestinations = listOf(
     TopLevelDestination(
         SettingsKey,
         Res.string.destination_settings,
-        Res.drawable.settings,
+        AppIcons.Settings,
         AppShortcuts.destination(0),
     ),
 )

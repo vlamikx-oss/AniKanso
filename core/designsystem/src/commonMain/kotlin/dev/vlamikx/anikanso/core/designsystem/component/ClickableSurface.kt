@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +61,8 @@ import kotlinx.collections.immutable.persistentListOf
  * background, so the tint shows through.
  *
  * When [contextMenu] has items, they open in a menu on a right click, a long press, Shift+F10 or the Menu key, and a
- * screen reader offers each of them as an action of the area.
+ * screen reader offers each of them as an action of the area. A finger's long press on something in [content] that
+ * has a [Tooltip] shows that tooltip instead of the menu.
  */
 @Composable
 fun ClickableSurface(
@@ -81,6 +83,7 @@ fun ClickableSurface(
     // The keyboard and a long press have no point to open at, so the menu opens below the area, at its start.
     val openBelow = { menuPosition = Offset(0f, size.height.toFloat()) }
     val hasMenu = enabled && contextMenu.isNotEmpty()
+    val longPressClaim = remember { LongPressClaim() }
     Box(
         modifier = modifier
             .onSizeChanged { size = it }
@@ -98,14 +101,8 @@ fun ClickableSurface(
                             menuPosition = Offset(fromStart, click.y)
                         }
                         .openMenuOnMenuKey(openBelow)
-                        .semantics {
-                            customActions = contextMenu.map { item ->
-                                CustomAccessibilityAction(item.label) {
-                                    item.onClick()
-                                    true
-                                }
-                            }
-                        }
+                        .resetPerPress(longPressClaim)
+                        .offerAsActions(contextMenu)
                 } else {
                     Modifier
                 },
@@ -114,12 +111,16 @@ fun ClickableSurface(
                 interactionSource = interactionSource,
                 indication = ripple(),
                 enabled = enabled,
-                onLongClick = if (hasMenu) openBelow else null,
+                onLongClick = if (hasMenu) ({ if (!longPressClaim.taken) openBelow() }) else null,
                 onClick = onClick,
             )
             .styleable(styleState, style),
     ) {
-        content()
+        // An area without a menu leaves the claim to the one around it, if any.
+        CompositionLocalProvider(
+            LocalLongPressClaim provides if (hasMenu) longPressClaim else LocalLongPressClaim.current,
+            content = content,
+        )
         if (hasMenu) {
             ContextMenu(
                 items = contextMenu,
@@ -188,6 +189,16 @@ private fun Modifier.openMenuOnMenuKey(open: () -> Unit): Modifier = onKeyEvent 
     val isMenuKey = event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed)
     if (isMenuKey && event.type == KeyEventType.KeyDown) open()
     isMenuKey
+}
+
+/** Gives a screen reader each of [items] as an action of the element. */
+private fun Modifier.offerAsActions(items: ImmutableList<ContextMenuItem>): Modifier = semantics {
+    customActions = items.map { item ->
+        CustomAccessibilityAction(item.label) {
+            item.onClick()
+            true
+        }
+    }
 }
 
 /** The [StateLayer] tints of [content] colour, as a style. */

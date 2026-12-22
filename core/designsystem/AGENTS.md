@@ -23,6 +23,9 @@ needs in a stable composable here, so an API change touches one module; a Featur
 - `component/`: `AdaptiveNavigationScaffold` (bar or rail by width) with `NavigationLabel`s, `ScreenScaffold`,
   `ClickableSurface` (hover, focus, context menu), `Tooltip`, `WrappingRow`, `LabeledValues`, `AdaptiveGrid` (columns
   by width), `CenteredPane` (one column, at most 840 dp).
+- `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
+- `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
+  `IconValue`, `StatTile` and `IconToggle` are built on them.
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The
   keyboard shortcuts live in `core/ui`, and the desktop menu bar shows the same ones.
 

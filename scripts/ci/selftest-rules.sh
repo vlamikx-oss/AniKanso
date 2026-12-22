@@ -181,6 +181,14 @@ expect AF-UI-03 "Loaded.names, in the State SelftestState, is a List"
 expect AF-UI-03 "Loaded.ids, in the State SelftestState, is a SnapshotStateList"
 expect AF-UI-03 "no type SelftestAlias, the State of SelftestAliasViewModel"
 
+put features/settings/presentation/$pkg/feature/settings/presentation/SelftestIcons.kt \
+    'package dev.vlamikx.anikanso.feature.settings.presentation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star'
+expect AF-UI-04 "features/settings/presentation imports androidx.compose.material.icons.Icons"
+expect AF-UI-04 "features/settings/presentation imports androidx.compose.material.icons.rounded.Star"
+
 put features/settings/domain/$pkg/feature/settings/domain/SelftestUseCase.kt \
     'package dev.vlamikx.anikanso.feature.settings.domain
 
