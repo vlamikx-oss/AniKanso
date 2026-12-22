@@ -29,7 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +86,7 @@ fun <T> ReorderableAdaptiveGrid(
 ) {
     val report by rememberUpdatedState(onReorder)
     val order = remember { TileOrder(items) }
-    LaunchedEffect(items) { order.replace(items) }
+    SideEffect(items) { order.replace(items) }
     val scope = rememberCoroutineScope()
     val dragState = rememberReorderableLazyGridState(
         lazyGridState = state,
@@ -127,10 +127,14 @@ fun <T> ReorderableAdaptiveGrid(
                     lifted = dragging,
                     onMoveEarlier = if (index > 0) ({ moveByOne(index, step = -1) }) else null,
                     onMoveLater = if (index < order.tiles.lastIndex) ({ moveByOne(index, step = 1) }) else null,
-                    handle = Modifier.draggableHandle(
-                        onDragStarted = { order.startDrag() },
-                        onDragStopped = ::drop,
-                    ),
+                    handle = {
+                        DragHandle(
+                            Modifier.draggableHandle(
+                                onDragStarted = { order.startDrag() },
+                                onDragStopped = ::drop,
+                            ),
+                        )
+                    },
                 ) {
                     tile(item)
                 }
@@ -187,7 +191,7 @@ private fun ReorderableTile(
     lifted: Boolean,
     onMoveEarlier: (() -> Unit)?,
     onMoveLater: (() -> Unit)?,
-    handle: Modifier,
+    handle: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -218,7 +222,7 @@ private fun ReorderableTile(
         ) {
             Box {
                 content()
-                DragHandle(Modifier.align(Alignment.TopEnd).then(handle))
+                Box(Modifier.align(Alignment.TopEnd)) { handle() }
             }
         }
     }
@@ -285,7 +289,12 @@ internal fun ReorderableTileLiftedPreview() {
         Surface(Modifier.fillMaxSize()) {
             AdaptiveGrid(minColumnWidth = AniKansoTheme.sizes.posterWidth) {
                 itemsIndexed(PreviewTiles) { index, title ->
-                    ReorderableTile(lifted = index == 1, onMoveEarlier = {}, onMoveLater = {}, handle = Modifier) {
+                    ReorderableTile(
+                        lifted = index == 1,
+                        onMoveEarlier = {},
+                        onMoveLater = {},
+                        handle = { DragHandle() },
+                    ) {
                         PreviewTile(title)
                     }
                 }
