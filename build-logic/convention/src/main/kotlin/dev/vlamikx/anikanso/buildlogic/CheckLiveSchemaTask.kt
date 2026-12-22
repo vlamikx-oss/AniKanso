@@ -172,7 +172,7 @@ abstract class CheckLiveSchemaTask : DefaultTask() {
  * [endpoint], and `ciWatch`, which runs it every week. The apps' `ciRelease` runs it too, and `ciCheck` never does: a
  * change or an outage on AniList's side would fail unrelated pull requests (ADR-0031, ADR-0078).
  *
- * Only `ciWatch` lets an outage pass. A release waits until AniList answers.
+ * Only `ciWatch` lets an outage pass, unless [skipLiveChecksOnOutage] is off. A release waits until AniList answers.
  */
 internal fun Project.registerCheckLiveSchema(endpoint: Provider<String>) {
     val download = tasks.register<DownloadLiveSchemaTask>("downloadLiveSchema") {
@@ -180,7 +180,7 @@ internal fun Project.registerCheckLiveSchema(endpoint: Provider<String>) {
         description = "Downloads AniList's live schema into build/."
         service.set(ANILIST)
         this.endpoint.set(endpoint)
-        skipOnOutage.set(runsTask(CI_WATCH) && !runsTask(CI_RELEASE))
+        skipOnOutage.set(runsTask(CI_WATCH) && skipLiveChecksOnOutage)
         onGitHub.set(providers.environmentVariable("GITHUB_ACTIONS").map { it == "true" }.orElse(false))
         timeoutSeconds.set(LIVE_SCHEMA_TIMEOUT_SECONDS)
         schema.set(layout.buildDirectory.file("liveSchema/schema.graphqls"))

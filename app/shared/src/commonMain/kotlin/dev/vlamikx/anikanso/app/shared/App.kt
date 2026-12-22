@@ -56,9 +56,9 @@ import org.jetbrains.compose.resources.stringResource
  * Desktop has no deep links (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the desktop menu bar.
  */
 @Composable
-@Suppress("ModifierMissing") // The root of the app: it fills the window or activity it is given.
 fun App(
     graph: AppGraphBase,
+    modifier: Modifier = Modifier,
     openedLink: NavKey? = null,
     newLinks: Flow<NavKey> = emptyFlow(),
     shortcuts: KeyboardShortcutState = remember { KeyboardShortcutState() },
@@ -101,7 +101,7 @@ fun App(
                     destination.shortcut?.let { it to { navigator.replaceRoot(destination.key) } }
                 }.toMap()
             }
-            KeyboardShortcutRoot(destinationShortcuts, state = shortcuts) {
+            KeyboardShortcutRoot(destinationShortcuts, modifier, state = shortcuts) {
                 // A bar on a narrow window, a rail on a wide one. Picking a destination makes it the only screen.
                 AdaptiveNavigationScaffold(
                     navigationItems = {

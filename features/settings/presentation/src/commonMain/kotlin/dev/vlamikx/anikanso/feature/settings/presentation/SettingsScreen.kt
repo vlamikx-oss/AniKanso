@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Unit, modifier: Modifier = Modifier) {
     ScreenScaffold(
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.SCREEN),
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.settings_title)) }) },
     ) { contentPadding ->
         Column(modifier = Modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {

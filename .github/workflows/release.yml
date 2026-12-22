@@ -17,7 +17,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nothing is built or published until the minified app has passed on live AniList. An outage fails it: run the failed
+  # jobs again once AniList answers.
+  smoke:
+    name: smoke
+    permissions:
+      contents: read
+    uses: ./.github/workflows/smoke.yml
+    with:
+      skip-on-outage: false
+
   release:
+    needs: smoke
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:

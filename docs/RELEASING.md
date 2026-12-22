@@ -14,9 +14,10 @@ A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.de
    first lines that fit. Shorten or reword it by hand if you like; it's a plain file.
 3. Commit with `chore(release): <versionName>` (git-cliff leaves this commit out), and tag it `v<versionName>`.
 4. Try it locally with the signing variables set: `./gradlew ciRelease`.
-5. Push the commit and the tag. The tag starts `.github/workflows/release.yml`, which runs `ciRelease` with the
-   signing secrets, attests the files' build provenance, and creates the GitHub Release with git-cliff's notes for the
-   version (`scripts/ci/publish-release.sh`). docs/CI.md lists the secrets it needs.
+5. Push the commit and the tag. The tag starts `.github/workflows/release.yml`, which first runs the smoke test on an
+   emulator (below), then `ciRelease` with the signing secrets, attests the files' build provenance, and creates the
+   GitHub Release with git-cliff's notes for the version (`scripts/ci/publish-release.sh`). docs/CI.md lists the
+   secrets it needs.
 
 `ciRelease` runs `checkRelease` and `checkLiveSchema` first, and nothing is built when one fails. They print one line
 per problem:
@@ -134,8 +135,14 @@ pinned (ADR-0005).
 ## Smoke test
 
 R8 shrinks and renames the release, using the libraries' own keep rules and none of ours (ADR-0038). A rule that is
-missing only shows when the minified app runs, so `ciSmoke` runs the main flow on it: the list, Rick Sanchez's detail
-and his episodes (ADR-0060).
+missing only shows when the minified app runs, so `ciSmoke` runs a Guest's way through it, on live AniList (ADR-0060).
+The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Settings. Each
+Feature on the way adds its own step.
+
+A step finds screens and controls by their Compose test tags, which are resource IDs on Android: `id: settings-screen`
+is `TestTags.SCREEN` of `features/settings/presentation`. Name a tag `<feature>-<element>`, in kebab case, and keep it
+in the `TestTags` object of its `presentation`. A step asserts AniList's data, never a UI string, so the flow passes in
+any device language, and it waits up to 90 s and ends with a screenshot.
 
 ```sh
 # With one emulator or device connected (ANDROID_SERIAL picks one of several), and Maestro installed:
@@ -148,13 +155,18 @@ runs `.maestro/smoke.yaml` through `scripts/ci/android-smoke.sh`. The report, sc
 keep rule: retrace the crash with `app/android/build/outputs/mapping/release/mapping.txt`, and prefer a newer library
 that ships the rule over a rule of our own.
 
-The flow runs against the live API, because the bundled sample skips Apollo, the REST call and their JSON parsing.
-A failed flow runs once more (`SMOKE_ATTEMPTS`, default 2) to ride out a failing request; a missing keep rule fails
-both attempts. CI always runs it against the live API. To narrow a failure down on your own machine,
-`./gradlew ciSmoke -Panikanso.sample.offline=true` runs the flow on the bundled sample, which skips the network: a
-failure there is outside the network code; a pass leaves the API or a rule for its parsing, which the screenshots tell
-apart. A copy installed with an earlier smoke key, as after a `clean`, is reinstalled; a copy signed with any other
-key has to be removed first: `adb uninstall dev.vlamikx.anikanso`.
+The flow runs on live AniList, because the bundled sample skips Apollo and its parsing. A failed flow runs once more
+(`SMOKE_ATTEMPTS`, default 2) to ride out a failing request; a missing keep rule fails both attempts.
+
+**When AniList is down.** `ciSmoke` first asks AniList one tiny query (`scripts/ci/probe-anilist.sh`). While AniList
+isn't answering, it warns, runs no flow and passes, so an outage doesn't fail a pull request. A release can't skip it:
+`release.yml` runs the same job first, with `-Panikanso.liveChecks.skipOnOutage=false`, and nothing is built or
+published when it fails. Once AniList answers, choose "Re-run failed jobs" on the run's page.
+
+To narrow a failure down on your own machine, `./gradlew ciSmoke -Panikanso.sample.offline=true` runs the flow on the
+bundled sample, which skips the network: a failure there is outside the network code; a pass leaves the API or a rule
+for its parsing, which the screenshots tell apart. A copy installed with an earlier smoke key, as after a `clean`, is
+reinstalled; a copy signed with any other key has to be removed first: `adb uninstall dev.vlamikx.anikanso`.
 
 **Maestro.** The smoke test is checked with Maestro CLI 2.12.1. Install it from its GitHub release, not with a piped
 script: `scripts/ci/install-tool.sh maestro` downloads `maestro.zip`, compares it with the release's

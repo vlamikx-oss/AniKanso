@@ -14,7 +14,8 @@
 #              `${{ }}` expression (pass it in `env:`),
 #              another `shell:` or a `working-directory:`;
 #   [AF-CI-02] a workflow without top-level `permissions:`, or a `uses:` that isn't on the allowlist below or isn't
-#              pinned by its full commit SHA.
+#              pinned by its full commit SHA. A reusable workflow of this repository, `./.github/workflows/…`, needs
+#              neither: it is this commit's own, and linted here.
 #
 # The YAML is read line by line, not parsed: write `run:` and `uses:` as plain `key: value` lines. When actionlint is
 # on the PATH (scripts/ci/install-tool.sh actionlint), it checks the workflows' syntax and expressions too.
@@ -91,6 +92,7 @@ function check_run(key, cmd, where,    shown) {
     }
 }
 function check_uses(action, where,    at, name, ref) {
+    if (action ~ /^\.\/\.github\/workflows\/[a-z0-9-]+\.ya?ml$/) return
     at = index(action, "@")
     name = at > 0 ? substr(action, 1, at - 1) : action
     ref = at > 0 ? substr(action, at + 1) : ""

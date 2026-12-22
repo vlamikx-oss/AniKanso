@@ -16,8 +16,9 @@ private const val CI_SMOKE = "ciSmoke"
 
 /**
  * Registers `ciSmoke`, which runs `.maestro/smoke.yaml` on the release APK `assembleRelease` builds, on the connected
- * device or emulator, through `scripts/ci/android-smoke.sh`. It needs a device, so `ciCheck` doesn't run it. Why it
- * works this way: ADR-0060.
+ * device or emulator, through `scripts/ci/android-smoke.sh`. It needs a device, so `ciCheck` doesn't run it. While
+ * AniList isn't answering it runs nothing and passes, unless [skipLiveChecksOnOutage] is off. Why it works this way:
+ * ADR-0060.
  */
 internal fun Project.registerCiSmoke() {
     val workDir = layout.buildDirectory.dir("smoke")
@@ -25,6 +26,8 @@ internal fun Project.registerCiSmoke() {
         group = "verification"
         description = "Runs the Maestro smoke flow on the minified release APK, on the connected device or emulator."
         executable = isolated.rootProject.projectDirectory.file("scripts/ci/android-smoke.sh").asFile.absolutePath
+        environment("SKIP_ON_OUTAGE", skipLiveChecksOnOutage)
+        environment("OFFLINE_SAMPLE", offlineSample)
         // A test on a device: its result depends on the device and the API, which Gradle can't compare.
         outputs.upToDateWhen { false }
     }
