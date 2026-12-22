@@ -68,23 +68,34 @@ abstract class DownloadLiveSchemaTask : DefaultTask() {
         val file = schema.get().asFile
         // An earlier run's schema isn't the live one.
         file.delete()
-        when (val answer = ask()) {
+        when (val answer = askTwice()) {
             is LiveSchemaAnswer.Schema -> file.writeText(answer.sdl)
 
-            is LiveSchemaAnswer.NotAnswering -> {
-                val what = "${service.get()}'s live schema couldn't be downloaded: ${answer.reason}"
-                if (!skipOnOutage.get()) {
-                    fail(what, fix = "wait until ${service.get()} answers, then run the release again")
-                }
-                val prefix = if (onGitHub.get()) "::warning::" else ""
-                logger.warn("$prefix$what, so no operation was checked against it.")
-            }
+            is LiveSchemaAnswer.NotAnswering -> outage(answer.reason)
+
+            is LiveSchemaAnswer.RateLimited -> outage("HTTP 429 twice")
 
             is LiveSchemaAnswer.Unreadable -> fail(
                 "${service.get()}'s live schema couldn't be read: ${answer.reason}",
                 fix = "send INTROSPECTION_QUERY in LiveSchema.kt to the endpoint, and change it to what the server accepts",
             )
         }
+    }
+
+    private fun outage(reason: String) {
+        val what = "${service.get()}'s live schema couldn't be downloaded: $reason"
+        if (!skipOnOutage.get()) fail(what, fix = "wait until ${service.get()} answers, then run the release again")
+        val prefix = if (onGitHub.get()) "::warning::" else ""
+        logger.warn("$prefix$what, so no operation was checked against it.")
+    }
+
+    /** Waits out a rate limit once. A second one counts as not answering. */
+    private fun askTwice(): LiveSchemaAnswer {
+        val first = ask()
+        if (first !is LiveSchemaAnswer.RateLimited) return first
+        logger.lifecycle("${service.get()} limits the rate. Asking again in ${first.waitSeconds} s.")
+        Thread.sleep(TimeUnit.SECONDS.toMillis(first.waitSeconds))
+        return ask()
     }
 
     private fun fail(what: String, fix: String): Nothing =
@@ -100,7 +111,11 @@ abstract class DownloadLiveSchemaTask : DefaultTask() {
         val answer = HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString())
         return try {
             val response = answer.get(timeoutSeconds.get().toLong(), TimeUnit.SECONDS)
-            liveSchemaAnswer(response.statusCode(), response.body())
+            liveSchemaAnswer(
+                response.statusCode(),
+                response.body(),
+                response.headers().firstValue("Retry-After").orElse(null),
+            )
         } catch (_: TimeoutException) {
             answer.cancel(true)
             LiveSchemaAnswer.NotAnswering("no answer within ${timeoutSeconds.get()} s")
@@ -145,8 +160,7 @@ abstract class CheckLiveSchemaTask : DefaultTask() {
 
     @TaskAction
     fun check() {
-        val root = rootDirectory.get().asFile
-        val files = documents.files.map { GraphQlFile(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
+        val files = readGraphQlFiles(documents, rootDirectory.get().asFile)
         val violations = liveSchemaViolations(service.get(), files, schema.singleFile.readText())
         if (violations.isNotEmpty()) throw GradleException(violations.joinToString(separator = "\n"))
         report.get().asFile.writeText("${service.get()}'s live schema accepts every document. Files read: ${files.size}.\n")

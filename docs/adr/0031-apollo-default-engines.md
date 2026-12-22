@@ -1,7 +1,7 @@
 # 0031. Apollo default engines, no Ktor engine bridge
 
 Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-12-19 by the Template residue ticket
-and by ADR-0078 (below)
+and by ADR-0078 (below), amended 2026-12-22 (below)
 
 ## Context
 `apollo-engine-ktor` for Apollo 5 exists only as 1.0.0-alpha.0. The user wants zero platform-specific network code.
@@ -33,3 +33,12 @@ Apollo talks to `https://graphql.anilist.co`. `core:network`'s schema is AniList
   on AniList's side would fail unrelated pull requests.
 - **AniList's work, not ours.** `REUSE.toml` gives the file AniList's copyright under a `LicenseRef` to AniList's API
   terms, not the project's GPL.
+
+## Amendment (2026-12-22): how the live schema is checked, and what an outage does
+- **`checkLiveSchema`,** in `core:network`, downloads the schema by introspection and validates every operation and
+  fragment against it with `apollo-ast`. A second Apollo service would generate a second set of models only to
+  validate. A failure is `[AF-RELEASE-08]`.
+- **While AniList isn't answering** (a timeout, a refused connection, a 5xx, or a 403 "API disabled"), `ciWatch` passes
+  with a warning, since an outage isn't a change on AniList's side. `ciRelease` fails, and the release waits.
+- **A 429** is waited out once, as `Retry-After` says. A second one counts as not answering.
+- **Any other answer** that isn't a schema fails both, so the weekly run can't go on passing without a check.

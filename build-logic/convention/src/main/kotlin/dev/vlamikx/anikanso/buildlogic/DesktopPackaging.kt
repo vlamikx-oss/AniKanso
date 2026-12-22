@@ -133,7 +133,7 @@ private fun Project.registerDesktopReleaseTasks(versionName: String) {
         dependsOn(RELEASE_CHECK_TASK, LIVE_SCHEMA_CHECK_TASK, collect)
     }
     if (runsTask(CI_RELEASE)) {
-        // A wrong version or tag, or a rejected operation, stops the release before anything is packaged, as on Android.
+        // A failed check stops the release before anything is packaged, as on Android.
         tasks.named { it.startsWith("packageRelease") || it == "createReleaseDistributable" }.configureEach {
             mustRunAfter(RELEASE_CHECK_TASK, LIVE_SCHEMA_CHECK_TASK)
         }

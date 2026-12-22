@@ -1,6 +1,6 @@
 # 0019. GitHub Actions only, forge-portable by design
 
-Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040
+Status: accepted (2026-11-03), amended 2026-11-14 by ADR-0040, amended 2026-12-22 (below)
 
 ## Context
 Most apps built from the template live on GitHub. Multi-forge YAML would be untested and rot.
@@ -10,3 +10,8 @@ Ship only `.github/workflows/{verify,release}.yml` using `setup-gradle`. All log
 
 ## Consequences
 Porting means rewriting thin wrappers (stated in `docs/CI.md`). §0 reads "GitHub-first, forge-portable by design".
+
+## Amendment (2026-12-22): a third workflow, `watch.yml`
+`.github/workflows/watch.yml` joins `verify.yml` and `release.yml`. It runs `./gradlew ciWatch` on `main` every Monday
+at 05:00 UTC, and by hand. What it checks can fail without any commit, because it depends on AniList (ADR-0031,
+ADR-0078). It is as thin as the other two.

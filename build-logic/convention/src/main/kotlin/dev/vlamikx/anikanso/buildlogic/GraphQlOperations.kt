@@ -10,12 +10,17 @@ import com.apollographql.apollo.ast.GQLInlineFragment
 import com.apollographql.apollo.ast.GQLOperationDefinition
 import com.apollographql.apollo.ast.GQLSelection
 import com.apollographql.apollo.ast.parseAsGQLDocument
+import java.io.File
 
 /** A `.graphql` or `.gql` file: where it is, relative to the root project, and its [text]. */
 internal data class GraphQlFile(val path: String, val text: String) {
     /** The module's folder: what comes before `/src/`. */
     val module: String get() = path.substringBefore("/src/")
 }
+
+/** The [documents], with their paths relative to [root]. */
+internal fun readGraphQlFiles(documents: Iterable<File>, root: File): List<GraphQlFile> =
+    documents.map { GraphQlFile(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
 
 /**
  * The `[AF-NET-01]` messages for the operations in [files] that don't have exactly one top-level field (ADR-0073).

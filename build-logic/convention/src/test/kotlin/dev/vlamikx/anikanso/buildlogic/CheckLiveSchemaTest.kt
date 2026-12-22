@@ -30,16 +30,21 @@ class CheckLiveSchemaTest {
     @Volatile
     private var answer: Pair<Int, String>? = 200 to INTROSPECTION
 
+    @Volatile
+    private var requests = 0
+
     private val testIsOver = CountDownLatch(1)
     private val executor = Executors.newCachedThreadPool()
     private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).also { server ->
         server.executor = executor
         server.createContext("/") { exchange ->
+            requests++
             when (val now = answer) {
                 null -> testIsOver.await()
 
                 else -> {
                     val body = now.second.toByteArray()
+                    exchange.responseHeaders["Retry-After"] = "0"
                     exchange.sendResponseHeaders(now.first, body.size.toLong())
                     exchange.responseBody.use { it.write(body) }
                 }
@@ -81,7 +86,7 @@ class CheckLiveSchemaTest {
 
     // One project for every kind of outage, so that Gradle configures it once for each of the two tasks.
     @Test
-    fun `a timeout, a 5xx, a 524, a 403 of a disabled API and a dead server fail ciRelease and warn in ciWatch`() {
+    fun `every kind of outage fails ciRelease and passes ciWatch with a warning`() {
         // The document is broken, so a pass shows that nothing was checked.
         setUp("query Media { Media { gone } }")
 
@@ -93,6 +98,10 @@ class CheckLiveSchemaTest {
         assertOutage("HTTP 524")
         answer = 403 to """{"errors":[{"message":"The AniList API has been temporarily disabled.","status":403}]}"""
         assertOutage("HTTP 403")
+        answer = 429 to ""
+        requests = 0
+        assertOutage("HTTP 429 twice")
+        assertEquals(4, requests, "Each task waits out Retry-After and asks once more.")
         server.stop(0)
         assertOutage(reason = "")
     }

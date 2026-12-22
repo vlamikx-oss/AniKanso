@@ -133,8 +133,8 @@ Two scripts also write GitHub's files when GitHub runs them: `release-keystore.s
 
 - **Desktop packages:** `ciRelease` writes the Linux x64 `.deb`, `.rpm` and `.tar.gz` to `build/release/desktop/`
   (ADR-0045). Another system or architecture packages on its own runner: add a job that runs
-  `./gradlew :app:desktop:ciRelease` there. It runs `checkRelease` first, so it needs the tag and the signing
-  variables too.
+  `./gradlew :app:desktop:ciRelease` there. It runs `checkRelease` and `checkLiveSchema` first, so it needs the
+  tag, the signing variables and an answer from AniList too.
   `publish-release.sh` publishes every file under `build/release/` and requires the six kinds it lists.
 - **Emulator:** the smoke job runs API 35 with Google APIs. Change `api-level` to test another version, or add a
   matrix. The emulator wants about 7.2 GB free for its data partition, 6 GiB and a fifth, and checks it before it

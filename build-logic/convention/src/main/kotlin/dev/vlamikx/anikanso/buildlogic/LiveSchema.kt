@@ -32,14 +32,21 @@ internal sealed interface LiveSchemaAnswer {
     /** The server is down, as [reason] says. A later try may succeed. */
     data class NotAnswering(val reason: String) : LiveSchemaAnswer
 
+    /** Too many requests. The server takes the next one in [waitSeconds]. */
+    data class RateLimited(val waitSeconds: Long) : LiveSchemaAnswer
+
     /** An answer that no later try would change, such as a refused query. */
     data class Unreadable(val reason: String) : LiveSchemaAnswer
 }
 
-/** Sorts an answer with this HTTP [status] and [body] into the schema, an outage, or neither. */
-internal fun liveSchemaAnswer(status: Int, body: String): LiveSchemaAnswer = when {
-    status >= SERVER_ERROR || status == TOO_MANY_REQUESTS || body.saysApiIsDisabled ->
-        LiveSchemaAnswer.NotAnswering("HTTP $status")
+/** Sorts an answer by its HTTP [status], its [body] and its `Retry-After` header. */
+internal fun liveSchemaAnswer(status: Int, body: String, retryAfter: String?): LiveSchemaAnswer = when {
+    status == TOO_MANY_REQUESTS -> LiveSchemaAnswer.RateLimited(
+        // AniList's window is a minute, so a longer wait isn't its own.
+        (retryAfter?.toLongOrNull() ?: RATE_LIMIT_WINDOW_SECONDS).coerceIn(0, RATE_LIMIT_WINDOW_SECONDS),
+    )
+
+    status >= SERVER_ERROR || body.saysApiIsDisabled -> LiveSchemaAnswer.NotAnswering("HTTP $status")
 
     status != OK -> LiveSchemaAnswer.Unreadable("HTTP $status")
 
@@ -49,13 +56,14 @@ internal fun liveSchemaAnswer(status: Int, body: String): LiveSchemaAnswer = whe
     )
 }
 
-/** AniList's message in an outage is "The AniList API has been temporarily disabled due to severe stability issues.". */
+/** AniList's message in an outage starts with "The AniList API has been temporarily disabled". */
 private val String.saysApiIsDisabled: Boolean
     get() = length < LONGEST_ERROR && contains("API") && contains("disabled", ignoreCase = true)
 
 private const val OK = 200
 private const val TOO_MANY_REQUESTS = 429
 private const val SERVER_ERROR = 500
+private const val RATE_LIMIT_WINDOW_SECONDS = 60L
 
 /** An error is short. A schema, whose descriptions may hold any word, is hundreds of kilobytes. */
 private const val LONGEST_ERROR = 10_000
