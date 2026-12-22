@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.ui.media
+
+import androidx.compose.runtime.Composable
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res
+import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_days
+import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_hours
+import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_minutes
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_completed
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_dropped
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_paused
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_planning
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_reading
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_rereading
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_rewatching
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_watching
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_manga
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_movie
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_music
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_novel
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_ona
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_one_shot
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_ova
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_special
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_tv
+import dev.vlamikx.anikanso.core.resources.generated.resources.format_tv_short
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+
+/** The word for a format, such as "TV Short". */
+internal val MediaFormat.label: StringResource
+    get() = when (this) {
+        MediaFormat.TV -> Res.string.format_tv
+        MediaFormat.TV_SHORT -> Res.string.format_tv_short
+        MediaFormat.MOVIE -> Res.string.format_movie
+        MediaFormat.SPECIAL -> Res.string.format_special
+        MediaFormat.OVA -> Res.string.format_ova
+        MediaFormat.ONA -> Res.string.format_ona
+        MediaFormat.MUSIC -> Res.string.format_music
+        MediaFormat.MANGA -> Res.string.format_manga
+        MediaFormat.NOVEL -> Res.string.format_novel
+        MediaFormat.ONE_SHOT -> Res.string.format_one_shot
+    }
+
+/** The word for a Library entry's status: a manga is read where an anime is watched. */
+internal fun MediaListStatus.label(type: MediaType): StringResource = when (this) {
+    MediaListStatus.CURRENT ->
+        if (type == MediaType.ANIME) Res.string.entry_status_watching else Res.string.entry_status_reading
+
+    MediaListStatus.REPEATING ->
+        if (type == MediaType.ANIME) Res.string.entry_status_rewatching else Res.string.entry_status_rereading
+
+    MediaListStatus.PLANNING -> Res.string.entry_status_planning
+
+    MediaListStatus.COMPLETED -> Res.string.entry_status_completed
+
+    MediaListStatus.PAUSED -> Res.string.entry_status_paused
+
+    MediaListStatus.DROPPED -> Res.string.entry_status_dropped
+}
+
+internal val MediaListStatus.icon: AppIcons
+    get() = when (this) {
+        MediaListStatus.CURRENT -> AppIcons.Watching
+        MediaListStatus.REPEATING -> AppIcons.Rewatching
+        MediaListStatus.PLANNING -> AppIcons.Planning
+        MediaListStatus.COMPLETED -> AppIcons.Completed
+        MediaListStatus.PAUSED -> AppIcons.Paused
+        MediaListStatus.DROPPED -> AppIcons.Dropped
+    }
+
+/** The two largest units of a wait, such as "2d 4h" or "3h 20m", or "47m". The last minute counts as one. */
+@Composable
+internal fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents { days, hours, minutes, _, _ ->
+    when {
+        days > 0 -> stringResource(Res.string.countdown_days, days, hours)
+        hours > 0 -> stringResource(Res.string.countdown_hours, hours, minutes)
+        else -> stringResource(Res.string.countdown_minutes, minutes)
+    }
+}

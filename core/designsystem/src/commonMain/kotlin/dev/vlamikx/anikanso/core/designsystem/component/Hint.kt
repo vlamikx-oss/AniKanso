@@ -30,7 +30,9 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
  */
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Tooltip(text, modifier.clearAndSetSemantics { contentDescription = text }, content)
+    KeepTouchesInside {
+        Tooltip(text, modifier.clearAndSetSemantics { contentDescription = text }, content)
+    }
 }
 
 /**
