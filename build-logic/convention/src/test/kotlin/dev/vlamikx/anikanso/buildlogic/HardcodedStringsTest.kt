@@ -57,6 +57,8 @@ class HardcodedStringsTest {
             Icon(painter, contentDescription = null)
             logger.d { "Event: ${'$'}event" }
             val key = "header"
+            const val SCREEN = "settings-screen"
+            Column(Modifier.testTag("settings-theme")) { Header() }
             AnimatedContent(state, label = "list-detail")
             LabeledValue("Status", "Alive")
             Text(text = name)

@@ -3,17 +3,11 @@
 
 package dev.vlamikx.anikanso.buildlogic
 
-import com.sun.net.httpserver.HttpServer
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
-import org.junit.After
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -26,40 +20,8 @@ class CheckLiveSchemaTest {
     @get:Rule
     val project = TemporaryFolder()
 
-    /** What the server answers next: an HTTP status and a body, or null to leave the request waiting. */
-    @Volatile
-    private var answer: Pair<Int, String>? = 200 to INTROSPECTION
-
-    @Volatile
-    private var requests = 0
-
-    private val testIsOver = CountDownLatch(1)
-    private val executor = Executors.newCachedThreadPool()
-    private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).also { server ->
-        server.executor = executor
-        server.createContext("/") { exchange ->
-            requests++
-            when (val now = answer) {
-                null -> testIsOver.await()
-
-                else -> {
-                    val body = now.second.toByteArray()
-                    exchange.responseHeaders["Retry-After"] = "0"
-                    exchange.sendResponseHeaders(now.first, body.size.toLong())
-                    exchange.responseBody.use { it.write(body) }
-                }
-            }
-        }
-        server.start()
-    }
-    private val address = "${server.address.hostString}:${server.address.port}"
-
-    @After
-    fun stopServer() {
-        testIsOver.countDown()
-        server.stop(0)
-        executor.shutdownNow()
-    }
+    @get:Rule
+    val aniList = StandInAniList()
 
     @Test
     fun `passes both when every document is valid, and writes the schema into build`() {
@@ -90,19 +52,21 @@ class CheckLiveSchemaTest {
         // The document is broken, so a pass shows that nothing was checked.
         setUp("query Media { Media { gone } }")
 
-        answer = null
+        aniList.answer(null)
         assertOutage("no answer within 1 s", "-Ptimeout=1")
-        answer = 503 to "<html>"
+        aniList.answer(503, "<html>")
         assertOutage("HTTP 503")
-        answer = 524 to "<html>"
+        aniList.answer(524, "<html>")
         assertOutage("HTTP 524")
-        answer = 403 to """{"errors":[{"message":"The AniList API has been temporarily disabled.","status":403}]}"""
+        aniList.answer(
+            403,
+            """{"errors":[{"message":"The AniList API has been temporarily disabled.","status":403}]}""",
+        )
         assertOutage("HTTP 403")
-        answer = 429 to ""
-        requests = 0
+        aniList.answer(429, "")
         assertOutage("HTTP 429 twice")
-        assertEquals(4, requests, "Each task waits out Retry-After and asks once more.")
-        server.stop(0)
+        assertEquals(4, aniList.requests, "Each task waits out Retry-After and asks once more.")
+        aniList.stop()
         assertOutage(reason = "")
     }
 
@@ -110,12 +74,12 @@ class CheckLiveSchemaTest {
     fun `an answer that is neither an outage nor a schema fails both`() {
         setUp("query Media { Media { id } }")
 
-        answer = 403 to "<html>Blocked</html>"
+        aniList.answer(403, "<html>Blocked</html>")
         assertContains(
             run("ciWatch").buildAndFail().output,
-            "[AF-RELEASE-08] AniList's live schema couldn't be read: HTTP 403, at http://$address. Fix: ",
+            "[AF-RELEASE-08] AniList's live schema couldn't be read: HTTP 403, at ${aniList.url}. Fix: ",
         )
-        answer = 200 to "<html>"
+        aniList.answer(200, "<html>")
         assertContains(
             run("ciRelease").buildAndFail().output,
             "couldn't be read: the answer isn't an introspected schema",
@@ -123,10 +87,20 @@ class CheckLiveSchemaTest {
     }
 
     @Test
+    fun `an outage fails ciWatch too when skipping is off`() {
+        setUp("query Media { Media { id } }")
+        aniList.answer(503, "")
+
+        val output = run("ciWatch", "-Panikanso.liveChecks.skipOnOutage=false").buildAndFail().output
+
+        assertContains(output, "[AF-RELEASE-08] AniList's live schema couldn't be downloaded: HTTP 503")
+    }
+
+    @Test
     fun `an outage leaves no schema of an earlier run to check against`() {
         setUp("query Media { Media { id } }")
         run("ciWatch").build()
-        answer = 503 to ""
+        aniList.answer(503, "")
 
         val result = run("ciWatch").build()
 
@@ -149,6 +123,7 @@ class CheckLiveSchemaTest {
     }
 
     private fun setUp(document: String) {
+        aniList.answer(200, INTROSPECTION)
         file("settings.gradle.kts").writeText("rootProject.name = \"sample\"\n")
         copyVersionCatalogInto(project.root)
         file("build.gradle.kts").writeText(
@@ -161,7 +136,7 @@ class CheckLiveSchemaTest {
             }
 
             kotlin { jvm() }
-            graphqlSchema { introspectionUrl = "http://$address" }
+            graphqlSchema { introspectionUrl = "${aniList.url}" }
             tasks.named<DownloadLiveSchemaTask>("downloadLiveSchema") {
                 providers.gradleProperty("timeout").orNull?.let { timeoutSeconds = it.toInt() }
             }

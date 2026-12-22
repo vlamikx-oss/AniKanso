@@ -293,6 +293,7 @@ expect AF-NET-02 "the Offline sample sent TestQuery to AniList"
 
 # The smoke test needs a device to find a missing keep rule, so its plant is a flow that fails: android-smoke.sh runs
 # with stand-ins for adb, apksigner and maestro, the last of which fails (ADR-0060). It proves the message.
+# OFFLINE_SAMPLE keeps it from asking AniList first, whose outage would skip the flow.
 smoke="$work/.selftest-smoke"
 mkdir -p "$smoke/bin" "$smoke/apk"
 printf '#!/bin/sh\nexit 0\n' >"$smoke/bin/adb"
@@ -391,7 +392,7 @@ else
 fi
 
 echo "Running the smoke test against a flow that fails …"
-if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 "$work/scripts/ci/android-smoke.sh" "$smoke/apk" "$smoke/mapping.txt" \
+if PATH="$smoke/bin:$PATH" SMOKE_ATTEMPTS=1 OFFLINE_SAMPLE=true "$work/scripts/ci/android-smoke.sh" "$smoke/apk" "$smoke/mapping.txt" \
     "$smoke/work" >>"$log" 2>&1; then
     echo "FAIL  the smoke test passed with a flow that fails"
     exit 1
