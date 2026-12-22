@@ -41,6 +41,7 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -261,7 +262,7 @@ class LibraryItemTest {
 
         longPress(onNodeWithText(TITLE, useUnmergedTree = true))
 
-        assertEquals(true, isShown(MENU))
+        assertTrue(isShown(MENU))
     }
 
     @Test
@@ -270,8 +271,8 @@ class LibraryItemTest {
         setContent { layout(airing) { picked += it } }
 
         val row = onNodeWithText(TITLE).fetchSemanticsNode()
-        assertEquals(true, "Episode 7 of 12" in row.hints)
-        row.config[SemanticsActions.CustomActions].single { it.label == MENU }.action()
+        assertTrue("Episode 7 of 12" in row.hints)
+        assertTrue(row.config[SemanticsActions.CustomActions].single { it.label == MENU }.action())
 
         assertEquals(listOf(MENU), picked)
     }
