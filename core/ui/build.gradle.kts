@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 plugins {
-    // The shared media UI has screenshot tests, on the Android host.
+    // The shared messages and media UI have screenshot tests, on the Android host.
     id("anikanso.screenshots")
 }
 
@@ -11,7 +11,7 @@ kotlin {
         commonMain.dependencies {
             // `LoadFailure` turns a repository's `AppError` into what the user is told.
             implementation(project(":core:common"))
-            // The tooltip of `BackButton`.
+            // The tooltip of `BackButton`, and the state component behind `LoadFailureMessage`.
             implementation(project(":core:designsystem"))
             // The values the shared media UI shows.
             implementation(project(":core:model"))
@@ -27,6 +27,8 @@ kotlin {
             implementation(libs.lifecycle.runtime.compose)
         }
         commonTest.dependencies {
+            // The virtual clock.
+            implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.turbine)
         }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="load_more_failed">Weitere konnten nicht geladen werden</string>
+    <string name="log_in_with_anilist">Mit AniList anmelden</string>
+    <string name="lapsed_banner">AniList hat dich abgemeldet. Melde dich an, um deine Änderungen zu synchronisieren</string>
+    <string name="log_in">Anmelden</string>
+</resources>

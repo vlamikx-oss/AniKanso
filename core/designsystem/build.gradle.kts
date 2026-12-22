@@ -15,6 +15,8 @@ kotlin {
         commonMain.dependencies {
             // `api`, because the app chrome passes the scaffold's types through.
             api(libs.compose.material3.adaptive.navigation.suite)
+            // The words several modules share, such as "Retry".
+            implementation(project(":core:resources"))
             // The window size class, which picks the navigation bar or rail.
             implementation(libs.compose.material3.adaptive)
             // `CoverImage` draws every picture; the Composition root sets the image loader up (ADR-0026).

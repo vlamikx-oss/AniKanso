@@ -4,12 +4,14 @@
 package dev.vlamikx.anikanso.app.shared
 
 import coil3.SingletonImageLoader
+import dev.vlamikx.anikanso.core.common.AniListLockout
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import kotlinx.serialization.modules.SerializersModule
+import kotlin.time.Clock
 
 /**
  * What [App] needs from the dependency graph.
@@ -40,4 +42,10 @@ interface AppGraphBase : ViewModelGraph {
 
     /** The settings the user picked, such as the theme the whole app is drawn in. */
     val settingsRepository: SettingsRepository
+
+    /** The wait AniList asks for after too many requests, which every spinner counts down. */
+    val aniListLockout: AniListLockout
+
+    /** The one clock of the app, which that wait ends by. */
+    val clock: Clock
 }
