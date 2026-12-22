@@ -23,24 +23,18 @@ import androidx.compose.ui.platform.LocalContext
 internal actual fun systemDarkTheme(): Boolean? = isSystemInDarkTheme()
 
 /**
- * Draws the app edge to edge again, with the bars' icons and the 3-button navigation's scrim for the app's theme
- * instead of the system's. The activity's own `enableEdgeToEdge()` runs before the theme is known.
+ * Draws the app edge to edge again, with the bars' icons for the app's theme instead of the system's. The scrim behind
+ * 3-button navigation is the system's own. The activity's own `enableEdgeToEdge()` runs before the theme is known.
  */
 @Composable
 internal actual fun SystemBarsFor(dark: Boolean) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
     @Suppress("UnnecessaryLaunchedEffect") // Keyed, so it runs when the theme changes, not on every recomposition.
     LaunchedEffect(activity, dark) {
-        activity.enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
-            navigationBarStyle = SystemBarStyle.auto(LightScrim, DarkScrim) { dark },
-        )
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 }
-
-// The scrims `enableEdgeToEdge()` uses by default, which it doesn't make public.
-private val LightScrim = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-private val DarkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
 /** The colours the system derives from the wallpaper. */
 @Composable
