@@ -23,6 +23,6 @@
         android:rotation="-6">
         <path
             android:fillColor="@color/vermilion"
-            android:pathData="M48.6,70.6 h5.6 a1.4,1.4 0 0,1 1.4,1.4 v5.6 a1.4,1.4 0 0,1 -1.4,1.4 h-5.6 a1.4,1.4 0 0,1 -1.4,-1.4 v-5.6 a1.4,1.4 0 0,1 1.4,-1.4 z" />
+            android:pathData="@string/enso_seal" />
     </group>
 </vector>

@@ -87,7 +87,7 @@ private const val PREVIEW_STATUS = "Watching"
 private val PreviewCoverColors = listOf(
     "No cover colour" to null,
     "A blue cover" to Color(0xFF1A78BB),
-    "A yellow cover" to Color(0xFFE4A15D),
+    "An orange cover" to Color(0xFFE4A15D),
 )
 
 @Composable

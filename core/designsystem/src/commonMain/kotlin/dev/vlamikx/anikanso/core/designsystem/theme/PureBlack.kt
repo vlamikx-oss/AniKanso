@@ -15,9 +15,15 @@ internal fun ColorScheme.toPureBlack(): ColorScheme = copy(
     surface = Color.Black,
     surfaceDim = Color.Black,
     surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0B0B0C),
-    surfaceContainer = Color(0xFF121214),
-    surfaceContainerHigh = Color(0xFF1A1A1D),
-    surfaceContainerHighest = Color(0xFF232327),
-    surfaceBright = Color(0xFF2A2A2E),
+    surfaceContainerLow = PureBlackContainerLow,
+    surfaceContainer = PureBlackContainer,
+    surfaceContainerHigh = PureBlackContainerHigh,
+    surfaceContainerHighest = PureBlackContainerHighest,
+    surfaceBright = PureBlackBright,
 )
+
+private val PureBlackContainerLow = Color(0xFF0B0B0C)
+private val PureBlackContainer = Color(0xFF121214)
+private val PureBlackContainerHigh = Color(0xFF1A1A1D)
+private val PureBlackContainerHighest = Color(0xFF232327)
+private val PureBlackBright = Color(0xFF2A2A2E)

@@ -14,15 +14,15 @@ enum class ColorSource(val seed: Color?) {
     Wallpaper(null),
 
     /** The app's own colour, the seal's on its icon. Android's vermilion in `colors.xml` is the same. */
-    Vermilion(Color(0xFFD9381E)),
-    Red(Color(0xFFE53935)),
-    Orange(Color(0xFFFB8C00)),
-    Yellow(Color(0xFFFDD835)),
-    Green(Color(0xFF43A047)),
-    Teal(Color(0xFF00897B)),
-    Blue(Color(0xFF1E88E5)),
-    Purple(Color(0xFF8E24AA)),
-    Pink(Color(0xFFD81B60)),
+    Vermilion(VermilionSeed),
+    Red(RedSeed),
+    Orange(OrangeSeed),
+    Yellow(YellowSeed),
+    Green(GreenSeed),
+    Teal(TealSeed),
+    Blue(BlueSeed),
+    Purple(PurpleSeed),
+    Pink(PinkSeed),
     ;
 
     /**
@@ -32,3 +32,13 @@ enum class ColorSource(val seed: Color?) {
     fun resolve(dynamicColorAvailable: Boolean): ColorSource =
         if (this == Wallpaper && !dynamicColorAvailable) Vermilion else this
 }
+
+private val VermilionSeed = Color(0xFFD9381E)
+private val RedSeed = Color(0xFFE53935)
+private val OrangeSeed = Color(0xFFFB8C00)
+private val YellowSeed = Color(0xFFFDD835)
+private val GreenSeed = Color(0xFF43A047)
+private val TealSeed = Color(0xFF00897B)
+private val BlueSeed = Color(0xFF1E88E5)
+private val PurpleSeed = Color(0xFF8E24AA)
+private val PinkSeed = Color(0xFFD81B60)
