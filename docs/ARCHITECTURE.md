@@ -88,10 +88,11 @@ lists keep `PagingData` out of the State (ADR-0054).
 ## UI and the desktop
 
 `core/designsystem` holds the theme, the tokens and the adaptive components, which wrap the four experimental Compose
-APIs so that Features rarely need them (ADR-0014, ADR-0056). Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and
-hover, tooltips, context menus and keyboard shortcuts for mouse and keyboard. The desktop shell remembers the window's
-size and position and has a menu bar with the same shortcuts. The desktop's known limits are in the README
-(ADR-0048).
+APIs so that Features rarely need them (ADR-0014, ADR-0056). `core/ui` holds the media UI that several Features share,
+such as the Library rows `StandardItem` and `CompactItem`, and the scores in it follow the one score rule in
+`core/model`. Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and hover, tooltips,
+context menus and keyboard shortcuts for mouse and keyboard. The desktop shell remembers the window's size and
+position and has a menu bar with the same shortcuts. The desktop's known limits are in the README (ADR-0048).
 
 ## Quality
 

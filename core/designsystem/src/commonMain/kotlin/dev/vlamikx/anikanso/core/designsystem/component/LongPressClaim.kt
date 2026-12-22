@@ -6,12 +6,17 @@ package dev.vlamikx.anikanso.core.designsystem.component
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.unit.DpSize
 
 /**
  * Whether the finger that is down is on something with a [Tooltip], whose long press then isn't the one of the
@@ -50,4 +55,20 @@ internal fun Modifier.claimLongPress(): Modifier {
             if (down.type != PointerType.Mouse) claim.taken = true
         }
     }
+}
+
+/**
+ * Lets the small things in [content] answer only the touches on them, in a [ClickableSurface] with a context menu.
+ * Compose widens a small touch target to 48 dp, so a value would take the long presses on the title above it.
+ */
+@Composable
+internal fun KeepTouchesInside(content: @Composable () -> Unit) {
+    if (LocalLongPressClaim.current == null) return content()
+    val base = LocalViewConfiguration.current
+    val exact = remember(base) {
+        object : ViewConfiguration by base {
+            override val minimumTouchTargetSize: DpSize = DpSize.Zero
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides exact, content = content)
 }
