@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -115,7 +116,7 @@ class HintTest {
         val picked = mutableListOf<String>()
         setContent { RowWithHints(onPick = { picked += it }) }
 
-        touchOn(EPISODE) { longClick() }
+        longPress(EPISODE)
 
         assertEquals(listOf(true, false), listOf(isShown(EPISODE), isShown(MENU_ITEM)))
         assertEquals(emptyList(), picked)
@@ -126,7 +127,7 @@ class HintTest {
         val picked = mutableListOf<String>()
         setContent { RowWithHints(onPick = { picked += it }) }
 
-        touchOn(INBOX) { longClick() }
+        longPress(INBOX)
 
         assertEquals(listOf(true, false), listOf(isShown(INBOX), isShown(MENU_ITEM)))
         assertEquals(emptyList(), picked)
@@ -136,7 +137,7 @@ class HintTest {
     fun aLongPressOnADisabledButtonInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
         setContent { RowWithHints(onPick = {}, buttonEnabled = false) }
 
-        touchOn(INBOX) { longClick() }
+        longPress(INBOX)
 
         assertEquals(listOf(true, false), listOf(isShown(INBOX), isShown(MENU_ITEM)))
     }
@@ -145,8 +146,8 @@ class HintTest {
     fun aLongPressElsewhereOnTheRowOpensTheMenuEvenAfterOneOnAHint() = runComposeUiTest {
         setContent { RowWithHints(onPick = {}) }
 
-        touchOn(EPISODE) { longClick() }
-        onNodeWithText(TITLE, useUnmergedTree = true).performTouchInput { longClick() }
+        longPress(EPISODE)
+        longPress(onNodeWithText(TITLE, useUnmergedTree = true))
 
         assertTrue(isShown(MENU_ITEM))
     }
@@ -222,6 +223,25 @@ private fun RowWithHints(onPick: (String) -> Unit, buttonEnabled: Boolean = true
 private fun ComposeUiTest.touchOn(hint: String, touch: TouchInjectionScope.() -> Unit) {
     onNodeWithContentDescription(hint, useUnmergedTree = true).performTouchInput(touch)
 }
+
+/**
+ * Long-presses the hinted element that [hint] names. A tooltip hides after a second and a half of the test's clock, which
+ * runs on by itself while the test waits for a slow machine, so from here on only the test moves the clock.
+ */
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.longPress(hint: String) =
+    longPress(onNodeWithContentDescription(hint, useUnmergedTree = true))
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.longPress(node: SemanticsNodeInteraction) {
+    waitForIdle()
+    mainClock.autoAdvance = false
+    node.performTouchInput { longClick() }
+    mainClock.advanceTimeBy(POPUP_OPENS_MILLIS)
+}
+
+/** Long enough for a tooltip or a menu to open, and too short for a tooltip to hide. */
+private const val POPUP_OPENS_MILLIS = 300L
 
 /** Whether [text] is on the screen as a text, as a tooltip or a menu item is, rather than only as a label. */
 @OptIn(ExperimentalTestApi::class)
