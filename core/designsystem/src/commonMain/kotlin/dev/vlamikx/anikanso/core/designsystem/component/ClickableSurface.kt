@@ -63,10 +63,13 @@ import kotlinx.collections.immutable.persistentListOf
  * When [contextMenu] has items, they open in a menu on a right click, a long press, Shift+F10 or the Menu key, and a
  * screen reader offers each of them as an action of the area. A finger's long press on something in [content] that
  * has a [Tooltip] shows that tooltip instead of the menu.
+ *
+ * An area that does nothing of its own has a null [onClick]: a click then opens the menu too, and
+ * without a menu the area is disabled.
  */
 @Composable
 fun ClickableSurface(
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
@@ -110,9 +113,9 @@ fun ClickableSurface(
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(),
-                enabled = enabled,
+                enabled = enabled && (onClick != null || hasMenu),
                 onLongClick = if (hasMenu) ({ if (!longPressClaim.taken) openBelow() }) else null,
-                onClick = onClick,
+                onClick = onClick ?: openBelow,
             )
             .styleable(styleState, style),
     ) {
