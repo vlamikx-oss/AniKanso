@@ -71,10 +71,13 @@ class LayerRulesTest {
     }
 
     @Test
-    fun `Apollo, Ktor and Room are imported only in data, core and the Composition root`() {
-        val violations = ProjectSources.files.filterNot { it.maySeeTheDataStack }.flatMap { file ->
+    fun `Apollo, Ktor and Room are imported only where each belongs`() {
+        val violations = ProjectSources.files.flatMap { file ->
             file.imports
-                .filter { import -> DataStackPackages.any { import.name.startsWith(it) } }
+                .filter { import ->
+                    (!file.maySeeApolloAndRoom && ApolloAndRoom.any { import.name.startsWith(it) }) ||
+                        (!file.maySeeKtor && import.name.startsWith(KTOR))
+                }
                 .map {
                     AgentRule.ARCH_13.message(
                         what = "${file.invariantModuleName} imports ${it.name}",
@@ -105,10 +108,16 @@ internal val KoClassDeclaration.isViewModel: Boolean
 /** The template's ViewModel base, in `core:ui`. */
 internal const val CONTRACT_VIEW_MODEL = "ContractViewModel"
 
-private val KoFileDeclaration.maySeeTheDataStack: Boolean
+private val KoFileDeclaration.maySeeApolloAndRoom: Boolean
     get() = layer == "data" || invariantModuleName.startsWith("core/") || invariantModuleName == "app/shared"
 
-private val DataStackPackages = listOf("com.apollographql.", "io.ktor.", "androidx.room.", "androidx.room3.")
+/** Ktor only loads pictures for Coil (ADR-0026), so not even a `data` Layer has a use for it. */
+private val KoFileDeclaration.maySeeKtor: Boolean
+    get() = invariantModuleName == "core/network" || invariantModuleName == "app/shared"
+
+private val ApolloAndRoom = listOf("com.apollographql.", "androidx.room.", "androidx.room3.")
+
+private const val KTOR = "io.ktor."
 
 private class TopLevel(val kind: String, val name: String, val internalOrPrivate: Boolean, val where: String)
 

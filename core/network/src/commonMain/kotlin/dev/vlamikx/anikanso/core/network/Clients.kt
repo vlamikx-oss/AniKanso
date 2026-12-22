@@ -15,14 +15,10 @@ import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.UserAgent
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpMethod
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.io.IOException
-import kotlinx.serialization.json.Json
 import io.ktor.client.plugins.logging.Logger as KtorLogger
 
 // Neither function names an engine. Ktor finds OkHttp on the classpath and Apollo uses its default engine, which is
@@ -32,17 +28,12 @@ import io.ktor.client.plugins.logging.Logger as KtorLogger
 internal fun createHttpClient(config: NetworkConfig): HttpClient = HttpClient { configureFrom(config) }
 
 /**
- * Sets a Ktor client up from [config]. A `data` Layer's test applies it to a client on a mock engine, so the REST call
- * under test meets the app's real setup.
+ * Sets a Ktor client up from [config], for the pictures Coil loads through it (ADR-0026). `HttpRetryTest` applies it to
+ * a client on a mock engine.
  */
-fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
-    // An error status throws a `ResponseException`, which `toAppError` maps to `AppError.Http`. Without this it would
-    // look like an answer. Coil treats either as a failed image.
+internal fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
+    // An error status throws. Coil treats that as a failed picture.
     expectSuccess = true
-    // A relative path goes to the REST API. Coil's picture URLs are absolute, so they are left alone.
-    defaultRequest {
-        url(config.restUrl)
-    }
     install(UserAgent) {
         agent = config.userAgent
     }
@@ -56,16 +47,12 @@ fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
             request.method in idempotentMethods && response.status.value in SERVER_ERRORS
         }
         // A timeout isn't retried: the user has already waited the whole timeout once. Nor is a request that never
-        // reached the server: without a connection the repository answers from its cache at once instead.
+        // reached the server: without a connection, trying again a second later rarely helps.
         retryOnExceptionIf(config.maxRetries) { request, cause ->
             request.method in idempotentMethods && cause is IOException && !cause.isTimeout() &&
                 !cause.meansNoConnection()
         }
         delayMillis { retry -> config.retryDelay.inWholeMilliseconds shl (retry - 1).coerceAtLeast(0) }
-    }
-    install(ContentNegotiation) {
-        // The API may add fields. A response with one more than a DTO declares must still be read.
-        json(Json { ignoreUnknownKeys = true })
     }
     if (config.logRequests) {
         install(Logging) {

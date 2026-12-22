@@ -34,8 +34,8 @@ import androidx.navigation3.scene.SceneStrategyScope
  * The metadata that makes entries the list and the detail of the [ListDetailSceneStrategy]:
  *
  * ```
- * entry<CharactersKey>(metadata = ListDetailPanes.list(detailPlaceholder = { … })) { … }
- * entry<CharacterDetailKey>(metadata = ListDetailPanes.detail()) { key -> … }
+ * entry<LibraryKey>(metadata = ListDetailPanes.list(detailPlaceholder = { … })) { … }
+ * entry<MediaKey>(metadata = ListDetailPanes.detail()) { key -> … }
  * ```
  */
 object ListDetailPanes {

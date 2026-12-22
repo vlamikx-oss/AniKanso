@@ -21,8 +21,8 @@ import kotlinx.coroutines.test.setMain
  *
  * ```
  * @Test
- * fun showsTheCharacters() = runViewModelTest {
- *     val viewModel = CharactersViewModel(FakeCharacterRepository())
+ * fun showsTheLibrary() = runViewModelTest {
+ *     val viewModel = LibraryViewModel(FakeLibraryRepository())
  *
  *     viewModel.test {
  *         assertEquals(loading, awaitState())

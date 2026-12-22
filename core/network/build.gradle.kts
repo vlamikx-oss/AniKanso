@@ -12,7 +12,7 @@ plugins {
 graphqlSchema {
     // The API that `src/commonMain/graphql/schema.graphqls` describes.
     // `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection` refreshes the file from it.
-    introspectionUrl = "https://rickandmortyapi.com/graphql"
+    introspectionUrl = "https://graphql.anilist.co"
 }
 
 kotlin {
@@ -22,9 +22,7 @@ kotlin {
             api(project(":core:common"))
             api(libs.apollo.runtime)
             api(libs.ktor.client.core)
-            implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.client.logging)
-            implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.kermit)
         }
         commonTest.dependencies {

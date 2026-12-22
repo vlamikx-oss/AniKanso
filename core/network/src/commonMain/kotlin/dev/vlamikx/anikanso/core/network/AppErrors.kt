@@ -6,13 +6,11 @@ package dev.vlamikx.anikanso.core.network
 import com.apollographql.apollo.exception.ApolloHttpException
 import com.apollographql.apollo.exception.ApolloNetworkException
 import dev.vlamikx.anikanso.core.common.AppError
-import io.ktor.client.plugins.ResponseException
 import kotlinx.io.IOException
 
 /**
- * What a failed Apollo or Ktor request means, as an [AppError]. A `data` Layer maps every failure with it, so no
- * network library's exception reaches the Presentation layer. [executeForData] already does it for GraphQL. A REST
- * call does it itself: `runSuspendCatching { client.get(url).body<T>() }.mapFailure { it.toAppError() }`.
+ * What a failed Apollo request means, as an [AppError]. A `data` Layer maps every failure with it, so no network
+ * library's exception reaches the Presentation layer. [executeForData] already does it.
  */
 fun Throwable.toAppError(): AppError = when (this) {
     is AppError -> this
@@ -22,10 +20,7 @@ fun Throwable.toAppError(): AppError = when (this) {
 
     is ApolloHttpException -> AppError.Http(code = statusCode, cause = this)
 
-    // The Ktor client has `expectSuccess` on, so an error status throws this.
-    is ResponseException -> AppError.Http(code = response.status.value, cause = this)
-
-    // Ktor's timeouts are I/O failures too.
+    // Any other I/O failure, should one arrive without Apollo's wrapper.
     is IOException -> AppError.Network(this)
 
     else -> AppError.Unknown(this)

@@ -86,6 +86,11 @@ import io.ktor.client.HttpClient
 
 internal fun selftestClient(): HttpClient = HttpClient()'
 expect AF-ARCH-13 "features/settings/presentation imports io.ktor.client.HttpClient"
+put features/settings/data/$pkg/feature/settings/data/SelftestKtor.kt \
+    'package dev.vlamikx.anikanso.feature.settings.data
+
+import io.ktor.client.HttpClient'
+expect AF-ARCH-13 "features/settings/data imports io.ktor.client.HttpClient"
 
 put features/settings/domain/$pkg/feature/settings/domain/SelftestCompose.kt \
     'package dev.vlamikx.anikanso.feature.settings.domain

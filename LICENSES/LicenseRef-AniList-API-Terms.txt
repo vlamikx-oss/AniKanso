@@ -1,0 +1,6 @@
+AniList API Terms of Use
+
+The GraphQL schema of the AniList API is AniList's work. It is not covered by this project's own license. AniList's
+terms of use for its API apply to it:
+
+https://docs.anilist.co/guide/terms-of-use

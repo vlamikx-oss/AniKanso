@@ -12,7 +12,7 @@ import androidx.navigation3.runtime.NavKey
  *
  * ```
  * override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
- *     entry<CharactersKey> { CharactersScreen() }
+ *     entry<LibraryKey> { LibraryRoute() }
  * }
  * ```
  */

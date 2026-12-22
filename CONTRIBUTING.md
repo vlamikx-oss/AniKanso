@@ -24,7 +24,7 @@ public issue.
 Pull requests are squash-merged: all the commits of a pull request become one commit on `main`, and the pull
 request's title becomes that commit's message. So your branch's commits can say whatever helps you, with no sign-off
 or trailer (ADR-0062), and only the **title** follows [Conventional Commits](https://www.conventionalcommits.org/):
-`type(scope): what changed`, in the imperative, such as `fix(characters): keep the scroll position after a refresh`.
+`type(scope): what changed`, in the imperative, such as `fix(library): keep the scroll position after a refresh`.
 Not sure? A maintainer fixes the title before merging. The types are `feat`, `fix`, `perf`, `refactor`, `docs`,
 `test`, `build`, `ci`, `chore` and `revert`; a `!` after the type, or a `BREAKING CHANGE:` footer, marks a breaking
 change. The release notes come from them (git-cliff, `cliff.toml`): `feat` is Added, `fix` is Fixed, `perf` and
@@ -41,7 +41,7 @@ The pull request template repeats this list:
 - You reviewed every line, ran `ciCheck` and are accountable for the change.
 - New or changed screens have `@FormFactorPreviews` and recorded Roborazzi goldens, and you reviewed their diff.
 - User-facing strings are in the module's resources, not in the code.
-- The pull request's title follows Conventional Commits, such as `fix(characters): keep the scroll position`.
+- The pull request's title follows Conventional Commits, such as `fix(library): keep the scroll position`.
 - An ADR exists if a dependency was added or a recorded decision changed.
 - Experimental APIs: prefer the design system's components; any `@OptIn` is fine where an API needs it (ADR-0014).
 

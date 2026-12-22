@@ -27,7 +27,7 @@ import kotlinx.coroutines.test.TestScope
  * `RemoteMediator`'s refresh fails, or when a refresh shrinks the list.
  *
  * ```
- * showPaged(viewModel.characters) {
+ * showPaged(viewModel.library) {
  *     runUntilIdle()
  *     scrollToEnd()
  *     runUntilIdle()

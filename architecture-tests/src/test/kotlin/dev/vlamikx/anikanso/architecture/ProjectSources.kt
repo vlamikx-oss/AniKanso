@@ -40,17 +40,17 @@ internal val KoSourceSetProvider.isTest: Boolean
     get() = sourceSetName.contains("test", ignoreCase = true)
 
 /**
- * The module, as `features/characters/data`, with `/` on every OS. Rules read this, never Konsist's `moduleName`,
- * which has the OS's separator: `features\characters\data` on Windows.
+ * The module, as `features/library/data`, with `/` on every OS. Rules read this, never Konsist's `moduleName`,
+ * which has the OS's separator: `features\library\data` on Windows.
  */
 internal val KoModuleProvider.invariantModuleName: String
     get() = moduleName.replace('\\', '/')
 
-/** The path from the root, as `/features/characters/data/src/…`, with `/` on every OS (see [invariantModuleName]). */
+/** The path from the root, as `/features/library/data/src/…`, with `/` on every OS (see [invariantModuleName]). */
 internal val KoPathProvider.invariantProjectPath: String
     get() = projectPath.replace('\\', '/')
 
-/** `data` for a file of `features/characters/data`, or null outside a Feature. */
+/** `data` for a file of `features/library/data`, or null outside a Feature. */
 internal val KoModuleProvider.layer: String?
     get() = invariantModuleName.split('/').takeIf { it.size == 3 && it[0] == "features" }?.get(2)
 
