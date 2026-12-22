@@ -268,10 +268,11 @@ refusal_test=core/network/src/commonTest/kotlin/dev/vlamikx/anikanso/core/networ
 printf '%s\n' 'package dev.vlamikx.anikanso.core.network
 
 import kotlin.test.Test
+import kotlin.test.assertNull
 
 class SelftestRefusalTest {
     @Test
-    fun sendsARequest() = networkTest(offlineSample = true) { send("planted").await().getOrThrow() }
+    fun sendsARequest() = networkTest(offlineSample = true) { assertNull(send("planted").await().exceptionOrNull()) }
 }' >"$repro/$refusal_test"
 expect AF-NET-02 "the Offline sample sent TestQuery to AniList"
 
