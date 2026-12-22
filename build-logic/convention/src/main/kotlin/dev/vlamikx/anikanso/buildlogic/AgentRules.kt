@@ -116,8 +116,10 @@ internal enum class AgentRule(
     ),
     ARCH_13(
         "AF-ARCH-13",
-        "Apollo, Ktor and Room are imported only in a Feature's `data`, in `core:*` and in the Composition root.",
-        "move the code to the Feature's data and give the other Layers a domain type instead",
+        "Apollo and Room are imported only in a Feature's `data`, in `core:*` and in the Composition root. Ktor, " +
+            "which only loads pictures for Coil, is imported only in `core:network` and in the Composition root.",
+        "for Apollo or Room, move the code to the Feature's data and give the other Layers a domain type; for Ktor, " +
+            "call the API through Apollo and let Coil load the pictures",
         SOURCE_CHECK,
         "0026-coil-image-loading.md",
     ),

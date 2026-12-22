@@ -46,7 +46,7 @@ class FeatureDomainConventionPlugin : Plugin<Project> {
 class FeatureDataConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(KmpLibraryConventionPlugin::class.java)
-        // A REST call reads its response into `@Serializable` DTOs.
+        // Display-only data is cached as a serialised snapshot (ADR-0065).
         pluginManager.apply(SerializationConventionPlugin::class.java)
         applyMetro()
         measureCoverage()
@@ -65,8 +65,6 @@ class FeatureDataConventionPlugin : Plugin<Project> {
             sourceSets.commonTest.dependencies {
                 implementation(project(":core:testing"))
                 implementation(libs.library("kotlinx-coroutines-test"))
-                // Fakes the server of a REST call, behind the app's real client setup.
-                implementation(libs.library("ktor-client-mock"))
             }
         }
     }

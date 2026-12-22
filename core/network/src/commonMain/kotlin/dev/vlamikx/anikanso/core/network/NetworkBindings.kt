@@ -21,8 +21,7 @@ object NetworkBindings {
     @Provides
     fun provideNetworkConfig(buildInfo: BuildInfo): NetworkConfig = NetworkConfig(
         // The same endpoint is in this module's build file, which downloads the schema from it.
-        graphQlUrl = "https://rickandmortyapi.com/graphql",
-        restUrl = "https://rickandmortyapi.com/api/",
+        graphQlUrl = "https://graphql.anilist.co",
         userAgent = "AniKanso",
         timeout = 30.seconds,
         maxRetries = 2,

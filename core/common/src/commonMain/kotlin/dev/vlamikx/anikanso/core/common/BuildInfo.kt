@@ -15,7 +15,7 @@ data class BuildInfo(
     val debug: Boolean,
     /**
      * Whether the app runs on the bundled sample data instead of the live API. The Gradle property
-     * `anikanso.sample.offline=true` turns it on, on both platforms (ADR-0009).
+     * `anikanso.sample.offline=true` turns it on, on both platforms (ADR-0070).
      */
     val offlineSample: Boolean,
 )

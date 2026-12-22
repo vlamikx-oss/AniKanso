@@ -24,7 +24,7 @@ object DatabaseBindings {
 
     /**
      * The database file. The offline sample gets an empty database in memory instead, so its sample data never
-     * replaces what the live app cached (ADR-0009). It never creates [platformBuilder], so it doesn't touch the file.
+     * replaces what the live app cached (ADR-0070). It never creates [platformBuilder], so it doesn't touch the file.
      */
     @Provides
     @SingleIn(AppScope::class)

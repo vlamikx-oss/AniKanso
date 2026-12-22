@@ -12,11 +12,6 @@ import kotlin.time.Duration
 data class NetworkConfig(
     /** The GraphQL endpoint. Its schema is `src/commonMain/graphql/schema.graphqls` in this module. */
     val graphQlUrl: String,
-    /**
-     * The base of every REST request, ending in `/`. A `data` Layer asks for a path relative to it, such as
-     * `client.get("episode/1")`.
-     */
-    val restUrl: String,
     /** Sent as the `User-Agent` header of every request. */
     val userAgent: String,
     /** How long connecting may take, and how long a connection may stay silent, before the request fails. */

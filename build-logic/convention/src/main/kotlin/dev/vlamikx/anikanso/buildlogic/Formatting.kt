@@ -39,7 +39,7 @@ internal fun Project.configureFormatting() {
 /**
  * The license and copyright of every Kotlin file, in the form REUSE reads (ADR-0061). The copyright belongs to the
  * contributors together, as git records them, so a file carries no copyright line of its own: Spotless would replace
- * it. `init-template.sh --license gpl3` rewrites the identifier, here and in every file.
+ * it.
  */
 private const val SPDX_HEADER = "// SPDX-FileCopyrightText: The AniKanso contributors\n" +
     "// SPDX-License-Identifier: GPL-3.0-or-later\n\n"

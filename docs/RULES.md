@@ -103,9 +103,9 @@ A ViewModel is declared only in a Feature's `presentation`.
 
 ## AF-ARCH-13
 
-Apollo, Ktor and Room are imported only in a Feature's `data`, in `core:*` and in the Composition root.
+Apollo and Room are imported only in a Feature's `data`, in `core:*` and in the Composition root. Ktor, which only loads pictures for Coil, is imported only in `core:network` and in the Composition root.
 
-- Fix: move the code to the Feature's data and give the other Layers a domain type instead.
+- Fix: for Apollo or Room, move the code to the Feature's data and give the other Layers a domain type; for Ktor, call the API through Apollo and let Coil load the pictures.
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0026-coil-image-loading.md](adr/0026-coil-image-loading.md)
 

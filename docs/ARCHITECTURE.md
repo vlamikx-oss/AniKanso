@@ -54,8 +54,8 @@ lists keep `PagingData` out of the State (ADR-0054).
 
 ## Data
 
-- **Network:** Ktor for REST and Apollo for GraphQL, both on OkHttp (ADR-0031). The GraphQL schema of the whole app
-  is in `core/network`; each `data` Layer adds its own operations.
+- **Network:** Apollo talks to AniList's GraphQL API. Ktor only loads pictures, for Coil. Both run on OkHttp
+  (ADR-0031). AniList's schema is in `core/network`; each `data` Layer adds its own operations.
 - **Persistence:** one Room database in `core/database`, the cache the UI reads from (ADR-0007, ADR-0053). Paged lists
   load through a `RemoteMediator` into Room (ADR-0054). Settings are in one DataStore file (ADR-0008, ADR-0057).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
@@ -77,9 +77,10 @@ and the rules index. Each custom check prints its rule ID and fix (ADR-0035). [C
 
 ## Adaptation points
 
-Things the template leaves out on purpose, and how to add them:
+Things AniKanso leaves out on purpose, and how to add them:
 
-- **Login and a session:** [recipes/session.md](recipes/session.md) (ADR-0010).
+- **A normalized cache:** Room is the only cache, and Apollo runs without one (ADR-0065). Adding one takes a new ADR
+  and a dependency.
 - **Crash reports:** the app collects nothing (ADR-0018). To add reports, use ACRA with a dialog, so the user sends
   each one: add it in `app/android` only, initialize it in `AniKansoApplication`, send by email or to your own
   server, and update `PRIVACY.md` and the store listing. The desktop app would need its own handler.

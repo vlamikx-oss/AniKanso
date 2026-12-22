@@ -42,7 +42,8 @@ Every rule is in `docs/RULES.md`. This file only says where to look; it never re
 - `core/*`: shared by every Feature, never depending on one (`[AF-ARCH-06]`, `[AF-ARCH-07]`).
 - `app/shared`: the Composition root and the desktop shell. `app/android`, `app/desktop`: entry points only
   (`[AF-ARCH-08]`).
-- Network and database libraries only in `data`, `core/*` and the Composition root (`[AF-ARCH-13]`).
+- Apollo and Room only in `data`, `core/*` and the Composition root; Ktor only in `core/network` and the
+  Composition root (`[AF-ARCH-13]`).
 - Strings in the module's `composeResources/values/strings.xml` (`[AF-L10N-01]`, `[AF-L10N-02]`).
 - Tests: fakes, never mocks (`[AF-TEST-01]`); `core/testing` only from test source sets (`[AF-ARCH-09]`).
 
@@ -89,7 +90,7 @@ Places an app is meant to change, each documented where it lives:
 - Confining the experimental Compose APIs to `core/designsystem`: `gradle.properties` (ADR-0014).
 - Desktop packages for Windows, macOS or Linux arm64, and shrinking the desktop app with ProGuard:
   `docs/RELEASING.md` (ADR-0045, ADR-0047).
-- Login and a session: `docs/recipes/session.md`. Crash reports with ACRA, ABI splits: `docs/ARCHITECTURE.md`.
+- Crash reports with ACRA, ABI splits: `docs/ARCHITECTURE.md`.
 - Another CI forge: `docs/CI.md`. Template updates: `docs/TEMPLATE-UPDATES.md`. Translations: `docs/TRANSLATING.md`.
 
 ## Android skills

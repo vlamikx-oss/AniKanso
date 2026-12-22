@@ -23,12 +23,18 @@ path = [
     "version.properties",
     "gradle/gradle-daemon-jvm.properties",
     ".template-version",
-    # Downloaded from the API by introspection: `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection`.
-    "core/network/src/commonMain/graphql/schema.graphqls",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "The AniKanso contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# AniList's GraphQL schema, downloaded by introspection:
+# `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection` (ADR-0031).
+[[annotations]]
+path = "core/network/src/commonMain/graphql/schema.graphqls"
+precedence = "override"
+SPDX-FileCopyrightText = "AniList"
+SPDX-License-Identifier = "LicenseRef-AniList-API-Terms"
 
 # The Contributor Covenant 3.0, adapted.
 [[annotations]]
