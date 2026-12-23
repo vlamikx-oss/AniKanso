@@ -87,6 +87,26 @@ class TokenInterceptorTest {
     }
 
     @Test
+    fun aCandidateTokenGoesOutInPlaceOfTheStoredOne() = networkTest {
+        tokens.token = "stored"
+        engine.enqueue(ScriptedAnswer(), times = 2)
+
+        sendWithCandidate("candidate", "a login's check").await()
+        send("next").await()
+
+        assertEquals(listOf("Bearer candidate", "Bearer stored"), authorization)
+    }
+
+    @Test
+    fun aCandidateTokenIsSentToAniListOnly() = networkTest("https://graphql.anilist.co.example.com") {
+        engine.enqueue(ScriptedAnswer())
+
+        sendWithCandidate("candidate", "elsewhere").await()
+
+        assertEquals(null, authorization.single())
+    }
+
+    @Test
     fun a401DoesNotRefuseTheToken() = networkTest {
         tokens.token = "secret"
         engine.enqueue(ScriptedAnswer(status = 401))

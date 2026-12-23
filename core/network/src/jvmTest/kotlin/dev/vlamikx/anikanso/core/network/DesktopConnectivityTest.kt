@@ -145,7 +145,9 @@ class DesktopConnectivityTest {
         fail(UnknownHostException())
 
         fun boundWith(offlineSample: Boolean) =
-            ConnectivityBindings.provideConnectivity(BuildInfo(debug = false, offlineSample)) { connectivity }
+            ConnectivityBindings.provideConnectivity(BuildInfo(debug = false, offlineSample, aniListClientId = "1")) {
+                connectivity
+            }
 
         assertFalse(boundWith(offlineSample = false).online.value)
         assertTrue(boundWith(offlineSample = true).online.value)

@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
 import dev.zacsweers.metro.AppScope
@@ -21,9 +22,8 @@ internal class LibraryEntryInstaller : EntryInstaller {
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
         entry<LibraryKey> {
             LibraryRoute(
-                // The app has no login screen to open yet.
-                onLogIn = {},
-                // Nor one with the details of an anime or manga.
+                onLogIn = { navigator.navigate(LoginKey) },
+                // The app has no screen with the details of an anime or manga to open yet.
                 onOpenMedia = {},
                 onBrowseDiscover = { navigator.switchTo(DiscoverKey) },
             )

@@ -27,7 +27,7 @@ internal class TokenInterceptor(private val tokens: TokenSource) : ApolloInterce
         request: ApolloRequest<D>,
         chain: ApolloInterceptorChain,
     ): Flow<ApolloResponse<D>> = flow {
-        val token = if (request.goesToAniList) tokens.current() else null
+        val token = if (request.goesToAniList) request.candidateToken ?: tokens.current() else null
         if (token == null && request.needsViewer) {
             emit(request.refusedWithoutToken())
             return@flow

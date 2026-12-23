@@ -80,7 +80,10 @@ class AndroidConnectivityTest {
     fun `the Offline sample is always online`() {
         shadowOf(manager).setNetworkCapabilities(network, capabilities())
 
-        val sample = ConnectivityBindings.provideConnectivity(context, BuildInfo(debug = true, offlineSample = true))
+        val sample = ConnectivityBindings.provideConnectivity(
+            context,
+            BuildInfo(debug = true, offlineSample = true, aniListClientId = "1"),
+        )
 
         assertTrue(sample.online.value)
     }

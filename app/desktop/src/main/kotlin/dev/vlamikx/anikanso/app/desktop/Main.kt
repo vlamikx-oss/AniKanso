@@ -19,6 +19,9 @@ private const val DEBUG_PROPERTY = "anikanso.debug"
 /** Set when the app was built with `-Panikanso.sample.offline=true`, to run on the bundled sample data. */
 private const val OFFLINE_SAMPLE_PROPERTY = "anikanso.sample.offline"
 
+/** The build sets it to the Gradle property of the same name. */
+private const val CLIENT_ID_PROPERTY = "anikanso.anilist.desktopClientId"
+
 /** The argument `scripts/ci/desktop-smoke.sh` starts the packaged app with: it exits once Home is drawn. */
 private const val SMOKE_TEST_ARGUMENT = "--smoke-test"
 
@@ -31,6 +34,7 @@ fun main(args: Array<String>) {
         buildInfo = BuildInfo(
             debug = System.getProperty(DEBUG_PROPERTY).toBoolean(),
             offlineSample = System.getProperty(OFFLINE_SAMPLE_PROPERTY).toBoolean(),
+            aniListClientId = System.getProperty(CLIENT_ID_PROPERTY).orEmpty(),
         ),
         icon = appIcon(),
         smokeTest = SMOKE_TEST_ARGUMENT in args,

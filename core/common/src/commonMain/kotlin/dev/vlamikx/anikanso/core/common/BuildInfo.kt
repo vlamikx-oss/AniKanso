@@ -18,4 +18,9 @@ data class BuildInfo(
      * `anikanso.sample.offline=true` turns it on, on both platforms (ADR-0070).
      */
     val offlineSample: Boolean,
+    /**
+     * The AniList client this build logs in with, which AniList redirects to this build alone (ADR-0069). It is public. The
+     * Gradle properties `anikanso.anilist.*ClientId` hold one for each.
+     */
+    val aniListClientId: String,
 )

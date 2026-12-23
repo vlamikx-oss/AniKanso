@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.app.shared
 import coil3.SingletonImageLoader
 import dev.vlamikx.anikanso.core.common.AniListLockout
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
+import dev.vlamikx.anikanso.feature.auth.api.LoginRedirects
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
@@ -34,11 +35,17 @@ interface AppGraphBase : ViewModelGraph {
     /** Who is using the app. */
     val session: Session
 
+    /** Takes AniList's redirect at the end of a login, on a platform whose links open the app. */
+    val loginRedirects: LoginRedirects
+
     /** Runs the Syncs, for the triggers that start one. */
     val syncRunner: SyncRunner
 
     /** Starts the Syncs that nobody asks for. The entry point of each platform starts it. */
     val syncTriggers: SyncTriggers
+
+    /** Runs what goes on by itself while a Viewer is logged in. The entry point of each platform starts it. */
+    val backgroundWork: BackgroundWork
 
     /** The Settings that several Features read, such as whether adult covers are blurred. */
     val deviceSettings: DeviceSettings

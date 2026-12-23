@@ -8,7 +8,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // Who is using the app.
+            // Who is using the app, and the login.
             implementation(project(":features:auth:api"))
             // The gear opens the Settings.
             implementation(project(":features:settings:api"))
