@@ -95,7 +95,8 @@ lists keep `PagingData` out of the State (ADR-0054).
   `SyncTriggers`, beside it, starts the ones nobody asks for: at launch, on returning to the app, after 6 hours on the
   desktop, and when the network returns after a failed one (ADR-0071, ADR-0072).
   `BackgroundWork` runs the first Sync after a login. It also starts and stops each `BackgroundJob` with the Session
-  (ADR-0069).
+  (ADR-0069). On Android, `SyncJob` is one: it syncs every 6 hours through WorkManager, whose workers the dependency
+  graph makes (ADR-0072).
 - **Connectivity:** `Connectivity` in `core/common` says whether there is a network. Android tells it; the desktop works
   it out from its own requests, and tries to connect to AniList while offline (ADR-0071).
 - **The Viewer:** the first of these steps keeps the `viewer` row, which holds their Viewer options. Every `data` Layer

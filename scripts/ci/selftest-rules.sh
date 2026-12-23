@@ -292,6 +292,10 @@ printf '\nandroid { defaultConfig { versionNameSuffix = "-" + System.nanoTime() 
     >>"$repro/app/android/build.gradle.kts"
 expect AF-RELEASE-04 "a second build of the release APK differs"
 
+# checkPermissions needs a manifest merger that works, so it runs in the clean copy too, whose policy lost a permission.
+sed '/`INTERNET`/d' "$repo/PRIVACY.md" >"$repro/PRIVACY.md"
+expect AF-RELEASE-09 "the release app's permission INTERNET isn't in the Permissions section"
+
 # The Offline sample's refusal happens in the running app, so its plant is a test that sends a request in the sample and
 # wants an answer, as a Feature without its sample binding would. It runs in the clean copy, where the code compiles.
 refusal_test=core/network/src/commonTest/kotlin/dev/vlamikx/anikanso/core/network/SelftestRefusalTest.kt
@@ -387,6 +391,12 @@ if (cd "$repro" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_A
     TMPDIR="$work" ./gradlew $gradle_memory --console=plain -Panikanso.reproducible=true \
     :app:android:checkReproducibleRelease) >>"$log" 2>&1; then
     echo "FAIL  the release was reproducible with a time stamp in it"
+    exit 1
+fi
+
+echo "Checking the permissions against a policy that lacks one …"
+if (cd "$repro" && ./gradlew $gradle_memory --console=plain :app:android:checkPermissions) >>"$log" 2>&1; then
+    echo "FAIL  the permission check passed a policy that lacks one"
     exit 1
 fi
 

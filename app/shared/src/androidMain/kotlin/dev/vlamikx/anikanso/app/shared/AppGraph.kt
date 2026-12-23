@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.app.shared
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.work.Configuration
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -15,6 +16,9 @@ import dev.zacsweers.metro.createGraphFactory
 /** The Android dependency graph. */
 @DependencyGraph(AppScope::class)
 interface AppGraph : AppGraphBase {
+
+    /** How WorkManager starts, for the `Application` to give it. */
+    val workConfiguration: Configuration
 
     @DependencyGraph.Factory
     fun interface Factory {
