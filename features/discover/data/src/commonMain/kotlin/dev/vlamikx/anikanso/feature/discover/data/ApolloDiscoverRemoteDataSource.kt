@@ -21,8 +21,8 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaSort
 import dev.vlamikx.anikanso.core.network.inLane
 import dev.vlamikx.anikanso.core.network.toMediaCard
 import dev.vlamikx.anikanso.core.network.toPersonCard
-import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.CharacterSearchQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery

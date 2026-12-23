@@ -27,8 +27,8 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSort
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
-import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.CharacterSearchQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
@@ -155,7 +155,10 @@ class ApolloDiscoverRemoteDataSourceTest {
     fun aSearchForPeopleAsksForTheirKind() = runTest {
         val client = ApolloClient.Builder().networkTransport(MapTestNetworkTransport()).build()
         val remote = ApolloDiscoverRemoteDataSource(client)
-        val character = CharacterSearchQuery.Character("Character", CharacterCardFields(id = 1, name = null, image = null))
+        val character = CharacterSearchQuery.Character(
+            "Character",
+            CharacterCardFields(id = 1, name = null, image = null),
+        )
         client.registerTestResponse(
             CharacterSearchQuery(page = 2, search = "kana"),
             CharacterSearchQuery.Data(

@@ -38,12 +38,7 @@ internal interface DiscoverRemoteDataSource {
     ): Result<CataloguePage>
 
     /** Page [page] of the characters, staff or studios that match [query], the best match first. */
-    suspend fun searchPeople(
-        kind: PersonKind,
-        query: String,
-        page: Int,
-        lane: Lane = Lane.Now,
-    ): Result<CataloguePage>
+    suspend fun searchPeople(kind: PersonKind, query: String, page: Int, lane: Lane = Lane.Now): Result<CataloguePage>
 }
 
 /** The formats a Season is made of: every one an anime has but music videos. */

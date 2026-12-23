@@ -150,7 +150,9 @@ internal fun SearchFieldPreview() {
             Column {
                 PreviewField(text = "")
                 PreviewField(text = "Harbour Lights")
-                PreviewField(text = "I Was Reborn as the Weather Forecast and Now Everyone Plans Their Picnics Around Me")
+                PreviewField(
+                    text = "I Was Reborn as the Weather Forecast and Now Everyone Plans Their Picnics Around Me",
+                )
             }
         }
     }

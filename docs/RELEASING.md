@@ -173,7 +173,8 @@ isn't answering, it warns, runs no flow and passes, so an outage doesn't fail a 
 published when it fails. Once AniList answers, choose "Re-run failed jobs" on the run's page.
 
 To narrow a failure down on your own machine, `./gradlew ciSmoke -Panikanso.sample.offline=true` runs the flow on the
-bundled sample, which skips the network: a failure there is outside the network code; a pass leaves the API or a rule
+bundled sample, which skips the network. It gets as far as the results of the search, since the sample has invented
+titles alone. An earlier failure there is outside the network code; otherwise what is left is the API or a rule
 for its parsing, which the screenshots tell apart. A copy installed with an earlier smoke key, as after a `clean`, is
 reinstalled; a copy signed with any other key has to be removed first: `adb uninstall dev.vlamikx.anikanso`.
 

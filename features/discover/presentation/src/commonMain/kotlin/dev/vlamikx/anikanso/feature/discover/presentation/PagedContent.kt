@@ -33,9 +33,7 @@ internal fun CombinedLoadStates.toContent(itemCount: Int): PagedContent {
     val failed = (mediator?.refresh as? LoadState.Error) ?: (source.refresh as? LoadState.Error)
     return when {
         failed != null -> PagedContent.Failed(LoadFailure.of(failed.error))
-
         refresh is LoadState.NotLoading && append.endOfPaginationReached -> PagedContent.Empty
-
         else -> PagedContent.Loading
     }
 }

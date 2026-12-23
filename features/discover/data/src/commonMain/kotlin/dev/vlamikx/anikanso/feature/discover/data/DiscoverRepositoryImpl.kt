@@ -124,7 +124,8 @@ internal class DiscoverRepositoryImpl(
         CatalogueList(label, CacheTtl.Search, database, clock, fetch = fetch)
 
     /** The whole list, a page at a time, read from [source]. */
-    @OptIn(ExperimentalPagingApi::class) // `Pager`'s mediator. Every opt-in is allowed where an API needs it (ADR-0014).
+    // `Pager`'s mediator is experimental. Every opt-in is allowed where an API needs it (ADR-0014).
+    @OptIn(ExperimentalPagingApi::class)
     private fun <T : Any> CatalogueList.pages(
         onRefreshed: (failure: Throwable?) -> Unit,
         source: () -> PagingSource<Int, T>,

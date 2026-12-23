@@ -71,8 +71,7 @@ private fun Result(result: SearchResult, look: SearchLook, modifier: Modifier = 
     }
 }
 
-private fun SearchResult?.isPortrait(): Boolean =
-    this is SearchResult.Person && person.kind != PersonKind.STUDIO
+private fun SearchResult?.isPortrait(): Boolean = this is SearchResult.Person && person.kind != PersonKind.STUDIO
 
 @Composable
 private fun columnWidth(portraits: Boolean): Dp =

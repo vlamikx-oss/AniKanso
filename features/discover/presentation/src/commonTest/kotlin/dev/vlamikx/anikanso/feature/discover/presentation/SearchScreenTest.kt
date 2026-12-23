@@ -248,8 +248,13 @@ class SearchScreenTest {
     }
 
     private inner class Results : PagingSource<Int, SearchResult>() {
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, SearchResult> =
-            if (failing) LoadResult.Error(AppError.Network()) else LoadResult.Page(found, prevKey = null, nextKey = null)
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, SearchResult> = if (failing) {
+            LoadResult.Error(
+                AppError.Network(),
+            )
+        } else {
+            LoadResult.Page(found, prevKey = null, nextKey = null)
+        }
 
         override fun getRefreshKey(state: PagingState<Int, SearchResult>): Int? = null
     }
