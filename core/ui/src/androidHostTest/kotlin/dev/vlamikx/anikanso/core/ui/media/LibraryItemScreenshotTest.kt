@@ -22,5 +22,8 @@ class LibraryItemScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun placeholders() = captureFormFactors("LibraryItemPlaceholders") { LibraryItemPlaceholdersPreview() }
+
+    @Test
     fun scoreDisplay() = captureFormFactors("ScoreDisplay") { ScoreDisplayPreview() }
 }

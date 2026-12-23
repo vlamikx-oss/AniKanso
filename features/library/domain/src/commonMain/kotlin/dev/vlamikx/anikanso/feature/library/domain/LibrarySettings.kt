@@ -1,0 +1,22 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.library.domain
+
+import dev.vlamikx.anikanso.core.model.MediaType
+import kotlinx.coroutines.flow.Flow
+
+/** The Library's own Settings: where it was left. A setter that fails does so with an `AppError`. */
+interface LibrarySettings {
+
+    /** What the Library opens on. */
+    fun selection(): Flow<LibrarySelection>
+
+    suspend fun setType(type: MediaType): Result<Unit>
+
+    /** Keeps [tab] as the last one opened for the [type]. */
+    suspend fun setTab(type: MediaType, tab: LibraryTab): Result<Unit>
+}
+
+/** The [type] shown, and the last tab opened for each type, which may be gone by now. */
+data class LibrarySelection(val type: MediaType = MediaType.ANIME, val tabs: Map<MediaType, LibraryTab> = emptyMap())

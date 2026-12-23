@@ -1,7 +1,16 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Nothing yet: what the Library screen shows comes here.
 plugins {
     id("anikanso.feature.domain")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // `api`, because a page of the Library is made of `MediaCard`s.
+            api(project(":core:model"))
+            api(libs.kotlinx.coroutines.core)
+        }
+    }
 }

@@ -89,6 +89,44 @@ class LibraryDaoTest {
         assertEquals(1, database.rowsIn("library_sync"))
     }
 
+    @Test
+    fun statusListsLeaveOutHiddenEntriesAndCustomListsDoNot() = runLibraryTest { database ->
+        val anime = fullMedia.copy(id = 1, type = MediaType.ANIME, isAdult = false)
+        val media = listOf(
+            anime,
+            anime.copy(id = 2),
+            anime.copy(id = 3, isAdult = true),
+            anime.copy(id = 4, type = MediaType.MANGA),
+        )
+        database.catalogueDao().upsert(media = media)
+        database.libraryWriteDao().upsert(
+            media.map { card ->
+                libraryRows(card.id).let { it.copy(entry = it.entry.copy(hiddenFromStatusLists = card.id == 2)) }
+            },
+        )
+        val dao = database.libraryDao()
+        val rereading = MediaListStatus.REPEATING
+
+        for ((showAdult, status, list) in listOf(
+            Triple(false, setOf(1), setOf(1, 2)),
+            Triple(true, setOf(1, 3), setOf(1, 2, 3)),
+        )) {
+            assertEquals(status, dao.entriesWithStatus(MediaType.ANIME, rereading, showAdult).first().ids())
+            assertEquals(
+                listOf(StatusCount(rereading, status.size)),
+                dao.statusCounts(MediaType.ANIME, showAdult).first(),
+            )
+            assertEquals(list, dao.entriesInCustomList(MediaType.ANIME, "First", showAdult).first().ids())
+            assertEquals(
+                setOf(CustomListCount("First", list.size), CustomListCount("Second", list.size)),
+                dao.customListCounts(MediaType.ANIME, showAdult).first().toSet(),
+            )
+        }
+        assertEquals(emptySet(), dao.entriesWithStatus(MediaType.ANIME, MediaListStatus.CURRENT, true).first().ids())
+    }
+
+    private fun List<LibraryEntryWithMedia>.ids(): Set<Int> = map { it.entry.mediaId }.toSet()
+
     private suspend fun AppDatabase.shownIds(type: MediaType, showAdult: Boolean): Set<Int> =
         libraryDao().entries(type, showAdult).first().map { it.entry.mediaId }.toSet()
 

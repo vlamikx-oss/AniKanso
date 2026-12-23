@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.library.presentation
+
+import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaTitle
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
+import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
+import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySettings
+import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
+import dev.vlamikx.anikanso.feature.library.domain.TabCount
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+/** Has the [rows] of each type, or null before the first full fetch. It has a tab for each status among them. */
+internal class FakeLibraryRepository : LibraryRepository {
+
+    val rows = MutableStateFlow<List<LibraryRow>?>(null)
+
+    override fun page(type: MediaType, tab: LibraryTab?): Flow<LibraryPage?> = rows.map { all ->
+        all?.filter { it.media.type == type }?.let { ofType ->
+            val tabs = ofType.groupingBy { it.status }.eachCount()
+                .map { (status, count) -> TabCount(LibraryTab.Status(status), count) }
+            val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
+            LibraryPage(
+                tabs = tabs,
+                selected = selected,
+                rows = ofType.filter { LibraryTab.Status(it.status) == selected },
+                titleLanguage = TitleLanguage.ENGLISH,
+                scoreFormat = ScoreFormat.POINT_5,
+            )
+        }
+    }
+}
+
+/** Keeps the Library's Settings in memory. */
+internal class FakeLibrarySettings(stored: LibrarySelection = LibrarySelection()) : LibrarySettings {
+
+    val selection = MutableStateFlow(stored)
+
+    override fun selection(): Flow<LibrarySelection> = selection
+
+    override suspend fun setType(type: MediaType): Result<Unit> {
+        selection.value = selection.value.copy(type = type)
+        return Result.success(Unit)
+    }
+
+    override suspend fun setTab(type: MediaType, tab: LibraryTab): Result<Unit> {
+        selection.value = selection.value.copy(tabs = selection.value.tabs + (type to tab))
+        return Result.success(Unit)
+    }
+}
+
+internal fun libraryRow(id: Int, status: MediaListStatus, type: MediaType = MediaType.ANIME) = LibraryRow(
+    media = MediaCard(
+        id = id,
+        type = type,
+        format = MediaFormat.TV,
+        status = null,
+        isAdult = false,
+        title = MediaTitle(romaji = "Title $id", english = null, native = null),
+        cover = MediaCover(medium = null, large = null, extraLarge = null, color = null),
+        episodes = 12,
+        chapters = null,
+        volumes = null,
+        startYear = null,
+        weightedScore = null,
+        genres = emptyList(),
+        nextAiringEpisode = null,
+    ),
+    status = status,
+    progress = 3,
+    scoreRaw = 60,
+    airedEpisodes = 5,
+)

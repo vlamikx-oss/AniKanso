@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
@@ -64,7 +65,7 @@ fun StandardItem(
                 horizontalArrangement = Arrangement.spacedBy(ItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MediaCover(item.media, Modifier.size(width = 72.dp, height = 104.dp))
+                MediaCover(item.media, Modifier.size(StandardCoverSize))
                 Facts(item, now, Modifier.weight(1f))
                 if (onPlusOne != null && item.isInProgress) {
                     PlusOne(item) { label, text ->
@@ -127,6 +128,8 @@ private fun ProgressBar(fraction: Float) {
         drawStopIndicator = {},
     )
 }
+
+internal val StandardCoverSize = DpSize(width = 72.dp, height = 104.dp)
 
 /** Between the parts of an item, and inside its card. */
 internal val ItemGap = 12.dp

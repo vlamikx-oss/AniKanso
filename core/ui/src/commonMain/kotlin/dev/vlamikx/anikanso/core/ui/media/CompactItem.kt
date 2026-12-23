@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
@@ -48,7 +49,7 @@ fun CompactItem(
             horizontalArrangement = Arrangement.spacedBy(ItemGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MediaCover(item.media, Modifier.size(width = 40.dp, height = 56.dp))
+            MediaCover(item.media, Modifier.size(CompactCoverSize))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = item.media.title.shownIn(item.titleLanguage),
@@ -73,6 +74,8 @@ fun CompactItem(
         }
     }
 }
+
+internal val CompactCoverSize = DpSize(width = 40.dp, height = 56.dp)
 
 @FormFactorPreviews
 @Composable

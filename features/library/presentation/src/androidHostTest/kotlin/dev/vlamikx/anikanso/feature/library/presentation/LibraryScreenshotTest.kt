@@ -3,13 +3,45 @@
 
 package dev.vlamikx.anikanso.feature.library.presentation
 
+import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.testing.screenshot.ScreenshotTest
+import dev.vlamikx.anikanso.core.testing.screenshot.WithTestCover
 import dev.vlamikx.anikanso.core.testing.screenshot.captureFormFactors
 import kotlin.test.Test
 
-/** The Library in every window of the form-factor matrix. */
+/** The Library in each of its states, in every window of the form-factor matrix. */
 class LibraryScreenshotTest : ScreenshotTest() {
 
     @Test
-    fun guest() = captureFormFactors("LibraryScreen_Guest") { LibraryGuestPreview() }
+    fun standard() = capture("LibraryScreen") { LibraryScreenPreview() }
+
+    @Test
+    fun compact() = capture("LibraryScreen_Compact") { LibraryCompactPreview() }
+
+    @Test
+    fun customList() = capture("LibraryScreen_CustomList") { LibraryCustomListPreview() }
+
+    @Test
+    fun emptyTab() = capture("LibraryScreen_EmptyTab") { LibraryEmptyTabPreview() }
+
+    @Test
+    fun loading() = capture("LibraryScreen_Loading") { LibraryLoadingPreview() }
+
+    @Test
+    fun waiting() = capture("LibraryScreen_Waiting") { LibraryWaitingPreview() }
+
+    @Test
+    fun failed() = capture("LibraryScreen_Failed") { LibraryFailedPreview() }
+
+    @Test
+    fun empty() = capture("LibraryScreen_Empty") { LibraryEmptyPreview() }
+
+    @Test
+    fun lapsed() = capture("LibraryScreen_Lapsed") { LibraryLapsedPreview() }
+
+    @Test
+    fun guest() = capture("LibraryScreen_Guest") { LibraryGuestPreview() }
+
+    private fun capture(name: String, preview: @Composable () -> Unit) =
+        captureFormFactors(name, inspectionMode = true) { WithTestCover(preview) }
 }

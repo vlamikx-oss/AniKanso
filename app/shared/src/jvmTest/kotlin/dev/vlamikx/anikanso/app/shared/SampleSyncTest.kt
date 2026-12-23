@@ -13,6 +13,8 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
+import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.zacsweers.metro.AppScope
@@ -73,6 +75,26 @@ class SampleSyncTest {
     }
 
     @Test
+    fun `the Library shows the sample in tabs after a Sync`() = runTest {
+        val graph = createGraphFactory<SampleGraph.Factory>().create(
+            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
+            BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
+        )
+        graph.syncRunner.syncNow()
+
+        val anime = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first())
+        val manga = assertNotNull(graph.libraryRepository.page(MediaType.MANGA, tab = null).first())
+
+        for (page in listOf(anime, manga)) {
+            assertEquals(MediaListStatus.entries.size, page.tabs.count { it.tab is LibraryTab.Status })
+            assertEquals(page.tabs.first().count, page.rows.size)
+        }
+        assertEquals(2, anime.tabs.count { it.tab is LibraryTab.CustomList })
+        assertTrue(anime.rows.any { it.airedEpisodes != null })
+        graph.database.close()
+    }
+
+    @Test
     fun `Profile shows the Stats of the sample Library after a Sync`() = runTest {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
@@ -103,6 +125,8 @@ private suspend fun AppDatabase.customLists(): List<String> = useReaderConnectio
 internal interface SampleGraph : AppGraphBase {
 
     val database: AppDatabase
+
+    val libraryRepository: LibraryRepository
 
     val profileRepository: ProfileRepository
 
