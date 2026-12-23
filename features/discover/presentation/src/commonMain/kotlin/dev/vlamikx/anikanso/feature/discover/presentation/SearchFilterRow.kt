@@ -15,7 +15,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.paging.LoadState
 import dev.vlamikx.anikanso.core.designsystem.component.FilterLabel
 import dev.vlamikx.anikanso.core.designsystem.component.FilterRow
@@ -23,6 +27,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.MultiChoiceFilter
 import dev.vlamikx.anikanso.core.designsystem.component.SingleChoiceFilter
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -134,12 +139,15 @@ internal fun SearchFilterRow(
 @Composable
 private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) -> Unit, scrollToIt: Boolean) {
     val place = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val margin = with(LocalDensity.current) { AniKansoTheme.spacing.medium.toPx() }
     var isShown by rememberSaveable { mutableStateOf(!scrollToIt) }
     LaunchedEffect(place) {
         if (isShown) return@LaunchedEffect
         // There is no place to scroll to before the row is laid out.
         withFrameNanos {}
-        place.bringIntoView()
+        // With the margin of the row, or the chip would touch the edge.
+        place.bringIntoView(Rect(-margin, 0f, size.width + margin, size.height.toFloat()))
         isShown = true
     }
     val picks = filters.genres.map { GenreOrTag(it, isTag = false) } + filters.tags.map { GenreOrTag(it, isTag = true) }
@@ -156,7 +164,7 @@ private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) ->
             onPick(filters.copy(genres = genres.names(), tags = tags.names()))
         },
         label = { it.name },
-        modifier = Modifier.bringIntoViewRequester(place),
+        modifier = Modifier.bringIntoViewRequester(place).onSizeChanged { size = it },
     )
 }
 
