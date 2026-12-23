@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 class ProgressLimitTest {
 
@@ -29,6 +30,19 @@ class ProgressLimitTest {
         )
 
         for (case in cases) assertEquals(case.expected, case.media.progressLimit(case.airedEpisodes), "$case")
+    }
+
+    @Test
+    fun theNewestStoredEpisodeSaysHowManyAiredAndElseTheNextOne() {
+        val airing = anime(MediaStatus.RELEASING, episodes = 12)
+        val withNext = airing.copy(nextAiringEpisode = AiringEpisode(episode = 9, airingAt = Instant.DISTANT_FUTURE))
+
+        assertEquals(9, withNext.airedEpisodes(newestAired = 9))
+        assertEquals(8, withNext.airedEpisodes(newestAired = null))
+        assertEquals(0, withNext.copy(nextAiringEpisode = AiringEpisode(1, Instant.DISTANT_FUTURE)).airedEpisodes(null))
+        assertEquals(null, airing.airedEpisodes(newestAired = null))
+        assertEquals(null, withNext.copy(status = MediaStatus.HIATUS).airedEpisodes(newestAired = 9))
+        assertEquals(null, manga(MediaStatus.RELEASING, chapters = null).airedEpisodes(newestAired = 9))
     }
 
     private fun anime(status: MediaStatus, episodes: Int?) = media(MediaType.ANIME, status, episodes = episodes)

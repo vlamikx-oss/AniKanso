@@ -10,6 +10,7 @@ import androidx.room3.Query
 import androidx.room3.Relation
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import kotlinx.coroutines.flow.Flow
 
@@ -30,6 +31,57 @@ interface LibraryDao {
     )
     fun entries(type: MediaType, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>>
 
+    /**
+     * The entries of the [type] with this [status], in no order, without the ones that only their Custom lists show.
+     * Without [showAdult] the ones of adult media are left out, as everywhere here.
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT library_entry.* FROM library_entry JOIN media ON media.id = library_entry.mediaId
+        WHERE media.type = :type AND (media.isAdult = 0 OR :showAdult)
+            AND library_entry.status = :status AND library_entry.hiddenFromStatusLists = 0
+        """,
+    )
+    fun entriesWithStatus(
+        type: MediaType,
+        status: MediaListStatus,
+        showAdult: Boolean,
+    ): Flow<List<LibraryEntryWithMedia>>
+
+    /** The entries of the [type] in the Custom list [listName], in no order. */
+    @Transaction
+    @Query(
+        """
+        SELECT library_entry.* FROM library_entry JOIN media ON media.id = library_entry.mediaId
+            JOIN custom_list_membership ON custom_list_membership.mediaId = library_entry.mediaId
+        WHERE media.type = :type AND (media.isAdult = 0 OR :showAdult) AND custom_list_membership.listName = :listName
+        """,
+    )
+    fun entriesInCustomList(type: MediaType, listName: String, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>>
+
+    /** How many entries [entriesWithStatus] has for each status. One without any is missing. */
+    @Query(
+        """
+        SELECT library_entry.status AS status, COUNT(*) AS count
+        FROM library_entry JOIN media ON media.id = library_entry.mediaId
+        WHERE media.type = :type AND (media.isAdult = 0 OR :showAdult) AND library_entry.hiddenFromStatusLists = 0
+        GROUP BY library_entry.status
+        """,
+    )
+    fun statusCounts(type: MediaType, showAdult: Boolean): Flow<List<StatusCount>>
+
+    /** How many entries [entriesInCustomList] has for each Custom list. One without any is missing. */
+    @Query(
+        """
+        SELECT custom_list_membership.listName AS listName, COUNT(*) AS count
+        FROM custom_list_membership JOIN media ON media.id = custom_list_membership.mediaId
+        WHERE media.type = :type AND (media.isAdult = 0 OR :showAdult)
+        GROUP BY custom_list_membership.listName
+        """,
+    )
+    fun customListCounts(type: MediaType, showAdult: Boolean): Flow<List<CustomListCount>>
+
     /** How far the Library is in step with AniList, or null until it was fetched once. */
     @Query("SELECT * FROM library_sync")
     fun sync(): Flow<LibrarySyncEntity?>
@@ -40,6 +92,12 @@ data class LibraryEntryWithMedia(
     @Embedded val entry: LibraryEntryEntity,
     @Relation(parentColumns = ["mediaId"], entityColumns = ["id"]) val media: MediaEntity,
 )
+
+/** The [count] of entries with a [status]. */
+data class StatusCount(val status: MediaListStatus, val count: Int)
+
+/** The [count] of entries in the Custom list [listName]. */
+data class CustomListCount(val listName: String, val count: Int)
 
 /** Everything the Library's tables hold about one [entry]. Its media's card goes to [CatalogueDao.upsert]. */
 data class LibraryEntryRows(
