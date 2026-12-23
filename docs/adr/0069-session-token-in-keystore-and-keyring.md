@@ -136,10 +136,14 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
   the file, and `Session.keptWithoutKeyring` says so, for Settings to show. A keyring that is too slow to answer, or
   fails after it was found, counts as locked, so the token never lands in the file because of a passing error. A computer
   whose keyring service has no keyring yet is asked to create one at a login, never at a start.
+- **KDE's wallet.** KDE has no file that lets the bus start its wallet as the Secret Service. If nothing answers, the app
+  starts it by KDE's own name, `org.kde.secretservicecompat`, and asks again. Otherwise a login before the wallet runs
+  would put the token in the file.
 - **A locked keyring.** Opening the login asks to unlock it again, and no new login is needed if it opens. A login that
   ends with it still locked stores nothing. A prompt after the start holds up no request: they go on without a token.
 - **Real keyring tests.** `ciDesktopKeyring` runs the store against a headless gnome-keyring on a bus of its own: open,
-  locked, missing and without a bus. `ciCheck` uses a fake, since it also runs on Windows.
+  started only by the name of KDE's wallet, locked, missing and without a bus. `ciCheck` uses a fake, since it also runs
+  on Windows.
 - **Versions.** `secret-service` and dbus-java are in `gradle/app.versions.toml` (ADR-0029), in one Renovate group
   instead of each on its own.
 - **`jdk.security.auth`** is in the desktop app's Java runtime. dbus-java logs in to the bus with it.
