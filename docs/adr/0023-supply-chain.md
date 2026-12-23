@@ -27,7 +27,7 @@ Jobs failed on Maven Central's `429 Too Many Requests`, because setup-gradle's b
 - Its key is a hash of the build files and it has no fallback, so a pull request that changed one build script
   downloaded everything again, in four jobs at once.
 - On `main` the first job to finish wrote the entry. That was mostly the smoke job, which never needs the test
-  libraries, so no job ever got those from the cache, on `main` or anywhere.
+  libraries, so the other jobs mostly downloaded those again, on `main` too.
 - An entry held about 1 GB, build outputs included, and nearly every merge wrote one: ten filled the 10 GB that GitHub
   gives a repository.
 
