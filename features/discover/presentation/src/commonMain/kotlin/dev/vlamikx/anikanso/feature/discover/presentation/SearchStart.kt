@@ -11,9 +11,13 @@ import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 
-/** What a search looks for when it opens, apart from the text of its field. */
+/**
+ * What a search looks for when it opens. The [query] is there only for a search that is opened again: it goes with the
+ * text of the field, which the screen keeps.
+ */
 internal data class SearchStart(
     val type: SearchType,
+    val query: String = "",
     val filters: SearchFilters = SearchFilters(),
     val sort: SearchSort = SearchSort.RELEVANCE,
 ) {
@@ -25,6 +29,7 @@ internal data class SearchStart(
                 val filters = start.filters
                 listOf(
                     listOf(start.type.name),
+                    listOf(start.query),
                     listOf(start.sort.name),
                     filters.formats.map { it.name },
                     filters.statuses.map { it.name },
@@ -39,6 +44,7 @@ internal data class SearchStart(
                 val parts = saved.iterator()
                 SearchStart(
                     type = SearchType.valueOf(parts.next().single()),
+                    query = parts.next().single(),
                     sort = SearchSort.valueOf(parts.next().single()),
                     filters = SearchFilters(
                         formats = parts.next().map(MediaFormat::valueOf).toSet(),

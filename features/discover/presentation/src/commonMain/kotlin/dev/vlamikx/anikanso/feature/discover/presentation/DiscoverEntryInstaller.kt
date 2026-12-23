@@ -37,11 +37,11 @@ internal class DiscoverEntryInstaller : EntryInstaller {
         }
         // Someone who comes for a genre or a tag wants its titles, and no keyboard in front of them.
         entry<GenreSearchKey> { key ->
-            val start = SearchStart(key.type.toSearchType(), SearchFilters(genres = setOf(key.genre)))
+            val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(genres = setOf(key.genre)))
             SearchRoute(start, focusField = false, onBack = navigator::back)
         }
         entry<TagSearchKey> { key ->
-            val start = SearchStart(key.type.toSearchType(), SearchFilters(tags = setOf(key.tag)))
+            val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(tags = setOf(key.tag)))
             SearchRoute(start, focusField = false, onBack = navigator::back)
         }
     }

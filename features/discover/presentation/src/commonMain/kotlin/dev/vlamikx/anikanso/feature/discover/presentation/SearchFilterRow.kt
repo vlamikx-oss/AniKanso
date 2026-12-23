@@ -7,15 +7,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.paging.LoadState
+import dev.vlamikx.anikanso.core.designsystem.component.FilterLabel
 import dev.vlamikx.anikanso.core.designsystem.component.FilterRow
 import dev.vlamikx.anikanso.core.designsystem.component.MultiChoiceFilter
 import dev.vlamikx.anikanso.core.designsystem.component.SingleChoiceFilter
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
+import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
+import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import dev.vlamikx.anikanso.feature.discover.domain.formats
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
@@ -62,27 +68,29 @@ internal fun SearchFilterRow(
         // The sort is always one of them, so it always shows its value.
         val sort = state.sort.usedFor(state.query)
         SingleChoiceFilter(
-            icon = AppIcons.Sort,
-            name = stringResource(Res.string.filter_sort),
-            value = stringResource(sort.word),
+            filter = FilterLabel(AppIcons.Sort, stringResource(Res.string.filter_sort), stringResource(sort.word)),
             options = Sorts,
             selected = sort,
             onSelect = { onEvent(SearchEvent.SortPicked(it)) },
             label = { stringResource(it.word) },
         )
         MultiChoiceFilter(
-            icon = AppIcons.Format,
-            name = stringResource(Res.string.filter_format),
-            value = joined(type.formats.filter { it in filters.formats }) { stringResource(it.label) },
+            filter = FilterLabel(
+                AppIcons.Format,
+                stringResource(Res.string.filter_format),
+                joined(type.formats.filter { it in filters.formats }) { stringResource(it.label) },
+            ),
             options = type.formats.toImmutableList(),
             selected = filters.formats,
             onApply = { pick(filters.copy(formats = it)) },
             label = { stringResource(it.label) },
         )
         MultiChoiceFilter(
-            icon = AppIcons.ReleaseStatus,
-            name = stringResource(Res.string.filter_status),
-            value = joined(Statuses.filter { it in filters.statuses }) { stringResource(it.label) },
+            filter = FilterLabel(
+                AppIcons.ReleaseStatus,
+                stringResource(Res.string.filter_status),
+                joined(Statuses.filter { it in filters.statuses }) { stringResource(it.label) },
+            ),
             options = Statuses,
             selected = filters.statuses,
             onApply = { pick(filters.copy(statuses = it)) },
@@ -96,9 +104,11 @@ internal fun SearchFilterRow(
         )
         GenreAndTagFilter(filters, pick)
         SingleChoiceFilter(
-            icon = AppIcons.Country,
-            name = stringResource(Res.string.filter_country),
-            value = filters.country?.let { stringResource(it.word) },
+            filter = FilterLabel(
+                AppIcons.Country,
+                stringResource(Res.string.filter_country),
+                filters.country?.let { stringResource(it.word) },
+            ),
             options = Countries,
             selected = filters.country,
             onSelect = { pick(filters.copy(country = it)) },
@@ -112,9 +122,11 @@ internal fun SearchFilterRow(
 private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) -> Unit) {
     val picks = filters.genres.map { GenreOrTag(it, isTag = false) } + filters.tags.map { GenreOrTag(it, isTag = true) }
     MultiChoiceFilter(
-        icon = AppIcons.GenresAndTags,
-        name = stringResource(Res.string.filter_genres_and_tags),
-        value = joined(picks) { it.name },
+        filter = FilterLabel(
+            AppIcons.GenresAndTags,
+            stringResource(Res.string.filter_genres_and_tags),
+            joined(picks) { it.name },
+        ),
         options = picks.toImmutableList(),
         selected = picks.toSet(),
         onApply = { kept ->
@@ -132,14 +144,8 @@ private fun List<GenreOrTag>.names(): Set<String> = mapTo(mutableSetOf()) { it.n
 
 /** All of [values] in words, or null when there is none. */
 @Composable
-private fun <T> joined(values: List<T>, word: @Composable (T) -> String): String? {
-    var all: String? = null
-    for (value in values) {
-        val before = all
-        all = if (before == null) word(value) else stringResource(Res.string.filter_values_joined, before, word(value))
-    }
-    return all
-}
+private fun <T> joined(values: List<T>, word: @Composable (T) -> String): String? =
+    values.map { word(it) }.reduceOrNull { all, next -> stringResource(Res.string.filter_values_joined, all, next) }
 
 private val Sorts = SearchSort.entries.toImmutableList()
 private val Statuses = MediaStatus.entries.toImmutableList()
@@ -164,3 +170,31 @@ private val Country.word: StringResource
         Country.CHINA -> Res.string.country_china
         Country.TAIWAN -> Res.string.country_taiwan
     }
+
+/** Without a query: the filters alone find these. */
+@FormFactorPreviews
+@Composable
+internal fun SearchFilteredPreview() {
+    SearchPreview(
+        SearchType.ANIME,
+        query = "",
+        PreviewMedia.mapIndexed { index, media -> SearchResult.Media(index, media) },
+        filters = PreviewFilters,
+        // As from the link to a genre, and without a cursor that blinks.
+        focusField = false,
+    )
+}
+
+@FormFactorPreviews
+@Composable
+internal fun SearchFilteredEmptyPreview() {
+    SearchPreview(
+        SearchType.ANIME,
+        query = "zzzz",
+        append = LoadState.NotLoading(endOfPaginationReached = true),
+        filters = PreviewFilters,
+    )
+}
+
+private val PreviewFilters =
+    SearchFilters(formats = setOf(MediaFormat.TV), fromYear = 2010, toYear = 2019, genres = setOf("Slice of Life"))

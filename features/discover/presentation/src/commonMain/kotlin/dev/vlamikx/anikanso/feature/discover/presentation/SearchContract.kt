@@ -18,10 +18,10 @@ import dev.vlamikx.anikanso.feature.discover.domain.mediaType
  * What the search shows, apart from its results: those are Paging's, so the ViewModel gives them in a stream of their own
  * (ADR-0054).
  *
- * The results are those of [request]. [query] follows the field when the typing stops, and is empty while that has too
- * little to search for. The [filters] and the [sort] are for anime and manga: people have none, and the ones that are set
- * stay for the way back. [look] is null until it has been read from the device, which is quick. [refreshing] is while
- * someone waits for newer results. [newestYear] is the last one to filter by.
+ * The results are those of [request]. [query] follows the field when the typing stops, and is empty while the field
+ * has too little to search for. The [filters] and the [sort] are for anime and manga: people have none, and the ones that
+ * are set stay for the way back. [look] is null until it has been read from the device, which is quick. [refreshing] is
+ * while someone waits for newer results. [newestYear] is the last one to filter by.
  */
 @Immutable
 internal data class SearchState(

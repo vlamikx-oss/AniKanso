@@ -31,7 +31,7 @@ internal fun SearchRoute(start: SearchStart, focusField: Boolean, onBack: () -> 
     var shown by rememberSaveable(stateSaver = SearchStart.Saver) { mutableStateOf(start) }
     val viewModel = assistedMetroViewModel<SearchViewModel, SearchViewModel.Factory> { create(shown) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SideEffect { shown = SearchStart(state.type, state.filters, state.sort) }
+    SideEffect { shown = SearchStart(state.type, state.query, state.filters, state.sort) }
 
     val results = viewModel.results.collectAsLazyPagingItems()
     val snackbars = remember { SnackbarHostState() }

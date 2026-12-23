@@ -70,15 +70,16 @@ private fun List<String?>.match(query: String): Boolean =
 /** As AniList filters: any of the formats and statuses, and every genre and tag. */
 private fun SearchFilters.match(media: SampleMedia): Boolean {
     val card = media.card
-    val year = card.startYear
     return (formats.isEmpty() || card.format in formats) &&
         (statuses.isEmpty() || card.status in statuses) &&
-        (fromYear?.let { year != null && year >= it } ?: true) &&
-        (toYear?.let { year != null && year <= it } ?: true) &&
+        matchYear(card.startYear) &&
         card.genres.containsAll(genres) &&
         media.tags.containsAll(tags) &&
         (country == null || media.country == country?.code)
 }
+
+private fun SearchFilters.matchYear(year: Int?): Boolean =
+    if (year == null) fromYear == null && toYear == null else year in (fromYear ?: year)..(toYear ?: year)
 
 /** The sample can't tell a better match from a worse one. */
 private fun MediaOrder.comparator(): Comparator<SampleMedia> = when (this) {

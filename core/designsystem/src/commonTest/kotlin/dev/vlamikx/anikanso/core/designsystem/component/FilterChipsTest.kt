@@ -45,6 +45,7 @@ import kotlin.test.assertEquals
 class FilterChipsTest {
 
     private var formats by mutableStateOf(emptySet<String>())
+    private var shown by mutableStateOf(true)
     private val applied = mutableListOf<Set<String>>()
 
     @Test
@@ -72,6 +73,19 @@ class FilterChipsTest {
         assertEquals(listOf(setOf("TV", "Movie")), applied)
     }
 
+    /** As when the device is turned. */
+    @Test
+    fun choicesApplyWhenTheScreenGoesAwayUnderTheMenu() = runComposeUiTest {
+        show()
+        onNodeWithContentDescription("Format").performClick()
+        onNodeWithText("TV").performClick()
+
+        shown = false
+        waitForIdle()
+
+        assertEquals(listOf(setOf("TV")), applied)
+    }
+
     @Test
     fun aMenuThatClosesAsItOpenedAppliesNothing() = runComposeUiTest {
         formats = setOf("TV")
@@ -90,9 +104,7 @@ class FilterChipsTest {
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 SingleChoiceFilter(
-                    icon = AppIcons.Sort,
-                    name = "Sort",
-                    value = "Score",
+                    filter = FilterLabel(AppIcons.Sort, "Sort", "Score"),
                     options = persistentListOf("Score", "Newest"),
                     selected = "Score",
                     onSelect = { picked += it },
@@ -135,11 +147,10 @@ class FilterChipsTest {
     private fun ComposeUiTest.show(options: ImmutableList<String> = persistentListOf("TV", "Movie")) {
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                if (!shown) return@AniKansoTheme
                 FilterRow(onClear = { formats = emptySet() }.takeIf { formats.isNotEmpty() }, Modifier.fillMaxSize()) {
                     MultiChoiceFilter(
-                        icon = AppIcons.Format,
-                        name = "Format",
-                        value = formats.joinToString().ifEmpty { null },
+                        filter = FilterLabel(AppIcons.Format, "Format", formats.joinToString().ifEmpty { null }),
                         options = options,
                         selected = formats,
                         onApply = {

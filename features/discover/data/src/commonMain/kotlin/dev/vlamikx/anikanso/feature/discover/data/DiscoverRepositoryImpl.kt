@@ -105,7 +105,7 @@ internal class DiscoverRepositoryImpl(
         SearchType.STUDIOS -> searchPeople(PersonKind.STUDIO, request, onRefreshed)
     }
 
-    /** Titles in the order of another language are another list. */
+    /** Another title language is another order from A to Z, and so another list. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     private fun searchMedia(
         type: MediaType,
@@ -203,7 +203,7 @@ private fun Season.label(showAdult: Boolean): String = pagedListLabel(
     filters = mapOf("format" to SeasonFormats.map { it.name }, "sort" to listOf("POPULARITY")),
 )
 
-/** What it filters by is in it, so a search with another filter is another list. */
+/** The filters and the order are in the label, so a search with others is another list. */
 private fun MediaSearch.label(showAdult: Boolean): String = pagedListLabel(
     base = "search:$type",
     showAdult = showAdult,

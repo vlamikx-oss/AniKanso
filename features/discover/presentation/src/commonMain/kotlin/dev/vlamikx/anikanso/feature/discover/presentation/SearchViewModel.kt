@@ -49,13 +49,14 @@ internal class SearchViewModel(
         type = start.type,
         // What is announced for next year is there already.
         newestYear = clock.now().toLocalDateTime(timeZone()).year + 1,
+        query = start.query,
         filters = start.filters,
         sort = start.sort,
     ),
 ) {
 
     /** What the field has, as a query. The state has it too once it is searched for. */
-    private var typed = ""
+    private var typed = start.query
 
     /** Waits for the typing to stop. */
     private var pause: Job? = null

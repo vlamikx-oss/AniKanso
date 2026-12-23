@@ -353,7 +353,7 @@ class SearchViewModelTest {
 
     @Test
     fun aGenreIsSearchedForAsItOpens() {
-        start = SearchStart(SearchType.ANIME, SearchFilters(genres = setOf("Drama")))
+        start = SearchStart(SearchType.ANIME, filters = SearchFilters(genres = setOf("Drama")))
         runSearchTest {
             val request = media(filters = SearchFilters(genres = setOf("Drama")), sort = SearchSort.POPULARITY)
             assertEquals(listOf(request), repository.searches)
@@ -362,6 +362,18 @@ class SearchViewModelTest {
             type("")
             advanceTimeBy(1_000.milliseconds)
             assertEquals(1, repository.searches.size)
+        }
+    }
+
+    /** As after the system ended the app: never for the filters alone first. */
+    @Test
+    fun aSearchThatIsOpenedAgainAsksOnceForAllOfIt() {
+        start = SearchStart(SearchType.ANIME, "cowboy", Tv)
+        runSearchTest {
+            type("cowboy")
+            advanceTimeBy(1_000.milliseconds)
+
+            assertEquals(listOf(media("cowboy", Tv, SearchSort.RELEVANCE)), repository.searches)
         }
     }
 
@@ -387,6 +399,7 @@ class SearchViewModelTest {
             SearchStart(SearchType.STAFF),
             SearchStart(
                 SearchType.MANGA,
+                "cowboy bebop",
                 SearchFilters(
                     formats = setOf(MediaFormat.MANGA, MediaFormat.NOVEL),
                     statuses = setOf(MediaStatus.HIATUS),

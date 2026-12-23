@@ -17,18 +17,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -40,8 +41,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.Res
@@ -90,37 +89,26 @@ fun FilterRow(
     }
 }
 
+/** What the chip of a filter says: its [name], and what it is set to, or a null [value] while it isn't set. */
+@Immutable
+data class FilterLabel(val icon: AppIcons, val name: String, val value: String?)
+
 /** A filter that is one of [options]. Picking one applies it at once. The rest is as for [FilterMenuChip]. */
 @Composable
 fun <T> SingleChoiceFilter(
-    icon: AppIcons,
-    name: String,
-    value: String?,
+    filter: FilterLabel,
     options: ImmutableList<T>,
     selected: T,
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
 ) {
-    FilterMenuChip(icon, name, value, modifier) { close ->
+    FilterMenuChip(filter, modifier) { close ->
         options.forEach { option ->
-            val isSelected = option == selected
-            DropdownMenuItem(
-                text = { Text(label(option)) },
-                onClick = {
-                    close()
-                    onSelect(option)
-                },
-                modifier = Modifier.semantics {
-                    role = Role.RadioButton
-                    this.selected = isSelected
-                },
-                trailingIcon = if (isSelected) {
-                    { Icon(AppIcons.Done.painter(), contentDescription = null) }
-                } else {
-                    null
-                },
-            )
+            SingleChoiceItem(label(option), isSelected = option == selected) {
+                close()
+                onSelect(option)
+            }
         }
     }
 }
@@ -131,9 +119,7 @@ fun <T> SingleChoiceFilter(
  */
 @Composable
 fun <T> MultiChoiceFilter(
-    icon: AppIcons,
-    name: String,
-    value: String?,
+    filter: FilterLabel,
     options: ImmutableList<T>,
     selected: Set<T>,
     onApply: (Set<T>) -> Unit,
@@ -142,39 +128,27 @@ fun <T> MultiChoiceFilter(
 ) {
     var ticked by remember(selected) { mutableStateOf(selected) }
     FilterMenuChip(
-        icon = icon,
-        name = name,
-        value = value,
+        filter = filter,
         modifier = modifier,
         enabled = options.isNotEmpty(),
         onClose = { if (ticked != selected) onApply(ticked) },
     ) {
         options.forEach { option ->
             val isTicked = option in ticked
-            DropdownMenuItem(
-                text = { Text(label(option)) },
-                onClick = { ticked = if (isTicked) ticked - option else ticked + option },
-                modifier = Modifier.semantics {
-                    role = Role.Checkbox
-                    toggleableState = ToggleableState(isTicked)
-                },
-                leadingIcon = { Checkbox(checked = isTicked, onCheckedChange = null) },
-            )
+            MultiChoiceItem(label(option), isTicked) { ticked = if (isTicked) ticked - option else ticked + option }
         }
     }
 }
 
 /**
- * A chip that opens the [menu] of one filter. It shows the filter's [icon] and [name], or once it is set its [value]
- * alone, with both words in the tooltip and for a screen reader. [value] is null while the filter isn't set.
+ * A chip that opens the [menu] of one [filter]. It shows the filter's name, or once it is set its value alone, with
+ * both in the tooltip and for a screen reader.
  *
- * [menu] may close itself, and [onClose] runs whenever it closes.
+ * [menu] may close itself, and [onClose] runs whenever it closes, also with the screen, as when the device is turned.
  */
 @Composable
 fun FilterMenuChip(
-    icon: AppIcons,
-    name: String,
-    value: String?,
+    filter: FilterLabel,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClose: () -> Unit = {},
@@ -185,6 +159,9 @@ fun FilterMenuChip(
         open = false
         onClose()
     }
+    val currentOnClose by rememberUpdatedState(onClose)
+    DisposableEffect(Unit) { onDispose { if (open) currentOnClose() } }
+    val (icon, name, value) = filter
     val isSet = value != null
     Box(modifier) {
         ControlHint(if (value == null) name else stringResource(Res.string.filter_with_value, name, value)) { hint ->
@@ -259,18 +236,14 @@ private fun PreviewFilters(isSet: Boolean) {
     ) {
         PreviewMultiChoice("TV".takeIf { isSet })
         SingleChoiceFilter(
-            icon = AppIcons.Country,
-            name = "Country",
-            value = "Japan".takeIf { isSet },
+            filter = FilterLabel(AppIcons.Country, "Country", "Japan".takeIf { isSet }),
             options = persistentListOf("Japan"),
             selected = "Japan",
             onSelect = {},
             label = { it },
         )
         MultiChoiceFilter(
-            icon = AppIcons.GenresAndTags,
-            name = "Genres & tags",
-            value = null,
+            filter = FilterLabel(AppIcons.GenresAndTags, "Genres & tags", null),
             options = persistentListOf<String>(),
             selected = emptySet(),
             onApply = {},
@@ -282,9 +255,7 @@ private fun PreviewFilters(isSet: Boolean) {
 @Composable
 private fun PreviewMultiChoice(value: String?) {
     MultiChoiceFilter(
-        icon = AppIcons.Format,
-        name = "Format",
-        value = value,
+        filter = FilterLabel(AppIcons.Format, "Format", value),
         options = persistentListOf("TV"),
         selected = emptySet(),
         onApply = {},

@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,8 +31,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.component.FilterLabel
 import dev.vlamikx.anikanso.core.designsystem.component.FilterMenuChip
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
+import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
@@ -53,20 +57,24 @@ internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?,
     var first by remember(from, to) { mutableStateOf(from) }
     var last by remember(from, to) { mutableStateOf(to) }
     FilterMenuChip(
-        icon = AppIcons.Year,
-        name = stringResource(Res.string.filter_year),
-        value = yearsText(from, to),
+        filter = FilterLabel(AppIcons.Year, stringResource(Res.string.filter_year), yearsText(from, to)),
         onClose = { if (first != from || last != to) onApply(first, last) },
     ) {
-        Row {
-            YearList(stringResource(Res.string.year_from), first, newest) { picked ->
-                first = picked
-                last = last?.coerceAtLeast(picked ?: OLDEST_YEAR)
-            }
-            YearList(stringResource(Res.string.year_to), last, newest) { picked ->
-                last = picked
-                first = first?.coerceAtMost(picked ?: newest)
-            }
+        YearLists(first, last, newest) { pickedFirst, pickedLast ->
+            first = pickedFirst
+            last = pickedLast
+        }
+    }
+}
+
+@Composable
+private fun YearLists(first: Int?, last: Int?, newest: Int, onPick: (first: Int?, last: Int?) -> Unit) {
+    Row {
+        YearList(stringResource(Res.string.year_from), first, newest) { picked ->
+            onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_YEAR))
+        }
+        YearList(stringResource(Res.string.year_to), last, newest) { picked ->
+            onPick(first?.coerceAtMost(picked ?: newest), picked)
         }
     }
 }
@@ -128,10 +136,19 @@ private fun YearRow(text: String, picked: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** As far back as a Season goes. */
+/** Hardly anything is older, and "Any" as the first year has that too. */
 private const val OLDEST_YEAR = 1940
 
 private val YearListWidth = 136.dp
 
-/** Half a row more than fits, so that it shows that it scrolls. */
+/** Ends in the middle of a row, so that it shows that it scrolls. */
 private val YearListHeight = 264.dp
+
+/** What the menu has in it: a preview can't draw a menu that is open. */
+@FormFactorPreviews
+@Composable
+internal fun YearListsPreview() {
+    AniKansoPreview {
+        Surface { YearLists(first = 2010, last = null, newest = 2027, onPick = { _, _ -> }) }
+    }
+}

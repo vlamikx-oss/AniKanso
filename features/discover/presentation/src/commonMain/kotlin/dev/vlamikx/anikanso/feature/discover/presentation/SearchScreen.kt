@@ -40,7 +40,6 @@ import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
-import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonImage
 import dev.vlamikx.anikanso.core.model.PersonKind
@@ -183,29 +182,6 @@ internal fun SearchMediaPreview() {
     )
 }
 
-/** Without a query: the filters alone find these. */
-@FormFactorPreviews
-@Composable
-internal fun SearchFilteredPreview() {
-    SearchPreview(
-        SearchType.ANIME,
-        query = "",
-        PreviewMedia.mapIndexed { index, media -> SearchResult.Media(index, media) },
-        filters = PreviewFilters,
-    )
-}
-
-@FormFactorPreviews
-@Composable
-internal fun SearchFilteredEmptyPreview() {
-    SearchPreview(
-        SearchType.ANIME,
-        query = "zzzz",
-        append = LoadState.NotLoading(endOfPaginationReached = true),
-        filters = PreviewFilters,
-    )
-}
-
 @FormFactorPreviews
 @Composable
 internal fun SearchPeoplePreview() {
@@ -257,13 +233,14 @@ internal fun SearchOfflinePreview() {
 }
 
 @Composable
-private fun SearchPreview(
+internal fun SearchPreview(
     type: SearchType,
     query: String,
     results: List<SearchResult> = emptyList(),
     refresh: LoadState = Idle,
     append: LoadState = Idle,
     filters: SearchFilters = SearchFilters(),
+    focusField: Boolean = true,
 ) {
     val pages = remember { flowOf(PagingData.from(results, LoadStates(refresh, prepend = Idle, append))) }
     val look = SearchLook(ListLayout.Standard, TitleLanguage.ROMAJI, StaffNameLanguage.ROMAJI_WESTERN)
@@ -273,12 +250,10 @@ private fun SearchPreview(
             state = SearchState(type, newestYear = 2027, query, filters, look = look),
             onEvent = {},
             text = rememberTextFieldState(query),
+            focusField = focusField,
         )
     }
 }
-
-private val PreviewFilters =
-    SearchFilters(formats = setOf(MediaFormat.TV), fromYear = 2010, toYear = 2019, genres = setOf("Slice of Life"))
 
 private val Idle = LoadState.NotLoading(endOfPaginationReached = false)
 
