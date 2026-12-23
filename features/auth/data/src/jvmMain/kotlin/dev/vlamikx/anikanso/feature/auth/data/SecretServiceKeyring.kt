@@ -51,7 +51,7 @@ internal class SecretServiceKeyring(buildInfo: BuildInfo, private val dispatcher
 
     override suspend fun unlock(): KeyringAnswer<Unit> = whenOpen { _, _ -> }
 
-    override suspend fun read(): KeyringAnswer<String?> = whenOpen { service, collection ->
+    override suspend fun read(): KeyringAnswer<String?> = whenOpen(mayCreate = false) { service, collection ->
         collection.items().firstOrNull()?.let { item ->
             service.encrypted { session ->
                 val secret = checkNotNull(Item(item).getSecret(session.session)) { "The keyring kept its secret" }
@@ -68,33 +68,44 @@ internal class SecretServiceKeyring(buildInfo: BuildInfo, private val dispatcher
     }
 
     override suspend fun delete() {
-        whenOpen(mayAsk = false) { _, collection -> collection.items().forEach { Item(it).delete().orThrow() } }
+        whenOpen(mayAsk = false, mayCreate = false) { _, collection ->
+            collection.items().forEach { Item(it).delete().orThrow() }
+        }
     }
 
     private fun Collection.items(): List<DBusPath> = searchItems(attributes).orThrow()
 
-    /** Runs [block] with the default collection once it is open. Unless it [mayAsk] the user, a locked one stays so. */
-    private suspend fun <T> whenOpen(mayAsk: Boolean = true, block: (Service, Collection) -> T): KeyringAnswer<T> =
-        withContext(dispatchers.io) {
-            if (!hasSessionBus) return@withContext KeyringAnswer.Missing
-            // Asking for the default collection starts the keyring, if there is one to start.
-            val default = runSuspendCatching { Service().readAlias(DEFAULT_ALIAS).orThrow() }.getOrElse {
-                log.w(it) { "No keyring answers" }
-                return@withContext if (it.isPassing) KeyringAnswer.Locked else KeyringAnswer.Missing
-            }
-            runSuspendCatching {
-                val service = Service()
-                val open = service.open(default, mayAsk)
-                if (open == null) KeyringAnswer.Locked else KeyringAnswer.Opened(block(service, open))
-            }.getOrElse {
-                log.w(it) { "The keyring failed" }
-                KeyringAnswer.Locked
-            }
+    /**
+     * Runs [block] with the default collection once it is open. Unless it [mayAsk] the user, a locked one stays so. Unless
+     * it [mayCreate] one, a computer without any counts as locked: there is nothing in it to read or delete.
+     */
+    private suspend fun <T> whenOpen(
+        mayAsk: Boolean = true,
+        mayCreate: Boolean = true,
+        block: (Service, Collection) -> T,
+    ): KeyringAnswer<T> = withContext(dispatchers.io) {
+        if (!hasSessionBus) return@withContext KeyringAnswer.Missing
+        // Asking for the default collection starts the keyring, if there is one to start.
+        val default = runSuspendCatching { Service().readAlias(DEFAULT_ALIAS).orThrow() }.getOrElse {
+            log.w(it) { "No keyring answers" }
+            return@withContext if (it.isPassing) KeyringAnswer.Locked else KeyringAnswer.Missing
         }
+        runSuspendCatching {
+            val service = Service()
+            val open = service.open(default, mayAsk, mayCreate)
+            if (open == null) KeyringAnswer.Locked else KeyringAnswer.Opened(block(service, open))
+        }.getOrElse {
+            log.w(it) { "The keyring failed" }
+            KeyringAnswer.Locked
+        }
+    }
 
-    /** The collection at [path], or a new default one where there is none yet. Null when the user doesn't open it. */
-    private fun Service.open(path: DBusPath, mayAsk: Boolean): Collection? {
-        if (path.isNothing) return if (mayAsk) createDefault() else null
+    /**
+     * The collection at [path]. Where there is none yet, it is a new default one if this [mayCreate] one. Null when there is
+     * none, or the user doesn't open it.
+     */
+    private fun Service.open(path: DBusPath, mayAsk: Boolean, mayCreate: Boolean): Collection? {
+        if (path.isNothing) return if (mayCreate) createDefault() else null
         val collection = Collection(path)
         if (collection.isLocked.orThrow() && mayAsk) {
             val prompt = unlock(listOf(path)).orThrow().b

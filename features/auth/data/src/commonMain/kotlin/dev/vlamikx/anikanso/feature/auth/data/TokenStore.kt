@@ -69,7 +69,7 @@ internal class TokenStore(
     /** The first read of the keyring, which may wait for the user to unlock it. Every use of the token waits for it. */
     private val start = scope.launch {
         fileRead.join()
-        readKeyring()
+        unread?.let { take(login.tokenInKeyring(it), claims = it) }
     }
 
     override suspend fun awaitState(): SessionState {
@@ -78,13 +78,17 @@ internal class TokenStore(
     }
 
     /**
-     * Asks to unlock the keyring if its token couldn't be read before, and reads it if that works. Requests for the token
-     * don't wait for the user's answer: until then the Session has lapsed.
+     * Asks the keyring once more for the token that couldn't be read before. Requests for the token don't wait for the
+     * user's answer: until then the Session has lapsed.
      */
     suspend fun retryKeyring() {
-        if (whenStarted { unread } == null) return
+        val claims = whenStarted { unread } ?: return
         // The user may leave the screen before answering.
-        withContext(NonCancellable) { unlockKeyring().onSuccess { whenStarted { readKeyring() } } }
+        withContext(NonCancellable) {
+            val found = login.tokenInKeyring(claims)
+            // Somebody may have logged in by now.
+            whenStarted { if (unread === claims) take(found, claims) }
+        }
     }
 
     /**
@@ -130,10 +134,8 @@ internal class TokenStore(
 
     override suspend fun refresh(): String? = null
 
-    /** Takes the [unread] token from the keyring. Without it the Session has lapsed, and nothing saved changes. */
-    private suspend fun readKeyring() {
-        val claims = unread ?: return
-        val found = login.tokenInKeyring(claims)
+    /** Takes the token [found] in the keyring for [claims]. Without one the Session has lapsed, and nothing saved changes. */
+    private fun take(found: ViewerToken?, claims: TokenClaims) {
         if (found != null && found.isGoodAt(clock.now())) {
             unread = null
             hold(found, TokenPlace.Keyring)

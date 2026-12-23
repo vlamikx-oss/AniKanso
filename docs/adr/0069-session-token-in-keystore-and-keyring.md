@@ -134,8 +134,8 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
   for the keyring. A Session whose keyring stays locked then lapses.
 - **What counts as no keyring:** no session bus, or nothing on it that answers as the Secret Service. The token goes in
   the file, and `Session.keptWithoutKeyring` says so, for Settings to show. A keyring that is too slow to answer, or
-  fails after it was found, counts as locked, so the token never lands in the file because of a passing error. A keyring
-  without a default collection gets one.
+  fails after it was found, counts as locked, so the token never lands in the file because of a passing error. A computer
+  whose keyring service has no keyring yet is asked to create one at a login, never at a start.
 - **A locked keyring.** Opening the login asks to unlock it again, and no new login is needed if it opens. A login that
   ends with it still locked stores nothing. A prompt after the start holds up no request: they go on without a token.
 - **Real keyring tests.** `ciDesktopKeyring` runs the store against a headless gnome-keyring on a bus of its own: open,
