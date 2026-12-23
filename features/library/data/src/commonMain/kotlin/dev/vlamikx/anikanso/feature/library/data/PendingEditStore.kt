@@ -24,6 +24,7 @@ import kotlin.time.Instant
 internal class PendingEditStore(private val database: AppDatabase, private val clock: Clock) {
 
     private val library = database.libraryWriteDao()
+    private val entries = database.libraryEntryWriteDao()
     private val pending = database.pendingEditWriteDao()
 
     /**
@@ -60,7 +61,7 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         }
         pending.delete(mediaId, undone.map { it.field })
         pending.upsert(changed)
-        library.update(edited.entry, edited.customLists)
+        entries.update(edited.entry, edited.customLists)
     }
 
     /**
@@ -101,7 +102,7 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
 
     /** The entry of the media [mediaId] as it is on this device, or null when it isn't in the Library. */
     private suspend fun entry(mediaId: Int): EditableEntry? =
-        library.entry(mediaId)?.let { EditableEntry(it.entry, library.customLists(mediaId).toSet()) }
+        entries.entry(mediaId)?.let { EditableEntry(it.entry, entries.customLists(mediaId).toSet()) }
 }
 
 /**

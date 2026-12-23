@@ -25,7 +25,7 @@ class SyncUnderPendingEditsTest {
         sync(listOf(first.changed { copy(progress = 7, scoreRaw = 40) }.copy(customLists = setOf("Second"))))
 
         assertEquals(4 to 40, storedEntry(1).run { progress to scoreRaw })
-        assertEquals(listOf("Second"), database.libraryWriteDao().customLists(1))
+        assertEquals(listOf("Second"), database.libraryEntryWriteDao().customLists(1))
         // The base is still what AniList had when the edit began, so that sending it can tell a Conflict.
         assertEquals("3" to "4", database.pendingEditWriteDao().all().single().run { base to value })
     }

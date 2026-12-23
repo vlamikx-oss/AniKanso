@@ -457,8 +457,14 @@ class LibraryViewModelTest {
     }
 
     private fun TestScope.openViewModel(): LibraryViewModel =
-        LibraryViewModel(session, repository, settings, deviceSettings, actions, outbox, sync, testClock())
-            .also { runCurrent() }
+        LibraryViewModel(
+            session,
+            OpenLibraryPage(repository, settings, sync),
+            deviceSettings,
+            LibraryEdits(actions, outbox, testClock()),
+            sync,
+            testClock(),
+        ).also { runCurrent() }
 
     private val LibraryViewModel.page get() = assertIs<LibraryState.Viewer>(state.value)
 

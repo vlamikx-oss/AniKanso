@@ -114,8 +114,8 @@ internal fun WaitingChangesPreview() {
                 modifier = Modifier.padding(AniKansoTheme.spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
             ) {
-                WaitingChanges(count = 3, lapsed = false, onSyncNow = {}, onLogIn = {})
-                for ((count, lapsed) in listOf(3 to false, 1 to true)) {
+                WaitingChanges(count = 2, lapsed = false, onSyncNow = {}, onLogIn = {})
+                for ((count, lapsed) in listOf(2 to false, 1 to true)) {
                     Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
                         WaitingChangesExplanation(count, lapsed, onAction = {})
                     }

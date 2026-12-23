@@ -58,6 +58,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun libraryWriteDao(): LibraryWriteDao
 
+    abstract fun libraryEntryWriteDao(): LibraryEntryWriteDao
+
     abstract fun pendingEditWriteDao(): PendingEditWriteDao
 
     abstract fun sessionDataDao(): SessionDataDao

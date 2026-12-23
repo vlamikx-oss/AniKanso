@@ -34,11 +34,11 @@ internal class LibraryEntryActionsImpl(
 
     /** Logging out deletes the Library, so without a Viewer there is no entry. */
     override suspend fun incrementProgress(mediaId: Int): IncrementResult = database.withWriteTransaction {
-        val stored = database.libraryWriteDao().entry(mediaId) ?: return@withWriteTransaction IncrementResult.Unchanged
+        val stored = database.libraryEntryWriteDao().entry(mediaId) ?: return@withWriteTransaction IncrementResult.Unchanged
         val card = stored.media.toCard()
         val after = rules.plusOne(stored.entry.toTracked(), card, card.airedEpisodes(newestAired = null))
             ?: return@withWriteTransaction IncrementResult.Unchanged
-        val lists = database.libraryWriteDao().customLists(mediaId).toSet()
+        val lists = database.libraryEntryWriteDao().customLists(mediaId).toSet()
         pendingEdits.save(EditableEntry(stored.entry.with(after), lists))
 
         if (after.status == MediaListStatus.COMPLETED) {

@@ -223,7 +223,7 @@ class LibraryRepositoryImplTest {
     ) {
 
         suspend fun edit(mediaId: Int, change: LibraryEntryEntity.() -> LibraryEntryEntity) {
-            val stored = checkNotNull(database.libraryWriteDao().entry(mediaId)).entry
+            val stored = checkNotNull(database.libraryEntryWriteDao().entry(mediaId)).entry
             edits.save(EditableEntry(stored.change(), customLists = emptySet()))
         }
 

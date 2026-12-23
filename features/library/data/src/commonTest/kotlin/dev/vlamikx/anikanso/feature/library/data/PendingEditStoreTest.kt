@@ -40,13 +40,13 @@ class PendingEditStoreTest {
     @Test
     fun eachFieldIsStoredWithWhatAniListHas() {
         val cases = listOf<Triple<PendingField, LibraryEntryEntity.() -> LibraryEntryEntity, Pair<String, String>>>(
-            Triple(STATUS, { copy(status = MediaListStatus.PAUSED) }, "\"CURRENT\"" to "\"PAUSED\""),
+            Triple(STATUS, { copy(status = MediaListStatus.PAUSED) }, """"CURRENT"""" to """"PAUSED""""),
             Triple(SCORE_RAW, { copy(scoreRaw = 0) }, "85" to "0"),
             Triple(PROGRESS, { copy(progress = 4) }, "3" to "4"),
             Triple(PendingField.PROGRESS_VOLUMES, { copy(progressVolumes = 2) }, "0" to "2"),
             Triple(REWATCHES, { copy(rewatches = 5) }, "0" to "5"),
             Triple(PendingField.PRIVATE, { copy(private = true) }, "false" to "true"),
-            Triple(NOTES, { copy(notes = "Mine") }, "null" to "\"Mine\""),
+            Triple(NOTES, { copy(notes = "Mine") }, "null" to """"Mine""""),
             Triple(
                 PendingField.HIDDEN_FROM_STATUS_LISTS,
                 { copy(hiddenFromStatusLists = true) },
@@ -114,7 +114,7 @@ class PendingEditStoreTest {
         edit { copy(status = MediaListStatus.COMPLETED, progress = 12, rewatches = 3) }
 
         assertEquals(3, stored()?.entry?.rewatches)
-        assertEquals(mapOf(STATUS to ("\"REPEATING\"" to "\"COMPLETED\""), PROGRESS to ("3" to "12")), pending())
+        assertEquals(mapOf(STATUS to (""""REPEATING"""" to """"COMPLETED""""), PROGRESS to ("3" to "12")), pending())
     }
 
     @Test
@@ -143,7 +143,7 @@ class PendingEditStoreTest {
         add(2) { rewatching(times = 0) }
         edit(2) { completed(times = 1) }
 
-        assertEquals(mapOf(STATUS to (null to "\"COMPLETED\""), REWATCHES to (null to "1")), pending(2))
+        assertEquals(mapOf(STATUS to (null to """"COMPLETED""""), REWATCHES to (null to "1")), pending(2))
     }
 
     @Test
@@ -169,12 +169,12 @@ class PendingEditStoreTest {
     @Test
     fun aNewEntryHasNoBaseAndSendsOnlyWhatWasChosen() = runMergeTest {
         assertTrue(add(2) { copy(progress = 1) })
-        assertEquals(mapOf(STATUS to (null to "\"PLANNING\""), PROGRESS to (null to "1")), pending(2))
+        assertEquals(mapOf(STATUS to (null to """"PLANNING""""), PROGRESS to (null to "1")), pending(2))
 
         // AniList still has no entry, so whatever is edited next has no base either, and going back undoes nothing.
         edit(2) { copy(progress = 0, scoreRaw = 70) }
         assertEquals(
-            mapOf(STATUS to (null to "\"PLANNING\""), PROGRESS to (null to "0"), SCORE_RAW to (null to "70")),
+            mapOf(STATUS to (null to """"PLANNING""""), PROGRESS to (null to "0"), SCORE_RAW to (null to "70")),
             pending(2),
         )
         assertNull(stored(2)?.entry?.entryId)
@@ -205,7 +205,7 @@ class PendingEditStoreTest {
         assertEquals(aniLists.entry.updatedAt, entry.updatedAt)
         assertEquals(
             mapOf(
-                STATUS to ("\"CURRENT\"" to "\"PLANNING\""),
+                STATUS to (""""CURRENT"""" to """"PLANNING""""),
                 PROGRESS to ("3" to "0"),
                 PendingField.CUSTOM_LISTS to ("""["First"]""" to "[]"),
                 PendingField.ADVANCED_SCORES to ("""{"Story":8.5,"Audio":0.0}""" to "{}"),
@@ -230,8 +230,8 @@ class PendingEditStoreTest {
 
     private class MergeTest(val database: AppDatabase, val edits: PendingEditStore) {
 
-        suspend fun stored(mediaId: Int = 1): EditableEntry? = database.libraryWriteDao().entry(mediaId)?.let {
-            EditableEntry(it.entry, database.libraryWriteDao().customLists(mediaId).toSet())
+        suspend fun stored(mediaId: Int = 1): EditableEntry? = database.libraryEntryWriteDao().entry(mediaId)?.let {
+            EditableEntry(it.entry, database.libraryEntryWriteDao().customLists(mediaId).toSet())
         }
 
         /** The base and the value of each pending field. */

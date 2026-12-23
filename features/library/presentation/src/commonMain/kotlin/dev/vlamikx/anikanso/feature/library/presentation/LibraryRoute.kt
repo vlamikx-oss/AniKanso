@@ -7,6 +7,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,7 +41,7 @@ internal fun LibraryRoute(
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(viewModel, picks) { viewModel.onEvent(LibraryEvent.Shown(picks)) }
+    SideEffect(viewModel, picks) { viewModel.onEvent(LibraryEvent.Shown(picks)) }
     EveryMinuteOnScreen { viewModel.onEvent(LibraryEvent.MinutePassed) }
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
