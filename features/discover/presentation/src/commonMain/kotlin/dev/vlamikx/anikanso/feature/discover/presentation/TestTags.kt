@@ -24,6 +24,9 @@ internal object TestTags {
     const val SEARCH_SCREEN = "discover-search-screen"
     const val SEARCH_FIELD = "discover-search-field"
 
+    /** The chips that filter and sort anime and manga. */
+    const val SEARCH_FILTERS = "discover-search-filters"
+
     /** Each result of a search. */
     const val SEARCH_RESULT = "discover-search-result"
 }

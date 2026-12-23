@@ -29,6 +29,7 @@ import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
 import dev.zacsweers.metro.Inject
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat as ApiMediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason as ApiMediaSeason
+import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus as ApiMediaStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType as ApiMediaType
 
 /** Asks AniList, with the operations in `src/commonMain/graphql`. */
@@ -42,23 +43,13 @@ internal class ApolloDiscoverRemoteDataSource(private val client: ApolloClient) 
         fetch(season.query(page, showAdult), lane) { it.toCataloguePage() }
 
     override suspend fun searchMedia(
-        type: MediaType,
-        query: String,
+        search: MediaSearch,
         page: Int,
         showAdult: Boolean,
         lane: Lane,
-    ): Result<CataloguePage> {
-        val search = MediaSearchQuery(
-            page = page,
-            search = query,
-            type = type.toApi(),
-            sort = listOf(MediaSort.SEARCH_MATCH),
-            isAdult = adultFilter(showAdult),
-        )
-        return fetch(search, lane) { data ->
-            val media = data.Page?.media?.map { it?.mediaCardFields }
-            media?.toMediaPage(data.Page.pageInfo?.hasNextPage)
-        }
+    ): Result<CataloguePage> = fetch(search.query(page, showAdult), lane) { data ->
+        val media = data.Page?.media?.map { it?.mediaCardFields }
+        media?.toMediaPage(data.Page.pageInfo?.hasNextPage)
     }
 
     override suspend fun searchPeople(kind: PersonKind, query: String, page: Int, lane: Lane): Result<CataloguePage> =
@@ -130,6 +121,42 @@ private fun Season.query(page: Int, showAdult: Boolean) = ChartPageQuery(
     formats = Optional.present(SeasonFormats.map { ApiMediaFormat.valueOf(it.name) }),
     isAdult = adultFilter(showAdult),
 )
+
+private fun MediaSearch.query(page: Int, showAdult: Boolean) = MediaSearchQuery(
+    page = page,
+    search = Optional.presentIfNotNull(query.ifEmpty { null }),
+    type = type.toApi(),
+    sort = listOf(
+        when (order) {
+            MediaOrder.RELEVANCE -> MediaSort.SEARCH_MATCH
+            MediaOrder.POPULARITY -> MediaSort.POPULARITY_DESC
+            MediaOrder.SCORE -> MediaSort.SCORE_DESC
+            MediaOrder.TRENDING -> MediaSort.TRENDING_DESC
+            MediaOrder.NEWEST -> MediaSort.START_DATE_DESC
+            MediaOrder.TITLE_ROMAJI -> MediaSort.TITLE_ROMAJI
+            MediaOrder.TITLE_ENGLISH -> MediaSort.TITLE_ENGLISH
+            MediaOrder.TITLE_NATIVE -> MediaSort.TITLE_NATIVE
+        },
+    ),
+    formats = filters.formats.map { ApiMediaFormat.valueOf(it.name) }.orAbsent(),
+    statuses = filters.statuses.map { ApiMediaStatus.valueOf(it.name) }.orAbsent(),
+    startsAfter = Optional.presentIfNotNull(filters.fromYear?.let { lastDayOf(it - 1) }),
+    startsBefore = Optional.presentIfNotNull(filters.toYear?.let { beforeAnyDayOf(it + 1) }),
+    genres = filters.genres.toList().orAbsent(),
+    tags = filters.tags.toList().orAbsent(),
+    country = Optional.presentIfNotNull(filters.country?.code),
+    isAdult = adultFilter(showAdult),
+)
+
+private fun <T> List<T>.orAbsent(): Optional<List<T>?> = Optional.presentIfNotNull(ifEmpty { null })
+
+// AniList's dates are numbers, such as 20260115, where 0 stands for a month or a day that isn't known. Its two filters
+// leave out the date they name, and a title of which only the year is known, such as 20260000, has to pass both.
+private fun lastDayOf(year: Int): Int = year * DATE_YEAR + LAST_DAY
+private fun beforeAnyDayOf(year: Int): Int = year * DATE_YEAR
+
+private const val DATE_YEAR = 10_000
+private const val LAST_DAY = 1231
 
 /** AniList gives every media when the filter is left out, and the adult ones alone when it is true. */
 private fun adultFilter(showAdult: Boolean): Optional<Boolean?> =

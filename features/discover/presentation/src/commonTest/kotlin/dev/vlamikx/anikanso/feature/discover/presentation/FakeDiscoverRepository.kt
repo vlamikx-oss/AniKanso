@@ -8,13 +8,13 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -64,10 +64,10 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     fun rowFlow(row: LandingRow): MutableSharedFlow<Cached<RowTitles>> = rows.getValue(row)
 
     /** The searches whose results were asked for, in order. */
-    val searches = mutableListOf<Pair<SearchType, String>>()
+    val searches = mutableListOf<SearchRequest>()
 
     /** The one search that wasn't left for another yet. */
-    val openSearches = mutableListOf<Pair<SearchType, String>>()
+    val openSearches = mutableListOf<SearchRequest>()
     val found = MutableStateFlow<PagingData<SearchResult>>(PagingData.empty())
 
     /** Ends a refresh of the last search. */
@@ -75,17 +75,13 @@ internal class FakeDiscoverRepository : DiscoverRepository {
         private set
 
     override fun search(
-        type: SearchType,
-        query: String,
+        request: SearchRequest,
         onRefreshed: (failure: Throwable?) -> Unit,
-    ): Flow<PagingData<SearchResult>> {
-        val search = type to query
-        return found
-            .onStart {
-                searches += search
-                openSearches += search
-                searchRefreshed = onRefreshed
-            }
-            .onCompletion { openSearches -= search }
-    }
+    ): Flow<PagingData<SearchResult>> = found
+        .onStart {
+            searches += request
+            openSearches += request
+            searchRefreshed = onRefreshed
+        }
+        .onCompletion { openSearches -= request }
 }

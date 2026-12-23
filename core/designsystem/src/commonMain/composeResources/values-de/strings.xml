@@ -8,4 +8,7 @@
     <string name="lapsed_banner">AniList hat dich abgemeldet. Melde dich an, um deine Änderungen zu synchronisieren</string>
     <string name="log_in">Anmelden</string>
     <string name="clear">Löschen</string>
+    <string name="filter_with_value">%1$s: %2$s</string>
+    <string name="clear_filters_short">Zurücksetzen</string>
+    <string name="clear_filters">Filter zurücksetzen</string>
 </resources>

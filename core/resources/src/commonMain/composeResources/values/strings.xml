@@ -28,6 +28,12 @@
     <string name="format_manga">Manga</string>
     <string name="format_novel">Novel</string>
     <string name="format_one_shot">One Shot</string>
+    <!-- Whether an anime or a manga is out yet. -->
+    <string name="release_status_finished">Finished</string>
+    <string name="release_status_releasing">Releasing</string>
+    <string name="release_status_not_yet_released">Not yet released</string>
+    <string name="release_status_cancelled">Cancelled</string>
+    <string name="release_status_hiatus">Hiatus</string>
     <!-- How long an anime or a manga is, such as "25 episodes". -->
     <plurals name="episode_count">
         <item quantity="one">%1$d episode</item>

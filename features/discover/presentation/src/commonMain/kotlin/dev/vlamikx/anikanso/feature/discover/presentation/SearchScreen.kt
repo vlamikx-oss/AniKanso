@@ -40,6 +40,7 @@ import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonImage
 import dev.vlamikx.anikanso.core.model.PersonKind
@@ -51,10 +52,13 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.type_anime
 import dev.vlamikx.anikanso.core.resources.generated.resources.type_manga
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.domain.mediaType
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_hint
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_hint_line
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_hint_line_filters
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_placeholder
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.type_characters
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.type_staff
@@ -67,8 +71,9 @@ import kotlin.time.Duration.Companion.seconds
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
- * One field that finds anime, manga, characters, staff and studios as someone types, and the chips that pick which of
- * them. Pulling down or Ctrl+R searches again.
+ * One field that finds anime, manga, characters, staff and studios as someone types, the chips that pick which of them,
+ * and what filters and sorts anime and manga. Pulling down or Ctrl+R searches again. With [focusField] it opens in the
+ * field.
  */
 @Composable
 internal fun SearchScreen(
@@ -77,6 +82,7 @@ internal fun SearchScreen(
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
     text: TextFieldState = rememberTextFieldState(),
+    focusField: Boolean = true,
     snackbarHost: @Composable () -> Unit = {},
 ) {
     ReportText(text, onChange = { onEvent(SearchEvent.TextChanged(it)) })
@@ -90,7 +96,7 @@ internal fun SearchScreen(
                 onSearch = { onEvent(SearchEvent.Submitted(text.text.toString())) },
                 backButton = { BackButton(onClick = { onEvent(SearchEvent.BackClicked) }) },
                 fieldModifier = Modifier.testTag(TestTags.SEARCH_FIELD),
-                focusOnOpen = true,
+                focusOnOpen = focusField,
             )
         },
         snackbarHost = snackbarHost,
@@ -111,16 +117,31 @@ internal fun SearchScreen(
                     vertical = AniKansoTheme.spacing.small,
                 ),
             )
-            if (state.query.isEmpty()) {
+            state.type.mediaType?.let { type ->
+                SearchFilterRow(
+                    type = type,
+                    state = state,
+                    onEvent = onEvent,
+                    contentPadding = sides + PaddingValues(horizontal = AniKansoTheme.spacing.medium),
+                )
+            }
+            val request = state.request
+            if (request == null) {
                 StateMessage(
                     icon = AppIcons.Search,
                     title = stringResource(Res.string.search_hint),
                     modifier = Modifier.padding(contentPadding),
-                    line = stringResource(Res.string.search_hint_line),
+                    line = stringResource(
+                        if (state.type.mediaType == null) {
+                            Res.string.search_hint_line
+                        } else {
+                            Res.string.search_hint_line_filters
+                        },
+                    ),
                 )
             } else {
                 // Another search starts at its top.
-                key(state.type, state.query) { Results(results, state, onEvent, contentPadding) }
+                key(request) { Results(results, state, onEvent, contentPadding) }
             }
         }
     }
@@ -159,6 +180,29 @@ internal fun SearchMediaPreview() {
         SearchType.ANIME,
         query = "harbour",
         PreviewMedia.mapIndexed { index, media -> SearchResult.Media(index, media) },
+    )
+}
+
+/** Without a query: the filters alone find these. */
+@FormFactorPreviews
+@Composable
+internal fun SearchFilteredPreview() {
+    SearchPreview(
+        SearchType.ANIME,
+        query = "",
+        PreviewMedia.mapIndexed { index, media -> SearchResult.Media(index, media) },
+        filters = PreviewFilters,
+    )
+}
+
+@FormFactorPreviews
+@Composable
+internal fun SearchFilteredEmptyPreview() {
+    SearchPreview(
+        SearchType.ANIME,
+        query = "zzzz",
+        append = LoadState.NotLoading(endOfPaginationReached = true),
+        filters = PreviewFilters,
     )
 }
 
@@ -219,18 +263,22 @@ private fun SearchPreview(
     results: List<SearchResult> = emptyList(),
     refresh: LoadState = Idle,
     append: LoadState = Idle,
+    filters: SearchFilters = SearchFilters(),
 ) {
     val pages = remember { flowOf(PagingData.from(results, LoadStates(refresh, prepend = Idle, append))) }
     val look = SearchLook(ListLayout.Standard, TitleLanguage.ROMAJI, StaffNameLanguage.ROMAJI_WESTERN)
     AniKansoPreview {
         SearchScreen(
             results = pages.collectAsLazyPagingItems(),
-            state = SearchState(type, query, look),
+            state = SearchState(type, newestYear = 2027, query, filters, look = look),
             onEvent = {},
             text = rememberTextFieldState(query),
         )
     }
 }
+
+private val PreviewFilters =
+    SearchFilters(formats = setOf(MediaFormat.TV), fromYear = 2010, toYear = 2019, genres = setOf("Slice of Life"))
 
 private val Idle = LoadState.NotLoading(endOfPaginationReached = false)
 

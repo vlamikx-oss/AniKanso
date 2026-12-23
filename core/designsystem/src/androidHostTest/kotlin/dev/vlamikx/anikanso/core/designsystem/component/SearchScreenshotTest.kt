@@ -15,4 +15,7 @@ class SearchScreenshotTest : ScreenshotTest() {
 
     @Test
     fun choiceChips() = captureFormFactors("ChoiceChips") { ChoiceChipsPreview() }
+
+    @Test
+    fun filterChips() = captureFormFactors("FilterChips") { FilterChipsPreview() }
 }

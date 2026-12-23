@@ -1,0 +1,137 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.discover.presentation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.component.FilterMenuChip
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_year
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_from
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_range
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_since
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_to
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_until
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The years a title may have started in, [from] the first [to] the last, either of them open when it is null. Its menu
+ * lists the years down from [newest] twice, and [onApply] gets what was picked once it closes. An end that is picked
+ * beyond the other one takes that along.
+ */
+@Composable
+internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?, to: Int?) -> Unit) {
+    var first by remember(from, to) { mutableStateOf(from) }
+    var last by remember(from, to) { mutableStateOf(to) }
+    FilterMenuChip(
+        icon = AppIcons.Year,
+        name = stringResource(Res.string.filter_year),
+        value = yearsText(from, to),
+        onClose = { if (first != from || last != to) onApply(first, last) },
+    ) {
+        Row {
+            YearList(stringResource(Res.string.year_from), first, newest) { picked ->
+                first = picked
+                last = last?.coerceAtLeast(picked ?: OLDEST_YEAR)
+            }
+            YearList(stringResource(Res.string.year_to), last, newest) { picked ->
+                last = picked
+                first = first?.coerceAtMost(picked ?: newest)
+            }
+        }
+    }
+}
+
+@Composable
+private fun yearsText(from: Int?, to: Int?): String? = when {
+    from != null && to != null ->
+        if (from == to) from.toString() else stringResource(Res.string.year_range, from, to)
+
+    from != null -> stringResource(Res.string.year_since, from)
+
+    to != null -> stringResource(Res.string.year_until, to)
+
+    else -> null
+}
+
+/** Every year, the [newest] first, below one that stands for any. It opens where the [picked] one is. */
+@Composable
+private fun YearList(name: String, picked: Int?, newest: Int, onPick: (Int?) -> Unit) {
+    val years = remember(newest) { listOf(null) + (newest downTo OLDEST_YEAR) }
+    // A little above it, so that it shows that there are newer ones.
+    val opened = rememberLazyListState((years.indexOf(picked) - 1).coerceAtLeast(0))
+    Column {
+        Text(
+            text = name,
+            modifier = Modifier
+                .padding(horizontal = AniKansoTheme.spacing.medium, vertical = AniKansoTheme.spacing.small)
+                .semantics { heading() },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        LazyColumn(
+            // A menu measures its content before it is laid out, which a lazy list allows only at a fixed size.
+            modifier = Modifier.size(YearListWidth, YearListHeight).selectableGroup()
+                .semantics { contentDescription = name },
+            state = opened,
+        ) {
+            items(years) { year ->
+                YearRow(year?.toString() ?: stringResource(Res.string.any), year == picked, onClick = { onPick(year) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun YearRow(text: String, picked: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = picked, onClick = onClick, role = Role.RadioButton)
+            .padding(horizontal = AniKansoTheme.spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Box(Modifier.size(24.dp)) {
+            if (picked) Icon(AppIcons.Done.painter(), contentDescription = null)
+        }
+    }
+}
+
+/** As far back as a Season goes. */
+private const val OLDEST_YEAR = 1940
+
+private val YearListWidth = 136.dp
+
+/** Half a row more than fits, so that it shows that it scrolls. */
+private val YearListHeight = 264.dp

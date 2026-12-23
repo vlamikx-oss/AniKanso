@@ -8,11 +8,13 @@ import dev.vlamikx.anikanso.core.database.CATALOGUE_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.zacsweers.metro.Inject
 
 /** Answers from the invented catalogue of the Offline sample, at once and always (ADR-0070). No test uses it. */
@@ -36,17 +38,18 @@ internal class SampleDiscoverRemoteDataSource(private val sample: SampleData) : 
     }
 
     override suspend fun searchMedia(
-        type: MediaType,
-        query: String,
+        search: MediaSearch,
         page: Int,
         showAdult: Boolean,
         lane: Lane,
     ): Result<CataloguePage> {
         val found = sample.media.filter { media ->
             val title = media.card.title
-            media.card.type == type && listOf(title.romaji, title.english, title.native).match(query)
+            media.card.type == search.type &&
+                listOf(title.romaji, title.english, title.native).match(search.query) &&
+                search.filters.match(media)
         }
-        return Result.success(found.sortedWith(MostPopular).page(page, showAdult))
+        return Result.success(found.sortedWith(search.order.comparator()).page(page, showAdult))
     }
 
     override suspend fun searchPeople(kind: PersonKind, query: String, page: Int, lane: Lane): Result<CataloguePage> {
@@ -64,6 +67,32 @@ internal class SampleDiscoverRemoteDataSource(private val sample: SampleData) : 
 private fun List<String?>.match(query: String): Boolean =
     query.split(" ").all { word -> any { it?.contains(word, ignoreCase = true) == true } }
 
+/** As AniList filters: any of the formats and statuses, and every genre and tag. */
+private fun SearchFilters.match(media: SampleMedia): Boolean {
+    val card = media.card
+    val year = card.startYear
+    return (formats.isEmpty() || card.format in formats) &&
+        (statuses.isEmpty() || card.status in statuses) &&
+        (fromYear?.let { year != null && year >= it } ?: true) &&
+        (toYear?.let { year != null && year <= it } ?: true) &&
+        card.genres.containsAll(genres) &&
+        media.tags.containsAll(tags) &&
+        (country == null || media.country == country?.code)
+}
+
+/** The sample can't tell a better match from a worse one. */
+private fun MediaOrder.comparator(): Comparator<SampleMedia> = when (this) {
+    MediaOrder.RELEVANCE, MediaOrder.POPULARITY -> MostPopular
+    MediaOrder.SCORE -> BestScored
+    MediaOrder.TRENDING -> MostTrending
+    MediaOrder.NEWEST -> Newest
+    MediaOrder.TITLE_ROMAJI -> byTitle(TitleLanguage.ROMAJI)
+    MediaOrder.TITLE_ENGLISH -> byTitle(TitleLanguage.ENGLISH)
+    MediaOrder.TITLE_NATIVE -> byTitle(TitleLanguage.NATIVE)
+}
+
+private fun byTitle(language: TitleLanguage) = compareBy<SampleMedia> { it.card.title.shownIn(language).lowercase() }
+
 private fun List<SampleMedia>.page(number: Int, showAdult: Boolean): CataloguePage =
     filter { showAdult || !it.card.isAdult }.map { CatalogueItem.Media(it.card) }.page(number)
 
@@ -74,4 +103,6 @@ private fun List<CatalogueItem>.page(number: Int): CataloguePage {
 
 private val MostPopular = compareByDescending(SampleMedia::popularity)
 private val MostTrending = compareByDescending(SampleMedia::trending).then(MostPopular)
+private val Newest =
+    compareByDescending<SampleMedia> { it.card.startYear ?: 0 }.thenByDescending { it.season?.season }.then(MostPopular)
 private val BestScored = compareByDescending<SampleMedia> { it.card.weightedScore ?: 0 }.then(MostPopular)

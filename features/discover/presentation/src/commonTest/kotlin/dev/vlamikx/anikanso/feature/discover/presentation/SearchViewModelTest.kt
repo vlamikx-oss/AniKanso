@@ -3,17 +3,27 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.test
+import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
+import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -24,6 +34,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 /** When a search is sent, on the virtual clock, and what it does to the one before it. */
 @OptIn(ExperimentalCoroutinesApi::class) // `runCurrent` and `advanceTimeBy`.
@@ -31,7 +42,11 @@ class SearchViewModelTest {
 
     private val repository = FakeDiscoverRepository()
     private val settings = FakeDeviceSettings()
-    private val viewModel by lazy { SearchViewModel(SearchType.ANIME, repository, settings) }
+    private var start = SearchStart(SearchType.ANIME)
+    private var now = TestStart
+
+    /** On the clock of the running test. */
+    private lateinit var viewModel: SearchViewModel
 
     @Test
     fun aSearchIsSentWhenTheTypingStopsFor400Milliseconds() = runSearchTest {
@@ -42,7 +57,7 @@ class SearchViewModelTest {
         assertEquals(emptyList(), repository.searches)
 
         runCurrent()
-        assertEquals(listOf(SearchType.ANIME to "cow"), repository.searches)
+        assertEquals(listOf(SearchRequest(SearchType.ANIME, "cow")), repository.searches)
     }
 
     @Test
@@ -61,7 +76,7 @@ class SearchViewModelTest {
         type("cowboy")
         viewModel.onEvent(SearchEvent.Submitted("cowboy"))
         runCurrent()
-        assertEquals(listOf(SearchType.ANIME to "cowboy"), repository.searches)
+        assertEquals(listOf(SearchRequest(SearchType.ANIME, "cowboy")), repository.searches)
 
         advanceTimeBy(1_000.milliseconds)
         assertEquals(1, repository.searches.size)
@@ -70,11 +85,11 @@ class SearchViewModelTest {
     @Test
     fun aNewerSearchEndsTheOneBeforeIt() = runSearchTest {
         search("cow")
-        assertEquals(listOf(SearchType.ANIME to "cow"), repository.openSearches)
+        assertEquals(listOf(SearchRequest(SearchType.ANIME, "cow")), repository.openSearches)
 
         search("cowboy")
 
-        assertEquals(listOf(SearchType.ANIME to "cowboy"), repository.openSearches)
+        assertEquals(listOf(SearchRequest(SearchType.ANIME, "cowboy")), repository.openSearches)
         assertEquals(2, repository.searches.size)
     }
 
@@ -99,7 +114,7 @@ class SearchViewModelTest {
         type("cowboy bebop")
         advanceTimeBy(1_000.milliseconds)
 
-        assertEquals(listOf(SearchType.ANIME to "cowboy bebop"), repository.searches)
+        assertEquals(listOf(SearchRequest(SearchType.ANIME, "cowboy bebop")), repository.searches)
     }
 
     @Test
@@ -109,8 +124,11 @@ class SearchViewModelTest {
         viewModel.onEvent(SearchEvent.TypePicked(SearchType.STAFF))
         runCurrent()
 
-        assertEquals(listOf(SearchType.ANIME to "kana", SearchType.STAFF to "kana"), repository.searches)
-        assertEquals(listOf(SearchType.STAFF to "kana"), repository.openSearches)
+        assertEquals(
+            listOf(SearchRequest(SearchType.ANIME, "kana"), SearchRequest(SearchType.STAFF, "kana")),
+            repository.searches,
+        )
+        assertEquals(listOf(SearchRequest(SearchType.STAFF, "kana")), repository.openSearches)
     }
 
     @Test
@@ -119,7 +137,7 @@ class SearchViewModelTest {
         viewModel.onEvent(SearchEvent.TypePicked(SearchType.STAFF))
         advanceTimeBy(1_000.milliseconds)
 
-        assertEquals(listOf(SearchType.STAFF to "kana"), repository.searches)
+        assertEquals(listOf(SearchRequest(SearchType.STAFF, "kana")), repository.searches)
     }
 
     @Test
@@ -132,7 +150,7 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun theResultsAreWhatTheRepositoryFinds() = runViewModelTest {
+    fun theResultsAreWhatTheRepositoryFinds() = runTestedViewModel {
         val found = listOf(SearchResult.Media(0, media(7)), SearchResult.Media(1, media(7)))
         repository.found.value = PagingData.from(found)
         viewModel.onEvent(SearchEvent.Submitted("title"))
@@ -144,11 +162,11 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun itsLookFollowsTheSettingsAndTheViewer() = runViewModelTest {
+    fun itsLookFollowsTheSettingsAndTheViewer() = runTestedViewModel {
         settings.listLayout.value = ListLayout.Compact
 
         viewModel.test {
-            assertEquals(SearchState(SearchType.ANIME), awaitState())
+            assertEquals(SearchState(SearchType.ANIME, newestYear = 2027), awaitState())
             assertEquals(
                 SearchLook(ListLayout.Compact, TitleLanguage.ENGLISH, StaffNameLanguage.ROMAJI_WESTERN),
                 awaitState().look,
@@ -196,7 +214,7 @@ class SearchViewModelTest {
 
     /** The screen itself says why the first results couldn't be loaded. */
     @Test
-    fun aSearchThatFailsWithoutARefreshNeedsNoSnackbar() = runViewModelTest {
+    fun aSearchThatFailsWithoutARefreshNeedsNoSnackbar() = runTestedViewModel {
         viewModel.test {
             awaitState()
             awaitState()
@@ -211,18 +229,197 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun backGoesBack() = runViewModelTest {
+    fun backGoesBack() = runTestedViewModel {
         viewModel.onEvent(SearchEvent.BackClicked)
 
         assertEquals(SearchSideEffect.GoBack, viewModel.sideEffects.first())
     }
 
+    @Test
+    fun aFilterFindsTheMostPopularWithoutAQueryAndAtOnce() = runSearchTest {
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        runCurrent()
+
+        assertEquals(listOf(media(filters = Tv, sort = SearchSort.POPULARITY)), repository.searches)
+        assertEquals(true, viewModel.state.value.isFiltered)
+    }
+
+    @Test
+    fun withAQueryTheBestMatchComesFirstWhateverTheFilters() = runSearchTest {
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        search("cowboy")
+        type("")
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                media(filters = Tv, sort = SearchSort.POPULARITY),
+                media("cowboy", Tv, SearchSort.RELEVANCE),
+                media(filters = Tv, sort = SearchSort.POPULARITY),
+            ),
+            repository.searches,
+        )
+    }
+
+    @Test
+    fun aFilterChangeTakesWhatIsStillBeingTypedWithIt() = runSearchTest {
+        type("cowboy")
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        advanceTimeBy(1_000.milliseconds)
+
+        assertEquals(listOf(media("cowboy", Tv, SearchSort.RELEVANCE)), repository.searches)
+    }
+
+    @Test
+    fun aPickedSortStaysWithAndWithoutAQuery() = runSearchTest {
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        viewModel.onEvent(SearchEvent.SortPicked(SearchSort.SCORE))
+        runCurrent()
+        search("cowboy")
+
+        assertEquals(
+            listOf(media(filters = Tv, sort = SearchSort.SCORE), media("cowboy", Tv, SearchSort.SCORE)),
+            repository.searches,
+        )
+    }
+
+    /** Without a query it is Popularity already, so it asks for nothing new. */
+    @Test
+    fun aPickedRelevanceIsPopularityUntilThereIsAQuery() = runSearchTest {
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        runCurrent()
+        viewModel.onEvent(SearchEvent.SortPicked(SearchSort.RELEVANCE))
+        runCurrent()
+        assertEquals(1, repository.searches.size)
+
+        search("cowboy")
+
+        assertEquals(media("cowboy", Tv, SearchSort.RELEVANCE), repository.searches.last())
+    }
+
+    @Test
+    fun aSortAloneFindsNothing() = runSearchTest {
+        viewModel.onEvent(SearchEvent.SortPicked(SearchSort.SCORE))
+        runCurrent()
+
+        assertEquals(emptyList(), repository.searches)
+        assertEquals(SearchSort.SCORE, viewModel.state.value.sort)
+        assertEquals(false, viewModel.state.value.isFiltered)
+    }
+
+    @Test
+    fun clearingTheFiltersKeepsTheSortAndEndsASearchWithoutAQuery() = runSearchTest {
+        viewModel.onEvent(SearchEvent.SortPicked(SearchSort.SCORE))
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        runCurrent()
+
+        viewModel.onEvent(SearchEvent.FiltersPicked(SearchFilters()))
+        runCurrent()
+
+        assertEquals(null, viewModel.state.value.request)
+        assertEquals(SearchSort.SCORE, viewModel.state.value.sort)
+        assertEquals(emptyList(), repository.openSearches)
+    }
+
+    @Test
+    fun peopleHaveNoFiltersAndKeepThemForTheWayBack() = runSearchTest {
+        viewModel.onEvent(SearchEvent.SortPicked(SearchSort.SCORE))
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        viewModel.onEvent(SearchEvent.TypePicked(SearchType.STAFF))
+        runCurrent()
+        assertEquals(null, viewModel.state.value.request)
+        assertEquals(false, viewModel.state.value.isFiltered)
+
+        search("kana")
+        assertEquals(listOf(SearchRequest(SearchType.STAFF, "kana")), repository.openSearches)
+
+        viewModel.onEvent(SearchEvent.TypePicked(SearchType.ANIME))
+        runCurrent()
+        assertEquals(listOf(media("kana", Tv, SearchSort.SCORE)), repository.openSearches)
+    }
+
+    @Test
+    fun theFormatClearsBetweenAnimeAndMangaAndTheRestStays() = runSearchTest {
+        val filters = Tv.copy(fromYear = 2010, genres = setOf("Drama"))
+        for (between in listOf(emptyList(), listOf(SearchType.STUDIOS))) {
+            viewModel.onEvent(SearchEvent.TypePicked(SearchType.ANIME))
+            viewModel.onEvent(SearchEvent.FiltersPicked(filters))
+
+            (between + SearchType.MANGA).forEach { viewModel.onEvent(SearchEvent.TypePicked(it)) }
+
+            assertEquals(SearchFilters(fromYear = 2010, genres = setOf("Drama")), viewModel.state.value.filters)
+        }
+    }
+
+    @Test
+    fun aGenreIsSearchedForAsItOpens() {
+        start = SearchStart(SearchType.ANIME, SearchFilters(genres = setOf("Drama")))
+        runSearchTest {
+            val request = media(filters = SearchFilters(genres = setOf("Drama")), sort = SearchSort.POPULARITY)
+            assertEquals(listOf(request), repository.searches)
+
+            // The empty field reports its text as the screen opens.
+            type("")
+            advanceTimeBy(1_000.milliseconds)
+            assertEquals(1, repository.searches.size)
+        }
+    }
+
+    @Test
+    fun aRefreshWorksOnFiltersAloneToo() = runSearchTest {
+        viewModel.onEvent(SearchEvent.FiltersPicked(Tv))
+        viewModel.onEvent(SearchEvent.Refresh)
+
+        assertEquals(true, viewModel.state.value.refreshing)
+        assertEquals(SearchSideEffect.ReloadResults, viewModel.sideEffects.first())
+    }
+
+    /** In the test's time zone the year is over: next year is the one after the year that UTC still has. */
+    @Test
+    fun theYearsEndWithTheNextOneWhereTheDeviceIs() {
+        now = Instant.parse("2026-12-31T18:00:00Z")
+        runTestedViewModel { assertEquals(2028, viewModel.state.value.newestYear) }
+    }
+
+    @Test
+    fun whatIsPickedSurvivesTheEndOfTheApp() {
+        val starts = listOf(
+            SearchStart(SearchType.STAFF),
+            SearchStart(
+                SearchType.MANGA,
+                SearchFilters(
+                    formats = setOf(MediaFormat.MANGA, MediaFormat.NOVEL),
+                    statuses = setOf(MediaStatus.HIATUS),
+                    fromYear = 1999,
+                    toYear = 2004,
+                    genres = setOf("Drama", "Slice of Life"),
+                    tags = setOf("Food"),
+                    country = Country.CHINA,
+                ),
+                SearchSort.TITLE,
+            ),
+        )
+
+        for (start in starts) {
+            val saved = with(SearchStart.Saver) { SaverScope { true }.save(start) }
+            assertEquals(start, SearchStart.Saver.restore(checkNotNull(saved)))
+        }
+    }
+
+    private fun runTestedViewModel(test: suspend TestScope.() -> Unit) = runViewModelTest {
+        viewModel = SearchViewModel(start, repository, settings, testClock(now), TestTimeZoneProvider)
+        test()
+    }
+
     /** With the results on screen: nobody asks AniList for ones that aren't. */
-    private fun runSearchTest(test: suspend TestScope.() -> Unit) = runViewModelTest {
+    private fun runSearchTest(test: suspend TestScope.() -> Unit) = runTestedViewModel {
         viewModel.results.launchIn(backgroundScope)
         runCurrent()
         test()
     }
+
+    private fun media(query: String = "", filters: SearchFilters = SearchFilters(), sort: SearchSort) =
+        SearchRequest(SearchType.ANIME, query, filters, sort)
 
     private fun type(text: String) = viewModel.onEvent(SearchEvent.TextChanged(text))
 
@@ -230,5 +427,8 @@ class SearchViewModelTest {
         type(text)
         advanceTimeBy(400.milliseconds)
         runCurrent()
+    }
+    private companion object {
+        val Tv = SearchFilters(formats = setOf(MediaFormat.TV))
     }
 }

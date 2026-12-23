@@ -13,16 +13,25 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
@@ -37,6 +46,8 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
@@ -44,7 +55,10 @@ import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
+import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -70,7 +84,7 @@ class SearchScreenTest {
     /** The smoke test's flow, `.maestro/smoke.yaml`, waits for these tags, so they are spelled out here. */
     @Test
     fun theScreenHasTheTagsTheSmokeTestWaitsFor() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, "title", look))
+        show(state(SearchType.ANIME, "title"))
 
         onNodeWithTag("discover-search-screen").assertIsDisplayed()
         onNodeWithTag("discover-search-field").assertIsDisplayed()
@@ -79,7 +93,7 @@ class SearchScreenTest {
 
     @Test
     fun withoutAQueryItSaysWhatItFinds() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, query = "", look))
+        show(state(SearchType.ANIME, ""))
 
         onNodeWithText("Find anime, manga, characters, staff and studios").assertIsDisplayed()
         onNodeWithText("Title 1").assertDoesNotExist()
@@ -88,14 +102,14 @@ class SearchScreenTest {
     @Test
     fun aSearchThatFoundNothingSaysSo() = runPagedUiTest {
         found = emptyList()
-        show(SearchState(SearchType.ANIME, "zzzz", look))
+        show(state(SearchType.ANIME, "zzzz"))
 
         onNodeWithText("No results").assertIsDisplayed()
     }
 
     @Test
     fun titlesHaveNoRank() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, "title", look))
+        show(state(SearchType.ANIME, "title"))
 
         onNodeWithText("Title 1").assertIsDisplayed()
         onNodeWithText("#1").assertDoesNotExist()
@@ -105,7 +119,7 @@ class SearchScreenTest {
     fun peopleAreNamedInTheViewersLanguage() = runPagedUiTest {
         val name = PersonName(first = "Minato", last = "Shiosaki", full = "Minato Shiosaki", native = "潮崎 湊")
         found = listOf(SearchResult.Person(0, PersonCard(PersonKind.STAFF, 1, name)))
-        show(SearchState(SearchType.STAFF, "minato", look))
+        show(state(SearchType.STAFF, "minato"))
 
         onNodeWithText("Shiosaki Minato").assertIsDisplayed()
     }
@@ -113,7 +127,7 @@ class SearchScreenTest {
     @Test
     fun aStudioIsItsName() = runPagedUiTest {
         found = listOf(SearchResult.Person(0, PersonCard(PersonKind.STUDIO, 1, PersonName(full = "Kawauso Works"))))
-        show(SearchState(SearchType.STUDIOS, "works", look))
+        show(state(SearchType.STUDIOS, "works"))
 
         onNodeWithText("Kawauso Works").assertIsDisplayed()
     }
@@ -121,7 +135,7 @@ class SearchScreenTest {
     @Test
     fun aSearchThatCannotLoadSaysWhyAndRetries() = runPagedUiTest {
         failing = true
-        show(SearchState(SearchType.ANIME, "title", look))
+        show(state(SearchType.ANIME, "title"))
 
         onNodeWithText("You’re offline").assertIsDisplayed()
         failing = false
@@ -134,7 +148,7 @@ class SearchScreenTest {
     @Test
     fun aNextPageThatCannotLoadIsRetriedAtTheEndOfTheList() = runPagedUiTest {
         nextPageFailing = true
-        show(SearchState(SearchType.ANIME, "title", look))
+        show(state(SearchType.ANIME, "title"))
 
         onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Couldn’t load more"))
         nextPageFailing = false
@@ -147,7 +161,7 @@ class SearchScreenTest {
 
     @Test
     fun theCloseButtonEmptiesTheFieldAndKeepsTheFocusInIt() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, "title", look), text = "title")
+        show(state(SearchType.ANIME, "title"), text = "title")
 
         onNodeWithContentDescription("Clear").performClick()
         waitForIdle()
@@ -159,7 +173,7 @@ class SearchScreenTest {
 
     @Test
     fun theChipsPickTheType() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, "title", look))
+        show(state(SearchType.ANIME, "title"))
         events.clear()
 
         onNodeWithText("Anime").assertIsSelected()
@@ -169,8 +183,170 @@ class SearchScreenTest {
     }
 
     @Test
+    fun anUnsetFilterShowsItsNameAndTheSortItsValue() = runPagedUiTest {
+        show(state(SearchType.ANIME, "title"))
+
+        for (chip in listOf("Sort: Relevance", "Format", "Status", "Year", "Genres & tags", "Country")) {
+            onNodeWithContentDescription(chip).assertExists()
+        }
+        onNodeWithContentDescription("Clear filters").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSetFilterShowsItsValueAndCanBeCleared() = runPagedUiTest {
+        val filters = SearchFilters(
+            formats = setOf(MediaFormat.MOVIE, MediaFormat.TV),
+            statuses = setOf(MediaStatus.NOT_YET_RELEASED),
+            fromYear = 2010,
+            toYear = 2019,
+            genres = setOf("Drama"),
+            tags = setOf("Food"),
+            country = Country.SOUTH_KOREA,
+        )
+        show(state(SearchType.ANIME, filters = filters))
+        events.clear()
+
+        val chips = listOf(
+            "Sort: Popularity",
+            "Format: TV, Movie",
+            "Status: Not yet released",
+            "Year: 2010–2019",
+            "Genres & tags: Drama, Food",
+            "Country: South Korea",
+        )
+        for (chip in chips) onNodeWithContentDescription(chip).assertExists()
+        // It finds something without a query.
+        onNodeWithText("Title 1").assertIsDisplayed()
+
+        onNodeWithContentDescription("Clear filters").performScrollTo().performClick()
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(SearchFilters())), events)
+    }
+
+    @Test
+    fun peopleHaveNoFilters() = runPagedUiTest {
+        show(state(SearchType.STAFF, filters = SearchFilters(country = Country.JAPAN)))
+
+        onNodeWithTag("discover-search-filters").assertDoesNotExist()
+        onNodeWithText("Type at least two letters.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSortAndACountryApplyAtOnce() = runPagedUiTest {
+        show(state(SearchType.ANIME, "title"))
+        events.clear()
+
+        onNodeWithContentDescription("Sort: Relevance").performClick()
+        onNodeWithText("Title A–Z").performClick()
+        onNodeWithContentDescription("Country").performScrollTo().performClick()
+        onNodeWithText("Taiwan").performClick()
+
+        assertEquals(
+            listOf(
+                SearchEvent.SortPicked(SearchSort.TITLE),
+                SearchEvent.FiltersPicked(SearchFilters(country = Country.TAIWAN)),
+            ),
+            events,
+        )
+        onNodeWithText("Taiwan").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCountryIsTurnedOffWithAny() = runPagedUiTest {
+        show(state(SearchType.ANIME, filters = SearchFilters(country = Country.JAPAN)))
+        events.clear()
+
+        onNodeWithContentDescription("Country: Japan").performScrollTo().performClick()
+        onNodeWithText("Any").performClick()
+
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(SearchFilters())), events)
+    }
+
+    @Test
+    fun formatsApplyTogetherWhenTheMenuCloses() = runPagedUiTest {
+        show(state(SearchType.MANGA, "title"))
+        events.clear()
+
+        onNodeWithContentDescription("Format").performClick()
+        onNodeWithText("Novel").performClick()
+        onNodeWithText("One Shot").performClick()
+        assertEquals(emptyList(), events)
+        closeMenu()
+
+        val filters = SearchFilters(formats = setOf(MediaFormat.NOVEL, MediaFormat.ONE_SHOT))
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(filters)), events)
+    }
+
+    /** The first year takes the last one along when it passes it. */
+    @Test
+    fun theYearsApplyTogetherWhenTheMenuCloses() = runPagedUiTest {
+        show(state(SearchType.ANIME, filters = SearchFilters(toYear = 2023)))
+        events.clear()
+
+        onNodeWithContentDescription("Year: Until 2023").performClick()
+        val from = hasAnyAncestor(hasContentDescription("From"))
+        onNode(hasText("2025") and from).performClick()
+        assertEquals(emptyList(), events)
+        closeMenu()
+
+        val filters = SearchFilters(fromYear = 2025, toYear = 2025)
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(filters)), events)
+    }
+
+    @Test
+    fun aPickedGenreIsTurnedOffInItsMenu() = runPagedUiTest {
+        show(state(SearchType.ANIME, filters = SearchFilters(genres = setOf("Drama"), tags = setOf("Drama", "Food"))))
+        events.clear()
+
+        onNodeWithContentDescription("Genres & tags: Drama, Drama, Food").performScrollTo().performClick()
+        onAllNodesWithText("Drama").onFirst().performClick()
+        closeMenu()
+
+        val filters = SearchFilters(tags = setOf("Drama", "Food"))
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(filters)), events)
+    }
+
+    @Test
+    fun noResultsOffersToClearTheFiltersThatAreSet() = runPagedUiTest {
+        found = emptyList()
+        show(state(SearchType.ANIME, "zzzz", SearchFilters(fromYear = 2020)))
+        events.clear()
+
+        onNodeWithText("Clear filters").performClick()
+
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(SearchFilters())), events)
+    }
+
+    @Test
+    fun noResultsWithoutFiltersHasNothingToClear() = runPagedUiTest {
+        found = emptyList()
+        show(state(SearchType.ANIME, "zzzz"))
+
+        onNodeWithText("Clear filters").assertDoesNotExist()
+    }
+
+    @Test
+    fun theKeyboardAlonePicksFormats() = runPagedUiTest {
+        show(state(SearchType.MANGA, "title"), text = "title")
+        events.clear()
+
+        // Past the button that empties the field, the types and the sort.
+        press { repeat(8) { pressKey(Key.Tab) } }
+        onNodeWithContentDescription("Format").assertIsFocused()
+        press { pressKey(Key.Enter) }
+        pressInMenu { repeat(2) { pressKey(Key.DirectionDown) } }
+        onNodeWithText("Novel").assertIsFocused()
+        pressInMenu { pressKey(Key.Enter) }
+        // Escape reaches a menu through the window, which there is none of here.
+        closeMenu()
+
+        val filters = SearchFilters(formats = setOf(MediaFormat.NOVEL))
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(filters)), events)
+        onNodeWithContentDescription("Format").assertIsFocused()
+    }
+
+    @Test
     fun theArrowGoesBack() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, look = look))
+        show(state(SearchType.ANIME))
         events.clear()
 
         onNodeWithContentDescription("Back").performClick()
@@ -181,7 +357,7 @@ class SearchScreenTest {
     /** It opens in the field: type, search with Enter, pick a type, walk through the results, refresh and go back. */
     @Test
     fun theKeyboardAloneSearchesAndLeaves() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, "title", look))
+        show(state(SearchType.ANIME, "title"))
         onNodeWithTag("discover-search-field").assertIsFocused().performTextInput("title")
         waitForIdle()
         events.clear()
@@ -192,8 +368,8 @@ class SearchScreenTest {
         press { pressKey(Key.DirectionRight) }
         press { pressKey(Key.Enter) }
         onNodeWithText("Manga").assertIsFocused()
-        // Past the other three chips.
-        press { repeat(4) { pressKey(Key.Tab) } }
+        // Past the other three types, the sort and the four filters that open.
+        press { repeat(9) { pressKey(Key.Tab) } }
         press { repeat(3) { pressKey(Key.DirectionDown) } }
         // There are two columns.
         onNodeWithText("Title 7").assertIsFocused()
@@ -214,7 +390,7 @@ class SearchScreenTest {
     /** The field has the focus from the start, and still these reach the app. */
     @Test
     fun theShortcutsWorkInTheField() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, "title", look), text = "title")
+        show(state(SearchType.ANIME, "title"), text = "title")
         events.clear()
 
         press { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
@@ -225,7 +401,7 @@ class SearchScreenTest {
 
     @Test
     fun theEndOfTheListIsReached() = runPagedUiTest {
-        show(SearchState(SearchType.ANIME, "title", look))
+        show(state(SearchType.ANIME, "title"))
 
         onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Title $PAGE"))
 
@@ -247,9 +423,24 @@ class SearchScreenTest {
     }
 
     private fun ComposeUiTest.press(keys: KeyInjectionScope.() -> Unit) {
-        onRoot().performKeyInput(keys)
+        // The tooltip of a focused chip is a root of its own, after the screen's.
+        onAllNodes(isRoot()).onFirst().performKeyInput(keys)
         waitForIdle()
     }
+
+    private fun ComposeUiTest.pressInMenu(keys: KeyInjectionScope.() -> Unit) {
+        onNode(isPopup() and hasAnyDescendant(isToggleable())).performKeyInput(keys)
+        waitForIdle()
+    }
+
+    /** As someone who clicks beside it. */
+    private fun ComposeUiTest.closeMenu() {
+        onAllNodes(isRoot()).onFirst().performMouseInput { click(bottomRight) }
+        waitForIdle()
+    }
+
+    private fun state(type: SearchType, query: String = "", filters: SearchFilters = SearchFilters()) =
+        SearchState(type, newestYear = 2027, query, filters, look = look)
 
     private fun ComposeUiTest.show(state: SearchState, text: String = "") {
         val results = Pager(PagingConfig(pageSize = PAGE)) { Results() }.flow

@@ -14,4 +14,9 @@
     <string name="log_in">Log in</string>
     <!-- The tooltip of the button that empties a search field. -->
     <string name="clear">Clear</string>
+    <!-- A filter that is set, in the tooltip of its button and for a screen reader, such as "Format: TV". -->
+    <string name="filter_with_value">%1$s: %2$s</string>
+    <!-- The button that turns every filter of a list off, and its tooltip. -->
+    <string name="clear_filters_short">Clear</string>
+    <string name="clear_filters">Clear filters</string>
 </resources>

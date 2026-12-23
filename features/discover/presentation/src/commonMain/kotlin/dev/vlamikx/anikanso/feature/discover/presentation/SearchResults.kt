@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
+import dev.vlamikx.anikanso.core.designsystem.component.LabeledAction
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -30,12 +31,14 @@ import dev.vlamikx.anikanso.core.ui.media.PersonTileMinWidth
 import dev.vlamikx.anikanso.core.ui.media.PersonTilePlaceholder
 import dev.vlamikx.anikanso.core.ui.media.StudioRow
 import dev.vlamikx.anikanso.core.ui.media.StudioRowPlaceholder
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.clear_filters
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.no_results
 import org.jetbrains.compose.resources.stringResource
 
-/** The results of a search that has a query, or why there are none. Pulling down or Ctrl+R searches again. */
+/** The results of a search that looks for something, or why there are none. Pulling down or Ctrl+R searches again. */
 @Composable
 internal fun Results(
     results: LazyPagingItems<SearchResult>,
@@ -60,7 +63,14 @@ internal fun Results(
             // In a list, so that it can be pulled down too.
             PagedContent.Empty -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                 item {
-                    StateMessage(AppIcons.Search, stringResource(Res.string.no_results), Modifier.fillParentMaxSize())
+                    StateMessage(
+                        icon = AppIcons.Search,
+                        title = stringResource(Res.string.no_results),
+                        modifier = Modifier.fillParentMaxSize(),
+                        action = LabeledAction(stringResource(Res.string.clear_filters)) {
+                            onEvent(SearchEvent.FiltersPicked(SearchFilters()))
+                        }.takeIf { state.isFiltered },
+                    )
                 }
             }
 
