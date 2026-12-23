@@ -29,6 +29,7 @@ class LoginRedirectActivity : Activity() {
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
             ),
         )
-        finish()
+        // Also removes the task this started, if any: the system keeps its intent, with the token, for as long as it.
+        finishAndRemoveTask()
     }
 }
