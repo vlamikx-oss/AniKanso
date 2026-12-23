@@ -16,6 +16,14 @@ on:
 permissions:
   contents: read
 
+# What the jobs download, which verify's `check` job caches for all of them (docs/CI.md). The same in every workflow:
+# GitHub finds an entry only under the very paths it was saved with.
+env:
+  DOWNLOADS: |
+    ~/.gradle/caches/modules-2
+    ~/.gradle/wrapper
+    ~/.m2/repository/org/robolectric
+
 jobs:
   smoke:
     name: ciSmoke on an emulator
@@ -32,8 +40,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
-          # Only a push to main writes the cache, not the weekly run or a release.
-          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
+          cache-disabled: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DOWNLOADS }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/*.toml', '**/*.gradle.kts', 'build-logic/convention/src/main/**') }}
+          restore-keys: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
       # The emulator needs about 7.2 GB free, more than some runners have (docs/CI.md).
       - run: scripts/ci/free-disk-space.sh
       - run: scripts/ci/enable-kvm.sh
@@ -50,6 +62,8 @@ jobs:
         env:
           # `-Panikanso.liveChecks.skipOnOutage=…` for Gradle: a command holds no expression ([AF-CI-01]).
           GRADLE_OPTS: -Dorg.gradle.project.anikanso.liveChecks.skipOnOutage=${{ inputs.skip-on-outage }}
+      - run: scripts/ci/report-downloads.sh
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
