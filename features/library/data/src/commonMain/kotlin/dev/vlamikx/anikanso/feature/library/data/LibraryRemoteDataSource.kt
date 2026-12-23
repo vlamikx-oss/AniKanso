@@ -9,8 +9,9 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 
 /**
- * What the library Feature asks AniList for, always as the Viewer: a Guest gets no private entry. [ApolloLibraryRemoteDataSource] asks it, [SampleLibraryRemoteDataSource]
- * answers in the Offline sample, and [BoundLibraryRemoteDataSource] picks one of them. A failure is an `AppError`.
+ * What the library Feature asks AniList for, always as the Viewer: a Guest gets no private entry.
+ * [ApolloLibraryRemoteDataSource] asks it, [SampleLibraryRemoteDataSource] answers in the Offline sample, and
+ * [BoundLibraryRemoteDataSource] picks one of them. A failure is an `AppError`.
  */
 internal interface LibraryRemoteDataSource {
 
@@ -20,12 +21,21 @@ internal interface LibraryRemoteDataSource {
      */
     suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane = Lane.Now): Result<LibraryChunk>
 
-    /** The Viewer's entries of these media, at most [MAX_ENTRIES_OF], whichever lists they are in. */
+    /** The Viewer's entries of these media, at most [PER_PAGE], whichever lists they are in. */
     suspend fun entriesOf(viewerId: Int, mediaIds: List<Int>, lane: Lane = Lane.Now): Result<FoundEntries>
 
+    /**
+     * The [page] of the Viewer's entries of both types, the last changed first, whichever lists they are in. The first
+     * is 1, and AniList gives none after [MAX_PAGES].
+     */
+    suspend fun page(viewerId: Int, page: Int, lane: Lane = Lane.Now): Result<LibraryPage>
+
     companion object {
-        /** How many media one request can ask about: AniList's page. */
-        const val MAX_ENTRIES_OF = 50
+        /** AniList's page: how many entries one request gives, and so how many media one can ask about. */
+        const val PER_PAGE = 50
+
+        /** How deep AniList's pages go: 5,000 entries. */
+        const val MAX_PAGES = 100
     }
 }
 
@@ -39,6 +49,9 @@ internal data class RemoteLibraryEntry(
 )
 
 internal data class LibraryChunk(val entries: List<RemoteLibraryEntry>, val hasNext: Boolean)
+
+/** The [entries] of one page that the app can read, the last changed first. */
+internal data class LibraryPage(val entries: List<RemoteLibraryEntry>, val hasNext: Boolean)
 
 /**
  * The [entries] that AniList has. [mediaIds] are the media of all of them, those the app can't read too, such as one
