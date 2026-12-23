@@ -37,6 +37,8 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         (compose as ExtensionAware).extensions.configure<DesktopExtension> {
             application {
                 mainClass = "$modulePackage.MainKt"
+                // Ending the process calls the C library (ADR-0050), and Skia and SQLite load libraries of their own.
+                jvmArgs += "--enable-native-access=ALL-UNNAMED"
                 // These reach `run` and every packaged app alike. `main()` hands them to the graph's `BuildInfo`.
                 if (offlineSample) jvmArgs += "-D$OFFLINE_SAMPLE_PROPERTY=true"
                 jvmArgs += "-D$DESKTOP_CLIENT_ID_PROPERTY=${aniListClientId(DESKTOP_CLIENT_ID_PROPERTY)}"
