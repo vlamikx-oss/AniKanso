@@ -17,4 +17,24 @@
     <string name="empty_tab">Nothing in this list yet</string>
     <!-- Opens Discover, one of the app’s destinations. -->
     <string name="browse_discover">Browse Discover</string>
+    <!-- Orders the titles. Opens a menu of the seven names below. The one in use has its direction under it. -->
+    <string name="sort">Sort</string>
+    <string name="sort_last_updated">Last updated</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_score">Score</string>
+    <!-- By how many episodes were watched or chapters read. -->
+    <string name="sort_progress">Progress</string>
+    <string name="sort_last_added">Last added</string>
+    <!-- By the day the title was started, or completed. -->
+    <string name="sort_started">Started</string>
+    <string name="sort_completed">Completed</string>
+    <string name="sort_newest_first">Newest first</string>
+    <string name="sort_oldest_first">Oldest first</string>
+    <string name="sort_highest_first">Highest first</string>
+    <string name="sort_lowest_first">Lowest first</string>
+    <string name="sort_a_to_z">A–Z</string>
+    <string name="sort_z_to_a">Z–A</string>
+    <!-- Standard and Compact are the two list layouts in Settings: cards, and short rows. -->
+    <string name="switch_to_standard">Switch to Standard</string>
+    <string name="switch_to_compact">Switch to Compact</string>
 </resources>

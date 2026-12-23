@@ -13,9 +13,14 @@ interface LibraryRepository {
      * The Library of the [type] with [tab] open, or with the first tab when that one isn't there, now and each time it
      * changes. Null until the Library has been fetched once.
      *
-     * With [held], the media of the rows as they were read before, the [tab] keeps those rows and their order: one that
+     * The rows are ordered by [sort]. With [held], the media of the rows as they were read before, the [tab] keeps those rows and their order: one that
      * left the tab stays, one that joined it is left out, and one that is no longer in the Library goes. The tab stays
      * too, even once it is empty.
      */
-    fun page(type: MediaType, tab: LibraryTab?, held: List<Int>? = null): Flow<LibraryPage?>
+    fun page(
+        type: MediaType,
+        tab: LibraryTab?,
+        sort: LibrarySort = LibrarySort(),
+        held: List<Int>? = null,
+    ): Flow<LibraryPage?>
 }
