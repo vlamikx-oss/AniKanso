@@ -8,6 +8,7 @@ import androidx.work.Configuration
 import dev.vlamikx.anikanso.app.shared.AppGraph
 import dev.vlamikx.anikanso.app.shared.createAppGraph
 import dev.vlamikx.anikanso.app.shared.startBackgroundWork
+import dev.vlamikx.anikanso.app.shared.workConfiguration
 import dev.vlamikx.anikanso.core.designsystem.adaptive.enableDeviceTraits
 
 class AniKansoApplication :
@@ -24,7 +25,7 @@ class AniKansoApplication :
     }
 
     /** What WorkManager starts with, the first time anything asks for it. */
-    override val workManagerConfiguration: Configuration get() = graph.workConfiguration
+    override val workManagerConfiguration: Configuration get() = workConfiguration(graph)
 
     override fun onCreate() {
         super.onCreate()

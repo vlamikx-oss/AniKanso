@@ -40,7 +40,8 @@ internal const val SYNC_INTERVAL_HOURS = 6L
 class SyncJob(private val context: Context, private val buildInfo: BuildInfo) : BackgroundJob {
 
     override fun start() {
-        if (buildInfo.offlineSample) return
+        // A live build of the app may have left its job on the device.
+        if (buildInfo.offlineSample) return stop()
         val request = PeriodicWorkRequestBuilder<SyncWorker>(SYNC_INTERVAL_HOURS, TimeUnit.HOURS)
             .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
             // It would run at once otherwise, next to the Sync that the login or the start brings.

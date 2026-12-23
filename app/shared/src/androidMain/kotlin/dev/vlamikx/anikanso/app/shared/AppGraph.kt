@@ -17,7 +17,10 @@ import dev.zacsweers.metro.createGraphFactory
 @DependencyGraph(AppScope::class)
 interface AppGraph : AppGraphBase {
 
-    /** How WorkManager starts, for the `Application` to give it. */
+    /** The work that [BackgroundWork] starts and stops, which the host tests check. */
+    val backgroundJobs: Set<BackgroundJob>
+
+    /** How WorkManager starts. */
     val workConfiguration: Configuration
 
     @DependencyGraph.Factory
@@ -53,3 +56,6 @@ fun startBackgroundWork(graph: AppGraph) {
 
 /** Gives [uri], AniList's redirect at the end of a login, to the login that waits for it, if one does. */
 fun loginRedirected(graph: AppGraph, uri: String) = graph.loginRedirects.arrived(uri)
+
+/** What WorkManager starts with, for the `Application` to give it. */
+fun workConfiguration(graph: AppGraph): Configuration = graph.workConfiguration

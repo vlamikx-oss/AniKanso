@@ -22,9 +22,10 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStep
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
-import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -37,7 +38,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.time.Clock
 
 /** The 6-hour job in WorkManager and what a run of it answers (ADR-0072), through the real [SyncRunner]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,9 +53,7 @@ class SyncJobTest {
     private val runner = SyncRunner(
         setOf(step),
         session,
-        object : Clock {
-            override fun now() = TestStart
-        },
+        TestScope().testClock(),
         dispatchers,
     )
     private val factory = GraphWorkerFactory(
@@ -96,15 +94,28 @@ class SyncJobTest {
     }
 
     @Test
-    fun `a run that finds a Guest cancels the job`() = runTest {
+    fun `a run that finds a Guest cancels the job`() {
         startWorkManager()
         job.start()
         session.state.value = SessionState.Guest
 
-        assertEquals(Result.success(), worker().doWork())
+        runNow()
 
         assertEquals(emptyList(), step.contexts)
         assertEquals(WorkInfo.State.CANCELLED, work()?.state)
+    }
+
+    @Test
+    fun `a run that failed for now is tried again`() {
+        startWorkManager()
+        job.start()
+        step.answer = TemporaryFailure(Reason.Offline)
+
+        runNow()
+
+        assertEquals(1, step.contexts.size)
+        val work = assertNotNull(work())
+        assertEquals(WorkInfo.State.ENQUEUED to 1, work.state to work.runAttemptCount)
     }
 
     @Test
@@ -114,6 +125,7 @@ class SyncJobTest {
         val id = assertNotNull(work()).let {
             assertEquals(NetworkType.CONNECTED, it.constraints.requiredNetworkType)
             assertEquals(TimeUnit.HOURS.toMillis(6), it.periodicityInfo?.repeatIntervalMillis)
+            assertEquals(TimeUnit.HOURS.toMillis(6), it.initialDelayMillis)
             it.id
         }
         val driver = assertNotNull(WorkManagerTestInitHelper.getTestDriver(context))
@@ -146,28 +158,41 @@ class SyncJobTest {
     }
 
     @Test
-    fun `the Offline sample schedules nothing`() {
+    fun `the Offline sample schedules nothing, and cancels what a live build left`() {
         startWorkManager()
+        val sampleJob = SyncJob(context, buildInfo(offlineSample = true))
 
-        SyncJob(context, buildInfo(offlineSample = true)).start()
-
+        sampleJob.start()
         assertNull(work())
+
+        job.start()
+        sampleJob.start()
+        assertEquals(WorkInfo.State.CANCELLED, work()?.state)
     }
 
     @Test
-    fun `the app's graph makes the worker`() {
+    fun `the app's graph has the job and makes its worker`() {
         val graph = createAppGraph(context, offlineSample = true, aniListClientId = "1")
         val made = TestListenableWorkerBuilder<SyncWorker>(context)
             .setWorkerFactory(graph.workConfiguration.workerFactory)
             .build()
 
         assertIs<SyncWorker>(made)
+        assertEquals(1, graph.backgroundJobs.count { it is SyncJob })
     }
 
     private fun startWorkManager() = WorkManagerTestInitHelper.initializeTestWorkManager(
         context,
         Configuration.Builder().setWorkerFactory(factory).setExecutor(SynchronousExecutor()).build(),
     )
+
+    /** Lets the scheduled job run. */
+    private fun runNow() {
+        val driver = assertNotNull(WorkManagerTestInitHelper.getTestDriver(context))
+        val id = assertNotNull(work()).id
+        driver.setAllConstraintsMet(id)
+        driver.setInitialDelayMet(id)
+    }
 
     private fun worker(): SyncWorker =
         TestListenableWorkerBuilder<SyncWorker>(context).setWorkerFactory(factory).build()
