@@ -77,7 +77,7 @@ class SyncWorker(
 
     override suspend fun doWork(): Result {
         val outcome = syncRunner.sync(SyncTrigger.Automatic)
-        // Nobody logged out, or the job would be gone. The stored Session was lost, such as with its key.
+        // A logout cancels the job, unless the app died halfway through it.
         if (outcome == null && session.awaitState() == SessionState.Guest) job.stop()
         return if (outcome is SyncOutcome.TemporaryFailure) Result.retry() else Result.success()
     }

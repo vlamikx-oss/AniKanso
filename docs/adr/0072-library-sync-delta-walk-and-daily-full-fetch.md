@@ -161,7 +161,6 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
   `success()`: trying again sooner would change nothing. The retries back off from 5 minutes, doubling.
   WorkManager's default of 30 seconds is shorter than the pause that the throttle makes after a failure, from 2 to 30
   minutes (ADR-0073), so a retry would only keep the device awake until the pause ends.
-- **A run that finds a Guest cancels the job.** Logging out does so already, but a Session can also be lost without a
-  logout, such as when Android's key to its file is gone.
+- **A run that finds a Guest cancels the job.** Logging out does so already, unless the app dies halfway through it.
 - **The Offline sample has no job,** and cancels one that a live build left on the device.
 - **`work-testing` runs on Robolectric** (ADR-0078), so host tests drive the job and its worker.
