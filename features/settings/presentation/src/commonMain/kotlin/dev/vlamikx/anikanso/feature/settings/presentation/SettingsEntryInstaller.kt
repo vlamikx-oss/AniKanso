@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -21,8 +22,7 @@ internal class SettingsEntryInstaller : EntryInstaller {
         entry<SettingsKey> {
             SettingsRoute(
                 onBack = navigator::back,
-                // The app has no login screen to open yet.
-                onLogIn = {},
+                onLogIn = { navigator.navigate(LoginKey) },
             )
         }
     }

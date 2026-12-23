@@ -1,6 +1,6 @@
 # 0069. The session: the token in the Android Keystore or the desktop keyring, and no session scope
 
-Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20 and 2026-12-22 (below)
+Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20, 2026-12-22 and 2026-12-23 (below)
 
 ## Context
 AniKanso logs in to AniList with the implicit grant. It uses two API clients: Android's redirects to `anikanso://auth`,
@@ -101,3 +101,24 @@ Three of its choices don't fit as written:
   `TokenStore` serves both platforms, and only the file under it differs.
 - **Versions.** `datastore-tink` shares DataStore's version in `gradle/libs.versions.toml`. `tink-android` is in
   `gradle/app.versions.toml` (ADR-0029), newer than the one `datastore-tink` asks for.
+
+## Amendment (2026-12-23): the login on Android
+- **The redirect has an activity of its own.** `LoginRedirectActivity` takes `<scheme>://auth`, gives the address to the
+  login that waits and brings `MainActivity` back. The Custom Tab is on top of `MainActivity`, so a browser that opened
+  the redirect there would start a second one, without the screens the user had open. Android also keeps the intent that
+  started an activity, and the token must not be in it.
+- **Every login has a nonce**, the `state` parameter. A redirect without it, or with another one, fails the login: any app
+  can open the address. The redirect never reaches `DeepLinkCodec` or the log.
+- **A login waits in memory alone.** After a process death the screen says that nobody logged in, and a late redirect is
+  dropped. While the app runs, a redirect counts even after the user came back without one.
+- **The check sends the new token before anyone is logged in.** `core:network`'s `withCandidateToken` puts it on that one
+  request, which no other request shares. Then the paged lists are reset, the token is saved, the `viewer` row is written
+  and the Session says LoggedIn, in this order. If the row can't be written, the token is deleted again.
+- **A token AniList didn't answer about** is kept while the screen is open, so "Try again" repeats the check alone.
+- **Another Viewer than the lapsed one** first gets the logout's wipe, before the token is saved, so
+  nobody sees someone else's data, even after a crash.
+- **Background work** starts and stops in one place, `BackgroundWork` in the Composition root. A login and each start with
+  a Viewer logged in start it, a logout stops it, and a lapse leaves it alone: a job then finds no Viewer and sends
+  nothing.
+- **`androidx.browser`** is in `gradle/app.versions.toml` (ADR-0029).
+- **The desktop** has the login screen, but it opens no page yet: nothing could take the token AniList shows there.

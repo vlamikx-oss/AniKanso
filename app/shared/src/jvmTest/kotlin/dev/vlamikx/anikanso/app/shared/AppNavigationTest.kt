@@ -21,17 +21,22 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /** The whole app on the Offline sample: its destinations, and the back stack each one keeps. */
 @OptIn(ExperimentalTestApi::class)
@@ -109,9 +114,33 @@ class AppNavigationTest {
         graph.database.close()
     }
 
+    @Test
+    fun `a login in the Offline sample returns at once to where it was opened`() = runComposeUiTest {
+        val graph = sampleGraph()
+        val links = Channel<NavKey>(Channel.BUFFERED)
+        setContent { App(graph, newLinks = links.receiveAsFlow()) }
+        awaitScreen("home-screen")
+
+        onNodeWithTag("app-library").performClick()
+        awaitScreen("library-screen")
+
+        // Frame by frame, to see the login before it closes.
+        mainClock.autoAdvance = false
+        links.trySend(LoginKey)
+        val opened = (1..MAX_FRAMES).any {
+            mainClock.advanceTimeByFrame()
+            onAllNodesWithTag("login-screen").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(opened)
+        mainClock.autoAdvance = true
+
+        awaitScreen("library-screen")
+        graph.database.close()
+    }
+
     private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
         AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-        BuildInfo(debug = false, offlineSample = true),
+        BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
     )
 
     private fun schemeOf(source: ColorSource, dark: Boolean) = seedColorScheme(checkNotNull(source.seed), dark)
@@ -137,4 +166,14 @@ class AppNavigationTest {
     }
 }
 
-private val ScreenTags = listOf("home-screen", "library-screen", "discover-screen", "profile-screen", "settings-screen")
+/** More than it takes to open a screen. */
+private const val MAX_FRAMES = 60
+
+private val ScreenTags = listOf(
+    "home-screen",
+    "library-screen",
+    "discover-screen",
+    "profile-screen",
+    "settings-screen",
+    "login-screen",
+)

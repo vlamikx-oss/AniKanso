@@ -29,6 +29,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 versionName = version.getProperty("versionName")
                 // Read by the `Application`, which hands it to the graph's `BuildInfo`.
                 buildConfigField("boolean", "OFFLINE_SAMPLE", offlineSample.toString())
+                configureLinkHosts()
             }
             buildFeatures {
                 buildConfig = true
@@ -45,8 +46,11 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 getByName("debug") {
                     // Lets a debug build sit next to the release build on one device.
                     applicationIdSuffix = ".debug"
+                    // Links and a login's redirect then open the build they are for, with no chooser.
+                    configureLinks("anikanso-debug", aniListClientId(ANDROID_DEBUG_CLIENT_ID_PROPERTY))
                 }
                 getByName("release") {
+                    configureLinks("anikanso", aniListClientId(ANDROID_CLIENT_ID_PROPERTY))
                     // R8 in full mode, with the libraries' own keep rules and none of ours (ADR-0038). The minified
                     // smoke test, `ciSmoke`, catches a rule that is missing (ADR-0060).
                     isMinifyEnabled = true

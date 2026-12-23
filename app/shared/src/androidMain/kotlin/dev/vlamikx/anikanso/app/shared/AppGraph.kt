@@ -24,17 +24,28 @@ interface AppGraph : AppGraphBase {
 
 /**
  * Sets up logging and creates the graph. Call it once, from the `Application`. [offlineSample] is the app's
- * `BuildConfig.OFFLINE_SAMPLE`: whether to run on the bundled sample data instead of the live API.
+ * `BuildConfig.OFFLINE_SAMPLE`: whether to run on the bundled sample data instead of the live API, and
+ * [aniListClientId] its `BuildConfig.ANILIST_CLIENT_ID`.
  */
-fun createAppGraph(context: Context, offlineSample: Boolean): AppGraph {
+fun createAppGraph(context: Context, offlineSample: Boolean, aniListClientId: String): AppGraph {
     // The debug build type is the debuggable one, so the entry point doesn't have to pass its `BuildConfig` in.
     val buildInfo = BuildInfo(
         debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
         offlineSample = offlineSample,
+        aniListClientId = aniListClientId,
     )
     configureLogging(buildInfo)
     return createGraphFactory<AppGraph.Factory>().create(context.applicationContext, buildInfo)
 }
 
-/** Starts the automatic Syncs. Call it once, from the `Application`, so that it sees the first screen start. */
-fun startSyncTriggers(graph: AppGraph) = graph.syncTriggers.startOnAndroid(ProcessLifecycleOwner.get().lifecycle)
+/**
+ * Starts the automatic Syncs and the background work. Call it once, from the `Application`, so that it sees the first
+ * screen start.
+ */
+fun startBackgroundWork(graph: AppGraph) {
+    graph.syncTriggers.startOnAndroid(ProcessLifecycleOwner.get().lifecycle)
+    graph.backgroundWork.start()
+}
+
+/** Gives [uri], AniList's redirect at the end of a login, to the login that waits for it, if one does. */
+fun loginRedirected(graph: AppGraph, uri: String) = graph.loginRedirects.arrived(uri)

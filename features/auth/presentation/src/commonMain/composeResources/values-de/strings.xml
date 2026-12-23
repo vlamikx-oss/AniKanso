@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Anmelden</string>
+    <string name="login_waiting">Warten auf AniList…</string>
+    <string name="login_waiting_line">Melde dich auf der Seite von AniList an und komm dann hierher zurück.</string>
+    <string name="login_open_again">AniList erneut öffnen</string>
+    <string name="login_logging_in">Anmeldung läuft…</string>
+    <string name="login_cancelled">Du hast dich nicht angemeldet</string>
+    <string name="login_cancelled_line">Die Seite von AniList wurde geschlossen, bevor du AniKanso zugelassen hast.</string>
+    <string name="login_failed">Anmeldung fehlgeschlagen</string>
+    <string name="login_try_again">Erneut versuchen</string>
+</resources>

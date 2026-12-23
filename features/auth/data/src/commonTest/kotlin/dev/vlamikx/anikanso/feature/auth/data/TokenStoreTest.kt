@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.InMemorySessionFile
 import dev.vlamikx.anikanso.core.testing.TestStart
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -177,6 +179,27 @@ class TokenStoreTest {
             clock.now = TestStart
 
             assertNull(store.current(), "after a start past the expiry")
+        }
+    }
+
+    @Test
+    fun aLoginTheDeviceCannotPrepareForLogsNobodyIn() = runTest {
+        withTokenStore(file) { store ->
+            val login = store.logIn(good) { error("The disk is full") }
+
+            assertIs<AppError.Unknown>(login.exceptionOrNull())
+            assertEquals(SessionState.Guest, store.state.value)
+            assertNull(store.current())
+        }
+        assertEquals(SessionState.Guest, withTokenStore(file) { it.awaitState() }, "after a restart")
+    }
+
+    @Test
+    fun theSessionStartsOnceTheDeviceIsPrepared() = runTest {
+        withTokenStore(file) { store ->
+            store.logIn(good) { assertEquals(SessionState.Guest, store.state.value) }.getOrThrow()
+
+            assertEquals(SessionState.LoggedIn(7), store.state.value)
         }
     }
 

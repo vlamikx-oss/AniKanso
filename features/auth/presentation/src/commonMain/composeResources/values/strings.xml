@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_title">Log in</string>
+    <!-- Behind AniList's page, which is open in a browser tab on top. The button opens it once more. -->
+    <string name="login_waiting">Waiting for AniList…</string>
+    <string name="login_waiting_line">Log in on AniList’s page, then come back here.</string>
+    <string name="login_open_again">Open AniList again</string>
+    <string name="login_logging_in">Logging in…</string>
+    <!-- Why nobody is logged in, each with the button "Try again". -->
+    <string name="login_cancelled">You didn’t log in</string>
+    <string name="login_cancelled_line">AniList’s page closed before you approved AniKanso.</string>
+    <string name="login_failed">Couldn’t log in</string>
+    <string name="login_try_again">Try again</string>
+</resources>

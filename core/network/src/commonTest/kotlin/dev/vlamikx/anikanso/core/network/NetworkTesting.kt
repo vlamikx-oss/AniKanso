@@ -63,6 +63,10 @@ internal class NetworkTest(
     fun send(label: String, lane: Lane? = Lane.Now): Deferred<Result<Operation.Data>> =
         send(client.query(TestQuery(label)), lane)
 
+    /** Sends a query with [token], as a login does before anyone is logged in with it. */
+    fun sendWithCandidate(token: String, label: String): Deferred<Result<Operation.Data>> =
+        send(client.query(TestQuery(label)).withCandidateToken(token), Lane.Now)
+
     /** Sends a query that only the Viewer may send. */
     fun sendAsViewer(label: String): Deferred<Result<Operation.Data>> =
         send(client.query(TestQuery(label)).asViewer(), Lane.Now)
