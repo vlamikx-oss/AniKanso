@@ -25,7 +25,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Gives identical queries that are in flight together one request, and so one answer (ADR-0073). They are identical when
- * the operation and its variables are. A mutation is never shared: sent twice, it is meant twice.
+ * the operation and its variables are. A mutation is never shared: sent twice, it is meant twice. Nor is a query with a
+ * candidate token, whose answer is about that token.
  *
  * The shared request runs in [scope], not in a caller, so it goes on while at least one caller waits for it.
  */
@@ -39,7 +40,7 @@ internal class InFlightQueries(private val scope: CoroutineScope) : ApolloInterc
         request: ApolloRequest<D>,
         chain: ApolloInterceptorChain,
     ): Flow<ApolloResponse<D>> {
-        if (request.operation !is Query<*>) return chain.proceed(request)
+        if (request.operation !is Query<*> || request.candidateToken != null) return chain.proceed(request)
         return flow {
             val key = request.key()
             val shared = join(key, request, chain)

@@ -52,6 +52,19 @@ class InFlightQueriesTest {
         assertEquals(listOf("same", "same"), sentLabels)
     }
 
+    /** The answer says whose token it was sent with. */
+    @Test
+    fun aQueryWithACandidateTokenIsNotShared() = networkTest {
+        engine.enqueue(SlowAnswer, times = 3)
+
+        send("same")
+        sendWithCandidate("one", "same")
+        sendWithCandidate("another", "same")
+        scope.advanceUntilIdle()
+
+        assertEquals(listOf("same", "same", "same"), sentLabels)
+    }
+
     @Test
     fun mutationsAreNeverShared() = networkTest {
         engine.enqueue(SlowAnswer, times = 2)

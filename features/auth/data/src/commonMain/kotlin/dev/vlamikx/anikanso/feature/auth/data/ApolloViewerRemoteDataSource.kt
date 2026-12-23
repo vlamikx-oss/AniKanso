@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.auth.data
 
+import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
@@ -10,15 +11,22 @@ import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.inLane
+import dev.vlamikx.anikanso.core.network.withCandidateToken
 import dev.vlamikx.anikanso.feature.auth.data.graphql.ViewerQuery
+import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import dev.zacsweers.metro.Inject
 
 /** Asks AniList, with the operations in `src/commonMain/graphql`. */
 @Inject
 internal class ApolloViewerRemoteDataSource(private val client: ApolloClient) : ViewerRemoteDataSource {
 
-    override suspend fun viewer(lane: Lane): Result<ViewerEntity> =
-        client.query(ViewerQuery()).inLane(lane).executeForData().fold(
+    override suspend fun viewer(lane: Lane): Result<ViewerEntity> = client.query(ViewerQuery()).fetch(lane)
+
+    override suspend fun viewerOf(candidate: ViewerToken, lane: Lane): Result<ViewerEntity> =
+        client.query(ViewerQuery()).withCandidateToken(candidate.value).fetch(lane)
+
+    private suspend fun ApolloCall<ViewerQuery.Data>.fetch(lane: Lane): Result<ViewerEntity> =
+        inLane(lane).executeForData().fold(
             onSuccess = { data ->
                 // AniList answers a request without a token with a 401, so this is an answer it never gives.
                 data.Viewer?.let { Result.success(it.toEntity()) } ?: Result.failure(AppError.NotFound())

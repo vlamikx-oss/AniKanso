@@ -16,7 +16,7 @@ class DatabaseBindingsTest {
     @Test
     fun theOfflineSampleNeverOpensTheDatabaseFileOfTheLiveApp() = runTest {
         val database = DatabaseBindings.provideAppDatabase(
-            buildInfo = BuildInfo(debug = false, offlineSample = true),
+            buildInfo = BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
             platformBuilder = { error("The offline sample opened the database file, where the live app's cache is.") },
             dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
         )

@@ -83,7 +83,9 @@ class LibraryOnTheWireTest {
 
         private val clock = scope.testClock()
         private val dispatchers = TestDispatcherProvider(StandardTestDispatcher(scope.testScheduler))
-        private val config = NetworkBindings.provideNetworkConfig(BuildInfo(debug = false, offlineSample = false))
+        private val config = NetworkBindings.provideNetworkConfig(
+            BuildInfo(debug = false, offlineSample = false, aniListClientId = "1"),
+        )
 
         val engine = ScriptedHttpEngine(clock)
         private val client: ApolloClient = NetworkBindings

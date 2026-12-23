@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,19 +30,24 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * A spinner, centred where the content would be, for a screen with nothing to show yet. While AniList asks the app to
- * wait, the time left counts down under it (ADR-0073).
+ * wait, the time left counts down under it (ADR-0073). [content] says between the two what the wait is for, where a spinner
+ * alone doesn't.
  *
  * In inspection mode, as in a preview, the spinner stands still. Capture a screenshot of it with `inspectionMode = true`:
  * a capture waits for animations to end, and this one never does.
  */
 @Composable
-fun LoadingMessage(modifier: Modifier = Modifier) {
+fun LoadingMessage(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit = {}) {
     val wait by LocalAniListCountdown.current.collectAsState(initial = null)
-    SpinnerWithWait(wait, modifier)
+    SpinnerWithWait(wait, modifier, content)
 }
 
 @Composable
-private fun SpinnerWithWait(wait: Duration?, modifier: Modifier = Modifier) {
+private fun SpinnerWithWait(
+    wait: Duration?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
     Column(
         modifier = modifier.fillMaxSize().padding(AniKansoTheme.spacing.large),
         verticalArrangement = Arrangement.Center,
@@ -52,6 +58,7 @@ private fun SpinnerWithWait(wait: Duration?, modifier: Modifier = Modifier) {
         } else {
             CircularProgressIndicator()
         }
+        content()
         if (wait != null) {
             Text(
                 text = stringResource(Res.string.anilist_wait, wait.minutesAndSeconds()),

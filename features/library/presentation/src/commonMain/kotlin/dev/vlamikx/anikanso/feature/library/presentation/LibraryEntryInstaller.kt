@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -20,8 +21,7 @@ internal class LibraryEntryInstaller : EntryInstaller {
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
         entry<LibraryKey> {
             LibraryRoute(
-                // The app has no login screen to open yet.
-                onLogIn = {},
+                onLogIn = { navigator.navigate(LoginKey) },
             )
         }
     }
