@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metro.AppScope
@@ -22,8 +23,7 @@ internal class ProfileEntryInstaller : EntryInstaller {
         entry<ProfileKey> {
             ProfileRoute(
                 onOpenSettings = { navigator.navigate(SettingsKey) },
-                // The app has no login screen to open yet.
-                onLogIn = {},
+                onLogIn = { navigator.navigate(LoginKey) },
             )
         }
     }

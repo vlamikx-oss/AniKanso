@@ -4,11 +4,15 @@
 package dev.vlamikx.anikanso.feature.auth.data
 
 import co.touchlab.kermit.Logger
+import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
+import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import dev.vlamikx.anikanso.feature.auth.domain.sessionAtStart
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +29,7 @@ import kotlin.time.Clock
  * Keeps the Viewer's token in the session file, and works the Session out from it (ADR-0069). It reads the file once,
  * as soon as it is made, and answers every request for the token from memory after that.
  */
+@SingleIn(AppScope::class)
 @Inject
 internal class TokenStore(
     private val login: SavedLogin,
@@ -56,9 +61,18 @@ internal class TokenStore(
         return state.value
     }
 
-    /** Logs the Viewer of [new] in, in place of whoever was. A failure is an `AppError`, and changes nothing. */
-    suspend fun logIn(new: ViewerToken): Result<Unit> = whenStarted {
+    /**
+     * Logs the Viewer of [new] in, in place of whoever was. [prepare] readies what the device keeps for them, once the
+     * token is saved and before [state] says they are here. A failure of either is an `AppError`, and nobody is logged in.
+     */
+    suspend fun logIn(new: ViewerToken, prepare: suspend () -> Unit = {}): Result<Unit> = whenStarted {
         login.save(new).onSuccess {
+            runSuspendCatching { prepare() }.onFailure { cause ->
+                log.w(cause) { "The device can't keep the new Viewer's data" }
+                // The next start would log them in otherwise.
+                login.forgetToken().onFailure { log.w(it) { "The unused token couldn't be deleted" } }
+                return@whenStarted Result.failure(AppError.Unknown(cause))
+            }
             token = new
             mutableState.value = SessionState.LoggedIn(new.viewerId)
         }

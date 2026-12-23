@@ -47,7 +47,7 @@ class SampleSyncTest {
     fun `a Sync succeeds and stores the sample Viewer and their Library`() = runTest {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(debug = false, offlineSample = true),
+            BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
         )
 
         assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
@@ -76,7 +76,7 @@ class SampleSyncTest {
     fun `Profile shows the Stats of the sample Library after a Sync`() = runTest {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(debug = false, offlineSample = true),
+            BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
         )
         graph.syncRunner.syncNow()
 

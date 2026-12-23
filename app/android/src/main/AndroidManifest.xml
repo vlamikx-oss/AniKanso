@@ -27,13 +27,30 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Deep links, such as anikanso://app/character/42. The scheme and host are set in build.gradle.kts. -->
+            <!-- Deep links, such as anikanso://app/character/42. The build logic sets the scheme and host. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:host="${deepLinkHost}"
+                    android:scheme="${deepLinkScheme}" />
+            </intent-filter>
+        </activity>
+
+        <!-- AniList's redirect at the end of a login, such as anikanso://auth#access_token=… (ADR-0069). -->
+        <activity
+            android:name=".LoginRedirectActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="${loginHost}"
                     android:scheme="${deepLinkScheme}" />
             </intent-filter>
         </activity>
