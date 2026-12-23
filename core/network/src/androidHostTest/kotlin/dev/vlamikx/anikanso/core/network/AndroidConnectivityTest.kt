@@ -61,6 +61,22 @@ class AndroidConnectivityTest {
     }
 
     @Test
+    fun `it is offline while Android keeps the app off the network`() {
+        val connectivity = AndroidConnectivity(context)
+        val android = shadowOf(manager).networkCallbacks.single()
+        val working = capabilities(NET_CAPABILITY_INTERNET, NET_CAPABILITY_VALIDATED)
+        android.onCapabilitiesChanged(network, working)
+
+        android.onBlockedStatusChanged(network, true)
+        assertFalse(connectivity.online.value)
+        android.onCapabilitiesChanged(network, working)
+        assertFalse(connectivity.online.value, "a network that works is of no use to it")
+
+        android.onBlockedStatusChanged(network, false)
+        assertTrue(connectivity.online.value)
+    }
+
+    @Test
     fun `the Offline sample is always online`() {
         shadowOf(manager).setNetworkCapabilities(network, capabilities())
 

@@ -93,6 +93,25 @@ class SyncTriggersTest {
         assertEquals(3, syncs, "two failed, and the third finished")
     }
 
+    /** Android keeps an app in the background off the network, so a Sync there fails though the network is back. */
+    @Test
+    fun androidRetriesOnTheNextReturnASyncThatFailedInTheBackground() = triggersTest {
+        startOnAndroid()
+        toForeground()
+        delay(1.minutes)
+        connectivity.online.value = false
+        step.answers += offline
+        runner.syncNow()
+        assertEquals(2, syncs)
+
+        toBackgroundAndBack()
+        assertEquals(2, syncs, "one finished under 15 minutes ago")
+        connectivity.online.value = true
+        delay(1.minutes)
+
+        assertEquals(3, syncs)
+    }
+
     // The desktop
 
     @Test

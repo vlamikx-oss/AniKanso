@@ -147,5 +147,7 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
   launch Sync again.
 - **The network returning** waits for a Sync that still runs, which may have begun without a network and be about to fail.
 - **Knowing whether there is a network** is `Connectivity` in `core:common`. Android follows the default network and asks
-  for the `ACCESS_NETWORK_STATE` permission, which Android grants without asking anyone. The desktop follows its own
-  requests (ADR-0071).
+  for the `ACCESS_NETWORK_STATE` permission, which Android grants without asking anyone. An app that Android
+  itself keeps off the network, as it does in the background from Android 15 on, counts as offline. So coming back to the
+  app retries a Sync that failed there, whatever the 15-minute rule says. The desktop follows its own requests
+  (ADR-0071).
