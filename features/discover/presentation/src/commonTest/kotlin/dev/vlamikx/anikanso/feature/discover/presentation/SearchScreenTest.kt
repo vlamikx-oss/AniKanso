@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -293,6 +294,20 @@ class SearchScreenTest {
     }
 
     @Test
+    fun theArrowKeysMoveBetweenTheYearLists() = runPagedUiTest {
+        show(state(SearchType.ANIME))
+
+        onNodeWithContentDescription("Year").performClick()
+        pressInMenu {
+            repeat(2) { pressKey(Key.DirectionDown) }
+            pressKey(Key.DirectionRight)
+        }
+        onNode(hasText("2027") and hasAnyAncestor(hasContentDescription("To"))).assertIsFocused()
+        pressInMenu { pressKey(Key.DirectionLeft) }
+        onNode(hasText("2027") and hasAnyAncestor(hasContentDescription("From"))).assertIsFocused()
+    }
+
+    @Test
     fun aPickedGenreIsTurnedOffInItsMenu() = runPagedUiTest {
         show(state(SearchType.ANIME, filters = SearchFilters(genres = setOf("Drama"), tags = setOf("Drama", "Food"))))
         events.clear()
@@ -429,7 +444,7 @@ class SearchScreenTest {
     }
 
     private fun ComposeUiTest.pressInMenu(keys: KeyInjectionScope.() -> Unit) {
-        onNode(isPopup() and hasAnyDescendant(isToggleable())).performKeyInput(keys)
+        onNode(isPopup() and hasAnyDescendant(isToggleable() or isSelectable())).performKeyInput(keys)
         waitForIdle()
     }
 

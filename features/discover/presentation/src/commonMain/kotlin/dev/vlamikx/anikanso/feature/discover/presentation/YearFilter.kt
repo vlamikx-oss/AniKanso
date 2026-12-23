@@ -26,6 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,7 +76,18 @@ internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?,
 
 @Composable
 private fun YearLists(first: Int?, last: Int?, newest: Int, onPick: (first: Int?, last: Int?) -> Unit) {
-    Row {
+    val focusManager = LocalFocusManager.current
+    Row(
+        // A menu has up and down only.
+        modifier = Modifier.onKeyEvent { event ->
+            when {
+                event.type != KeyEventType.KeyDown -> false
+                event.key == Key.DirectionRight -> focusManager.moveFocus(FocusDirection.Right)
+                event.key == Key.DirectionLeft -> focusManager.moveFocus(FocusDirection.Left)
+                else -> false
+            }
+        },
+    ) {
         YearList(stringResource(Res.string.year_from), first, newest) { picked ->
             onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_YEAR))
         }
