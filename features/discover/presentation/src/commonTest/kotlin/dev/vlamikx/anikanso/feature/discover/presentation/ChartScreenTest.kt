@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -168,7 +169,7 @@ class ChartScreenTest {
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
         try {
-            runComposeUiTest(effectContext = dispatcher, block = test)
+            runComposeUiTest(ComposeUiTestConfig(effectContext = dispatcher), test)
         } finally {
             Dispatchers.resetMain()
         }
