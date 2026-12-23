@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -66,6 +67,8 @@ class SessionDataDaoTest {
         )
         remoteKeyDao().upsert(RemoteKeyEntity("items", nextPage = 2))
         viewerWriteDao().replace(testViewer)
+        libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
+        libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
     }
 
     private val adultMedia = fullMedia.copy(id = 22, isAdult = true)
@@ -75,7 +78,14 @@ class SessionDataDaoTest {
 private val PagedLists = setOf("remote_keys")
 
 /** What logout empties: every Viewer-owned table, and the paged lists. */
-private val Wiped = PagedLists + "viewer"
+private val Wiped = PagedLists + setOf(
+    "viewer",
+    "library_entry",
+    "library_media",
+    "library_media_genre",
+    "custom_list_membership",
+    "library_sync",
+)
 
 /** The Catalogue's tables. Logout deletes only the adult media in them. */
 private val Kept = setOf("media", "person")

@@ -24,6 +24,11 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
         PersonEntity::class,
         RemoteKeyEntity::class,
         ViewerEntity::class,
+        LibraryEntryEntity::class,
+        LibraryMediaEntity::class,
+        LibraryMediaGenreEntity::class,
+        CustomListMembershipEntity::class,
+        LibrarySyncEntity::class,
     ],
     version = SCHEMA_VERSION,
 )
@@ -39,6 +44,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun viewerDao(): ViewerDao
 
     abstract fun viewerWriteDao(): ViewerWriteDao
+
+    abstract fun libraryDao(): LibraryDao
+
+    abstract fun libraryWriteDao(): LibraryWriteDao
 
     abstract fun sessionDataDao(): SessionDataDao
 }

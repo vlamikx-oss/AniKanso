@@ -146,8 +146,7 @@ class DesktopConnectivityTest {
 
     private class Setup(scope: TestScope, url: String = "https://graphql.anilist.co") {
         val connector = FakeConnector(scope)
-        val connectivity =
-            DesktopConnectivity(connector, TestDispatcherProvider(StandardTestDispatcher(scope.testScheduler)))
+        val connectivity = DesktopConnectivity(connector, scope.backgroundScope)
         val network = NetworkTest(scope, scope.testClock(), url, reports = connectivity)
 
         val online: Boolean get() = connectivity.online.value

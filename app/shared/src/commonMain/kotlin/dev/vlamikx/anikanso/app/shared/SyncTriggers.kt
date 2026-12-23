@@ -29,7 +29,8 @@ import kotlin.time.Duration.Companion.minutes
  * Starts the Syncs that nobody asks for (ADR-0071, ADR-0072). They fail silently, and the next trigger tries again.
  * [SyncRunner] starts none unless a Viewer is logged in.
  *
- * What it needs is made off the main thread, so starting it doesn't hold up the first frame.
+ * What it needs is made off the main thread, so starting it doesn't hold up the first frame. The triggers
+ * go on for as long as the scope they start in, which is the process unless a test gives another.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -39,17 +40,17 @@ class SyncTriggers(
     private val clock: Clock,
     dispatchers: DispatcherProvider,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    private val appScope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
     /** Syncs at a cold start, on returning to the app, and when the network returns. [process] is the whole app's. */
-    fun startOnAndroid(process: Lifecycle) {
+    fun startOnAndroid(process: Lifecycle, scope: CoroutineScope = appScope) {
         val state = process.currentStateFlow
         scope.launch { syncWhenTheNetworkReturns() }
         scope.launch { syncOnEachReturn(state) }
     }
 
     /** Syncs at launch, every [DesktopInterval] while the app stays open, and when the network returns. */
-    fun startOnDesktop() {
+    fun startOnDesktop(scope: CoroutineScope = appScope) {
         scope.launch { syncWhenTheNetworkReturns() }
         scope.launch { syncAtLaunchAndRegularly() }
     }

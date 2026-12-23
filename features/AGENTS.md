@@ -8,8 +8,8 @@ One folder per Feature, with four Layer modules. `features/settings/` is the sma
 - `domain`: the `XxxRepository` interface and the models. A use case only when it spans repositories or is
   non-trivial, with one `operator fun invoke` (`[AF-DOMAIN-01]`, ADR-0012).
 - `data`: `XxxRepositoryImpl`, DTOs and mappers, all `internal` (`[AF-ARCH-10]`), contributed to the graph by Metro.
-  A remote data source's method takes a `lane: Lane = Lane.Now` and passes it on with `inLane` (ADR-0073). Data of the
-  Viewer's is kept by a `SyncStep` (ADR-0067), and Viewer options come from `ViewerDao`, not `auth`.
+  A remote data source's method passes its `lane: Lane = Lane.Now` on with `inLane`, and sends `asViewer` what a Guest
+  gets less of (ADR-0073). A `SyncStep` keeps the Viewer's data (ADR-0067). Viewer options come from `ViewerDao`.
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
   `XxxScreen.kt`, an `EntryInstaller` for the navigation, and `TestTags` for the smoke test (`docs/RELEASING.md`). A
   top-level destination is also wired in `app/shared`. Open another Feature by its `api`'s NavKey (`[AF-ARCH-05]`).

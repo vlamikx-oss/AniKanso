@@ -6,7 +6,6 @@ package dev.vlamikx.anikanso.core.network
 import dev.vlamikx.anikanso.core.common.Connectivity
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,9 +24,9 @@ import kotlin.time.Duration.Companion.seconds
  * Works out from the app's own requests whether there is a network, because the desktop doesn't say (ADR-0071). It is
  * offline from the first request that fails for lack of one. From then on it tries to connect to AniList every
  * [TryEvery], which is no request and costs nothing of the rate limit. It is online again once that succeeds, or once
- * AniList answers a request.
+ * AniList answers a request. It goes on for as long as [scope] does.
  */
-class DesktopConnectivity internal constructor(private val connector: Connector, dispatchers: DispatcherProvider) :
+class DesktopConnectivity internal constructor(private val connector: Connector, scope: CoroutineScope) :
     Connectivity,
     ConnectionReports {
 
@@ -35,7 +34,7 @@ class DesktopConnectivity internal constructor(private val connector: Connector,
     override val online: StateFlow<Boolean> = mutableOnline.asStateFlow()
 
     init {
-        CoroutineScope(SupervisorJob() + dispatchers.default).launch {
+        scope.launch {
             online.collectLatest { online -> if (!online) tryToConnect() }
         }
     }

@@ -98,7 +98,7 @@ class SyncTriggersTest {
     @Test
     fun theDesktopSyncsOnceTheSessionIsReadInTheLaterLane() =
         triggersTest(FakeSession(SessionState.LoggedIn(7), readAfter = 5.seconds)) {
-            triggers.startOnDesktop()
+            startOnDesktop()
             delay(4.seconds)
             assertEquals(0, syncs)
 
@@ -109,7 +109,7 @@ class SyncTriggersTest {
 
     @Test
     fun theDesktopSyncsWhenACheckFinds6HoursSinceTheLastSync() = triggersTest {
-        triggers.startOnDesktop()
+        startOnDesktop()
 
         // The launch's Sync finished a second in, and so did the checks begin.
         delay(6.hours)
@@ -122,7 +122,7 @@ class SyncTriggersTest {
 
     @Test
     fun aPersonsSyncPutsTheDesktopsNextOneOff() = triggersTest {
-        triggers.startOnDesktop()
+        startOnDesktop()
         delay(3.hours)
         runner.syncNow()
 
@@ -135,7 +135,7 @@ class SyncTriggersTest {
 
     @Test
     fun aSuspendOver6HoursSyncsAtTheNextCheck() = triggersTest {
-        triggers.startOnDesktop()
+        startOnDesktop()
         delay(20.minutes)
 
         // The computer's clock goes on, and the app's timers don't.
@@ -150,7 +150,7 @@ class SyncTriggersTest {
     @Test
     fun theDesktopTriesAFailedLaunchAgainAtTheNextCheck() = triggersTest {
         step.answers += TemporaryFailure(Reason.NotAnswering)
-        triggers.startOnDesktop()
+        startOnDesktop()
 
         delay(14.minutes)
         assertEquals(1, syncs)
@@ -250,14 +250,14 @@ class SyncTriggersTest {
     }
 
     /** The triggers over a real runner with one step, which takes a second. */
-    private class Setup(scope: TestScope, session: FakeSession) : LifecycleOwner {
+    private class Setup(private val scope: TestScope, session: FakeSession) : LifecycleOwner {
         private val dispatchers = TestDispatcherProvider(StandardTestDispatcher(scope.testScheduler))
 
         val clock = SuspendableClock(scope.testClock())
         val step = OneSecondStep()
         val connectivity = FakeConnectivity()
         val runner = SyncRunner(setOf(step), session, clock, dispatchers)
-        val triggers = SyncTriggers({ runner }, { connectivity }, clock, dispatchers)
+        private val triggers = SyncTriggers({ runner }, { connectivity }, clock, dispatchers)
 
         /** How many Syncs have started. */
         val syncs: Int get() = step.contexts.size
@@ -267,8 +267,10 @@ class SyncTriggersTest {
 
         fun startOnAndroid() {
             lifecycle.currentState = Lifecycle.State.CREATED
-            triggers.startOnAndroid(lifecycle)
+            triggers.startOnAndroid(lifecycle, scope.backgroundScope)
         }
+
+        fun startOnDesktop() = triggers.startOnDesktop(scope.backgroundScope)
 
         fun toForeground() {
             lifecycle.currentState = Lifecycle.State.RESUMED
@@ -317,7 +319,7 @@ class SyncTriggersTest {
                 startOnAndroid()
                 toForeground()
             },
-            { triggers.startOnDesktop() },
+            { startOnDesktop() },
         )
     }
 }
