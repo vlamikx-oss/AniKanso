@@ -71,7 +71,7 @@ fun App(graph: AppGraphBase, deepLinks: AndroidDeepLinks, modifier: Modifier = M
         modifier = modifier.semantics { testTagsAsResourceId = true },
         openedLink = deepLinks.openedLink,
         newLinks = deepLinks.newLinks,
-        onStarted = { firstDraw.release() },
+        onStart = { firstDraw.release() },
     )
 }
 
@@ -92,6 +92,7 @@ private class HeldFirstDraw(private val view: View) {
     }
 
     fun release() {
+        if (!held) return
         held = false
         view.invalidate()
     }

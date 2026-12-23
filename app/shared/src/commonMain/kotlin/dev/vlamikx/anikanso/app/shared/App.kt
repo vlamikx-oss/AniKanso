@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -69,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * [openedLink] is the screen a deep link opened the app on, and [newLinks] are the ones that arrive while it runs.
  * Desktop has no deep links (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the desktop menu bar.
- * [onStarted] runs once there is something to draw: until then the app is empty.
+ * [onStart] runs whenever there is something to draw, the first time when the app stops being empty.
  */
 @Composable
 fun App(
@@ -78,12 +79,12 @@ fun App(
     openedLink: NavKey? = null,
     newLinks: Flow<NavKey> = emptyFlow(),
     shortcuts: KeyboardShortcutState = remember { KeyboardShortcutState() },
-    onStarted: () -> Unit = {},
+    onStart: () -> Unit = {},
 ) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
     val look = lookOnceStarted(graph) ?: return
-    LaunchedEffect(Unit) { onStarted() }
+    SideEffect { onStart() }
 
     AniKansoTheme(look.themeMode, look.colorSource, look.pureBlack) {
         ProvideToScreens(graph) {

@@ -70,7 +70,6 @@ class AppNavigationTest {
         awaitScreen("profile-screen")
         goBack()
         awaitScreen("home-screen")
-        graph.database.close()
     }
 
     @Test
@@ -87,7 +86,6 @@ class AppNavigationTest {
         awaitScreen("profile-screen")
         goBack()
         awaitScreen("home-screen")
-        graph.database.close()
     }
 
     /** The desktop has no wallpaper colours, so its default is vermilion. */
@@ -111,7 +109,6 @@ class AppNavigationTest {
 
         onNodeWithText("Pure black").performScrollTo().performClick()
         awaitBackground(Color.Black)
-        graph.database.close()
     }
 
     @Test
@@ -135,9 +132,12 @@ class AppNavigationTest {
         mainClock.autoAdvance = true
 
         awaitScreen("library-screen")
-        graph.database.close()
     }
 
+    /**
+     * The graph of an app on the Offline sample. Its database is in memory and stays open: a screen's last query may
+     * still run once the test is over, and fails on a closed one.
+     */
     private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
         AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
         BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
