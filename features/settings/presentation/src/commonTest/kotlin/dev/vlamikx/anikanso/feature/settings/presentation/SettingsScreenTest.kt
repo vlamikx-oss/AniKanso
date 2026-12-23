@@ -35,7 +35,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theKeyboardAlonePicksATheme() = runComposeUiTest {
+    fun theKeyboardAloneLeavesAndPicksATheme() = runComposeUiTest {
         val events = mutableListOf<SettingsEvent>()
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
@@ -47,6 +47,9 @@ class SettingsScreenTest {
         }
 
         onRoot().performKeyInput {
+            // The back button.
+            pressKey(Key.Tab)
+            pressKey(Key.Enter)
             // The first theme, then the one below it.
             pressKey(Key.Tab)
             pressKey(Key.DirectionDown)
@@ -56,7 +59,8 @@ class SettingsScreenTest {
         }
 
         assertEquals(
-            listOf<SettingsEvent>(
+            listOf(
+                SettingsEvent.BackClicked,
                 SettingsEvent.ThemePicked(ThemeSetting.Light),
                 SettingsEvent.ThemePicked(ThemeSetting.Dark),
             ),

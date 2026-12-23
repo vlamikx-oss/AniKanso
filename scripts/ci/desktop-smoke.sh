@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display with
-# `--smoke-test`. The app must draw its first frame, print the line below and exit with code 0; otherwise this fails
-# with [AF-RELEASE-06]. It catches what only the package shows, such as a Java module missing from the runtime.
+# `--smoke-test`. The app must draw Home, print the line below and exit with code 0; otherwise this fails with
+# [AF-RELEASE-06]. It catches what only the package shows, such as a Java module missing from the runtime.
 # `./gradlew ciDesktopSmoke` builds the app folder and runs it; why: docs/adr/0049-desktop-testing.md.
 #
 #   scripts/ci/desktop-smoke.sh <app folder, with bin/<start script>> <work folder>
@@ -33,8 +33,8 @@ case "$seconds" in
         exit 2
         ;;
 esac
-# The line DesktopShell.kt prints once the window has drawn (SMOKE_TEST_PASSED): change both.
-passed="anikanso: smoke test: the first frame was drawn"
+# The line DesktopShell.kt prints once Home is drawn (smokeTestPassed): change both.
+passed="anikanso: smoke test: Home drawn in [0-9][0-9]* ms"
 
 # A first start, as a new user's: empty data, config and cache folders.
 mkdir -p "$work"
@@ -59,15 +59,16 @@ log="$work/desktop-smoke.log"
 echo "desktop-smoke: starting $launcher --smoke-test"
 status=0
 timeout --kill-after=10 "$seconds" "$@" >"$log" 2>&1 || status=$?
-if [ "$status" -eq 0 ] && grep -qxF "$passed" "$log"; then
-    echo "desktop-smoke: the packaged app drew its first frame and exited with code 0."
+if [ "$status" -eq 0 ] && line=$(grep -x "$passed" "$log"); then
+    echo "$line"
+    echo "desktop-smoke: the packaged app drew Home and exited with code 0."
     exit 0
 fi
 
 tail -n 40 "$log" >&2 || true
 case "$status" in
-    0) outcome="exited with code 0 without drawing a frame" ;;
-    124 | 137) outcome="didn't draw a frame within $seconds seconds" ;;
+    0) outcome="exited with code 0 without drawing Home" ;;
+    124 | 137) outcome="didn't draw Home within $seconds seconds" ;;
     *) outcome="exited with code $status" ;;
 esac
 echo "[AF-RELEASE-06] the packaged desktop app $outcome, at $launcher (its output: $log)." \

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Start</string>
+    <string name="guest_title">Mach da weiter, wo du aufgehört hast</string>
+    <string name="guest_line">Melde dich an, um zu sehen, was heute läuft, und um deine Anime und Manga fortzusetzen.</string>
+    <string name="browse_discover">Entdecken öffnen</string>
+</resources>

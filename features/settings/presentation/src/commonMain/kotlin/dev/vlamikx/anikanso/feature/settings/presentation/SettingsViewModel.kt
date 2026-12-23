@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 @ViewModelKey
 @Inject
 internal class SettingsViewModel(private val repository: SettingsRepository) :
-    ContractViewModel<SettingsState, SettingsEvent, Nothing>(SettingsState()) {
+    ContractViewModel<SettingsState, SettingsEvent, SettingsSideEffect>(SettingsState()) {
 
     init {
         viewModelScope.launch {
@@ -37,6 +37,8 @@ internal class SettingsViewModel(private val repository: SettingsRepository) :
                     logger.w(error) { "Keeping the theme ${event.theme} failed." }
                 }
             }
+
+            SettingsEvent.BackClicked -> emitSideEffect(SettingsSideEffect.GoBack)
         }
     }
 }

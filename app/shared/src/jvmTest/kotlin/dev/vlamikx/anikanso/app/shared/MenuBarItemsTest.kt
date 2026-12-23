@@ -20,19 +20,19 @@ class MenuBarItemsTest {
     fun eachItemRunsWhatItsShortcutRunsAndIsDisabledWhileItsShortcutRunsNothing() = runComposeUiTest {
         val ran = mutableListOf<String>()
         val state = KeyboardShortcutState()
-        val settings = TopLevelDestinations.last().shortcut!!
+        val profile = TopLevelDestinations.last().shortcut!!
         setContent {
-            KeyboardShortcutRoot(actions = mapOf(settings to { ran += "settings" }), state = state) {
+            KeyboardShortcutRoot(actions = mapOf(profile to { ran += "profile" }), state = state) {
                 KeyboardShortcutAction(AppShortcuts.Back) { ran += "back" }
             }
         }
         waitForIdle()
 
         val items = menuBarItems(namedKeyboardShortcuts(), state).associateBy { it.name }
-        items.getValue("Settings").action?.invoke()
+        items.getValue("Profile").action?.invoke()
         items.getValue("Back").action?.invoke()
 
-        assertEquals(listOf("settings", "back"), ran)
+        assertEquals(listOf("profile", "back"), ran)
         assertEquals(null, items.getValue("Refresh").action, "Refresh is enabled while no screen can refresh")
         assertEquals(AppShortcuts.Back, items.getValue("Back").shortcut)
     }

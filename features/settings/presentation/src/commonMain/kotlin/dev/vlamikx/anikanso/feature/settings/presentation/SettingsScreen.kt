@@ -26,6 +26,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.settings_theme
@@ -43,7 +44,12 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SettingsScreen(state: SettingsState, onEvent: (SettingsEvent) -> Unit, modifier: Modifier = Modifier) {
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.SCREEN),
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.settings_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.settings_title)) },
+                navigationIcon = { BackButton(onClick = { onEvent(SettingsEvent.BackClicked) }) },
+            )
+        },
     ) { contentPadding ->
         Column(modifier = Modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
             Text(

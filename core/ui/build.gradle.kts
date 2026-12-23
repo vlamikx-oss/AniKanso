@@ -26,6 +26,10 @@ kotlin {
             api(libs.kermit)
             implementation(libs.lifecycle.runtime.compose)
         }
+        androidMain.dependencies {
+            // Tells Android when a screen is drawn.
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest.dependencies {
             // The virtual clock.
             implementation(project(":core:testing"))

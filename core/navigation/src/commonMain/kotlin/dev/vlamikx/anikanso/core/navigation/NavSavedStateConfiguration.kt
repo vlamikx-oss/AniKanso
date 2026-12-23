@@ -8,7 +8,7 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.plus
 
 /**
- * The configuration every back stack is created with: `rememberNavBackStack(navSavedStateConfiguration(…), startKey)`.
+ * The configuration that [rememberNavigator] creates every back stack with.
  *
  * [navKeySerializers] holds one module per Feature, contributed by its `api` Layer, that registers the Feature's keys
  * as subclasses of `NavKey`. Navigation 3 can find key serializers by reflection on Android only, so desktop crashes

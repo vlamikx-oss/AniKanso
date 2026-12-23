@@ -16,17 +16,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_discover
+import dev.vlamikx.anikanso.app.shared.generated.resources.destination_home
+import dev.vlamikx.anikanso.app.shared.generated.resources.destination_library
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_profile
-import dev.vlamikx.anikanso.app.shared.generated.resources.destination_settings
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveNavigationScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.NavigationLabel
@@ -34,9 +35,10 @@ import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
-import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
 import dev.vlamikx.anikanso.core.navigation.rememberListDetailSceneStrategy
+import dev.vlamikx.anikanso.core.navigation.rememberNavigator
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
@@ -45,9 +47,10 @@ import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.withShortcut
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
+import dev.vlamikx.anikanso.feature.home.api.HomeKey
+import dev.vlamikx.anikanso.feature.library.api.LibraryKey
 import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
-import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
@@ -76,14 +79,8 @@ fun App(
     AniKansoTheme(themeMode = theme.toThemeMode()) {
         ProvideToScreens(graph) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
-
-            // The opened link only counts for a new back stack: a restored one already holds it.
-            @Suppress("SpreadOperator") // The API takes varargs; the copy is a few keys, once.
-            val backStack = rememberNavBackStack(configuration, *deepLinkBackStack(openedLink).toTypedArray())
-            val navigator = remember(backStack) { Navigator(backStack) }
-            LaunchedEffect(navigator, newLinks) {
-                newLinks.collect { link -> navigator.replaceAll(deepLinkBackStack(link)) }
-            }
+            val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
+            LaunchedEffect(navigator, newLinks) { newLinks.collect(navigator::openLink) }
             val entryProvider = remember(graph, navigator) {
                 entryProvider<NavKey> {
                     graph.entryInstallers.forEach { installer -> with(installer) { install(navigator) } }
@@ -91,24 +88,25 @@ fun App(
             }
 
             // Ctrl+1, Ctrl+2 and so on open the destinations, as their items in the bar or rail do. The screens add
-            // their own shortcuts, such as back.
+            // their own shortcuts. Back is here too: a destination's first screen has no back button to add it.
             val destinationShortcuts = remember(navigator) {
                 TopLevelDestinations.mapNotNull { destination ->
-                    destination.shortcut?.let { it to { navigator.replaceRoot(destination.key) } }
+                    destination.shortcut?.let { it to { navigator.switchTo(destination.key) } }
                 }.toMap()
             }
-            KeyboardShortcutRoot(destinationShortcuts, modifier, state = shortcuts) {
-                // A bar on a narrow window, a rail on a wide one. Picking a destination makes it the only screen.
+            val back = if (navigator.canGoBack) mapOf(AppShortcuts.Back to navigator::back) else emptyMap()
+            KeyboardShortcutRoot(destinationShortcuts + back, modifier, state = shortcuts) {
+                // A bar on a narrow window, a rail on a wide one.
                 AdaptiveNavigationScaffold(
                     navigationItems = {
                         TopLevelDestinations.forEach { destination ->
-                            val selected = backStack.firstOrNull() == destination.key
+                            val selected = navigator.destination == destination.key
                             item(
                                 selected = selected,
-                                onClick = { navigator.replaceRoot(destination.key) },
+                                onClick = { navigator.switchTo(destination.key) },
                                 icon = { DestinationIcon(destination, selected) },
                                 label = { NavigationLabel(stringResource(destination.label)) },
-                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand).testTag(destination.testTag),
                             )
                         }
                     },
@@ -116,7 +114,17 @@ fun App(
                     // The rail takes part of a wide window, so the panes count only the width left beside it.
                     BoxWithConstraints {
                         NavDisplay(
-                            backStack = backStack,
+                            entries = navigator.navEntries(
+                                entryDecorators = {
+                                    listOf(
+                                        rememberSaveableStateHolderNavEntryDecorator(),
+                                        // Gives each entry its own ViewModels, and clears them when the entry leaves
+                                        // its back stack.
+                                        rememberViewModelStoreNavEntryDecorator(),
+                                    )
+                                },
+                                entryProvider = entryProvider,
+                            ),
                             onBack = navigator::back,
                             // Shows a list entry and a detail entry side by side when there is room for both, and
                             // one at a time when there isn't. The entries say which is which with their metadata.
@@ -126,13 +134,6 @@ fun App(
                                     availableWidth = maxWidth,
                                 ),
                             ),
-                            entryDecorators = listOf(
-                                rememberSaveableStateHolderNavEntryDecorator(),
-                                // Gives each entry its own ViewModels, and clears them when the entry leaves the back
-                                // stack.
-                                rememberViewModelStoreNavEntryDecorator(),
-                            ),
-                            entryProvider = entryProvider,
                         )
                     }
                 }
@@ -173,12 +174,16 @@ private fun ProvideToScreens(graph: AppGraphBase, content: @Composable () -> Uni
     )
 }
 
-/** A screen the navigation bar or rail leads to, and the [shortcut] that opens it, if its position has one. */
+/**
+ * A screen the navigation bar or rail leads to, and the [shortcut] that opens it, if its position has one. The smoke
+ * test's flow, `.maestro/smoke.yaml`, finds its item by [testTag].
+ */
 internal class TopLevelDestination(
     val key: NavKey,
     val label: StringResource,
     val icon: AppIcons,
     val shortcut: KeyboardShortcut?,
+    val testTag: String,
 )
 
 /**
@@ -196,25 +201,35 @@ private fun DestinationIcon(destination: TopLevelDestination, selected: Boolean)
     }
 }
 
-/** The destinations in the navigation bar or rail, in order. The first is the screen the app opens on. */
+/** The destinations in the navigation bar or rail, in order. The first is where the app opens and back leads. */
 internal val TopLevelDestinations = listOf(
+    TopLevelDestination(
+        HomeKey,
+        Res.string.destination_home,
+        AppIcons.Home,
+        AppShortcuts.destination(0),
+        testTag = "app-home",
+    ),
+    TopLevelDestination(
+        LibraryKey,
+        Res.string.destination_library,
+        AppIcons.Library,
+        AppShortcuts.destination(1),
+        testTag = "app-library",
+    ),
     TopLevelDestination(
         DiscoverKey,
         Res.string.destination_discover,
         AppIcons.Discover,
-        AppShortcuts.destination(0),
+        AppShortcuts.destination(2),
+        testTag = "app-discover",
     ),
     TopLevelDestination(
         ProfileKey,
         Res.string.destination_profile,
         AppIcons.Profile,
-        AppShortcuts.destination(1),
-    ),
-    TopLevelDestination(
-        SettingsKey,
-        Res.string.destination_settings,
-        AppIcons.Settings,
-        AppShortcuts.destination(2),
+        AppShortcuts.destination(3),
+        testTag = "app-profile",
     ),
 )
 
@@ -224,15 +239,6 @@ private fun ThemeSetting.toThemeMode(): ThemeMode = when (this) {
     ThemeSetting.Light -> ThemeMode.Light
     ThemeSetting.Dark -> ThemeMode.Dark
 }
-
-/** The first screen. */
-private val StartKey: NavKey = TopLevelDestinations.first().key
-
-/**
- * The back stack a deep link to [link] opens: [link] above the first screen, so back leads there and two panes show
- * both. No link, or a link to the first screen, opens the first screen alone.
- */
-private fun deepLinkBackStack(link: NavKey?): List<NavKey> = listOfNotNull(StartKey, link?.takeIf { it != StartKey })
 
 /** The line between the list and the detail on a wide window. */
 private val PaneSeparator: @Composable () -> Unit = { VerticalDivider() }

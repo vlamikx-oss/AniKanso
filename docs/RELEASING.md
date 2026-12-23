@@ -78,7 +78,7 @@ printf '[Desktop Entry]\nType=Application\nName=AniKanso\nExec=%s/AniKanso/bin/A
 
 **Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it with `--smoke-test` under `xvfb-run`
 (`scripts/ci/desktop-smoke.sh`), with empty data, config and cache folders under `app/desktop/build/smoke/`. The app
-prints a line and exits once its window has drawn the first frame. Anything else fails with `[AF-RELEASE-06]` and the
+prints how long it took to draw Home and exits. Anything else fails with `[AF-RELEASE-06]` and the
 app's output: most often a Java module missing from the bundled runtime, which only the packaged app shows. Run
 `./gradlew :app:desktop:suggestRuntimeModules` after adding a library, and add what it lists to `RUNTIME_MODULES` in
 `DesktopPackaging.kt`. Without `xvfb-run`, the window opens on your display for a moment.
@@ -138,12 +138,12 @@ pinned (ADR-0005).
 
 R8 shrinks and renames the release, using the libraries' own keep rules and none of ours (ADR-0038). A rule that is
 missing only shows when the minified app runs, so `ciSmoke` runs a Guest's way through it, on live AniList (ADR-0060).
-The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Discover, then
-for the first card of its first row. Each Feature on the way adds its own step.
+The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Home with a
+Guest's login card. It then switches to Discover and waits for the first card of its first row. Each Feature on the way adds its own step.
 
 A step finds screens and controls by their Compose test tags, which are resource IDs on Android: `id: discover-screen`
 is `TestTags.SCREEN` of `features/discover/presentation`. Name a tag `<feature>-<element>`, in kebab case, and keep it
-in the `TestTags` object of its `presentation`. A step asserts AniList's data, never a UI string, so the flow passes in
+in the `TestTags` object of its `presentation`; the items of the navigation bar have theirs in `app/shared`. A step asserts AniList's data, never a UI string, so the flow passes in
 any device language, and it waits up to 90 s and ends with a screenshot.
 
 ```sh

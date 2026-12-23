@@ -42,6 +42,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theBackButtonLeavesTheScreen() = runViewModelTest {
+        val viewModel = SettingsViewModel(FakeSettingsRepository(ThemeSetting.Dark))
+
+        viewModel.test {
+            awaitState()
+            awaitState()
+
+            viewModel.onEvent(SettingsEvent.BackClicked)
+
+            assertEquals(SettingsSideEffect.GoBack, awaitSideEffect())
+        }
+    }
+
+    @Test
     fun keepsShowingTheThemeThatIsKeptWhenPickingOneFails() = runViewModelTest {
         val repository = FakeSettingsRepository(ThemeSetting.System, failure = AppError.Unknown())
         val viewModel = SettingsViewModel(repository)

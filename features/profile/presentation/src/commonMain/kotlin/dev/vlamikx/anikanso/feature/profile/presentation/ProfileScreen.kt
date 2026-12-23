@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.testTag
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.LapsedBanner
-import dev.vlamikx.anikanso.core.designsystem.component.LoginCard
+import dev.vlamikx.anikanso.core.designsystem.component.LoginPage
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -65,14 +65,12 @@ private fun GuestProfile(onEvent: (ProfileEvent) -> Unit, modifier: Modifier = M
             )
         },
     ) { contentPadding ->
-        Page(contentPadding) {
-            LoginCard(
-                title = stringResource(Res.string.guest_title),
-                line = stringResource(Res.string.guest_line),
-                onLogIn = { onEvent(ProfileEvent.LogInClicked) },
-                modifier = Modifier.padding(AniKansoTheme.spacing.medium),
-            )
-        }
+        LoginPage(
+            title = stringResource(Res.string.guest_title),
+            line = stringResource(Res.string.guest_line),
+            onLogIn = { onEvent(ProfileEvent.LogInClicked) },
+            contentPadding = contentPadding,
+        )
     }
 }
 
