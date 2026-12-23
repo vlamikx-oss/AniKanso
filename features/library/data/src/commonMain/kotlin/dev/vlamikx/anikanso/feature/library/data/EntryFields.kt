@@ -117,7 +117,7 @@ internal data class DeletedEntry(
 }
 
 /**
- * This entry, as AniList has it, with the Pending [edits] of its fields on top. AniList counts a finished Rewatch by
+ * This entry, as AniList has it, with the [edits] of its Pending edit on top. AniList counts a finished Rewatch by
  * itself once the edit gets there, so nothing about it is pending, and this counts it meanwhile.
  */
 internal fun EditableEntry.withEdits(edits: List<PendingEditEntity>): EditableEntry {
@@ -126,7 +126,7 @@ internal fun EditableEntry.withEdits(edits: List<PendingEditEntity>): EditableEn
     return if (finishesRewatch && edits.none { it.field == PendingField.REWATCHES }) edited.rewatched(1) else edited
 }
 
-/** This entry without its Pending [edits], as AniList had it. The opposite of [withEdits]. */
+/** This entry without the [edits] of its Pending edit, as AniList had it. The opposite of [withEdits]. */
 internal fun EditableEntry.withoutEdits(edits: List<PendingEditEntity>): EditableEntry {
     val before = replace(edits) { it.base }
     val finishedRewatch = finishesRewatchFrom(before.entry.status)

@@ -120,8 +120,12 @@ internal class LibraryViewModel(
     }
 
     private fun pickTab(tab: LibraryTab) {
-        val type = (currentState as? LibraryState.Viewer)?.type ?: return
-        select { copy(tabs = tabs + (type to tab)) }
+        val page = currentState as? LibraryState.Viewer ?: return
+        val type = page.type
+        // Picking the tab that is open by default is no new visit to it.
+        val alreadyOpen = selection.value?.tabs?.get(type) == null &&
+            (page.content as? LibraryContent.Loaded)?.selected == tab
+        if (!alreadyOpen) select { copy(tabs = tabs + (type to tab)) }
         viewModelScope.launch { settings.setTab(type, tab).logFailure() }
     }
 

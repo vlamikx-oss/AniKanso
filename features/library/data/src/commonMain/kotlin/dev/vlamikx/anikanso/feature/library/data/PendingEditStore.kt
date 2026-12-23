@@ -38,7 +38,8 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         val aniLists = current.withoutEdits(waiting)
         // AniList counts it too, if it knows of the Rewatch. Sending the count as well would count it twice, or look
         // like a Conflict.
-        val aniListCounts = edited.finishesRewatchFrom(current.entry.status) &&
+        val aniListCounts = current.entry.entryId != null &&
+            edited.finishesRewatchFrom(current.entry.status) &&
             edited.finishesRewatchFrom(aniLists.entry.status)
         val now = clock.now()
         val edits = EntryFields
@@ -52,7 +53,11 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
                 }
                 PendingEditEntity(mediaId, field.key, base, field.read(edited), now)
             }
-        val (undone, changed) = edits.partition { it.value == it.base }
+        // A count typed after AniList was left to add one is sent even if it is the old one, or AniList would add it.
+        val replacesAniListsCount = edited.finishesRewatchFrom(aniLists.entry.status)
+        val (undone, changed) = edits.partition {
+            it.value == it.base && !(replacesAniListsCount && it.field == PendingField.REWATCHES)
+        }
         pending.delete(mediaId, undone.map { it.field })
         pending.upsert(changed)
         library.update(edited.entry, edited.customLists)
@@ -94,6 +99,7 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         library.delete(listOf(mediaId))
     }
 
+    /** The entry of the media [mediaId] as it is on this device, or null when it isn't in the Library. */
     private suspend fun entry(mediaId: Int): EditableEntry? =
         library.entry(mediaId)?.let { EditableEntry(it.entry, library.customLists(mediaId).toSet()) }
 }

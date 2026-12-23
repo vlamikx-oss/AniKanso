@@ -383,6 +383,19 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun pickingTheTabThatIsOpenByDefaultLeavesTheRows() = runViewModelTest {
+        repository.rows.value = listOf(watching, planned)
+        val viewModel = openViewModel()
+        repository.rows.value = listOf(watching, planned.copy(status = MediaListStatus.CURRENT))
+        runCurrent()
+
+        viewModel.onEvent(LibraryEvent.TabPicked(LibraryTab.Status(MediaListStatus.CURRENT)))
+        runCurrent()
+
+        assertEquals(listOf(1), viewModel.page.shownIds)
+    }
+
+    @Test
     fun changesShowOnceTheOldestHasWaitedAMinute() = runViewModelTest {
         val viewModel = openViewModel()
 

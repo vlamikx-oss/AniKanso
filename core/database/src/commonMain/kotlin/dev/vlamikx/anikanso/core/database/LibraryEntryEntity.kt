@@ -9,9 +9,9 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import kotlin.time.Instant
 
 /**
- * One anime or manga in the Viewer's Library, as AniList has it, with the Viewer's Pending edits on top. Its media is a row of `media`, and what the Library
- * searches and filters by is in `library_media` and `library_media_genre`. Those rows, and the ones of its Custom lists
- * in `custom_list_membership`, are deleted with this one.
+ * One anime or manga in the Viewer's Library, as AniList has it, with its Pending edit on top. Its media is a
+ * row of `media`, and what the Library searches and filters by is in `library_media` and `library_media_genre`. Those
+ * rows, and the ones of its Custom lists in `custom_list_membership`, are deleted with this one.
  */
 @Entity(tableName = "library_entry")
 data class LibraryEntryEntity(

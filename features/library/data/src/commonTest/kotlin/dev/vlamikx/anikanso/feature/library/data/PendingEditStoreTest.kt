@@ -110,7 +110,7 @@ class PendingEditStoreTest {
     }
 
     @Test
-    fun aFinishedRewatchCountsHereAndOnlyItsStatusIsSent() = runMergeTest(aniLists.with { rewatching(times = 2) }) {
+    fun aFinishedRewatchCountsHereAndOnlyItsStatusIsSent() = runMergeTest(aniLists.edited { rewatching(times = 2) }) {
         edit { copy(status = MediaListStatus.COMPLETED, progress = 12, rewatches = 3) }
 
         assertEquals(3, stored()?.entry?.rewatches)
@@ -118,7 +118,7 @@ class PendingEditStoreTest {
     }
 
     @Test
-    fun aFinishedRewatchThatIsTakenBackLeavesNothingToSend() = runMergeTest(aniLists.with { rewatching(times = 2) }) {
+    fun aFinishedRewatchThatIsTakenBackLeavesNothingToSend() = runMergeTest(aniLists.edited { rewatching(times = 2) }) {
         edit { copy(status = MediaListStatus.COMPLETED, progress = 12, rewatches = 3) }
         edit { copy(status = MediaListStatus.REPEATING, progress = 3, rewatches = 2) }
 
@@ -126,15 +126,28 @@ class PendingEditStoreTest {
     }
 
     @Test
-    fun aRewatchThatAniListNeverHeardOfSendsItsCount() = runMergeTest(aniLists.with { completed(times = 2) }) {
+    fun aTypedCountIsSentEvenIfItIsAniListsOwn() = runMergeTest(aniLists.edited { rewatching(times = 2) }) {
+        edit { completed(times = 3) }
+        edit { completed(times = 2) }
+
+        assertEquals("2" to "2", pending()[REWATCHES])
+    }
+
+    @Test
+    fun aRewatchThatAniListNeverHeardOfSendsItsCount() = runMergeTest(aniLists.edited { completed(times = 2) }) {
         edit { rewatching(times = 2) }
         edit { completed(times = 3) }
 
         assertEquals(mapOf(REWATCHES to ("2" to "3")), pending())
+
+        add(2) { rewatching(times = 0) }
+        edit(2) { completed(times = 1) }
+
+        assertEquals(mapOf(STATUS to (null to "\"COMPLETED\""), REWATCHES to (null to "1")), pending(2))
     }
 
     @Test
-    fun aDeletionReplacesEveryEditAndKeepsWhatAniListHad() = runMergeTest(aniLists.with { rewatching(times = 2) }) {
+    fun aDeletionReplacesEveryEditAndKeepsWhatAniListHad() = runMergeTest(aniLists.edited { rewatching(times = 2) }) {
         edit { copy(status = MediaListStatus.COMPLETED, progress = 12, rewatches = 3, notes = "Mine") }
 
         edits.delete(mediaId = 1)
@@ -142,7 +155,7 @@ class PendingEditStoreTest {
         assertNull(stored())
         val deleted = database.pendingEditWriteDao().of(1).single()
         assertEquals(DELETED to "true", deleted.field to deleted.value)
-        val had = EditableEntry(aniLists.with { rewatching(times = 2) }.entry, setOf("First"))
+        val had = EditableEntry(aniLists.edited { rewatching(times = 2) }.entry, setOf("First"))
         assertEquals(DeletedEntry.of(had), DeletedEntry.fromJson(checkNotNull(deleted.base)))
     }
 
@@ -154,7 +167,7 @@ class PendingEditStoreTest {
     }
 
     @Test
-    fun aNewEntryHasNoBaseAndQueuesOnlyWhatWasChosen() = runMergeTest {
+    fun aNewEntryHasNoBaseAndSendsOnlyWhatWasChosen() = runMergeTest {
         assertTrue(add(2) { copy(progress = 1) })
         assertEquals(mapOf(STATUS to (null to "\"PLANNING\""), PROGRESS to (null to "1")), pending(2))
 
@@ -250,9 +263,6 @@ class PendingEditStoreTest {
                 database.close()
             }
         }
-
-    private fun RemoteLibraryEntry.with(change: LibraryEntryEntity.() -> LibraryEntryEntity) =
-        copy(entry = entry.change())
 
     private fun LibraryEntryEntity.completed(times: Int) =
         copy(status = MediaListStatus.COMPLETED, rewatches = times)

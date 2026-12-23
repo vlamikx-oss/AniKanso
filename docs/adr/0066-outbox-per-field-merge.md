@@ -1,6 +1,7 @@
 # 0066. The Outbox: per-field merge, one save per request
 
-Status: accepted (2026-12-12), amended 2026-12-13 by the Verify AniList mutation behaviour with a token ticket (below)
+Status: accepted (2026-12-12), amended 2026-12-13 by the Verify AniList mutation behaviour with a token ticket and
+2026-12-23 by a Rewatch finished on the device (both below)
 
 ## Context
 AniKanso is offline first (ADR-0065): an edit to a Library entry is written to Room at once and sent to AniList later.
@@ -53,3 +54,9 @@ Outbox tells failures apart by the error, not the status:
   `validation.id` "The selected id is invalid.". This is the deletion made elsewhere, which beats the Pending edit as
   decided above, not a rejected edit.
 - **A rejected edit:** any other "validation" error.
+
+## Amendment (2026-12-23): a Rewatch finished on the device
+REPEATING to COMPLETED adds 1 to `repeat` on AniList. So a Rewatch finished here shows one more at once, but the count
+is no field of the Pending edit: sending it too could count it twice, or look like a Conflict. The save's response brings
+AniList's count. Two cases do send the count: one the Viewer typed, and a Rewatch both started and finished before
+AniList heard of it, which AniList would not count.
