@@ -28,7 +28,7 @@ cached=$(files ! -newer "$repo/gradlew" | total)
 report="${downloaded% *} dependency files downloaded (${downloaded#* } MB), ${cached% *} from the cache (${cached#* } MB)"
 echo "$report"
 echo "The first 40 downloaded:"
-files -newer "$repo/gradlew" | sed 's|.*/files-2\.1/||; s|.*/\.m2/repository/||' | sort | head -n 40
+files -newer "$repo/gradlew" | sed 's|.*/files-2\.1/||; s|.*/\.m2/repository/||' | sort | sed -n '1,40p'
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     printf '%s: %s.\n' "${GITHUB_JOB:-job}" "$report" >>"$GITHUB_STEP_SUMMARY"
 fi
