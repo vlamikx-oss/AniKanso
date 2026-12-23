@@ -21,3 +21,10 @@ fun MediaCard.progressLimit(airedEpisodes: Int?): Int? =
 /** Whether episodes of this media are coming out. AniList doesn't know when the chapters of a manga do. */
 val MediaCard.isAiringAnime: Boolean
     get() = type == MediaType.ANIME && status == MediaStatus.RELEASING
+
+/**
+ * How many episodes of an airing anime have aired so far, or null when that's unknown or it isn't airing. The
+ * [newestAired] episode the device has stored tells, and without one the card's next episode does.
+ */
+fun MediaCard.airedEpisodes(newestAired: Int?): Int? =
+    if (isAiringAnime) newestAired ?: nextAiringEpisode?.let { it.episode - 1 } else null

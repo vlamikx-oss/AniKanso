@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -24,29 +23,26 @@ import dev.vlamikx.anikanso.core.model.ListLayout
 @Composable
 fun CatalogueCardPlaceholder(layout: ListLayout, modifier: Modifier = Modifier) {
     when (layout) {
-        ListLayout.Standard -> ItemCard(modifier) {
-            PlaceholderRow(StandardCoverSize, Modifier.padding(ItemGap)) {
+        ListLayout.Standard -> StandardCardPlaceholder(modifier)
+        ListLayout.Compact -> CompactItemPlaceholder(modifier)
+    }
+}
+
+/** Without the progress that a [StandardItemPlaceholder] has. */
+@Composable
+private fun StandardCardPlaceholder(modifier: Modifier = Modifier) {
+    ItemCard(modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(ItemGap),
+            horizontalArrangement = Arrangement.spacedBy(ItemGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Placeholder(Modifier.size(StandardCoverSize), RoundedCornerShape(AniKansoTheme.sizes.coverCorner))
+            Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
                 Placeholder(Modifier.fillMaxWidth(fraction = 0.8f).height(14.dp))
                 Placeholder(Modifier.fillMaxWidth(fraction = 0.5f).height(10.dp))
                 Placeholder(Modifier.fillMaxWidth(fraction = 0.6f).height(10.dp))
             }
         }
-
-        ListLayout.Compact -> PlaceholderRow(CompactCoverSize, modifier) {
-            Placeholder(Modifier.fillMaxWidth(fraction = 0.7f).height(12.dp))
-            Placeholder(Modifier.fillMaxWidth(fraction = 0.4f).height(10.dp))
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderRow(cover: DpSize, modifier: Modifier = Modifier, lines: @Composable () -> Unit) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ItemGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Placeholder(Modifier.size(cover), RoundedCornerShape(AniKansoTheme.sizes.coverCorner))
-        Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) { lines() }
     }
 }

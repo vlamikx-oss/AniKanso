@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.library.data
+
+import dev.vlamikx.anikanso.core.common.DispatcherProvider
+import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.LibraryEntryWithMedia
+import dev.vlamikx.anikanso.core.database.optionValues
+import dev.vlamikx.anikanso.core.database.toCard
+import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.ViewerOptionValues
+import dev.vlamikx.anikanso.core.model.airedEpisodes
+import dev.vlamikx.anikanso.core.model.shownIn
+import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
+import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
+import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
+import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
+import dev.vlamikx.anikanso.feature.library.domain.TabCount
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+
+/** Reads the Library from the tables that its Sync fills. */
+@ContributesBinding(AppScope::class)
+@Inject
+internal class LibraryRepositoryImpl(private val database: AppDatabase, private val dispatchers: DispatcherProvider) :
+    LibraryRepository {
+
+    private val library = database.libraryDao()
+
+    /** It reads the entries only once there was a full fetch, so an empty page always means an empty Library. */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override fun page(type: MediaType, tab: LibraryTab?): Flow<LibraryPage?> =
+        library.sync().map { it != null }.distinctUntilChanged().flatMapLatest { fetchedOnce ->
+            if (fetchedOnce) {
+                database.viewerDao().optionValues().flatMapLatest { options -> storedPage(type, tab, options) }
+            } else {
+                flowOf(null)
+            }
+        }.distinctUntilChanged().flowOn(dispatchers.default)
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private fun storedPage(type: MediaType, tab: LibraryTab?, options: ViewerOptionValues): Flow<LibraryPage> =
+        tabs(type, options.displayAdultContent).flatMapLatest { tabs ->
+            val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
+            entries(type, selected, options.displayAdultContent).map { entries ->
+                LibraryPage(
+                    tabs = tabs,
+                    selected = selected,
+                    rows = entries.lastUpdatedFirst(options.titleLanguage).map { it.toRow() },
+                    titleLanguage = options.titleLanguage,
+                    scoreFormat = options.scoreFormat,
+                )
+            }
+        }
+
+    private fun tabs(type: MediaType, showAdult: Boolean): Flow<List<TabCount>> = combine(
+        library.statusCounts(type, showAdult),
+        library.customListCounts(type, showAdult),
+        customLists(type),
+    ) { statusCounts, listCounts, listNames ->
+        val byStatus = statusCounts.associate { it.status to it.count }
+        val byList = listCounts.associate { it.listName to it.count }
+        val tabs = StatusOrder.map { TabCount(LibraryTab.Status(it), byStatus[it] ?: 0) } +
+            listNames.map { TabCount(LibraryTab.CustomList(it), byList[it] ?: 0) }
+        if (tabs.all { it.count == 0 }) emptyList() else tabs.take(1) + tabs.drop(1).filter { it.count > 0 }
+    }.distinctUntilChanged()
+
+    /** The names of the Viewer's Custom lists of the [type], in their order. */
+    private fun customLists(type: MediaType): Flow<List<String>> = database.viewerDao().viewer().map { viewer ->
+        when (type) {
+            MediaType.ANIME -> viewer?.animeCustomLists
+            MediaType.MANGA -> viewer?.mangaCustomLists
+        }.orEmpty()
+    }.distinctUntilChanged()
+
+    private fun entries(type: MediaType, tab: LibraryTab?, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>> =
+        when (tab) {
+            null -> flowOf(emptyList())
+            is LibraryTab.Status -> library.entriesWithStatus(type, tab.status, showAdult)
+            is LibraryTab.CustomList -> library.entriesInCustomList(type, tab.name, showAdult)
+        }
+}
+
+/** The order of the status tabs, whatever order the Viewer gave the lists on AniList. */
+private val StatusOrder = listOf(
+    MediaListStatus.CURRENT,
+    MediaListStatus.REPEATING,
+    MediaListStatus.PLANNING,
+    MediaListStatus.COMPLETED,
+    MediaListStatus.PAUSED,
+    MediaListStatus.DROPPED,
+)
+
+/** Entries whose time AniList doesn't know come last, and the ones changed at the same time go by title. */
+private fun List<LibraryEntryWithMedia>.lastUpdatedFirst(language: TitleLanguage): List<LibraryEntryWithMedia> {
+    val titles = associate { it.entry.mediaId to fold(it.media.toCard().title.shownIn(language)) }
+    return sortedWith(
+        compareByDescending<LibraryEntryWithMedia> { it.entry.updatedAt }
+            .thenBy { titles.getValue(it.entry.mediaId) }
+            .thenBy { it.entry.mediaId },
+    )
+}
+
+private fun LibraryEntryWithMedia.toRow(): LibraryRow {
+    val card = media.toCard()
+    return LibraryRow(
+        media = card,
+        status = entry.status,
+        progress = entry.progress,
+        scoreRaw = entry.scoreRaw,
+        // The device stores no aired episodes yet, so the card's next one tells.
+        airedEpisodes = card.airedEpisodes(newestAired = null),
+    )
+}

@@ -4,6 +4,14 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
+import dev.vlamikx.anikanso.feature.library.domain.TabCount
+import kotlinx.collections.immutable.ImmutableList
+import kotlin.time.Instant
 
 /** What the Library shows, which depends on who is using the app. */
 @Immutable
@@ -12,17 +20,72 @@ internal sealed interface LibraryState {
     /** Nobody is logged in: the login card. */
     data object Guest : LibraryState
 
-    /** The Viewer's page, also while their Session is lapsed. It has only its title so far. */
-    data object Viewer : LibraryState
+    /** The Viewer's page, also while their Session is [lapsed]. */
+    data class Viewer(
+        /** The time, to the minute, which the countdowns count from. */
+        val now: Instant,
+        val lapsed: Boolean = false,
+        /** What the switch shows. Null until the type last used has been read. */
+        val type: MediaType? = null,
+        val layout: ListLayout = ListLayout.Standard,
+        val content: LibraryContent = LibraryContent.Loading,
+        /** While someone waits for the Sync they asked for. */
+        val refreshing: Boolean = false,
+    ) : LibraryState
+}
+
+/** What is under the switch. */
+@Immutable
+internal sealed interface LibraryContent {
+
+    /** The Library has never been fetched, and that is being done or about to be. */
+    data object Loading : LibraryContent
+
+    /** The Library has never been fetched, and trying to failed. Without [canRetry] only a new login helps. */
+    data class Failed(val canRetry: Boolean) : LibraryContent
+
+    /** The Library has nothing of this type. */
+    data object Empty : LibraryContent
+
+    /** The [tabs], and the [items] of the [selected] one. A failure doesn't take them away. */
+    data class Loaded(
+        val tabs: ImmutableList<TabCount>,
+        val selected: LibraryTab,
+        val items: ImmutableList<LibraryItem>,
+    ) : LibraryContent
 }
 
 /** What the user can do in the Library. */
 internal sealed interface LibraryEvent {
 
+    data class TypePicked(val type: MediaType) : LibraryEvent
+
+    data class TabPicked(val tab: LibraryTab) : LibraryEvent
+
+    data class TitleClicked(val mediaId: Int) : LibraryEvent
+
+    /** Sync now, with an indicator over what is shown. */
+    data object Refresh : LibraryEvent
+
+    /** Sync now, after the Library couldn't be loaded. */
+    data object Retry : LibraryEvent
+
     data object LogInClicked : LibraryEvent
+
+    data object BrowseDiscoverClicked : LibraryEvent
+
+    /** The Library came on screen, or has been there for another minute. */
+    data object MinutePassed : LibraryEvent
 }
 
 internal sealed interface LibrarySideEffect {
 
+    /** The Sync someone asked for failed, and the Library still shows what it did. */
+    data class SyncFailed(val failure: LoadFailure) : LibrarySideEffect
+
+    data class OpenMedia(val mediaId: Int) : LibrarySideEffect
+
     data object OpenLogin : LibrarySideEffect
+
+    data object OpenDiscover : LibrarySideEffect
 }
