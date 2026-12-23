@@ -10,3 +10,6 @@ package dev.vlamikx.anikanso.core.network
  * The exceptions are platform types, so each target says which they are. Both targets use OkHttp (ADR-0031).
  */
 internal expect fun Throwable.meansNoConnection(): Boolean
+
+/** Whether this failure means that connecting, or waiting for the answer, took too long. */
+internal expect fun Throwable.meansTimeout(): Boolean

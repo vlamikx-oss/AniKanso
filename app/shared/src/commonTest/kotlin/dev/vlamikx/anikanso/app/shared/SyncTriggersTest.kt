@@ -232,6 +232,25 @@ class SyncTriggersTest {
         }
     }
 
+    @Test
+    fun theNetworkReturningStartsNothingOnceTheSessionIsOver() = runTest {
+        for (state in listOf(SessionState.Guest, SessionState.Lapsed(7))) {
+            val session = FakeSession(SessionState.LoggedIn(7))
+            with(Setup(this, session)) {
+                step.answers += offline
+                connectivity.online.value = false
+                startOnDesktop()
+                delay(1.minutes)
+                session.state.value = state
+
+                connectivity.online.value = true
+                delay(1.minutes)
+
+                assertEquals(1, syncs, "$state: only the one that failed before")
+            }
+        }
+    }
+
     private fun triggersTest(
         session: FakeSession = FakeSession(SessionState.LoggedIn(7)),
         test: suspend Setup.() -> Unit,

@@ -7,6 +7,7 @@ import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.testing.ScriptedAnswer
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.testClock
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -17,6 +18,7 @@ import java.net.ConnectException
 import java.net.InetAddress
 import java.net.NoRouteToHostException
 import java.net.ServerSocket
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import kotlin.test.Test
@@ -52,10 +54,25 @@ class DesktopConnectivityTest {
     }
 
     @Test
-    fun `a request that fails for another reason changes nothing`() = desktopTest {
+    fun `a timeout means no network only when AniList can't be connected to`() = desktopTest {
+        connector.reachable = true
         fail(SocketTimeoutException())
+        delay(1.seconds)
+        assertTrue(online, "AniList is slow")
+
+        connector.reachable = false
+        fail(SocketTimeoutException())
+        delay(1.seconds)
+        assertFalse(online, "the network drops everything")
+    }
+
+    @Test
+    fun `a request that fails for another reason changes nothing`() = desktopTest {
+        fail(SocketException("Connection reset"))
+        delay(1.minutes)
 
         assertTrue(online)
+        assertEquals(emptyList(), connector.tries)
     }
 
     @Test
@@ -81,8 +98,11 @@ class DesktopConnectivityTest {
         delay(65.seconds)
 
         assertEquals(listOf(30.seconds, 60.seconds), connector.tries)
-        assertEquals(setOf(5.seconds), connector.timeouts)
         assertFalse(online)
+        connector.answers = true
+        connector.reachable = true
+        delay(26.seconds)
+        assertTrue(online)
     }
 
     @Test
@@ -159,13 +179,12 @@ class DesktopConnectivityTest {
         }
     }
 
-    /** Refuses a connection at once, until it is [reachable]. While it doesn't [answers], it takes the whole timeout. */
+    /** Refuses a connection at once, until it is [reachable]. While it doesn't [answers], a try never ends. */
     private class FakeConnector(private val scope: TestScope) : Connector {
         private val start = scope.currentTime
 
         var reachable = false
         var answers = true
-        val timeouts = mutableSetOf<Duration>()
 
         /** When each try began, counted from the start. */
         val tries = mutableListOf<Duration>()
@@ -173,9 +192,9 @@ class DesktopConnectivityTest {
         override suspend fun connects(host: String, port: Int, timeout: Duration): Boolean {
             assertEquals("graphql.anilist.co:443", "$host:$port")
             tries += (scope.currentTime - start).milliseconds
-            timeouts += timeout
-            if (!answers) delay(timeout)
-            return reachable && answers
+            assertEquals(5.seconds, timeout)
+            if (!answers) awaitCancellation()
+            return reachable
         }
     }
 

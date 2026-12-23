@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.network
 import dev.vlamikx.anikanso.core.common.Connectivity
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -26,7 +28,7 @@ import kotlin.time.Duration.Companion.seconds
  * [TryEvery], which is no request and costs nothing of the rate limit. It is online again once that succeeds, or once
  * AniList answers a request. It goes on for as long as [scope] does.
  */
-class DesktopConnectivity internal constructor(private val connector: Connector, scope: CoroutineScope) :
+class DesktopConnectivity internal constructor(private val connector: Connector, private val scope: CoroutineScope) :
     Connectivity,
     ConnectionReports {
 
@@ -47,6 +49,11 @@ class DesktopConnectivity internal constructor(private val connector: Connector,
         mutableOnline.value = false
     }
 
+    /** AniList may be the slow one, or the network may drop everything. Connecting to AniList tells which. */
+    override fun timedOut() {
+        scope.launch { if (!connects()) noConnection() }
+    }
+
     /** Goes on until it is cancelled, which being online does. */
     private suspend fun tryToConnect() {
         delay(TryEvery)
@@ -54,15 +61,26 @@ class DesktopConnectivity internal constructor(private val connector: Connector,
             // Ends when both have, so the time a try takes doesn't put off the next one.
             coroutineScope {
                 launch { delay(TryEvery) }
-                if (connector.connects(ANILIST_HOST, HTTPS_PORT, ConnectTimeout)) mutableOnline.value = true
+                if (connects()) mutableOnline.value = true
             }
+        }
+    }
+
+    private suspend fun connects(): Boolean {
+        // Not a child of the caller, because looking the host's name up blocks, for longer than the timeout and
+        // whether it is cancelled or not. Nobody waits for one that takes too long.
+        val attempt = scope.async { connector.connects(ANILIST_HOST, HTTPS_PORT, ConnectTimeout) }
+        return try {
+            withTimeoutOrNull(ConnectTimeout) { attempt.await() } ?: false
+        } finally {
+            attempt.cancel()
         }
     }
 }
 
 /** Opens a TCP connection and closes it again. */
 internal fun interface Connector {
-    /** Whether [host] accepted a connection on [port] within [timeout]. */
+    /** Whether [host] accepted a connection on [port] within [timeout]. Looking [host] up may take longer. */
     suspend fun connects(host: String, port: Int, timeout: Duration): Boolean
 }
 

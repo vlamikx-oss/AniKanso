@@ -128,4 +128,4 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
 - **The network returning** waits for a Sync that still runs, which may have begun without a network and be about to fail.
 - **Knowing whether there is a network** is `Connectivity` in `core:common`. Android follows the default network and asks
   for the `ACCESS_NETWORK_STATE` permission, which Android grants without asking anyone. The desktop follows its own
-  requests (ADR-0071). A request that times out doesn't count as offline there, because AniList may be the slow one.
+  requests (ADR-0071).

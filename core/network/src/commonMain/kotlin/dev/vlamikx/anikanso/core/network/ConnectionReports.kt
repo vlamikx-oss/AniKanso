@@ -21,12 +21,16 @@ interface ConnectionReports {
 
     /** A request never left the device, or found no way to the server. */
     fun noConnection()
+
+    /** A request got no answer in time, because of the network or because of the server. */
+    fun timedOut()
 }
 
 /** For Android, which tells about the network by itself. */
 internal object IgnoredReports : ConnectionReports {
     override fun aniListAnswered() = Unit
     override fun noConnection() = Unit
+    override fun timedOut() = Unit
 }
 
 /**
@@ -41,8 +45,16 @@ internal class ConnectionReporter(private val reports: ConnectionReports) : Apol
     ): Flow<ApolloResponse<D>> = chain.proceed(request).onEach { response ->
         when (val exception = response.exception) {
             null, is ApolloHttpException -> if (request.goesToAniList) reports.aniListAnswered()
-            is ApolloNetworkException -> if (exception.cause?.meansNoConnection() == true) reports.noConnection()
+            is ApolloNetworkException -> report(exception.cause)
             else -> Unit
+        }
+    }
+
+    private fun report(cause: Throwable?) {
+        when {
+            cause == null -> Unit
+            cause.meansNoConnection() -> reports.noConnection()
+            cause.meansTimeout() -> reports.timedOut()
         }
     }
 }
