@@ -25,10 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import kotlinx.collections.immutable.ImmutableList
@@ -40,14 +42,7 @@ internal data class Choice<T>(val value: T, val label: String)
 @Composable
 internal fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(horizontal = AniKansoTheme.spacing.medium, vertical = AniKansoTheme.spacing.small)
-                .semantics { heading() },
-        )
+        Heading(title, MaterialTheme.typography.titleSmall, MaterialTheme.colorScheme.primary)
         content()
     }
 }
@@ -55,10 +50,15 @@ internal fun SettingsSection(title: String, modifier: Modifier = Modifier, conte
 /** The name of a Setting whose choices are listed below it. */
 @Composable
 internal fun SettingLabel(text: String, modifier: Modifier = Modifier) {
+    Heading(text, MaterialTheme.typography.labelLarge, MaterialTheme.colorScheme.onSurfaceVariant, modifier)
+}
+
+@Composable
+private fun Heading(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = style,
+        color = color,
         modifier = modifier
             .padding(horizontal = AniKansoTheme.spacing.medium, vertical = AniKansoTheme.spacing.small)
             .semantics { heading() },

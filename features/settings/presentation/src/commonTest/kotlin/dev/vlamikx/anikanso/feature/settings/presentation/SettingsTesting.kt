@@ -4,21 +4,10 @@
 package dev.vlamikx.anikanso.feature.settings.presentation
 
 import dev.vlamikx.anikanso.core.common.AppError
-import dev.vlamikx.anikanso.core.model.ListLayout
-import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import kotlinx.coroutines.flow.MutableStateFlow
-
-/** Every Setting at its default. */
-internal val defaultChoices = SettingsChoices(
-    theme = ThemeSetting.System,
-    color = ColorSetting.Wallpaper,
-    pureBlack = false,
-    listLayout = ListLayout.Standard,
-    voiceActorLanguage = VoiceActorLanguage.JAPANESE,
-)
 
 /** Keeps how the app looks in memory. While [failure] is set, every setter fails with it and changes nothing. */
 internal class FakeSettingsRepository(var failure: AppError? = null) : SettingsRepository {

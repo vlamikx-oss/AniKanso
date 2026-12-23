@@ -87,7 +87,7 @@ class SettingsScreenTest {
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 SettingsScreen(
-                    SettingsState(guest = false, choices = defaultChoices.copy(color = shown.value.first)),
+                    SettingsState(guest = false, choices = DefaultChoices.copy(color = shown.value.first)),
                     onEvent = {},
                     wallpaper = shown.value.second,
                 )
@@ -132,7 +132,7 @@ class SettingsScreenTest {
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 SettingsScreen(
-                    SettingsState(guest = false, choices = defaultChoices.copy(theme = theme.value)),
+                    SettingsState(guest = false, choices = DefaultChoices.copy(theme = theme.value)),
                     onEvent = {},
                 )
             }
@@ -221,7 +221,7 @@ class SettingsScreenTest {
         AniKansoTheme(colorSource = ColorSource.Vermilion) {
             // The app's root, which moves the focus with the arrow keys.
             KeyboardShortcutRoot(actions = emptyMap()) {
-                SettingsScreen(SettingsState(guest, defaultChoices), onEvent = { events += it }, wallpaper = wallpaper)
+                SettingsScreen(SettingsState(guest, DefaultChoices), onEvent = { events += it }, wallpaper = wallpaper)
             }
         }
     }

@@ -28,12 +28,12 @@ class SettingsViewModelTest {
 
     /** An event for each Setting on the page, and the choices once it was picked. */
     private val picks = listOf(
-        SettingsEvent.ThemePicked(ThemeSetting.Dark) to defaultChoices.copy(theme = ThemeSetting.Dark),
-        SettingsEvent.ColorPicked(ColorSetting.Teal) to defaultChoices.copy(color = ColorSetting.Teal),
-        SettingsEvent.PureBlackSwitched(on = true) to defaultChoices.copy(pureBlack = true),
-        SettingsEvent.ListLayoutPicked(ListLayout.Compact) to defaultChoices.copy(listLayout = ListLayout.Compact),
+        SettingsEvent.ThemePicked(ThemeSetting.Dark) to DefaultChoices.copy(theme = ThemeSetting.Dark),
+        SettingsEvent.ColorPicked(ColorSetting.Teal) to DefaultChoices.copy(color = ColorSetting.Teal),
+        SettingsEvent.PureBlackSwitched(on = true) to DefaultChoices.copy(pureBlack = true),
+        SettingsEvent.ListLayoutPicked(ListLayout.Compact) to DefaultChoices.copy(listLayout = ListLayout.Compact),
         SettingsEvent.VoiceActorLanguagePicked(VoiceActorLanguage.GERMAN) to
-            defaultChoices.copy(voiceActorLanguage = VoiceActorLanguage.GERMAN),
+            DefaultChoices.copy(voiceActorLanguage = VoiceActorLanguage.GERMAN),
     )
 
     @Test
@@ -81,7 +81,7 @@ class SettingsViewModelTest {
             viewModel.onEvent(event)
             runCurrent()
 
-            assertEquals(defaultChoices, viewModel.state.value.choices, "$event")
+            assertEquals(DefaultChoices, viewModel.state.value.choices, "$event")
         }
     }
 
