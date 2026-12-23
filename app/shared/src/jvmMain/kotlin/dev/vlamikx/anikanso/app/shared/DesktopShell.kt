@@ -69,7 +69,7 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
         runBlocking { graph.settingsStore.saveWindowPlacement(windowState, floatingBounds?.value) }
             .onFailure { log.w(it) { "The window's placement couldn't be kept for the next launch." } }
     }
-    // `application` would exit by itself otherwise, and that can hang. Swing's threads keep the process running.
+    // Swing's threads keep the process running, so something has to end it. Letting `application` do it can hang.
     endProcess(exitCode)
 }
 

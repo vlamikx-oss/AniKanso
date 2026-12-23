@@ -37,7 +37,7 @@ class ProcessExitTest {
     private fun endOfAnotherProcess(code: Int, temporary: File = folder.newFile()): Int {
         // In a file, because the class path is longer than Windows lets a command be.
         val arguments = folder.newFile().apply {
-            writeText("-cp \"${System.getProperty("java.class.path").replace("\\", "\\\\")}\"")
+            writeText("""-cp "${System.getProperty("java.class.path").replace('\\', '/')}"""")
         }
         val output = folder.newFile()
         val process = ProcessBuilder(

@@ -23,6 +23,7 @@ On Linux the process sometimes stayed after the window had closed. `exitProcess`
 - **The app ends with `_exit`,** which skips that cleanup. The system frees what the libraries held.
 - **Java's shutdown work still runs,** because SQLite's driver deletes its unpacked library there. So the app doesn't call `_exit` itself: it registers it with glibc's `on_exit`, then exits as usual. The C library calls the last handler first, with the exit code.
 - **It is registered once the window is closed** and its placement is saved, so it costs nothing at launch. A process ended by a signal still takes the old way.
+- **The database and a running Sync are not waited for,** as before. SQLite rolls back a write that is cut short.
 - **It calls the C library through Java's own foreign function interface.** The app therefore starts with `--enable-native-access=ALL-UNNAMED`, which Skia and SQLite need as well once Java refuses such calls by default. Where there is no `on_exit`, as on Windows and macOS, the process exits as before.
 
 Waiting for AWT's thread to be idle was rejected: only Java's internal classes can tell, and another thread may hold the lock. A second thread that ends a hung process can't work, because Java has stopped that one too.
