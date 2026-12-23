@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -107,8 +108,27 @@ private fun Banner(url: String?, modifier: Modifier = Modifier) {
                 Modifier.fillMaxSize()
                     .background(Brush.verticalGradient(FADE_START to Color.Transparent, 1f to page)),
             )
+            StatusBarTint(page)
         }
     }
+}
+
+/**
+ * The [page]'s colour over the banner behind the status bar. The system's icons contrast with the page, and a banner can
+ * be as bright or as dark as they are.
+ */
+@Composable
+private fun StatusBarTint(page: Color) {
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(
+        Modifier.fillMaxWidth().height(statusBar * TINT_REACH).background(
+            Brush.verticalGradient(
+                0f to page.copy(alpha = TINT_ALPHA),
+                1f / TINT_REACH to page.copy(alpha = TINT_ALPHA),
+                1f to page.copy(alpha = 0f),
+            ),
+        ),
+    )
 }
 
 /** The avatar, or the first letter of the name for someone without one. */
@@ -184,6 +204,12 @@ private val AvatarRing = 3.dp
 
 /** From where down the banner fades. */
 private const val FADE_START = 0.6f
+
+/** Strong enough for the status bar's icons on a banner of their own colour. */
+private const val TINT_ALPHA = 0.65f
+
+/** How far the tint fades out, in heights of the status bar. */
+private const val TINT_REACH = 1.6f
 
 /** Dark enough for a white icon on a white banner. */
 private const val DISC_ALPHA = 0.55f
