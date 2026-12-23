@@ -34,9 +34,9 @@ rewriting the workflow files, nothing else.
   `scripts/new-feature.sh` refuses bad names and leaves the copy as it was, then generates a Feature and a second
   screen in it and runs `ciCheck` there, which must be green with no edits (ADR-0024).
 
-**release:** `smoke.yml` with skipping off, and once it passed: `scripts/ci/release-keystore.sh`, `scripts/ci/install-keyring.sh`,
-`./gradlew ciRelease`
-(the Android files and the Linux `.deb`, `.rpm` and `.tar.gz`, and `ciDesktopSmoke`, which skips nothing there),
+**release:** `smoke.yml` with skipping off, and once it passed: `scripts/ci/release-keystore.sh`,
+`scripts/ci/install-keyring.sh`, `./gradlew ciRelease` (the Android files and the Linux `.deb`, `.rpm` and
+`.tar.gz`, and `ciDesktopSmoke`, which skips nothing there),
 `actions/attest` over every file in `build/release/`,
 then `scripts/ci/publish-release.sh`, which creates the GitHub Release with git-cliff's notes for the tag.
 docs/RELEASING.md describes the whole release.
