@@ -194,8 +194,9 @@ private const val CORE_DATABASE = "core/database"
 
 /** The module that writes the tables of each write DAO, as `core/database/AGENTS.md` lists them. */
 private val WriteDaoOwners = mapOf(
-    "StatsWriteDao" to "features/profile/data",
     "ViewerWriteDao" to "features/auth/data",
+    "LibraryWriteDao" to "features/library/data",
+    "StatsWriteDao" to "features/profile/data",
 )
 
 /** A write DAO's type, or the function of `AppDatabase` that gives it out, which needs no import. */

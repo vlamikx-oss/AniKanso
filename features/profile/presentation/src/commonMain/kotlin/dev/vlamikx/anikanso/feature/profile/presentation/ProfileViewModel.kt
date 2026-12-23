@@ -37,16 +37,22 @@ internal class ProfileViewModel(private val session: Session, private val reposi
     /** Whether a request for the Stats is running. Another one would only ask the same again. */
     private var fetching = false
 
+    /** Whom the Stats were last loaded for. */
+    private var knownSession = session.state.value
+
     /** Whether Profile has been on screen, so its Stats are followed. */
     private var shown = false
 
     init {
         viewModelScope.launch {
             session.state.collectLatest { sessionState ->
-                stopStats()
                 updateState { after(sessionState) }
+                if (sessionState != knownSession) {
+                    knownSession = sessionState
+                    stopStats()
+                    if (shown) loadStats(refresh = false)
+                }
                 if (sessionState == SessionState.Guest) return@collectLatest
-                if (shown) loadStats(refresh = false)
                 repository.viewer().collect { viewer -> updatePage { copy(viewer = viewer) } }
             }
         }
@@ -69,7 +75,9 @@ internal class ProfileViewModel(private val session: Session, private val reposi
             ProfileEvent.LogInClicked -> emitSideEffect(ProfileSideEffect.OpenLogin)
 
             ProfileEvent.OpenOnAniListClicked ->
-                (currentState as? ProfileState.Viewer)?.viewer?.siteUrl?.let { emitSideEffect(ProfileSideEffect.OpenPage(it)) }
+                (currentState as? ProfileState.Viewer)?.viewer?.siteUrl?.let {
+                    emitSideEffect(ProfileSideEffect.OpenPage(it))
+                }
         }
     }
 
@@ -100,12 +108,11 @@ internal class ProfileViewModel(private val session: Session, private val reposi
     }
 
     /** What is stored is all a lapsed Session shows: AniList gives nobody the Stats without a token. */
-    private fun statsContent(lapsed: Boolean, refresh: Boolean): Flow<Cached<Stats?>> =
-        if (lapsed) {
-            repository.storedStats().map { Cached.Content(it, refreshing = false) }
-        } else {
-            repository.stats(refresh)
-        }
+    private fun statsContent(lapsed: Boolean, refresh: Boolean): Flow<Cached<Stats?>> = if (lapsed) {
+        repository.storedStats().map { Cached.Content(it, refreshing = false) }
+    } else {
+        repository.stats(refresh)
+    }
 
     private fun show(stats: Cached<Stats?>) {
         fetching = stats is Cached.Loading || (stats is Cached.Content && stats.refreshing)

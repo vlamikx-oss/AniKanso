@@ -71,8 +71,7 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData) : P
     private fun studioOf(title: SampleTitle) =
         sample.studios.of(title).let { StatsStudio(it.id, it.nameIn(language = null)) }
 
-    private fun PersonCard.toStatsPerson() =
-        StatsPerson(id, nameIn(sample.viewer.staffNameLanguage), image = null)
+    private fun PersonCard.toStatsPerson() = StatsPerson(id, nameIn(sample.viewer.staffNameLanguage), image = null)
 }
 
 private class SampleTitle(val entry: SampleLibraryEntry, val media: SampleMedia) {

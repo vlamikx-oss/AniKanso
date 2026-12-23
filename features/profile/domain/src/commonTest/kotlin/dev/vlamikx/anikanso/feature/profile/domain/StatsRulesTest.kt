@@ -43,7 +43,8 @@ class StatsRulesTest {
 
     @Test
     fun aStandardDeviationHasOneDecimal() {
-        val cases = listOf(0.0 to Decimal(0, 0), 12.4 to Decimal(12, 4), 12.35 to Decimal(12, 4), 9.96 to Decimal(10, 0))
+        val cases =
+            listOf(0.0 to Decimal(0, 0), 12.4 to Decimal(12, 4), 12.35 to Decimal(12, 4), 9.96 to Decimal(10, 0))
         for ((deviation, expected) in cases) assertEquals(expected, deviation.toDecimal(), "$deviation")
     }
 

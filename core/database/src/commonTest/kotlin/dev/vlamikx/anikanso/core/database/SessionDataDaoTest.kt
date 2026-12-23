@@ -73,6 +73,8 @@ class SessionDataDaoTest {
             listOf(PagedListItemEntity("items", position = 0, PagedItemKind.MEDIA, fullMedia.id, edge = null)),
         )
         viewerWriteDao().replace(testViewer)
+        libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
+        libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
         addCatalogueSnapshot()
     }
@@ -89,7 +91,14 @@ class SessionDataDaoTest {
 private val PagedLists = setOf("paged_list_item", "remote_keys")
 
 /** What logout empties: every Viewer-owned table, and the paged lists. */
-private val Wiped = PagedLists + "viewer"
+private val Wiped = PagedLists + setOf(
+    "viewer",
+    "library_entry",
+    "library_media",
+    "library_media_genre",
+    "custom_list_membership",
+    "library_sync",
+)
 
 /** The Catalogue's tables. Logout deletes only the adult media in them, and the Viewer's Stats. */
 private val Kept = setOf("media", "person", "snapshot")

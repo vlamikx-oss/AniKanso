@@ -205,8 +205,7 @@ internal fun LoadingStatsCards() {
 }
 
 @Composable
-private fun decimalText(number: Decimal): String =
-    stringResource(Res.string.number_decimal, number.whole, number.tenth)
+private fun decimalText(number: Decimal): String = stringResource(Res.string.number_decimal, number.whole, number.tenth)
 
 @Composable
 private fun countText(count: Int): String = groupedCount(count, stringResource(Res.string.number_group_separator))

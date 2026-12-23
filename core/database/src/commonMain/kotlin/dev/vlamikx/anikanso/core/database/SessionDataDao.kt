@@ -22,6 +22,8 @@ abstract class SessionDataDao {
     open suspend fun wipe() {
         deleteViewer()
         deleteViewerStats()
+        deleteLibraryEntries()
+        deleteLibrarySync()
         deleteAdultMedia()
         deletePagedLists()
     }
@@ -51,4 +53,11 @@ abstract class SessionDataDao {
 
     @Query("DELETE FROM remote_keys")
     protected abstract suspend fun deleteRemoteKeys()
+
+    /** The rows about each entry go with it. */
+    @Query("DELETE FROM library_entry")
+    protected abstract suspend fun deleteLibraryEntries()
+
+    @Query("DELETE FROM library_sync")
+    protected abstract suspend fun deleteLibrarySync()
 }

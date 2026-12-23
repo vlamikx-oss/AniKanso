@@ -58,10 +58,13 @@ class ProfileRepositoryImplTest {
     @Test
     fun theFirstStatsAreFetchedInTheNowLaneAndStored() = runProfileTest {
         logIn()
-        remote.enqueueStats(Result.success(ViewerStats(testViewer.id, new)))
+        val answer = remote.enqueueLateStats()
 
         repository.stats().test {
             assertEquals(Cached.Loading, awaitItem())
+
+            answer.complete(Result.success(ViewerStats(testViewer.id, new)))
+
             awaitUntil(Cached.Content(new, refreshing = false))
         }
 
@@ -129,10 +132,13 @@ class ProfileRepositoryImplTest {
     @Test
     fun aFailureWithNothingStoredIsGivenOnAsItIs() = runProfileTest {
         logIn()
-        remote.enqueueStats(Result.failure(RefusedToken))
+        val answer = remote.enqueueLateStats()
 
         repository.stats().test {
             assertEquals(Cached.Loading, awaitItem())
+
+            answer.complete(Result.failure(RefusedToken))
+
             assertEquals(Cached.Failed(RefusedToken), awaitItem())
         }
     }

@@ -32,16 +32,40 @@ private fun ViewerStatsQuery.Anime.toTypeStats() = TypeStats(
     volumesRead = volumesRead,
     scores = scores.groups { group(it.score, it.count, it.meanScore, it.minutesWatched) },
     lengths = lengths.groups { group(it.length, it.count, it.meanScore, it.minutesWatched) },
-    statuses = statuses.groups { group(enumOrNull<MediaListStatus>(it.status), it.count, it.meanScore, it.minutesWatched) },
+    statuses = statuses.groups {
+        group(enumOrNull<MediaListStatus>(it.status), it.count, it.meanScore, it.minutesWatched)
+    },
     formats = formats.groups { group(enumOrNull<MediaFormat>(it.format), it.count, it.meanScore, it.minutesWatched) },
     countries = countries.groups { group(it.country?.toString(), it.count, it.meanScore, it.minutesWatched) },
     releaseYears = releaseYears.groups { group(it.releaseYear, it.count, it.meanScore, it.minutesWatched) },
     startYears = startYears.groups { group(it.startYear, it.count, it.meanScore, it.minutesWatched) },
     genres = genres.groups { group(it.genre, it.count, it.meanScore, it.minutesWatched) },
-    tags = tags.groups { group(it.tag?.run { StatsTag(id, name, isAdult ?: false) }, it.count, it.meanScore, it.minutesWatched) },
-    staff = staff.groups { group(it.staff?.run { person(id, name?.userPreferred, image?.medium) }, it.count, it.meanScore, it.minutesWatched) },
-    voiceActors = voiceActors.groups { group(it.voiceActor?.run { person(id, name?.userPreferred, image?.medium) }, it.count, it.meanScore, it.minutesWatched) },
-    studios = studios.groups { group(it.studio?.run { StatsStudio(id, name) }, it.count, it.meanScore, it.minutesWatched) },
+    tags = tags.groups {
+        group(it.tag?.run { StatsTag(id, name, isAdult ?: false) }, it.count, it.meanScore, it.minutesWatched)
+    },
+    staff = staff.groups {
+        group(
+            it.staff?.run {
+                person(id, name?.userPreferred, image?.medium)
+            },
+            it.count,
+            it.meanScore,
+            it.minutesWatched,
+        )
+    },
+    voiceActors = voiceActors.groups {
+        group(
+            it.voiceActor?.run {
+                person(id, name?.userPreferred, image?.medium)
+            },
+            it.count,
+            it.meanScore,
+            it.minutesWatched,
+        )
+    },
+    studios = studios.groups {
+        group(it.studio?.run { StatsStudio(id, name) }, it.count, it.meanScore, it.minutesWatched)
+    },
 )
 
 private fun ViewerStatsQuery.Manga.toTypeStats() = TypeStats(
@@ -54,14 +78,20 @@ private fun ViewerStatsQuery.Manga.toTypeStats() = TypeStats(
     volumesRead = volumesRead,
     scores = scores.groups { group(it.score, it.count, it.meanScore, it.chaptersRead) },
     lengths = lengths.groups { group(it.length, it.count, it.meanScore, it.chaptersRead) },
-    statuses = statuses.groups { group(enumOrNull<MediaListStatus>(it.status), it.count, it.meanScore, it.chaptersRead) },
+    statuses = statuses.groups {
+        group(enumOrNull<MediaListStatus>(it.status), it.count, it.meanScore, it.chaptersRead)
+    },
     formats = formats.groups { group(enumOrNull<MediaFormat>(it.format), it.count, it.meanScore, it.chaptersRead) },
     countries = countries.groups { group(it.country?.toString(), it.count, it.meanScore, it.chaptersRead) },
     releaseYears = releaseYears.groups { group(it.releaseYear, it.count, it.meanScore, it.chaptersRead) },
     startYears = startYears.groups { group(it.startYear, it.count, it.meanScore, it.chaptersRead) },
     genres = genres.groups { group(it.genre, it.count, it.meanScore, it.chaptersRead) },
-    tags = tags.groups { group(it.tag?.run { StatsTag(id, name, isAdult ?: false) }, it.count, it.meanScore, it.chaptersRead) },
-    staff = staff.groups { group(it.staff?.run { person(id, name?.userPreferred, image?.medium) }, it.count, it.meanScore, it.chaptersRead) },
+    tags = tags.groups {
+        group(it.tag?.run { StatsTag(id, name, isAdult ?: false) }, it.count, it.meanScore, it.chaptersRead)
+    },
+    staff = staff.groups {
+        group(it.staff?.run { person(id, name?.userPreferred, image?.medium) }, it.count, it.meanScore, it.chaptersRead)
+    },
     voiceActors = emptyList(),
     studios = emptyList(),
 )

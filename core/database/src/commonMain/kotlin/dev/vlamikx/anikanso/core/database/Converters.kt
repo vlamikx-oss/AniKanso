@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.ColumnTypeConverter
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
@@ -24,5 +25,13 @@ internal object Converters {
     @ColumnTypeConverter
     fun jsonToStrings(json: String): List<String> = Json.decodeFromString(Strings, json)
 
+    @ColumnTypeConverter
+    fun scoresToJson(scores: Map<String, Double>): String = Json.encodeToString(Scores, scores)
+
+    /** The scores keep their order. */
+    @ColumnTypeConverter
+    fun jsonToScores(json: String): Map<String, Double> = Json.decodeFromString(Scores, json)
+
     private val Strings = ListSerializer(String.serializer())
+    private val Scores = MapSerializer(String.serializer(), Double.serializer())
 }

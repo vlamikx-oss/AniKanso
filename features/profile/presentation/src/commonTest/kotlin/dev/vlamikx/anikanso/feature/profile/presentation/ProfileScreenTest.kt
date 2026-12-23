@@ -9,6 +9,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -64,7 +66,7 @@ class ProfileScreenTest {
         for ((format, hint) in hints) {
             runComposeUiTest {
                 show(page.copy(viewer = testViewer.copy(scoreFormat = format)))
-                onNodeWithContentDescription(hint).assertExists()
+                onAllNodesWithContentDescription(hint).onFirst().assertExists()
             }
         }
     }

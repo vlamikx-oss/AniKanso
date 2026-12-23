@@ -49,7 +49,7 @@ internal class ProfileRepositoryImpl(
     override fun stats(refresh: Boolean): Flow<Cached<Stats>> =
         database.viewerDao().viewer().map { it?.id }.distinctUntilChanged().flatMapLatest { viewerId ->
             if (viewerId == null) flowOf(Cached.Loading) else cachedStats(refresh)
-        }
+        }.distinctUntilChanged()
 
     override fun storedStats(): Flow<Stats?> = snapshot().map { it?.stats }
 
