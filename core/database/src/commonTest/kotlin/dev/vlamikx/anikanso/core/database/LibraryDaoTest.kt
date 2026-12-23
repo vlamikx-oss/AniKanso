@@ -135,7 +135,7 @@ class LibraryDaoTest {
         val later = TestStart + 1.minutes
         val status = testPendingEdit.copy(field = PendingField.STATUS, value = "\"COMPLETED\"", editedAt = later)
         val deleted = PendingEditEntity(mediaId = 2, PendingField.DELETED, base = "{}", value = "true", later)
-        database.pendingEditWriteDao().upsert(listOf(status, testPendingEdit, deleted))
+        database.libraryEditWriteDao().upsertPending(listOf(status, testPendingEdit, deleted))
 
         assertEquals(PendingEditCount(count = 2, oldestEditedAt = TestStart), dao.pendingEdits().first())
     }

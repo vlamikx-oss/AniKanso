@@ -77,7 +77,7 @@ class MigrationTest {
             }
         }
 
-        assertEquals(listOf(testPendingEdit), database.pendingEditWriteDao().all())
+        assertEquals(listOf(testPendingEdit), database.libraryEditWriteDao().pending())
         database.close()
     }
 

@@ -41,7 +41,7 @@ internal fun LibraryRoute(
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    SideEffect(viewModel, picks) { viewModel.onEvent(LibraryEvent.Shown(picks)) }
+    SideEffect(picks) { viewModel.onEvent(LibraryEvent.Shown(picks)) }
     EveryMinuteOnScreen { viewModel.onEvent(LibraryEvent.MinutePassed) }
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->

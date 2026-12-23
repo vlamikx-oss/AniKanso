@@ -97,7 +97,7 @@ class PendingEditStoreTest {
         edit { copy(scoreRaw = 95) }
 
         assertEquals(mapOf(PROGRESS to ("3" to "5"), SCORE_RAW to ("85" to "95")), pending())
-        val times = database.pendingEditWriteDao().of(1).associate { it.field to it.editedAt }
+        val times = database.libraryEditWriteDao().pending(1).associate { it.field to it.editedAt }
         assertEquals(mapOf(PROGRESS to TestStart + 1.minutes, SCORE_RAW to TestStart + 2.minutes), times)
     }
 
@@ -153,7 +153,7 @@ class PendingEditStoreTest {
         edits.delete(mediaId = 1)
 
         assertNull(stored())
-        val deleted = database.pendingEditWriteDao().of(1).single()
+        val deleted = database.libraryEditWriteDao().pending(1).single()
         assertEquals(DELETED to "true", deleted.field to deleted.value)
         val had = EditableEntry(aniLists.edited { rewatching(times = 2) }.entry, setOf("First"))
         assertEquals(DeletedEntry.of(had), DeletedEntry.fromJson(checkNotNull(deleted.base)))
@@ -163,7 +163,7 @@ class PendingEditStoreTest {
     fun deletingWhatIsNotInTheLibraryDoesNothing() = runMergeTest {
         edits.delete(mediaId = 2)
 
-        assertEquals(emptyList(), database.pendingEditWriteDao().all())
+        assertEquals(emptyList(), database.libraryEditWriteDao().pending())
     }
 
     @Test
@@ -216,7 +216,7 @@ class PendingEditStoreTest {
 
         // Deleting it again still knows what AniList had.
         edits.delete(mediaId = 1)
-        val base = checkNotNull(database.pendingEditWriteDao().of(1).single().base)
+        val base = checkNotNull(database.libraryEditWriteDao().pending(1).single().base)
         assertEquals(DeletedEntry.of(EditableEntry(aniLists.entry, setOf("First"))), DeletedEntry.fromJson(base))
     }
 
@@ -230,13 +230,13 @@ class PendingEditStoreTest {
 
     private class MergeTest(val database: AppDatabase, val edits: PendingEditStore) {
 
-        suspend fun stored(mediaId: Int = 1): EditableEntry? = database.libraryEntryWriteDao().entry(mediaId)?.let {
-            EditableEntry(it.entry, database.libraryEntryWriteDao().customLists(mediaId).toSet())
+        suspend fun stored(mediaId: Int = 1): EditableEntry? = database.libraryEditWriteDao().entry(mediaId)?.let {
+            EditableEntry(it.entry, database.libraryEditWriteDao().customLists(mediaId).toSet())
         }
 
         /** The base and the value of each pending field. */
         suspend fun pending(mediaId: Int = 1): Map<PendingField, Pair<String?, String>> =
-            database.pendingEditWriteDao().of(mediaId).associate { it.field to (it.base to it.value) }
+            database.libraryEditWriteDao().pending(mediaId).associate { it.field to (it.base to it.value) }
 
         suspend fun edit(mediaId: Int = 1, change: LibraryEntryEntity.() -> LibraryEntryEntity) {
             val stored = checkNotNull(stored(mediaId))

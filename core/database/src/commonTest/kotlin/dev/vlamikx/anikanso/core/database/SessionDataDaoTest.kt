@@ -75,7 +75,7 @@ class SessionDataDaoTest {
         viewerWriteDao().replace(testViewer)
         libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
-        pendingEditWriteDao().upsert(listOf(testPendingEdit))
+        libraryEditWriteDao().upsertPending(listOf(testPendingEdit))
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
         addCatalogueSnapshot()
     }

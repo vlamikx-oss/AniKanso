@@ -41,7 +41,7 @@ internal class LibraryStore(private val database: AppDatabase) {
             val isTheirs = database.viewerDao().id() == viewerId
             if (isTheirs) {
                 database.catalogueDao().upsert(media = entries.map { it.media })
-                val pending = database.pendingEditWriteDao().all().groupBy { it.mediaId }
+                val pending = database.libraryEditWriteDao().pending().groupBy { it.mediaId }
                 database.libraryWriteDao().upsert(rows.mapNotNull { it.under(pending[it.entry.mediaId].orEmpty()) })
                 database.libraryWriteDao().delete(gone - pending.keys)
                 sync?.let { database.libraryWriteDao().setSync(it) }

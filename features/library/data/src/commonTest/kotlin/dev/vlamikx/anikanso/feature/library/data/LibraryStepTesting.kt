@@ -41,7 +41,7 @@ internal class StepTest(
         remote.enqueuePage(Result.success(LibraryPage(entries.toList(), hasNext)))
 
     suspend fun storedEntry(mediaId: Int): LibraryEntryEntity =
-        checkNotNull(database.libraryEntryWriteDao().entry(mediaId)) { "$mediaId isn't stored." }.entry
+        checkNotNull(database.libraryEditWriteDao().entry(mediaId)) { "$mediaId isn't stored." }.entry
 
     /** Runs a Sync that finds these anime and no manga. */
     suspend fun fetchAll(vararg anime: RemoteLibraryEntry) {

@@ -31,7 +31,7 @@ class LibraryEntryActionsImplTest {
 
         assertEquals(List(5) { IncrementResult.Progressed }, results)
         assertEquals(8, storedEntry(1).progress)
-        val edit = database.pendingEditWriteDao().all().single()
+        val edit = database.libraryEditWriteDao().pending().single()
         assertEquals(Triple(PendingField.PROGRESS, "3", "8"), Triple(edit.field, edit.base, edit.value))
     }
 
@@ -66,7 +66,7 @@ class LibraryEntryActionsImplTest {
         database.sessionDataDao().wipe()
         assertEquals(IncrementResult.Unchanged, actions.incrementProgress(1))
 
-        assertEquals(emptyList(), database.pendingEditWriteDao().all())
+        assertEquals(emptyList(), database.libraryEditWriteDao().pending())
     }
 
     @Test

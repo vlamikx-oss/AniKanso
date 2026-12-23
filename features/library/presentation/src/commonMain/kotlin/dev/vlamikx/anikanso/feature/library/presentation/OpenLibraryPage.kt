@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.update
 internal class OpenLibraryPage(
     private val repository: LibraryRepository,
     private val settings: LibrarySettings,
-    private val sync: Sync,
+    sync: Sync,
 ) {
     /** The type and tabs picked here, starting from the stored ones. Null until those have been read. */
     private val selection = MutableStateFlow<LibrarySelection?>(null)

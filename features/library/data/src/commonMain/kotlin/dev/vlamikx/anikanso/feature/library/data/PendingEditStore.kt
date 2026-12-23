@@ -24,8 +24,7 @@ import kotlin.time.Instant
 internal class PendingEditStore(private val database: AppDatabase, private val clock: Clock) {
 
     private val library = database.libraryWriteDao()
-    private val entries = database.libraryEntryWriteDao()
-    private val pending = database.pendingEditWriteDao()
+    private val dao = database.libraryEditWriteDao()
 
     /**
      * Stores [edited] in place of the entry of the same media, which has to be there. A field that is back at what
@@ -34,7 +33,7 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
     suspend fun save(edited: EditableEntry) = database.withWriteTransaction {
         val mediaId = edited.entry.mediaId
         val current = checkNotNull(entry(mediaId)) { "The media $mediaId isn't in the Library." }
-        val waiting = pending.of(mediaId)
+        val waiting = dao.pending(mediaId)
         val bases = waiting.associate { it.field to it.base }
         val aniLists = current.withoutEdits(waiting)
         // AniList counts it too, if it knows of the Rewatch. Sending the count as well would count it twice, or look
@@ -59,9 +58,9 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         val (undone, changed) = edits.partition {
             it.value == it.base && !(replacesAniListsCount && it.field == PendingField.REWATCHES)
         }
-        pending.delete(mediaId, undone.map { it.field })
-        pending.upsert(changed)
-        entries.update(edited.entry, edited.customLists)
+        dao.deletePending(mediaId, undone.map { it.field })
+        dao.upsertPending(changed)
+        dao.update(edited.entry, edited.customLists)
     }
 
     /**
@@ -72,14 +71,14 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         val mediaId = added.entry.mediaId
         if (entry(mediaId) != null) return@withWriteTransaction false
 
-        val aniLists = pending.of(mediaId).firstOrNull { it.field == PendingField.DELETED }
+        val aniLists = dao.pending(mediaId).firstOrNull { it.field == PendingField.DELETED }
             ?.base?.let(DeletedEntry::fromJson)
         val now = clock.now()
         val edits = EntryFields.map { field ->
             PendingEditEntity(mediaId, field.key, aniLists?.fields?.get(field.key), field.read(added), now)
         }
-        pending.deleteAll(mediaId)
-        pending.upsert(
+        dao.deletePending(mediaId)
+        dao.upsertPending(
             if (aniLists == null) edits.filterNot(added::leavesOut) else edits.filter { it.value != it.base },
         )
         library.upsert(listOf(added.identifiedAs(aniLists, now).toRows(media)))
@@ -89,11 +88,11 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
     /** Deletes the entry of the media [mediaId]. One that AniList never had leaves nothing to send. */
     suspend fun delete(mediaId: Int) = database.withWriteTransaction {
         val current = entry(mediaId) ?: return@withWriteTransaction
-        val edits = pending.of(mediaId)
-        pending.deleteAll(mediaId)
+        val edits = dao.pending(mediaId)
+        dao.deletePending(mediaId)
         if (current.entry.entryId != null) {
             val base = DeletedEntry.of(current.withoutEdits(edits)).toJson()
-            pending.upsert(
+            dao.upsertPending(
                 listOf(PendingEditEntity(mediaId, PendingField.DELETED, base, value = "true", clock.now())),
             )
         }
@@ -102,7 +101,7 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
 
     /** The entry of the media [mediaId] as it is on this device, or null when it isn't in the Library. */
     private suspend fun entry(mediaId: Int): EditableEntry? =
-        entries.entry(mediaId)?.let { EditableEntry(it.entry, entries.customLists(mediaId).toSet()) }
+        dao.entry(mediaId)?.let { EditableEntry(it.entry, dao.customLists(mediaId).toSet()) }
 }
 
 /**

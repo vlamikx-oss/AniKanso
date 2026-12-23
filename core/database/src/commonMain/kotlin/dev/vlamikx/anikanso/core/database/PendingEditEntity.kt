@@ -3,10 +3,7 @@
 
 package dev.vlamikx.anikanso.core.database
 
-import androidx.room3.Dao
 import androidx.room3.Entity
-import androidx.room3.Query
-import androidx.room3.Upsert
 import kotlin.time.Instant
 
 /**
@@ -46,24 +43,4 @@ enum class PendingField {
 
     /** The whole entry is to be deleted. It is the only row of its entry, and its base is all that AniList had. */
     DELETED,
-}
-
-/** Writes the `pending_edit` table, which only `library` does (`[AF-ARCH-16]`). */
-@Dao
-interface PendingEditWriteDao {
-
-    @Query("SELECT * FROM pending_edit")
-    suspend fun all(): List<PendingEditEntity>
-
-    @Query("SELECT * FROM pending_edit WHERE mediaId = :mediaId")
-    suspend fun of(mediaId: Int): List<PendingEditEntity>
-
-    @Upsert
-    suspend fun upsert(edits: List<PendingEditEntity>)
-
-    @Query("DELETE FROM pending_edit WHERE mediaId = :mediaId AND field IN (:fields)")
-    suspend fun delete(mediaId: Int, fields: List<PendingField>)
-
-    @Query("DELETE FROM pending_edit WHERE mediaId = :mediaId")
-    suspend fun deleteAll(mediaId: Int)
 }

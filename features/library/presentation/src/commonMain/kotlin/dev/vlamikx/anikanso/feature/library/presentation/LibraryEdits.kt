@@ -16,11 +16,7 @@ import kotlin.time.Duration.Companion.minutes
 
 /** What the Viewer changes in the Library, and what of it AniList doesn't have yet. */
 @Inject
-internal class LibraryEdits(
-    private val actions: LibraryEntryActions,
-    outbox: LibraryOutbox,
-    private val clock: Clock,
-) {
+internal class LibraryEdits(private val actions: LibraryEntryActions, outbox: LibraryOutbox, clock: Clock) {
     /** How many changes wait, or 0 until the oldest has waited for [QuietWait]: most are sent before that. */
     @OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
     val waiting: Flow<Int> = outbox.pending.transformLatest { pending ->

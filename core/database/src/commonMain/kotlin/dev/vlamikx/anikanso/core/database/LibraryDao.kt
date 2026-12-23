@@ -191,35 +191,4 @@ abstract class LibraryWriteDao {
     protected abstract suspend fun deleteMemberships(mediaIds: List<Int>)
 }
 
-/** Reads and changes one entry as the Viewer edits it, which only `library` does (`[AF-ARCH-16]`). */
-@Dao
-abstract class LibraryEntryWriteDao {
-
-    /** The entry of the media [mediaId], also of an adult one, or null when it isn't in the Library. */
-    @Transaction
-    @Query("SELECT * FROM library_entry WHERE mediaId = :mediaId")
-    abstract suspend fun entry(mediaId: Int): LibraryEntryWithMedia?
-
-    /** The names of the Custom lists that the entry of the media [mediaId] is in. */
-    @Query("SELECT listName FROM custom_list_membership WHERE mediaId = :mediaId")
-    abstract suspend fun customLists(mediaId: Int): List<String>
-
-    /** Stores what an edit changed of an entry: its row and its Custom lists. What the search reads stays. */
-    @Transaction
-    open suspend fun update(entry: LibraryEntryEntity, customLists: Set<String>) {
-        upsertEntry(entry)
-        deleteMemberships(entry.mediaId)
-        insertMemberships(customLists.map { CustomListMembershipEntity(it, entry.mediaId) })
-    }
-
-    @Upsert
-    protected abstract suspend fun upsertEntry(entry: LibraryEntryEntity)
-
-    @Insert
-    protected abstract suspend fun insertMemberships(memberships: List<CustomListMembershipEntity>)
-
-    @Query("DELETE FROM custom_list_membership WHERE mediaId = :mediaId")
-    protected abstract suspend fun deleteMemberships(mediaId: Int)
-}
-
 private const val ROWS_AT_ONCE = 500
