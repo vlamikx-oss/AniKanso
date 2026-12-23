@@ -41,7 +41,15 @@ class SettingsScreenLocaleTest {
         runComposeUiTest {
             setContent {
                 AniKansoTheme(colorSource = ColorSource.Vermilion) {
-                    SettingsScreen(state = SettingsState(guest = true, choices = DefaultChoices), onEvent = {})
+                    SettingsScreen(
+                        state = SettingsState(
+                            guest = true,
+                            version = PREVIEW_VERSION,
+                            choices = DefaultChoices,
+                        ),
+                        onEvent = {
+                        },
+                    )
                 }
             }
             assertions()

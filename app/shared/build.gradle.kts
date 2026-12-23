@@ -4,6 +4,8 @@
 plugins {
     id("anikanso.kmp.compose")
     id("anikanso.metro")
+    // What a bug report says of an Android device is Android code.
+    id("anikanso.android.hosttest")
 }
 
 kotlin {

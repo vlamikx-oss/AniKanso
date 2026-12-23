@@ -145,6 +145,7 @@ class SettingsScreenTest {
                 SettingsScreen(
                     SettingsState(
                         guest = false,
+                        version = PREVIEW_VERSION,
                         viewer = DefaultViewer.copy(lock = lock.value),
                         choices = DefaultChoices,
                     ),
@@ -231,7 +232,11 @@ class SettingsScreenTest {
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 SettingsScreen(
-                    SettingsState(guest = false, choices = DefaultChoices.copy(color = shown.value.first)),
+                    SettingsState(
+                        guest = false,
+                        version = PREVIEW_VERSION,
+                        choices = DefaultChoices.copy(color = shown.value.first),
+                    ),
                     onEvent = {},
                     wallpaper = shown.value.second,
                 )
@@ -276,7 +281,11 @@ class SettingsScreenTest {
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 SettingsScreen(
-                    SettingsState(guest = false, choices = DefaultChoices.copy(theme = theme.value)),
+                    SettingsState(
+                        guest = false,
+                        version = PREVIEW_VERSION,
+                        choices = DefaultChoices.copy(theme = theme.value),
+                    ),
                     onEvent = {},
                 )
             }
@@ -361,11 +370,62 @@ class SettingsScreenTest {
         )
     }
 
-    private fun ComposeUiTest.showViewer(viewer: ViewerState) =
-        show(SettingsState(guest = false, viewer = viewer, choices = DefaultChoices), wallpaper = null)
+    @Test
+    fun aboutClosesThePage() = runComposeUiTest {
+        show()
+
+        val texts = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes()
+            .map { node -> node.config[SemanticsProperties.Text].joinToString(" | ") { it.text } }
+        assertEquals(
+            listOf(
+                "About",
+                "Version | 1.2.0 (1002000)",
+                "Source code",
+                "Privacy policy",
+                "Report a problem",
+                "Data from AniList. AniKanso isn’t affiliated with AniList.",
+                "Theme songs from AnimeThemes.moe",
+                "Inspired by AniHyou",
+            ),
+            texts.takeLast(8),
+        )
+    }
+
+    @Test
+    fun eachRowOfAboutIsReported() = runComposeUiTest {
+        show()
+
+        for (row in listOf("Version", "Source code", "Privacy policy", "Report a problem")) {
+            onNodeWithText(row).performScrollTo().performClick()
+        }
+
+        assertEquals(AboutEvents, events)
+    }
+
+    @Test
+    fun theKeyboardAloneReachesEveryRowOfAbout() = runComposeUiTest {
+        show(guest = false, wallpaper = null)
+
+        onRoot().performKeyInput {
+            // Past the back button and the 15 choices before About.
+            repeat(16) { pressKey(Key.Tab) }
+            repeat(AboutEvents.size) {
+                pressKey(Key.Tab)
+                pressKey(Key.Enter)
+            }
+        }
+
+        assertEquals(AboutEvents, events)
+        onNodeWithText("Report a problem").assertIsDisplayed()
+    }
+
+    private fun ComposeUiTest.showViewer(viewer: ViewerState) = show(
+        SettingsState(guest = false, version = PREVIEW_VERSION, viewer = viewer, choices = DefaultChoices),
+        wallpaper = null,
+    )
 
     private fun ComposeUiTest.show(guest: Boolean = true, wallpaper: Color? = Wallpaper) =
-        show(SettingsState(guest, choices = DefaultChoices), wallpaper)
+        show(SettingsState(guest, PREVIEW_VERSION, choices = DefaultChoices), wallpaper)
 
     private fun ComposeUiTest.show(state: SettingsState, wallpaper: Color?) = setContent {
         AniKansoTheme(colorSource = ColorSource.Vermilion) {
@@ -385,6 +445,14 @@ class SettingsScreenTest {
             hasAnyAncestor(isPopup()),
     ).fetchSemanticsNodes().map { it.config[SemanticsProperties.Text].single().text }
 }
+
+/** What the rows of About report, from the top. */
+private val AboutEvents = listOf<SettingsEvent>(
+    SettingsEvent.VersionClicked,
+    SettingsEvent.SourceCodeClicked,
+    SettingsEvent.PrivacyPolicyClicked,
+    SettingsEvent.ReportProblemClicked,
+)
 
 private val Wallpaper = Color.Cyan
 

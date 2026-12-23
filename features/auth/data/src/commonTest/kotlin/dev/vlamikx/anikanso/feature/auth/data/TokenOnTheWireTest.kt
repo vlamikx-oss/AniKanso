@@ -45,7 +45,13 @@ class TokenOnTheWireTest {
         private val clock = scope.testClock()
         private val dispatchers = TestDispatcherProvider(StandardTestDispatcher(scope.testScheduler))
         private val config = NetworkBindings.provideNetworkConfig(
-            BuildInfo(debug = false, offlineSample = false, aniListClientId = "1"),
+            BuildInfo(
+                debug = false,
+                offlineSample = false,
+                aniListClientId = "1",
+                versionName = "0.1.0",
+                versionCode = 1000,
+            ),
         )
 
         val engine = ScriptedHttpEngine(clock)

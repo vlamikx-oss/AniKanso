@@ -12,7 +12,13 @@ import kotlin.test.assertIs
 
 /** The desktop's own keyring, on the test's dispatcher. */
 internal fun TestScope.keyring(debug: Boolean): SecretServiceKeyring = SecretServiceKeyring(
-    BuildInfo(debug = debug, offlineSample = false, aniListClientId = "59840"),
+    BuildInfo(
+        debug = debug,
+        offlineSample = false,
+        aniListClientId = "59840",
+        versionName = "0.1.0",
+        versionCode = 1000,
+    ),
     TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
 )
 
