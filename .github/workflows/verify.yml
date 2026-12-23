@@ -78,7 +78,7 @@ jobs:
         if: ${{ !cancelled() }}
       # Only main writes the cache, and only this job, which downloads what the other jobs need too.
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ github.ref == 'refs/heads/main' && steps.downloads.outputs.cache-hit != 'true' }}
+        if: ${{ steps.downloads.outputs.cache-hit != 'true' }}
         with:
           path: ${{ env.DOWNLOADS }}
           key: ${{ steps.downloads.outputs.cache-primary-key }}
