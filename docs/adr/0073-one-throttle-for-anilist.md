@@ -1,7 +1,7 @@
 # 0073. One throttle for AniList's rate limit
 
 Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket and the Verify AniList mutation
-behaviour with a token ticket, and on 2026-12-20 and 2026-12-22 (below)
+behaviour with a token ticket, and on 2026-12-20, 2026-12-22 and 2026-12-23 (below)
 
 ## Context
 AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
@@ -125,3 +125,7 @@ The Decision left open what marks a refused token. A token revoked on AniList wa
 A request marked `asViewer()` is never sent without a token. When there is none at the moment it would go out, it fails
 as one with a refused token does. It is for what AniList also answers a Guest, only without what is private, such as
 someone's Library. Every other request still goes out as a Guest's.
+
+## Amendment (2026-12-23): a login's check is never shared
+A request sent `withCandidateToken`, which checks a new token before the login (ADR-0069), shares its answer with no
+identical query in flight: the answer says whose token it was.

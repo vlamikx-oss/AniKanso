@@ -38,6 +38,10 @@ tasks.test {
     val catalog = layout.settingsDirectory.file("../gradle/libs.versions.toml").asFile
     inputs.file(catalog).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("anikanso.versionCatalog", catalog.absolutePath)
+    // The AniList clients' IDs, which AppLinksTest expects in the apps.
+    val gradleProperties = layout.settingsDirectory.file("../gradle.properties").asFile
+    inputs.file(gradleProperties).withPropertyName("gradleProperties").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("anikanso.gradleProperties", gradleProperties.absolutePath)
     // The scripts that ProbeAniListTest runs, and the flow that android-smoke.sh reads the app's ID from.
     val repository = layout.settingsDirectory.dir("..")
     inputs.files(repository.dir("scripts/ci").asFileTree, repository.file(".maestro/smoke.yaml"))

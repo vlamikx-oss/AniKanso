@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.auth.data
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.ViewerEntity
+import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -21,19 +22,25 @@ internal class ScriptedViewerRemoteDataSource(private val clock: Clock) : Viewer
     /** Every call so far, the oldest first. */
     val calls: List<Call> get() = recorded.toList()
 
-    /** Queues [answer] for the next call of [viewer] that has none yet. */
+    /** Queues [answer] for the next call that has none yet. */
     fun enqueueViewer(answer: Result<ViewerEntity>) {
         viewerAnswers += answer
     }
 
-    override suspend fun viewer(lane: Lane): Result<ViewerEntity> {
-        recorded += Call.Viewer(lane, clock.now())
+    override suspend fun viewer(lane: Lane): Result<ViewerEntity> = answer(Call.Viewer(lane, clock.now()))
+
+    override suspend fun viewerOf(candidate: ViewerToken, lane: Lane): Result<ViewerEntity> =
+        answer(Call.ViewerOf(candidate.value, lane, clock.now()))
+
+    private fun answer(call: Call): Result<ViewerEntity> {
+        recorded += call
         return checkNotNull(viewerAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
     /** One call: which method, with what, and when by the test clock. */
     sealed interface Call {
         data class Viewer(val lane: Lane, val at: Instant) : Call
+        data class ViewerOf(val token: String, val lane: Lane, val at: Instant) : Call
     }
 
     companion object {

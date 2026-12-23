@@ -80,6 +80,7 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only.
   The `auth` Feature keeps it in a session file of its own, encrypted on Android and readable by its owner alone on the
   desktop, and works the `Session` out from it. Android backs up the settings file and nothing else (ADR-0069).
+  A login on Android opens AniList's page in a Custom Tab, and `LoginRedirectActivity` takes the redirect with the token.
 - **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
   (`[AF-ARCH-15]`, ADR-0078).
 - **Offline sample:** `-Panikanso.sample.offline=true` swaps each `data` Layer's Apollo remote data source for its
@@ -93,6 +94,8 @@ lists keep `PagingData` out of the State (ADR-0054).
   the last one went, through `Sync` in `core/common` (ADR-0067, ADR-0072).
   `SyncTriggers`, beside it, starts the ones nobody asks for: at launch, on returning to the app, after 6 hours on the
   desktop, and when the network returns after a failed one (ADR-0071, ADR-0072).
+  `BackgroundWork` runs the first Sync after a login. It also starts and stops each `BackgroundJob` with the Session
+  (ADR-0069).
 - **Connectivity:** `Connectivity` in `core/common` says whether there is a network. Android tells it; the desktop works
   it out from its own requests, and tries to connect to AniList while offline (ADR-0071).
 - **The Viewer:** the first of these steps keeps the `viewer` row, which holds their Viewer options. Every `data` Layer

@@ -37,8 +37,9 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         (compose as ExtensionAware).extensions.configure<DesktopExtension> {
             application {
                 mainClass = "$modulePackage.MainKt"
-                // Reaches `run` and every packaged app alike. `main()` hands it to the graph's `BuildInfo`.
+                // These reach `run` and every packaged app alike. `main()` hands them to the graph's `BuildInfo`.
                 if (offlineSample) jvmArgs += "-D$OFFLINE_SAMPLE_PROPERTY=true"
+                jvmArgs += "-D$DESKTOP_CLIENT_ID_PROPERTY=${aniListClientId(DESKTOP_CLIENT_ID_PROPERTY)}"
             }
             configureDesktopPackaging(this, versionProperties().getProperty("versionName"))
         }

@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestQuery
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -40,7 +41,9 @@ class TokenOnTheWireTest {
     private class Wire(scope: TestScope, val store: TokenStore) {
         private val clock = scope.testClock()
         private val dispatchers = TestDispatcherProvider(StandardTestDispatcher(scope.testScheduler))
-        private val config = NetworkBindings.provideNetworkConfig(BuildInfo(debug = false, offlineSample = false))
+        private val config = NetworkBindings.provideNetworkConfig(
+            BuildInfo(debug = false, offlineSample = false, aniListClientId = "1"),
+        )
 
         val engine = ScriptedHttpEngine(clock)
         private val client: ApolloClient = NetworkBindings
@@ -53,6 +56,9 @@ class TokenOnTheWireTest {
         val authorization: List<String?> get() = engine.requests.map { it.header("Authorization") }
 
         suspend fun send(label: String): Result<TestQuery.Data> = client.query(TestQuery(label)).executeForData()
+
+        /** Asks AniList whose token [candidate] is, as a login does. */
+        suspend fun check(candidate: ViewerToken) = ApolloViewerRemoteDataSource(client).viewerOf(candidate)
     }
 
     private fun wireTest(test: suspend Wire.(TestScope) -> Unit): TestResult = runTest {
@@ -91,6 +97,19 @@ class TokenOnTheWireTest {
 
         assertEquals(SessionState.LoggedIn(7), store.state.value)
         assertEquals(listOf("Bearer ${token.value}", "Bearer ${newer.value}"), authorization)
+    }
+
+    @Test
+    fun aLoginIsCheckedWithItsOwnTokenAndItsRefusalLeavesTheSession() = wireTest {
+        val candidate = token(viewerId = 8, expiresAt = TestStart + 2.hours)
+        engine.enqueue(ScriptedAnswer(body = """{"data":{"Viewer":{"id":8,"name":"Eight"}}}"""))
+        engine.enqueue(ScriptedAnswer.InvalidToken)
+
+        assertEquals(8, check(candidate).getOrThrow().id)
+        assertIs<AppError.TokenRefused>(check(candidate).exceptionOrNull())
+
+        assertEquals(List(2) { "Bearer ${candidate.value}" }, authorization)
+        assertEquals(token.value, store.current())
     }
 
     @Test
