@@ -84,6 +84,10 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **Sync:** each Feature that keeps something of the Viewer's contributes a `SyncStep`. `SyncRunner`, in the Composition
   root, runs them in order, one Sync at a time and only while a Viewer is logged in. A screen starts one, and reads how
   the last one went, through `Sync` in `core/common` (ADR-0067, ADR-0072).
+  `SyncTriggers`, beside it, starts the ones nobody asks for: at launch, on returning to the app, after 6 hours on the
+  desktop, and when the network returns after a failed one (ADR-0071, ADR-0072).
+- **Connectivity:** `Connectivity` in `core/common` says whether there is a network. Android tells it; the desktop works
+  it out from its own requests, and tries to connect to AniList while offline (ADR-0071).
 - **The Viewer:** the first of these steps keeps the `viewer` row, which holds their Viewer options. Every `data` Layer
   reads those from the database, for its screens to follow in titles, names, scores and adult content.
 - **The Library:** the next step fetches the entries that changed, usually with one request. After a login, when a

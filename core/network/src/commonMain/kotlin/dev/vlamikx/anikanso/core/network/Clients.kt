@@ -71,13 +71,14 @@ internal fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
 
 /**
  * The AniList client, set up from the same [config]. Every request passes [throttle], and the ones to AniList carry the
- * token of [tokens]. The client runs on [dispatcher], and a test gives it and the throttle virtual time and scripts the
- * server with [engine].
+ * token of [tokens]. How each one went is told to [reports]. The client runs on [dispatcher], and a test gives it and the
+ * throttle virtual time and scripts the server with [engine].
  */
 internal fun createApolloClient(
     config: NetworkConfig,
     throttle: AniListThrottle,
     tokens: TokenSource,
+    reports: ConnectionReports,
     dispatcher: CoroutineDispatcher,
     engine: HttpEngine = DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds),
 ): ApolloClient {
@@ -95,6 +96,7 @@ internal fun createApolloClient(
         .addInterceptor(InFlightQueries(CoroutineScope(SupervisorJob() + dispatcher)))
         .addInterceptor(throttle)
         .addInterceptor(TokenInterceptor(tokens))
+        .addInterceptor(ConnectionReporter(reports))
         .addInterceptor(FailureInterceptor)
         .addHttpHeader("User-Agent", config.userAgent)
     if (config.logRequests) {

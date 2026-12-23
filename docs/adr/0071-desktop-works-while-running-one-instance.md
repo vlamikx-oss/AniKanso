@@ -1,6 +1,6 @@
 # 0071. The desktop app works only while it runs, as one instance, and notifies over D-Bus
 
-Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20 (below)
+Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20 and 2026-12-23 (below)
 
 ## Context
 On Android, the Library sync runs every 6 hours and posts airing and inbox notifications with the app closed. The
@@ -91,3 +91,10 @@ A second launch today starts a second process on the same Room file and session,
   - Every 30 s, it then tries a TCP connection to `graphql.anilist.co:443` with a 5 s timeout. This isn't an AniList
     request and costs nothing against the rate limit.
   - The first success flushes the Outbox, and syncs if the last Sync failed (ADR-0072).
+
+## Amendment (2026-12-23): what counts as offline, and as due
+- **A request that times out** may mean a network that drops everything or an AniList that is slow. The app tries the TCP
+  connection at once, and is offline only if that fails too.
+- **Any answer from AniList** ends being offline as well, an error included. It needn't wait for the next try.
+- **The 5 s cover looking the name up.** Java can't interrupt that, so a try that takes longer is left behind.
+- **With no Sync finished yet,** the 15-minute check syncs, so a launch Sync that failed is tried again.

@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.testing
 import com.apollographql.apollo.api.http.HttpHeader
 import com.apollographql.apollo.api.http.HttpRequest
 import com.apollographql.apollo.api.http.HttpResponse
+import com.apollographql.apollo.exception.ApolloNetworkException
 import com.apollographql.apollo.network.http.HttpEngine
 import kotlinx.coroutines.delay
 import okio.Buffer
@@ -43,6 +44,7 @@ class ScriptedHttpEngine(private val clock: Clock) : HttpEngine {
         )
         val answer = checkNotNull(answers.removeFirstOrNull()) { "No answer is queued for request ${recorded.size}." }
         delay(answer.after)
+        answer.failure?.let { throw ApolloNetworkException("The scripted network failure", it) }
         return HttpResponse.Builder(answer.status)
             .headers(answer.httpHeaders())
             .body(Buffer().writeUtf8(answer.body))
@@ -79,6 +81,8 @@ data class ScriptedAnswer(
     val date: String? = null,
     /** How long the server takes to answer. */
     val after: Duration = Duration.ZERO,
+    /** Thrown instead of answering, as the real engine does when the network is down. */
+    val failure: Exception? = null,
 ) {
     internal fun httpHeaders(): List<HttpHeader> = listOfNotNull(
         retryAfter?.let { HttpHeader("Retry-After", it.inWholeSeconds.toString()) },

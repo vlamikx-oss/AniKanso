@@ -33,6 +33,8 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
             implementation(libs.kermit)
+            // The lifecycle of the whole app, which a Sync on returning to it follows.
+            implementation(libs.lifecycle.runtime.compose)
             implementation(libs.lifecycle.viewmodel.navigation3)
             implementation(libs.metrox.viewmodel.compose)
             implementation(libs.navigation3.ui)
@@ -42,6 +44,10 @@ kotlin {
             implementation(project(":core:testing"))
             implementation(project(":features:auth:testing"))
             implementation(libs.kotlinx.coroutines.test)
+        }
+        androidMain.dependencies {
+            // Tells when the app comes to the foreground, whichever Activity does.
+            implementation(libs.lifecycle.process)
         }
         jvmMain.dependencies {
             // `api`, because the desktop entry point passes `AppDirs` and `BuildInfo` in.

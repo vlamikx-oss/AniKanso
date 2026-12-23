@@ -26,9 +26,9 @@ private const val SMOKE_TEST_PASSED = "anikanso: smoke test: the first frame was
 private val log = Logger.withTag("DesktopShell")
 
 /**
- * Runs the desktop app: sets up logging, creates the dependency graph and opens the window, with the app's menu bar,
- * where the user left it the last time (ADR-0050). Keeps where the window is once it is closed, and exits the
- * process. A smoke test keeps nothing.
+ * Runs the desktop app: sets up logging, creates the dependency graph, starts the automatic Syncs and opens the
+ * window, with the app's menu bar, where the user left it the last time (ADR-0050). Keeps where the window is once it is
+ * closed, and exits the process. A smoke test keeps nothing.
  *
  * [appDirs] says where the app keeps its files, and [icon] is the window's, the same as the launcher's. With
  * [smokeTest], the app prints [SMOKE_TEST_PASSED] and exits once the window has drawn its first frame:
@@ -37,6 +37,7 @@ private val log = Logger.withTag("DesktopShell")
 fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeTest: Boolean): Nothing {
     configureLogging(buildInfo)
     val graph = createGraphFactory<AppGraph.Factory>().create(appDirs, buildInfo)
+    graph.syncTriggers.startOnDesktop()
     // Read before the window opens, so it opens in its place rather than moving there.
     val windowState = runBlocking { graph.settingsStore.restoredWindowState(screenBounds()) }
     var floatingBounds: State<FloatingBounds>? = null

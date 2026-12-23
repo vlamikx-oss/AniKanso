@@ -134,3 +134,20 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
   store.
 - **A deletion while a walk is between two pages** moves the later entries up, so the walk can miss one. The daily full
   fetch brings it.
+
+## Amendment (2026-12-23): how the triggers run
+- **Returning to the foreground** is the whole app's, not one Activity's, so a rotation isn't a return. AndroidX's
+  `ProcessLifecycleOwner` tells it, from `androidx.lifecycle:lifecycle-process`. AndroidX libraries already brought it
+  in; `app:shared` now declares it. Its version has to match the Lifecycle that the template uses, so it is in
+  `gradle/libs.versions.toml` (ADR-0029). Counting started Activities ourselves would redo what it does, its wait for a
+  rotation included.
+- **A cold start is the first return.** WorkManager can start the process with no screen, and then the first return
+  follows the 15-minute rule too.
+- **No Sync finished yet** counts as due, on a return and at the desktop's 15-minute check. So the check tries a failed
+  launch Sync again.
+- **The network returning** waits for a Sync that still runs, which may have begun without a network and be about to fail.
+- **Knowing whether there is a network** is `Connectivity` in `core:common`. Android follows the default network and asks
+  for the `ACCESS_NETWORK_STATE` permission, which Android grants without asking anyone. An app that Android
+  itself keeps off the network, as it does in the background from Android 15 on, counts as offline. So coming back to the
+  app retries a Sync that failed there, whatever the 15-minute rule says. The desktop follows its own requests
+  (ADR-0071).
