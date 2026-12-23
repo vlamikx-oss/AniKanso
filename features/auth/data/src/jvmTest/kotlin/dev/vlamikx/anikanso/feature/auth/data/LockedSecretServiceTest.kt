@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.InMemorySessionFile
 import dev.vlamikx.anikanso.core.testing.TestStart
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.purejava.secret.api.Collection
 import org.purejava.secret.api.Service
@@ -15,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
 /**
@@ -37,6 +39,10 @@ class LockedSecretServiceTest {
         withTokenStore(file, keyring = keyring(debug = false)) { store ->
             assertNull(store.current())
             assertEquals(SessionState.Lapsed(7), store.state.value)
+            assertTrue(
+                currentTime >= KeyringPromptGate.WINDOW_LIMIT.inWholeMilliseconds,
+                "the prompt waited for a window",
+            )
         }
 
         val newFile = InMemorySessionFile()
