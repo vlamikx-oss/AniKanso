@@ -6,17 +6,23 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -27,41 +33,67 @@ import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.resources.generated.resources.see_all
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.media.MediaPoster
 import dev.vlamikx.anikanso.core.ui.media.MediaPosterPlaceholder
-import dev.vlamikx.anikanso.feature.discover.domain.Chart
+import dev.vlamikx.anikanso.core.ui.media.SeeAllTile
+import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_popular
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_popular_manhwa
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_popular_this_season
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_top_100
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_trending
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_upcoming_next_season
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
-/** A row of the landing: its title, and the posters, the placeholders or the failure of its Chart. */
+/**
+ * A row of the landing: its title, and the posters, the placeholders or the failure of its list. [onSeeAll] opens the
+ * whole list, from the header and from the last tile. A row without it has nothing to open yet.
+ */
 @Composable
-internal fun ChartRowItem(row: ChartRow, onRetry: () -> Unit) {
+internal fun LandingRowItem(shown: ShownRow, onRetry: () -> Unit, onSeeAll: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
-        Text(
-            text = stringResource(row.chart.rowTitle),
-            modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        when (val content = row.content) {
+        Header(stringResource(shown.row.title), onSeeAll)
+        when (val content = shown.content) {
             RowContent.Loading -> LoadingPosters()
             is RowContent.Failed -> LoadFailureMessage(content.failure, onRetry, Modifier.heightIn(min = MessageHeight))
-            is RowContent.Loaded -> Posters(content.media, content.titleLanguage)
+            is RowContent.Loaded -> Posters(content.media, content.titleLanguage, onSeeAll)
         }
     }
 }
 
 @Composable
-private fun Posters(media: ImmutableList<MediaCard>, titleLanguage: TitleLanguage) {
-    LazyRow(contentPadding = RowPadding, horizontalArrangement = Arrangement.spacedBy(PosterGap)) {
-        items(media, key = { it.id }) {
-            MediaPoster(it, titleLanguage, modifier = Modifier.testTag(TestTags.CHART_CARD))
+private fun Header(title: String, onSeeAll: (() -> Unit)?) {
+    Row(
+        // As tall with the button as without it, so that every row starts as far below its header.
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = AniKansoTheme.spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (onSeeAll != null) {
+            TextButton(onClick = onSeeAll, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+                Text(stringResource(SharedRes.string.see_all))
+            }
         }
+    }
+}
+
+@Composable
+private fun Posters(media: ImmutableList<MediaCard>, titleLanguage: TitleLanguage, onSeeAll: (() -> Unit)?) {
+    LazyRow(contentPadding = RowPadding, horizontalArrangement = Arrangement.spacedBy(PosterGap)) {
+        items(media) { MediaPoster(it, titleLanguage, modifier = Modifier.testTag(TestTags.CHART_CARD)) }
+        if (onSeeAll != null) item { SeeAllTile(onSeeAll) }
     }
 }
 
@@ -84,9 +116,14 @@ private fun LoadingPosters() {
     }
 }
 
-private val Chart.rowTitle: StringResource
+private val LandingRow.title: StringResource
     get() = when (this) {
-        Chart.TRENDING_ANIME -> Res.string.row_trending
+        LandingRow.TRENDING_ANIME, LandingRow.TRENDING_MANGA -> Res.string.row_trending
+        LandingRow.POPULAR_THIS_SEASON -> Res.string.row_popular_this_season
+        LandingRow.UPCOMING_NEXT_SEASON -> Res.string.row_upcoming_next_season
+        LandingRow.POPULAR_ANIME, LandingRow.POPULAR_MANGA -> Res.string.row_popular
+        LandingRow.POPULAR_MANHWA -> Res.string.row_popular_manhwa
+        LandingRow.TOP_100_ANIME, LandingRow.TOP_100_MANGA -> Res.string.row_top_100
     }
 
 private val RowPadding: PaddingValues

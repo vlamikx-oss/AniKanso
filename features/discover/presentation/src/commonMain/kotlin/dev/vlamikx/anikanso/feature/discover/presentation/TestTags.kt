@@ -12,4 +12,9 @@ internal object TestTags {
 
     /** Each poster in a Chart's row, once the row has loaded. */
     const val CHART_CARD = "discover-chart-card"
+
+    const val CHART_SCREEN = "discover-chart-screen"
+
+    /** Each title of a whole Chart. */
+    const val CHART_TITLE = "discover-chart-title"
 }

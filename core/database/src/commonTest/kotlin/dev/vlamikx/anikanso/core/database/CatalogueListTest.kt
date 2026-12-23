@@ -22,6 +22,7 @@ import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -99,6 +100,38 @@ class CatalogueListTest {
             assertSame(error, assertIs<LoadState.Error>(loadStates.mediator?.refresh).error)
         }
         assertEquals(before?.fetchedAt, key()?.fetchedAt)
+    }
+
+    @Test
+    fun everyRefreshSaysHowItEnded() = runListTest {
+        val ends = mutableListOf<Throwable?>()
+        val error = AppError.Network()
+
+        scope.showPaged(pager(onRefreshed = { ends += it }).flow) {
+            runUntilIdle()
+            assertEquals(listOf<Throwable?>(null), ends)
+
+            answers[1] = { Result.failure(error) }
+            refresh()
+            runUntilIdle()
+            assertEquals(listOf<Throwable?>(null, error), ends)
+
+            // The next page isn't a refresh.
+            scrollToEnd()
+            runUntilIdle()
+            assertEquals(2, ends.size)
+        }
+    }
+
+    @Test
+    fun aRefreshThatIsCancelledHasEndedToo() = runListTest {
+        val ends = mutableListOf<Throwable?>()
+        answers[1] = { awaitCancellation() }
+
+        scope.showPaged(pager(onRefreshed = { ends += it }).flow) { runUntilIdle() }
+        scope.testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf<Throwable?>(null), ends)
     }
 
     @Test
@@ -310,9 +343,9 @@ class CatalogueListTest {
         }
 
         @OptIn(ExperimentalPagingApi::class)
-        fun pager() = Pager(
+        fun pager(onRefreshed: (Throwable?) -> Unit = {}) = Pager(
             config = CataloguePaging,
-            remoteMediator = list().mediator(),
+            remoteMediator = list().mediator(onRefreshed),
             pagingSourceFactory = { database.pagedListDao().media(LABEL, showAdult = false) },
         )
 

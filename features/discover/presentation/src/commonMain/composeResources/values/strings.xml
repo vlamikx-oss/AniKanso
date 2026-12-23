@@ -1,6 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discover_title">Discover</string>
+    <!-- The switch between the rows of anime and those of manga. -->
+    <string name="type_anime">Anime</string>
+    <string name="type_manga">Manga</string>
     <!-- A row of titles that people are most active about at the moment. -->
     <string name="row_trending">Trending now</string>
+    <!-- The anime of the current season of the year, and of the one after it. -->
+    <string name="row_popular_this_season">Popular this season</string>
+    <string name="row_upcoming_next_season">Upcoming next season</string>
+    <string name="row_popular">All-time popular</string>
+    <!-- Manhwa are comics from South Korea. -->
+    <string name="row_popular_manhwa">Popular manhwa</string>
+    <!-- The hundred titles with the best scores. -->
+    <string name="row_top_100">Top 100</string>
+    <!-- The same lists in full, each the title of a screen of its own. -->
+    <string name="chart_trending_anime">Trending anime</string>
+    <string name="chart_trending_manga">Trending manga</string>
+    <string name="chart_popular_anime">All-time popular anime</string>
+    <string name="chart_popular_manga">All-time popular manga</string>
+    <string name="chart_popular_manhwa">Popular manhwa</string>
+    <string name="chart_top_100_anime">Top 100 anime</string>
+    <string name="chart_top_100_manga">Top 100 manga</string>
 </resources>

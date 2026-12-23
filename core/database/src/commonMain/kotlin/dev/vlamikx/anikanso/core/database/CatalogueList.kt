@@ -99,9 +99,14 @@ class CatalogueList(
     /**
      * Fills the list for a `Pager`. Opening the list within its TTL fetches nothing. Past it, the stale list shows while
      * page 1 is fetched. A refresh that the Pager is asked for, such as a pull-to-refresh, always fetches.
+     *
+     * [onRefreshed] is told each time a refresh ends, with its failure if it had one, so that a screen knows when the one
+     * it asked for is over. The Pager's load states can't tell that: a fast refresh may never show in them.
      */
     @OptIn(ExperimentalPagingApi::class) // `RemoteMediator`. Every opt-in is allowed where an API needs it (ADR-0014).
-    fun <T : Any> mediator(): RemoteMediator<Int, T> = object : RemoteMediator<Int, T>() {
+    fun <T : Any> mediator(
+        onRefreshed: (failure: Throwable?) -> Unit = {},
+    ): RemoteMediator<Int, T> = object : RemoteMediator<Int, T>() {
 
         override suspend fun initialize(): InitializeAction {
             val key = databaseAccess {
@@ -115,7 +120,7 @@ class CatalogueList(
         // An empty list may be appended to before the refresh that is still to come, so only a refresh fills it.
         override suspend fun load(loadType: LoadType, state: PagingState<Int, T>): MediatorResult {
             val result = when (loadType) {
-                LoadType.REFRESH -> refresh()
+                LoadType.REFRESH -> refresh(onRefreshed)
 
                 LoadType.APPEND -> if (state.isEmpty()) databaseAccess { reachedEnd() } else append()
 
@@ -123,6 +128,17 @@ class CatalogueList(
                 LoadType.PREPEND -> Result.success(true)
             }
             return result.fold(onSuccess = MediatorResult::Success, onFailure = MediatorResult::Error)
+        }
+    }
+
+    /** The [refresh] of a mediator, which says when it is over and how it ended. */
+    private suspend fun refresh(onRefreshed: (failure: Throwable?) -> Unit): Result<Boolean> {
+        var failure: Throwable? = null
+        try {
+            return refresh().onFailure { failure = it }
+        } finally {
+            // One that was cancelled, as when the screen changes to another list, is over too.
+            onRefreshed(failure)
         }
     }
 

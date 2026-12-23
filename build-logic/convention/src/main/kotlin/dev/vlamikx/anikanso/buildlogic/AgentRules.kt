@@ -324,10 +324,10 @@ internal enum class AgentRule(
     RELEASE_06(
         "AF-RELEASE-06",
         "The packaged desktop app, started with `--smoke-test` on a virtual display, draws Home and exits with " +
-            "code 0.",
+            "code 0. With `--smoke-test=live` it loads Discover's first Chart from AniList first.",
         "read the app's output for the error; for a missing java.* or jdk.* class, add the module that " +
             "`:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt",
-        "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify`",
+        "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify` and in `ciRelease`",
         "0049-desktop-testing.md",
     ),
     RELEASE_07(

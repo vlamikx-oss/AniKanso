@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.app.desktop
 
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Density
+import dev.vlamikx.anikanso.app.shared.SmokeTest
 import dev.vlamikx.anikanso.app.shared.runDesktopApp
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
@@ -19,8 +20,8 @@ private const val DEBUG_PROPERTY = "anikanso.debug"
 /** Set when the app was built with `-Panikanso.sample.offline=true`, to run on the bundled sample data. */
 private const val OFFLINE_SAMPLE_PROPERTY = "anikanso.sample.offline"
 
-/** The argument `scripts/ci/desktop-smoke.sh` starts the packaged app with: it exits once Home is drawn. */
-private const val SMOKE_TEST_ARGUMENT = "--smoke-test"
+/** The arguments `scripts/ci/desktop-smoke.sh` starts the packaged app with, one at a time. */
+private val SmokeTestArguments = mapOf("--smoke-test" to SmokeTest.HomeDrawn, "--smoke-test=live" to SmokeTest.Live)
 
 /** The window's icon in this module's resources. The packages' launcher entry has a PNG made from it. */
 private const val ICON_RESOURCE = "anikanso.svg"
@@ -33,7 +34,7 @@ fun main(args: Array<String>) {
             offlineSample = System.getProperty(OFFLINE_SAMPLE_PROPERTY).toBoolean(),
         ),
         icon = appIcon(),
-        smokeTest = SMOKE_TEST_ARGUMENT in args,
+        smokeTest = args.firstNotNullOfOrNull(SmokeTestArguments::get),
     )
 }
 

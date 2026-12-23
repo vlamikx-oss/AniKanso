@@ -22,6 +22,16 @@
     <string name="format_manga">Manga</string>
     <string name="format_novel">Roman</string>
     <string name="format_one_shot">One-Shot</string>
+    <plurals name="episode_count">
+        <item quantity="one">%1$d Folge</item>
+        <item quantity="other">%1$d Folgen</item>
+    </plurals>
+    <plurals name="chapter_count">
+        <item quantity="one">%1$d Kapitel</item>
+        <item quantity="other">%1$d Kapitel</item>
+    </plurals>
+    <string name="rank">#%1$d</string>
+    <string name="see_all">Alle anzeigen</string>
     <string name="entry_status_watching">Schaue ich</string>
     <string name="entry_status_reading">Lese ich</string>
     <string name="entry_status_rewatching">Schaue ich erneut</string>

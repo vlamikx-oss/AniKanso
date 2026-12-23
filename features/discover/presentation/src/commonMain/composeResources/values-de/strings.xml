@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discover_title">Entdecken</string>
+    <string name="type_anime">Anime</string>
+    <string name="type_manga">Manga</string>
     <string name="row_trending">Gerade im Trend</string>
+    <string name="row_popular_this_season">Beliebt in dieser Season</string>
+    <string name="row_upcoming_next_season">Demnächst in der nächsten Season</string>
+    <string name="row_popular">Beliebt aller Zeiten</string>
+    <string name="row_popular_manhwa">Beliebte Manhwa</string>
+    <string name="row_top_100">Top 100</string>
+    <string name="chart_trending_anime">Anime im Trend</string>
+    <string name="chart_trending_manga">Manga im Trend</string>
+    <string name="chart_popular_anime">Beliebteste Anime aller Zeiten</string>
+    <string name="chart_popular_manga">Beliebteste Manga aller Zeiten</string>
+    <string name="chart_popular_manhwa">Beliebte Manhwa</string>
+    <string name="chart_top_100_anime">Top 100 Anime</string>
+    <string name="chart_top_100_manga">Top 100 Manga</string>
 </resources>
