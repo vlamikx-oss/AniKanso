@@ -23,10 +23,12 @@ import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
@@ -64,11 +66,15 @@ class LoginRepositoryImplTest {
     )
 
     /** Starts the app on [file], with [storedViewerId]'s data on the device if there is one, and a paged list. */
-    private fun loginTest(storedViewerId: Int? = null, test: suspend Setup.() -> Unit): TestResult = runTest {
+    private fun loginTest(
+        storedViewerId: Int? = null,
+        keyring: Keyring = NoKeyringExpected,
+        test: suspend Setup.() -> Unit,
+    ): TestResult = runTest {
         withDatabase { database ->
             storedViewerId?.let { database.viewerWriteDao().replace(viewer(it)) }
             database.remoteKeyDao().upsert(pagedList)
-            withTokenStore(file, DatabaseViewer(database)) { store ->
+            withTokenStore(file, DatabaseViewer(database), keyring = keyring) { store ->
                 store.awaitState()
                 val remote = ScriptedViewerRemoteDataSource(testClock())
                 val buildInfo = BuildInfo(debug = false, offlineSample = false, aniListClientId = "59839")
@@ -140,6 +146,23 @@ class LoginRepositoryImplTest {
 
         assertEquals(emptyList(), remote.calls)
         assertEquals(SessionState.Guest, store.state.value)
+    }
+
+    @Test
+    fun aLockedKeyringStopsALoginBeforeItDeletesAnything() =
+        loginTest(storedViewerId = 8, keyring = FakeKeyring(FakeKeyring.Condition.Locked)) {
+            remote.enqueueViewer(Result.success(viewer(id = 7)))
+
+            assertIs<AppError.KeyringLocked>(repository.logIn(token.value).exceptionOrNull())
+
+            assertEquals(SessionState.Lapsed(8), store.state.value)
+            assertEquals(8, database.viewerDao().id())
+        }
+
+    @Test
+    fun whatIsNoJwtIsNoToken() = loginTest {
+        assertFalse(repository.isToken("not a JWT"))
+        assertTrue(repository.isToken(token.value))
     }
 
     @Test

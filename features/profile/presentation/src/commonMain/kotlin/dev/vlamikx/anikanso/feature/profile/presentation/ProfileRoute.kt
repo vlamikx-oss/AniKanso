@@ -11,14 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.offer
 import dev.vlamikx.anikanso.core.ui.offerRetry
+import dev.vlamikx.anikanso.core.ui.openIfPossible
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.log_in
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.log_in_to_refresh
@@ -69,12 +68,3 @@ internal fun ProfileRoute(
 
 private suspend fun SnackbarHostState.offerLogin(): Boolean =
     offer(getString(Res.string.log_in_to_refresh), getString(Res.string.log_in))
-
-/** Opens [url], unless the device has nothing that opens web pages, which isn't worth a crash. */
-private fun UriHandler.openIfPossible(url: String) {
-    try {
-        openUri(url)
-    } catch (e: IllegalArgumentException) {
-        Logger.withTag("ProfileRoute").w(e) { "Nothing here opens web pages." }
-    }
-}

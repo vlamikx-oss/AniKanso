@@ -25,6 +25,8 @@ set -eu
 # SHAs current.
 allowed="
 actions/checkout
+actions/cache/restore
+actions/cache/save
 actions/setup-java
 gradle/actions/setup-gradle
 actions/upload-artifact

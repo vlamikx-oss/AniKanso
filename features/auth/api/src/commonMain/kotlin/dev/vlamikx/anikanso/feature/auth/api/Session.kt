@@ -15,6 +15,12 @@ interface Session {
      */
     val state: StateFlow<SessionState>
 
+    /**
+     * Whether the login is in a file that only its owner can read, because this computer has no keyring. It is for Settings
+     * to say so under the Viewer's name. Always false on Android, which encrypts the file.
+     */
+    val keptWithoutKeyring: StateFlow<Boolean>
+
     /** Who is using the app, once the stored Session has been read. */
     suspend fun awaitState(): SessionState
 }
