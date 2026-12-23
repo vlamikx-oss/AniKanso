@@ -10,7 +10,6 @@ import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 fun ColorSetting.toColorSource(): ColorSource = when (this) {
     ColorSetting.Wallpaper -> ColorSource.Wallpaper
     ColorSetting.Vermilion -> ColorSource.Vermilion
-    ColorSetting.Red -> ColorSource.Red
     ColorSetting.Orange -> ColorSource.Orange
     ColorSetting.Yellow -> ColorSource.Yellow
     ColorSetting.Green -> ColorSource.Green

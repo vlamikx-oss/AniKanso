@@ -74,7 +74,7 @@ class SettingsScreenTest {
     /** Each stored colour, and the swatch that is picked with and without the wallpaper's colours. */
     @Test
     fun wallpaperIsOfferedOnlyWithDynamicColourAndShowsAsVermilionWithoutIt() = runComposeUiTest {
-        val accents = listOf("Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink")
+        val accents = listOf("Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink")
         val withDynamicColor = listOf("Wallpaper", "Vermilion") + accents
         val withoutDynamicColor = listOf("Vermilion") + accents
         val cases = ColorSetting.entries.flatMapIndexed { index, stored ->
@@ -184,8 +184,8 @@ class SettingsScreenTest {
             pressKey(Key.Tab)
             pressKey(Key.DirectionRight)
             pressKey(Key.Spacebar)
-            // Past the other seven accents to the switch, and to the list layouts.
-            repeat(8) { pressKey(Key.Tab) }
+            // Past the other six accents to the switch, and to the list layouts.
+            repeat(7) { pressKey(Key.Tab) }
             pressKey(Key.Spacebar)
             pressKey(Key.Tab)
             pressKey(Key.Tab)
@@ -208,7 +208,7 @@ class SettingsScreenTest {
             listOf(
                 SettingsEvent.BackClicked,
                 SettingsEvent.ThemePicked(ThemeSetting.Light),
-                SettingsEvent.ColorPicked(ColorSetting.Red),
+                SettingsEvent.ColorPicked(ColorSetting.Orange),
                 SettingsEvent.PureBlackSwitched(on = true),
                 SettingsEvent.ListLayoutPicked(ListLayout.Compact),
                 SettingsEvent.VoiceActorLanguagePicked(VoiceActorLanguage.ENGLISH),

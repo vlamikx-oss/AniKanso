@@ -16,7 +16,6 @@
     <!-- The colours the app can take, each the name of a swatch. The first takes them from the phone's wallpaper. -->
     <string name="color_wallpaper">Wallpaper</string>
     <string name="color_vermilion">Vermilion</string>
-    <string name="color_red">Red</string>
     <string name="color_orange">Orange</string>
     <string name="color_yellow">Yellow</string>
     <string name="color_green">Green</string>

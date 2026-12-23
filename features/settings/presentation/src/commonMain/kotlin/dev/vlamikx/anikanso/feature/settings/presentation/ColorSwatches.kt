@@ -34,7 +34,6 @@ import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.co
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.color_orange
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.color_pink
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.color_purple
-import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.color_red
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.color_teal
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.color_vermilion
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.color_wallpaper
@@ -106,7 +105,6 @@ private val ColorSetting.label: StringResource
     get() = when (this) {
         ColorSetting.Wallpaper -> Res.string.color_wallpaper
         ColorSetting.Vermilion -> Res.string.color_vermilion
-        ColorSetting.Red -> Res.string.color_red
         ColorSetting.Orange -> Res.string.color_orange
         ColorSetting.Yellow -> Res.string.color_yellow
         ColorSetting.Green -> Res.string.color_green

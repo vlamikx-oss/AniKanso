@@ -10,7 +10,6 @@ enum class ColorSetting {
 
     /** The app's own colour. */
     Vermilion,
-    Red,
     Orange,
     Yellow,
     Green,

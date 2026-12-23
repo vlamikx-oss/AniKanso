@@ -68,7 +68,6 @@ class SettingsRepositoryImplTest {
         val storedNames = mapOf(
             ColorSetting.Wallpaper to "wallpaper",
             ColorSetting.Vermilion to "vermilion",
-            ColorSetting.Red to "red",
             ColorSetting.Orange to "orange",
             ColorSetting.Yellow to "yellow",
             ColorSetting.Green to "green",

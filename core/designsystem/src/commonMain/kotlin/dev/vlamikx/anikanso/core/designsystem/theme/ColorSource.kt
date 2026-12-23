@@ -8,7 +8,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Where the app's colours come from: the wallpaper, the app's own vermilion or one of eight accents (ADR-0074). [seed] is
+ * Where the app's colours come from: the wallpaper, the app's own vermilion or one of seven accents (ADR-0074). [seed] is
  * the colour the scheme is generated from, or null for [Wallpaper], whose scheme the system generates.
  */
 enum class ColorSource(val seed: Color?) {
@@ -17,7 +17,6 @@ enum class ColorSource(val seed: Color?) {
 
     /** The app's own colour, the seal's on its icon. Android's vermilion in `colors.xml` is the same. */
     Vermilion(VermilionSeed),
-    Red(RedSeed),
     Orange(OrangeSeed),
     Yellow(YellowSeed),
     Green(GreenSeed),
@@ -44,7 +43,6 @@ enum class ColorSource(val seed: Color?) {
 fun ColorSource.swatchColor(): Color? = seed ?: dynamicColorScheme(LocalThemeTone.current.dark)?.primary
 
 private val VermilionSeed = Color(0xFFD9381E)
-private val RedSeed = Color(0xFFE53935)
 private val OrangeSeed = Color(0xFFFB8C00)
 private val YellowSeed = Color(0xFFFDD835)
 private val GreenSeed = Color(0xFF43A047)
