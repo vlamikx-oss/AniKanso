@@ -41,8 +41,8 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
                 // These reach `run` and every packaged app alike. `main()` hands them to the graph's `BuildInfo`.
                 if (offlineSample) jvmArgs += "-D$OFFLINE_SAMPLE_PROPERTY=true"
                 jvmArgs += "-D$DESKTOP_CLIENT_ID_PROPERTY=${aniListClientId(DESKTOP_CLIENT_ID_PROPERTY)}"
-                jvmArgs += "-Danikanso.versionName=${version.getProperty("versionName")}"
-                jvmArgs += "-Danikanso.versionCode=${version.getProperty("versionCode")}"
+                jvmArgs += "-D$VERSION_NAME_PROPERTY=${version.getProperty("versionName")}"
+                jvmArgs += "-D$VERSION_CODE_PROPERTY=${version.getProperty("versionCode")}"
             }
             configureDesktopPackaging(this, version.getProperty("versionName"))
         }
@@ -62,3 +62,7 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
         ciCheck("test")
     }
 }
+
+/** The system properties that give the desktop app the version literals, which Android has in its `BuildConfig`. */
+private const val VERSION_NAME_PROPERTY = "anikanso.versionName"
+private const val VERSION_CODE_PROPERTY = "anikanso.versionCode"

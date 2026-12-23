@@ -82,7 +82,7 @@
     <string name="about_version">Version</string>
     <!-- What a tap on the version does, for a screen reader: "Double-tap to copy". -->
     <string name="about_copy">Copy</string>
-    <!-- Shown for a moment after that tap. -->
+    <!-- Shown for a moment after that tap, unless the system says so itself. -->
     <string name="version_copied">Version copied</string>
     <!-- These three open a page on GitHub in the browser. -->
     <string name="about_source_code">Source code</string>

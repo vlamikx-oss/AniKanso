@@ -47,8 +47,7 @@ class SettingsScreenLocaleTest {
                             version = PREVIEW_VERSION,
                             choices = DefaultChoices,
                         ),
-                        onEvent = {
-                        },
+                        onEvent = {},
                     )
                 }
             }

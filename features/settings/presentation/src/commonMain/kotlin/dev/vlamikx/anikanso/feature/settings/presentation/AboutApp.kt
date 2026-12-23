@@ -18,7 +18,8 @@ internal class AboutApp(buildInfo: BuildInfo, private val deviceInfo: DeviceInfo
 
     /**
      * GitHub's bug form, with what the app knows filled in. The names are the ids of the fields in
-     * `.github/ISSUE_TEMPLATE/bug_report.yml`. Nothing is reported until the user sends the form.
+     * `.github/ISSUE_TEMPLATE/bug_report.yml`. GitHub sees them once the page opens, and they are public only once the
+     * user sends the form.
      */
     suspend fun bugReportUrl(): String {
         val device = deviceInfo.read()

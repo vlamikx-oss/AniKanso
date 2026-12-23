@@ -20,6 +20,10 @@ The app downloads the data it shows, and nothing else, from the service it displ
 Like any web server, that service sees your device's IP address when the app asks it for data. The app sends no
 identifier of you or of your device.
 
+**Report a problem**, in the settings, opens GitHub's bug form in your browser. Its link holds the app's version and your
+device and system, such as "Google Pixel 8, Android 16", so that the form is already filled in. You can change them
+before you send the form. A report you send is a public issue.
+
 ## Permissions
 
 On Android the app asks for two permissions:

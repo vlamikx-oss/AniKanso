@@ -3,6 +3,8 @@
 
 plugins {
     id("anikanso.feature.presentation")
+    // "Report a problem" fills in the form, and a test compares the two.
+    id("anikanso.bugreport.form")
 }
 
 kotlin {
@@ -18,11 +20,4 @@ kotlin {
             implementation(project(":features:settings:testing"))
         }
     }
-}
-
-// "Report a problem" fills in this form, and a test compares the two.
-tasks.withType<Test>().configureEach {
-    val form = isolated.rootProject.projectDirectory.file(".github/ISSUE_TEMPLATE/bug_report.yml")
-    inputs.file(form).withPropertyName("bugReportForm").withPathSensitivity(PathSensitivity.RELATIVE)
-    systemProperty("anikanso.bugReportForm", form.asFile.absolutePath)
 }
