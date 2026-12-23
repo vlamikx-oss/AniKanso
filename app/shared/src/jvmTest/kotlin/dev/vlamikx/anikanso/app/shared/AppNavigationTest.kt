@@ -96,16 +96,22 @@ class AppNavigationTest {
     fun `the field on Discover opens the search, which finds titles and people as someone types`() = runComposeUiTest {
         val graph = sampleGraph()
         setContent { App(graph) }
+        awaitScreen("home-screen")
         onNodeWithTag("app-discover").performClick()
         awaitScreen("discover-screen")
 
         onNodeWithTag("discover-open-search").performClick()
         awaitScreen("discover-search-screen")
         onNodeWithTag("discover-search-field").assertIsFocused().performTextInput("last tick")
-        awaitText("The Last Ticket")
+        // Not by its title: the language of that depends on whether the Viewer has been loaded yet.
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("discover-search-result").fetchSemanticsNodes().size == 1
+        }
         onNodeWithTag("discover-search-field").performTextReplacement("paper")
         onNodeWithText("Studios").performClick()
-        awaitText("Studio Paperlantern")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithText("Studio Paperlantern").fetchSemanticsNodes().isNotEmpty()
+        }
 
         goBack()
         awaitScreen("discover-screen")
@@ -119,10 +125,6 @@ class AppNavigationTest {
 
     private fun ComposeUiTest.goBack() = onRoot().performKeyInput {
         withKeyDown(Key.AltLeft) { pressKey(Key.DirectionLeft) }
-    }
-
-    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
-        onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
     /** Waits until [tag] is the only screen: the one before it is gone once the change has been animated. */
