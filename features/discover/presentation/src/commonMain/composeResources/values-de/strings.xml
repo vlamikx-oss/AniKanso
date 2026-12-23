@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discover_title">Entdecken</string>
-    <string name="type_anime">Anime</string>
-    <string name="type_manga">Manga</string>
     <string name="row_trending">Gerade im Trend</string>
     <string name="row_popular_this_season">Beliebt in dieser Season</string>
     <string name="row_upcoming_next_season">Demnächst in der nächsten Season</string>

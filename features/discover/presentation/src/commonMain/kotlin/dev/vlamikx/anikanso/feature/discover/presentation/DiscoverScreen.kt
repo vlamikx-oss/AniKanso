@@ -44,6 +44,7 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.core.ui.refreshMessage
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
@@ -89,7 +90,13 @@ internal fun DiscoverScreen(
                 verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.large),
             ) {
                 if (state.type != null) {
-                    item { TypeSwitch(state.type, onPick = { onEvent(DiscoverEvent.TypePicked(it)) }) }
+                    item {
+                        TypeSwitch(
+                            selected = state.type,
+                            onPick = { onEvent(DiscoverEvent.TypePicked(it)) },
+                            modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium),
+                        )
+                    }
                 }
                 items(state.rows, key = { it.row }) { shown ->
                     LandingRowItem(
