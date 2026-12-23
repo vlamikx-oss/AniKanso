@@ -72,7 +72,13 @@ class LibraryOnTheWireTest {
 
         val engine = ScriptedHttpEngine(clock)
         private val client: ApolloClient = NetworkBindings
-            .provideApolloClient(config, AniListThrottle(clock, dispatchers), tokens = this, IgnoredReports, dispatchers)
+            .provideApolloClient(
+                config,
+                AniListThrottle(clock, dispatchers),
+                tokens = this,
+                IgnoredReports,
+                dispatchers,
+            )
             .newBuilder()
             .httpEngine(engine)
             .build()
