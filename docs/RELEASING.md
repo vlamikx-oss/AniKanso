@@ -81,7 +81,8 @@ printf '[Desktop Entry]\nType=Application\nName=AniKanso\nExec=%s/AniKanso/bin/A
 prints how long it took to draw Home and exits. Anything else fails with `[AF-RELEASE-06]` and the
 app's output: most often a Java module missing from the bundled runtime, which only the packaged app shows. Run
 `./gradlew :app:desktop:suggestRuntimeModules` after adding a library, and add what it lists to `RUNTIME_MODULES` in
-`DesktopPackaging.kt`. Without `xvfb-run`, the window opens on your display for a moment.
+`DesktopPackaging.kt`. It needs `dbus-run-session`, for a D-Bus session of its own.
+Without `xvfb-run`, the window opens on your display for a moment.
 
 ## Baseline profile
 

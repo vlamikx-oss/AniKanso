@@ -14,6 +14,7 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 - `anikanso.serialization`: kotlinx.serialization outside a Feature. `anikanso.room`: Room, with KSP.
 - A module applies only these, never a third-party plugin by its ID: the plugins are on this build's classpath.
 - `anikanso.android.application`, `anikanso.desktop.application`, `anikanso.baselineprofile`: the apps.
+- `anikanso.desktop.keyring`: `ciDesktopKeyring`, the tests against a real keyring.
 - `anikanso.quality`, root only: the checks across modules, `ciCheck` and the Layer rules.
 - `anikanso.architecture.tests`: the Konsist source rules in `architecture-tests`.
 

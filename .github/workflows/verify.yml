@@ -57,7 +57,12 @@ jobs:
       - run: scripts/ci/check-agent-context.sh
       # The release APK and the desktop app folder, packaged with its Java runtime by the JDK that runs Gradle.
       - run: ./gradlew ciAssemble
-      # Starts the packaged desktop app under xvfb-run, which the runner has, and waits until Home is drawn.
+      # A D-Bus session bus and gnome-keyring, for the next two.
+      - run: scripts/ci/install-keyring.sh
+      # The desktop's keyring, on a headless gnome-keyring (ADR-0069).
+      - run: ./gradlew ciDesktopKeyring
+      # Starts the packaged desktop app under xvfb-run, which the runner has, in a D-Bus
+      # session of its own, and waits until Home is drawn.
       - run: ./gradlew ciDesktopSmoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -68,6 +73,7 @@ jobs:
             **/build/test-results/
             **/build/outputs/roborazzi/
             app/desktop/build/smoke/*.log
+            features/auth/data/build/keyring/*.log
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -10,7 +10,8 @@
 #   scripts/ci/desktop-smoke.sh <app folder, with bin/<start script>> <work folder>
 #
 # The display is xvfb-run's (apt install xvfb); without it, the display DISPLAY names. The app keeps its files in the
-# work folder, never in the user's own. SMOKE_TIMEOUT (default 120) is how many seconds the app gets.
+# work folder, never in the user's own, and gets a D-Bus session of its own from dbus-run-session (apt install
+# dbus-daemon). SMOKE_TIMEOUT (default 120) is how many seconds the app gets.
 set -eu
 
 if [ "$#" -ne 2 ] || [ ! -d "$1" ]; then
@@ -54,6 +55,13 @@ else
         "or run it in a desktop session." >&2
     exit 1
 fi
+
+# A session bus of its own, so that the app never meets the user's (ADR-0071). It ends with the app.
+if ! command -v dbus-run-session >/dev/null 2>&1; then
+    echo "desktop-smoke: no dbus-run-session: install it (apt install dbus-daemon, dnf install dbus-daemon)." >&2
+    exit 1
+fi
+set -- dbus-run-session -- "$@"
 
 log="$work/desktop-smoke.log"
 echo "desktop-smoke: starting $launcher --smoke-test"

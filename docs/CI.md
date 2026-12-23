@@ -21,9 +21,11 @@ rewriting the workflow files, nothing else.
 - `check`: `./gradlew --continue ciCheck`, then `scripts/ci/check-agent-context.sh`, which checks the AGENTS.md files:
   their length, and that every rule ID, path and Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it
   asks Gradle for the tasks, so it runs in this job). Then `./gradlew ciAssemble` (the
-  release APK and the desktop app folder), then `./gradlew ciDesktopSmoke`, which starts the packaged desktop app
-  under `xvfb-run` and waits until Home is drawn (ADR-0049, ADR-0077). It uploads the reports, test results and the
-  desktop smoke log (`reports`), the unsigned release APK with its R8 mapping (`android-release-unsigned`) and the
+  release APK and the desktop app folder), then `./gradlew ciDesktopKeyring`, which tests the desktop's token store
+  on a headless gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the packaged desktop app under
+  `xvfb-run`, in a D-Bus session of its own, and waits until Home is drawn (ADR-0049, ADR-0077).
+  `scripts/ci/install-keyring.sh` installs what the two need. It uploads the reports, test results and the
+  desktop's logs (`reports`), the unsigned release APK with its R8 mapping (`android-release-unsigned`) and the
   desktop app folder (`desktop-app-linux-x64`).
   The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).
 - `smoke`: the workflow `smoke.yml`, below.
@@ -120,7 +122,8 @@ scripts/ci/check-renovate.sh              # needs Docker or Podman
 scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Docker or Podman
 ./gradlew ciCheck ciAssemble
 scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle skips the task lookup
-./gradlew ciDesktopSmoke                  # needs xvfb-run, or opens the window on your display
+./gradlew ciDesktopKeyring                # Linux only: needs dbus-run-session and gnome-keyring
+./gradlew ciDesktopSmoke                  # needs dbus-run-session; without xvfb-run it opens on your display
 ./gradlew ciSmoke                         # with an emulator running; asks the probe first
 scripts/ci/probe-anilist.sh; echo $?      # 0: AniList answers, 75: it doesn't, so a live test would be skipped
 SKIP_ON_OUTAGE=false scripts/ci/probe-anilist.sh   # as before a release: 1 when AniList isn't answering
@@ -128,6 +131,10 @@ SKIP_ON_OUTAGE=false scripts/ci/probe-anilist.sh   # as before a release: 1 when
 scripts/ci/selftest-rules.sh              # about five minutes
 scripts/ci/check-scaffolder.sh            # a generated Feature, then ciCheck on it
 ```
+
+`ciDesktopKeyring` tests the token store on a keyring and a session bus of its own, never on yours. On Debian or Ubuntu,
+`sudo apt install dbus-daemon gnome-keyring` has all it needs. It stops with a message on Windows and macOS, where
+`ciCheck` tests the store with a fake keyring.
 
 `scripts/ci/install-tool.sh` installs Maestro, git-cliff and actionlint from their GitHub releases, checked against the
 checksum file each release publishes. Their versions are pinned in the script and bumped by Renovate, as is the
