@@ -26,8 +26,8 @@ interface ConnectionReports {
     fun timedOut()
 }
 
-/** For Android, which tells about the network by itself. */
-internal object IgnoredReports : ConnectionReports {
+/** For Android, which tells about the network by itself, and for tests that don't ask about it. */
+object IgnoredReports : ConnectionReports {
     override fun aniListAnswered() = Unit
     override fun noConnection() = Unit
     override fun timedOut() = Unit

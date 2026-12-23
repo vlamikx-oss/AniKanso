@@ -37,4 +37,4 @@ fun createAppGraph(context: Context, offlineSample: Boolean): AppGraph {
 }
 
 /** Starts the automatic Syncs. Call it once, from the `Application`, so that it sees the first screen start. */
-fun AppGraph.startSyncTriggers() = syncTriggers.startOnAndroid(ProcessLifecycleOwner.get().lifecycle)
+fun startSyncTriggers(graph: AppGraph) = graph.syncTriggers.startOnAndroid(ProcessLifecycleOwner.get().lifecycle)

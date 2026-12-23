@@ -17,6 +17,6 @@ class AniKansoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         enableDeviceTraits()
-        graph.startSyncTriggers()
+        startSyncTriggers(graph)
     }
 }

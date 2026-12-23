@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.AniListThrottle
+import dev.vlamikx.anikanso.core.network.IgnoredReports
 import dev.vlamikx.anikanso.core.network.NetworkBindings
 import dev.vlamikx.anikanso.core.network.TokenSource
 import dev.vlamikx.anikanso.core.testing.ScriptedAnswer
@@ -71,7 +72,7 @@ class LibraryOnTheWireTest {
 
         val engine = ScriptedHttpEngine(clock)
         private val client: ApolloClient = NetworkBindings
-            .provideApolloClient(config, AniListThrottle(clock, dispatchers), tokens = this, dispatchers)
+            .provideApolloClient(config, AniListThrottle(clock, dispatchers), tokens = this, IgnoredReports, dispatchers)
             .newBuilder()
             .httpEngine(engine)
             .build()
