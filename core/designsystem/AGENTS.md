@@ -27,7 +27,7 @@ needs in a stable composable here, so an API change touches one module; a Featur
   the colour while there is no picture, and blurs adult titles (ADR-0077). Never call Coil's `AsyncImage` in a Feature.
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
 - `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
-  `IconValue`, `StatTile` and `IconToggle` are built on them.
+  `IconValue`, `StatTile` and `IconToggle` are built on them. Pull-to-refresh is `RefreshBox`, not Material's.
 - In place of content: `StateMessage`, `Placeholder`, `LoadMoreFailure`, `LoginCard`, `LoginPage` around it and
   `LapsedBanner`. A failed load and a spinner are `core/ui`'s `LoadFailureMessage` and `LoadingMessage`.
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The
