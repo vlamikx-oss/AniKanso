@@ -78,9 +78,11 @@ lists keep `PagingData` out of the State (ADR-0054).
   work while AniList isn't answering. Identical queries in flight share one request. Each operation has one top-level
   field (`[AF-NET-01]`).
 - **Token:** `core/network` asks a `TokenSource` for the Viewer's token and sends it to AniList only.
-  The `auth` Feature keeps it in a session file of its own, encrypted on Android and readable by its owner alone on the
-  desktop, and works the `Session` out from it. Android backs up the settings file and nothing else (ADR-0069).
+  The `auth` Feature keeps it in a session file of its own, encrypted on Android, and in the keyring on the desktop. A
+  desktop without a keyring keeps it in the file, readable by its owner alone. The `Session` is worked out from it.
+  Android backs up the settings file and nothing else (ADR-0069).
   A login on Android opens AniList's page in a Custom Tab, and `LoginRedirectActivity` takes the redirect with the token.
+  On the desktop the user pastes the token from AniList's page.
 - **Time:** the clock and the time zone are injected, and only the Composition root reads the system's
   (`[AF-ARCH-15]`, ADR-0078).
 - **Offline sample:** `-Panikanso.sample.offline=true` swaps each `data` Layer's Apollo remote data source for its

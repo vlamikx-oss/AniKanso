@@ -44,7 +44,7 @@ trap keep EXIT
 # git checkout, such as a source archive, everything but the build folders.
 if (cd "$root" && git rev-parse --is-inside-work-tree >/dev/null 2>&1); then
     (cd "$root" && git ls-files -z --cached --others --exclude-standard) |
-        (cd "$root" && xargs -0 tar -cf - --) | tar -xf - -C "$copy"
+        (cd "$root" && tar -cf - --null -T -) | tar -xf - -C "$copy"
 else
     (cd "$root" && tar -cf - --exclude=./build --exclude='*/build' --exclude=./.gradle --exclude=./.kotlin .) |
         tar -xf - -C "$copy"

@@ -22,6 +22,8 @@ class FakeSession(
 
     override val state = MutableStateFlow(if (read) stored else SessionState.Guest)
 
+    override val keptWithoutKeyring = MutableStateFlow(false)
+
     override suspend fun awaitState(): SessionState {
         if (!read) {
             delay(readAfter)

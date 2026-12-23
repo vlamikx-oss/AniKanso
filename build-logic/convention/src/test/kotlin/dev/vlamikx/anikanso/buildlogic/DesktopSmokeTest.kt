@@ -31,6 +31,7 @@ class DesktopSmokeTest {
         assertContains(result.output, "Home drawn in 812 ms")
         assertContains(result.output, "the first Chart loaded with 15 titles")
         assertEquals(listOf("--smoke-test: 0 files", "--smoke-test=live: 0 files"), starts())
+        assertEquals(listOf("session"), busesFile.readLines(), "both starts in one D-Bus session")
     }
 
     @Test
@@ -97,6 +98,7 @@ class DesktopSmokeTest {
     ): Result {
         // Starts the app with no display, as xvfb-run would with one.
         executable("bin/xvfb-run", "shift 2\nexec \"$@\"")
+        executable("bin/dbus-run-session", "echo session >>\"\$BUSES\"\nshift\nexec \"$@\"")
         executable(
             "AniKanso/bin/AniKanso",
             """
@@ -112,10 +114,17 @@ class DesktopSmokeTest {
             .redirectErrorStream(true)
             .apply {
                 // Only what the test sets, not what the machine or the CI run that starts it has.
-                environment() -= listOf("GITHUB_ACTIONS", "SKIP_ON_OUTAGE", "OFFLINE_SAMPLE", "SMOKE_TIMEOUT")
+                environment() -= listOf(
+                    "GITHUB_ACTIONS",
+                    "SKIP_ON_OUTAGE",
+                    "OFFLINE_SAMPLE",
+                    "SMOKE_ON_OWN_BUS",
+                    "SMOKE_TIMEOUT",
+                )
                 environment() += mapOf(
                     "PATH" to File(folder.root, "bin").path + File.pathSeparator + System.getenv("PATH"),
                     "STARTS" to startsFile.invariantSeparatorsPath,
+                    "BUSES" to busesFile.invariantSeparatorsPath,
                     "ANILIST_URL" to aniList.url,
                     "PROBE_TIMEOUT_SECONDS" to "3",
                 ) + variables
@@ -133,6 +142,9 @@ class DesktopSmokeTest {
     }
 
     private val startsFile get() = File(folder.root, "starts.txt")
+
+    /** Has a line for each D-Bus session the script started. */
+    private val busesFile get() = File(folder.root, "buses.txt")
 
     /** Each start of the app: its argument, and how many files of an earlier one it found. */
     private fun starts(): List<String> = if (startsFile.exists()) startsFile.readLines() else emptyList()
