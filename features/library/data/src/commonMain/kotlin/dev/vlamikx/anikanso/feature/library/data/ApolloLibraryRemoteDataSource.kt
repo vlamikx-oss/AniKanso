@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.network.inLane
 import dev.vlamikx.anikanso.core.network.toMediaCard
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
+import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryPageQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.fragment.LibraryEntryFields
 import dev.zacsweers.metro.Inject
 import kotlin.math.roundToInt
@@ -49,6 +50,18 @@ internal class ApolloLibraryRemoteDataSource(private val client: ApolloClient) :
             )
         }
     }
+
+    override suspend fun page(viewerId: Int, page: Int, lane: Lane): Result<LibraryPage> =
+        client.query(LibraryPageQuery(viewerId, page)).inLane(lane).asViewer().executeForData().mapPresent { data ->
+            val hasNext = data.Page?.pageInfo?.hasNextPage
+            // One that AniList couldn't give is a change that the walk would pass without storing it.
+            val entries = data.Page?.mediaList?.takeIf { null !in it }
+            if (hasNext == null || entries == null) {
+                null
+            } else {
+                LibraryPage(entries.mapNotNull { it?.libraryEntryFields?.toLibraryEntry() }, hasNext)
+            }
+        }
 }
 
 /** Fails when [transform] finds what was asked for missing: the caller would take it for an empty Library. */

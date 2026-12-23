@@ -51,6 +51,20 @@ class LibraryOnTheWireTest {
         assertContains(engine.requests.single().body, """"variables":{"userId":7,"mediaIds":[4,5]}""")
     }
 
+    @Test
+    fun aPageIsOfBothTypesTheLastChangedFirst() = wireTest {
+        engine.enqueue(
+            ScriptedAnswer(body = """{"data":{"Page":{"pageInfo":{"hasNextPage":true},"mediaList":[]}}}"""),
+        )
+
+        assertEquals(LibraryPage(emptyList(), hasNext = true), remote.page(viewerId = 7, page = 2).getOrThrow())
+
+        val sent = engine.requests.single().body
+        assertContains(sent, """"variables":{"userId":7,"page":2}""")
+        assertContains(sent, "perPage: 50")
+        assertContains(sent, "mediaList(userId: ${'$'}userId, sort: [UPDATED_TIME_DESC])")
+    }
+
     /** AniList would leave the private entries out for a Guest, and the app would delete them. */
     @Test
     fun nothingIsAskedOnceTheSessionLapsed() = wireTest {
@@ -58,6 +72,7 @@ class LibraryOnTheWireTest {
 
         assertIs<AppError.TokenRefused>(remote.chunk(7, MediaType.ANIME, chunk = 1).exceptionOrNull())
         assertIs<AppError.TokenRefused>(remote.entriesOf(7, mediaIds = listOf(4)).exceptionOrNull())
+        assertIs<AppError.TokenRefused>(remote.page(7, page = 1).exceptionOrNull())
 
         assertEquals(emptyList(), engine.requests)
     }

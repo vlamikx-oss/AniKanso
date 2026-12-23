@@ -3,7 +3,9 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.room3.executeSQL
 import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.SyncOutcome
@@ -53,6 +55,16 @@ class SampleSyncTest {
         assertTrue(anime.count { it.status == MediaListStatus.CURRENT } >= 60)
         assertNotNull(graph.database.libraryDao().sync().first())
         assertEquals(2, graph.database.customLists().size)
+
+        // The next one walks what changed. Without a marker that is every entry, on more than one page.
+        graph.database.useWriterConnection {
+            it.executeSQL("DELETE FROM library_entry")
+            it.executeSQL("UPDATE library_sync SET newestUpdatedAt = NULL")
+        }
+        assertEquals(SyncOutcome.Done, graph.syncRunner.sync(SyncTrigger.Automatic))
+        val walked = graph.database.libraryDao().entries(MediaType.ANIME, showAdult = true).first().map { it.entry }
+        assertEquals(anime.toSet(), walked.toSet())
+        assertNotNull(graph.database.libraryDao().sync().first()?.newestUpdatedAt)
         graph.database.close()
     }
 }
