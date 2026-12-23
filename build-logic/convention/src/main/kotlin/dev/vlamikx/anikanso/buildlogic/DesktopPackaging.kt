@@ -25,6 +25,8 @@ internal const val DESKTOP_RELEASE_FILES_DIR = "build/release/desktop"
 /** `checkRelease`, which `registerCiRelease` gives the Android app. The desktop release waits for it too. */
 private const val RELEASE_CHECK_TASK = ":app:android:checkRelease"
 
+private const val CI_DESKTOP_SMOKE = "ciDesktopSmoke"
+
 /** The app's name: the launcher entry's, the app folder's and its start script's in `bin/`. */
 private const val DESKTOP_APP_NAME = "AniKanso"
 
@@ -128,9 +130,9 @@ private fun Project.registerDesktopReleaseTasks(versionName: String) {
     }
     tasks.register(CI_RELEASE) {
         group = "build"
-        description = "Checks the release, then builds the desktop .deb, .rpm and .tar.gz."
+        description = "Checks the release, builds the desktop .deb, .rpm and .tar.gz, and starts the packaged app."
         // The one check of the version, the tag and the sample switch, which `:app:android` owns (checkRelease).
-        dependsOn(RELEASE_CHECK_TASK, LIVE_SCHEMA_CHECK_TASK, collect)
+        dependsOn(RELEASE_CHECK_TASK, LIVE_SCHEMA_CHECK_TASK, collect, CI_DESKTOP_SMOKE)
     }
     if (runsTask(CI_RELEASE)) {
         // A failed check stops the release before anything is packaged, as on Android.
@@ -145,15 +147,19 @@ private fun Project.packageOutput(task: String): Provider<Directory> =
     tasks.named<AbstractJPackageTask>(task).flatMap { it.destinationDir }
 
 /**
- * Registers `ciDesktopSmoke`, which starts the packaged release app on a virtual display with `--smoke-test`, through
- * `scripts/ci/desktop-smoke.sh`. The app must draw Home and exit with code 0 (ADR-0049, spike S14).
+ * Registers `ciDesktopSmoke`, which starts the packaged release app on a virtual display through
+ * `scripts/ci/desktop-smoke.sh`. The app must draw Home and exit with code 0 (ADR-0049, spike S14), and then do so again
+ * after loading a Chart from AniList (ADR-0077). While AniList isn't answering, that second start is skipped, unless
+ * [skipLiveChecksOnOutage] is off.
  */
 private fun Project.registerCiDesktopSmoke(appFolder: Provider<Directory>) {
     val workDir = layout.buildDirectory.dir("smoke")
-    tasks.register<Exec>("ciDesktopSmoke") {
+    tasks.register<Exec>(CI_DESKTOP_SMOKE) {
         group = "verification"
-        description = "Starts the packaged desktop app on a virtual display and checks that it draws Home."
+        description = "Starts the packaged desktop app on a virtual display: it must draw Home and load a Chart."
         executable = isolated.rootProject.projectDirectory.file("scripts/ci/desktop-smoke.sh").asFile.absolutePath
+        environment("SKIP_ON_OUTAGE", skipLiveChecksOnOutage)
+        environment("OFFLINE_SAMPLE", offlineSample)
         inputs.dir(appFolder).withPropertyName("appFolder")
         argumentProviders += CommandLineArgumentProvider {
             listOf(appFolder.get().dir(DESKTOP_APP_NAME), workDir.get()).map { it.asFile.absolutePath }

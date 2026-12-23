@@ -10,6 +10,11 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 internal object TestTags {
     const val SCREEN = "discover-screen"
 
-    /** Each poster in a Chart's row, once the row has loaded. */
+    /** Each poster in a row of the landing, once the row has loaded. */
     const val CHART_CARD = "discover-chart-card"
+
+    const val CHART_SCREEN = "discover-chart-screen"
+
+    /** Each title of a whole Chart. */
+    const val CHART_TITLE = "discover-chart-title"
 }

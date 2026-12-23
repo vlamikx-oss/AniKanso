@@ -311,10 +311,10 @@ The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` aga
 
 ## AF-RELEASE-06
 
-The packaged desktop app, started with `--smoke-test` on a virtual display, draws Home and exits with code 0.
+The packaged desktop app, started with `--smoke-test` on a virtual display, draws Home and exits with code 0. With `--smoke-test=live`, it also loads Discover's first Chart from AniList.
 
 - Fix: read the app's output for the error; for a missing java.* or jdk.* class, add the module that `:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt.
-- Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify`.
+- Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify` and in `ciRelease`.
 - Why: [adr/0049-desktop-testing.md](adr/0049-desktop-testing.md)
 
 ## AF-RELEASE-07

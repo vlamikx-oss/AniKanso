@@ -3,9 +3,11 @@
 
 package dev.vlamikx.anikanso.feature.discover.api
 
+import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class DiscoverDeepLinkTest {
 
@@ -19,5 +21,25 @@ class DiscoverDeepLinkTest {
     @Test
     fun thePathDecodesToTheKey() {
         assertEquals(DiscoverKey, codec.decode("/discover"))
+    }
+
+    @Test
+    fun everyChartHasItsPublishedPath() {
+        val paths = mapOf(
+            "/chart/TRENDING_ANIME" to Chart.TRENDING_ANIME,
+            "/chart/TRENDING_MANGA" to Chart.TRENDING_MANGA,
+            "/chart/POPULAR_ANIME" to Chart.POPULAR_ANIME,
+            "/chart/POPULAR_MANGA" to Chart.POPULAR_MANGA,
+            "/chart/POPULAR_MANHWA" to Chart.POPULAR_MANHWA,
+            "/chart/TOP_100_ANIME" to Chart.TOP_100_ANIME,
+            "/chart/TOP_100_MANGA" to Chart.TOP_100_MANGA,
+        )
+
+        assertEquals(Chart.entries.toSet(), paths.values.toSet())
+        for ((path, chart) in paths) {
+            assertEquals(path, codec.encode(ChartKey(chart)))
+            assertEquals(ChartKey(chart), codec.decode(path))
+        }
+        assertNull(codec.decode("/chart/TOP_10"))
     }
 }

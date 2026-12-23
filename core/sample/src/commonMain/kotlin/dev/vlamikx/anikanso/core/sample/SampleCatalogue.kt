@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.Season
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -25,7 +26,6 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
             place = index,
             status = MediaStatus.RELEASING,
             season = calendar.season,
-            year = calendar.year,
             next = AiringEpisode(episode = airedEpisodes(index) + 1, airingAt = nextAiring(index)),
         )
     }
@@ -35,8 +35,7 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
             title = title,
             place = AiringAnime.size + index,
             status = MediaStatus.NOT_YET_RELEASED,
-            season = calendar.nextSeason,
-            year = calendar.nextSeasonYear,
+            season = calendar.season.next(),
         )
     }
 
@@ -45,8 +44,10 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
             title = title,
             place = AiringAnime.size + UpcomingAnime.size + index,
             status = MediaStatus.FINISHED,
-            season = MediaSeason.entries[index % MediaSeason.entries.size],
-            year = calendar.year - 1 - index % YEARS_BACK,
+            season = Season(
+                season = MediaSeason.entries[index % MediaSeason.entries.size],
+                year = calendar.year - 1 - index % YEARS_BACK,
+            ),
         )
     }
 
@@ -81,14 +82,12 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
         title: SampleTitle,
         place: Int,
         status: MediaStatus,
-        season: MediaSeason,
-        year: Int,
+        season: Season,
         next: AiringEpisode? = null,
     ) = SampleMedia(
-        card = card(title, MediaType.ANIME, id = SampleData.FIRST_ID + place, status, startYear = year)
+        card = card(title, MediaType.ANIME, id = SampleData.FIRST_ID + place, status, startYear = season.year)
             .copy(episodes = title.length, nextAiringEpisode = next),
         season = season,
-        seasonYear = year,
         country = "JP",
         popularity = popularity(place),
         // What airs now is talked about most.
@@ -104,7 +103,6 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
             startYear = calendar.year - 1 - place % YEARS_BACK,
         ).copy(chapters = title.length, volumes = title.volumes),
         season = null,
-        seasonYear = null,
         country = country,
         popularity = popularity(place),
         trending = trending(place),
