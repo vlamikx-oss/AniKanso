@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -25,6 +24,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.LapsedBanner
 import dev.vlamikx.anikanso.core.designsystem.component.LoginPage
+import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -75,7 +75,6 @@ private fun GuestProfile(onEvent: (ProfileEvent) -> Unit, modifier: Modifier = M
 }
 
 /** The banner, which reaches the top of the window, over the cards. Pulling down or Ctrl+R fetches the Stats again. */
-@OptIn(ExperimentalMaterial3Api::class) // `PullToRefreshBox`, as above.
 @Composable
 private fun ViewerProfile(
     state: ProfileState.Viewer,
@@ -85,8 +84,8 @@ private fun ViewerProfile(
 ) {
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(ProfileEvent.Refresh) }
     ScreenScaffold(modifier = modifier, topBar = {}, snackbarHost = snackbarHost) { contentPadding ->
-        PullToRefreshBox(
-            isRefreshing = state.refreshing,
+        RefreshBox(
+            refreshing = state.refreshing,
             onRefresh = { onEvent(ProfileEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +31,7 @@ import androidx.paging.compose.itemKey
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.LoadMoreFailure
+import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
@@ -61,8 +61,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** All of a Chart, in as many columns as fit. Pulling down or Ctrl+R fetches it again from its start. */
-// `TopAppBar` and `PullToRefreshBox` are experimental in Material 3. Every opt-in is allowed where an API needs it
-// (ADR-0014).
+// `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChartScreen(
@@ -85,9 +84,9 @@ internal fun ChartScreen(
         },
         snackbarHost = snackbarHost,
     ) { contentPadding ->
-        PullToRefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
+        RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
             // Drawn in the wrong layout first, the list would jump.
-            val look = state.look ?: return@PullToRefreshBox
+            val look = state.look ?: return@RefreshBox
             val gridPadding = contentPadding + PaddingValues(AniKansoTheme.spacing.medium)
             when (val content = titles.loadState.toContent(titles.itemCount)) {
                 ChartContent.Loading -> LoadingTitles(look.layout, gridPadding)
