@@ -58,7 +58,7 @@ class SyncTriggersTest {
         toForeground()
         delay(1.seconds)
 
-        delay(15.minutes)
+        delay(15.minutes - AMoment)
         toBackgroundAndBack()
         assertEquals(1, syncs, "exactly 15 minutes")
 
