@@ -4,7 +4,7 @@
 package dev.vlamikx.anikanso.core.model
 
 /**
- * The Charts that rank a whole [type]. The seasonal chart isn't one of them, since it depends on a [Season].
+ * The Charts that rank a whole [type]. The other kind, the seasonal chart, isn't here: there is one for each [Season].
  *
  * A Chart's name is in the links to it, `/chart/{chart}`, so renaming one breaks the links already shared.
  */

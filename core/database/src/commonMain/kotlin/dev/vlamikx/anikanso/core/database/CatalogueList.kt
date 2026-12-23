@@ -101,38 +101,38 @@ class CatalogueList(
      * page 1 is fetched. A refresh that the Pager is asked for, such as a pull-to-refresh, always fetches.
      *
      * [onRefreshed] is told each time a refresh ends, with its failure if it had one, so that a screen knows when the one
-     * it asked for is over. The Pager's load states can't tell that: a fast refresh may never show in them.
+     * it asked for is over. One that was cancelled has no failure. The Pager's load states can't tell that: a fast
+     * refresh may never show in them.
      */
     @OptIn(ExperimentalPagingApi::class) // `RemoteMediator`. Every opt-in is allowed where an API needs it (ADR-0014).
-    fun <T : Any> mediator(
-        onRefreshed: (failure: Throwable?) -> Unit = {},
-    ): RemoteMediator<Int, T> = object : RemoteMediator<Int, T>() {
+    fun <T : Any> mediator(onRefreshed: (failure: Throwable?) -> Unit = {}): RemoteMediator<Int, T> =
+        object : RemoteMediator<Int, T>() {
 
-        override suspend fun initialize(): InitializeAction {
-            val key = databaseAccess {
-                keys.stampUsed(label, clock.now())
-                keys.remoteKey(label)
-            }.getOrNull()
-            val fresh = key != null && isFresh(key.fetchedAt, ttl, clock.now())
-            return if (fresh) InitializeAction.SKIP_INITIAL_REFRESH else InitializeAction.LAUNCH_INITIAL_REFRESH
-        }
-
-        // An empty list may be appended to before the refresh that is still to come, so only a refresh fills it.
-        override suspend fun load(loadType: LoadType, state: PagingState<Int, T>): MediatorResult {
-            val result = when (loadType) {
-                LoadType.REFRESH -> refresh(onRefreshed)
-
-                LoadType.APPEND -> if (state.isEmpty()) databaseAccess { reachedEnd() } else append()
-
-                // A list starts at its first page.
-                LoadType.PREPEND -> Result.success(true)
+            override suspend fun initialize(): InitializeAction {
+                val key = databaseAccess {
+                    keys.stampUsed(label, clock.now())
+                    keys.remoteKey(label)
+                }.getOrNull()
+                val fresh = key != null && isFresh(key.fetchedAt, ttl, clock.now())
+                return if (fresh) InitializeAction.SKIP_INITIAL_REFRESH else InitializeAction.LAUNCH_INITIAL_REFRESH
             }
-            return result.fold(onSuccess = MediatorResult::Success, onFailure = MediatorResult::Error)
+
+            // An empty list may be appended to before the refresh that is still to come, so only a refresh fills it.
+            override suspend fun load(loadType: LoadType, state: PagingState<Int, T>): MediatorResult {
+                val result = when (loadType) {
+                    LoadType.REFRESH -> refreshAndReport(onRefreshed)
+
+                    LoadType.APPEND -> if (state.isEmpty()) databaseAccess { reachedEnd() } else append()
+
+                    // A list starts at its first page.
+                    LoadType.PREPEND -> Result.success(true)
+                }
+                return result.fold(onSuccess = MediatorResult::Success, onFailure = MediatorResult::Error)
+            }
         }
-    }
 
     /** The [refresh] of a mediator, which says when it is over and how it ended. */
-    private suspend fun refresh(onRefreshed: (failure: Throwable?) -> Unit): Result<Boolean> {
+    private suspend fun refreshAndReport(onRefreshed: (failure: Throwable?) -> Unit): Result<Boolean> {
         var failure: Throwable? = null
         try {
             return refresh().onFailure { failure = it }

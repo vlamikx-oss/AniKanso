@@ -24,10 +24,10 @@ import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
+import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -68,12 +68,12 @@ internal class DiscoverRepositoryImpl(
     override suspend fun setShownType(type: MediaType): Result<Unit> = settings.set(ShownType, type)
 
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    override fun row(row: LandingRow, refresh: Boolean): Flow<Cached<ChartTitles>> {
+    override fun row(row: LandingRow, refresh: Boolean): Flow<Cached<RowTitles>> {
         val media = showAdult.flatMapLatest { showAdult ->
             row.list(showAdult).firstMedia(ROW_LENGTH, showAdult, force = refresh)
         }
         return combine(media, titleLanguage) { titles, titleLanguage ->
-            titles.mapValue { ChartTitles(it, titleLanguage) }
+            titles.mapValue { RowTitles(it, titleLanguage) }
         }
     }
 
@@ -90,8 +90,13 @@ internal class DiscoverRepositoryImpl(
 
     private fun LandingRow.list(showAdult: Boolean): CatalogueList = when (this) {
         LandingRow.POPULAR_THIS_SEASON -> seasonList(currentSeason(), showAdult)
+
         LandingRow.UPCOMING_NEXT_SEASON -> seasonList(currentSeason().next(), showAdult)
-        else -> chartList(checkNotNull(chart), showAdult)
+
+        // Every row by name, so that a new one has to say where its titles come from.
+        LandingRow.TRENDING_ANIME, LandingRow.POPULAR_ANIME, LandingRow.TOP_100_ANIME, LandingRow.TRENDING_MANGA,
+        LandingRow.POPULAR_MANGA, LandingRow.POPULAR_MANHWA, LandingRow.TOP_100_MANGA,
+        -> chartList(checkNotNull(chart), showAdult)
     }
 
     private fun currentSeason(): Season {

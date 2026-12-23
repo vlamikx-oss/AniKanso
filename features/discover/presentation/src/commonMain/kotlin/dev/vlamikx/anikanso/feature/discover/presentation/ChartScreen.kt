@@ -29,13 +29,13 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.LoadMoreFailure
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.TitleLanguage

@@ -30,11 +30,12 @@ interface DiscoverRepository {
      * The row follows the title language and the adult content option of whoever uses the app. A Guest sees no adult
      * media. The rows of a Season follow the date, as it is when they are collected.
      */
-    fun row(row: LandingRow, refresh: Boolean = false): Flow<Cached<ChartTitles>>
+    fun row(row: LandingRow, refresh: Boolean = false): Flow<Cached<RowTitles>>
 
     /**
      * All of [chart], a page at a time. It opens on what its row on the landing has stored, and fetches as the row does.
-     * [onRefreshed] is told each time its first page was fetched again, with the `AppError` if that failed.
+     * [onRefreshed] is told each time a fetch of its first page is over, with the `AppError` if that failed, or null if
+     * it went well or was cancelled.
      */
     fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit = {}): Flow<PagingData<RankedTitle>>
 }

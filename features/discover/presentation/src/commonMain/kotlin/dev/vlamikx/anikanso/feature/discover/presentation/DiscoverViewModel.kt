@@ -9,9 +9,9 @@ import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
-import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -75,12 +75,17 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
         }
     }
 
-    /** Shows the rows of [type]. A refresh of the other type's rows has nobody waiting for it any more. */
+    /** Shows the rows of [type]. Those of the other one stop following their lists, which could make them fetch. */
     private fun showType(type: MediaType) {
         if (type == currentState.type) return
+        loads.values.forEach(Job::cancel)
+        loads.clear()
+        fetching.clear()
         awaited.clear()
         refreshFailure = null
         updateState { DiscoverState(type, rowsOf(type)) }
+        // Only when the switch went back before the screen showed anything else: it has no change to report then.
+        onScreen.filter { it.type == type }.forEach { load(it, refresh = false) }
     }
 
     private fun rowsOf(type: MediaType) =
@@ -96,7 +101,7 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
         }
     }
 
-    private fun show(row: LandingRow, titles: Cached<ChartTitles>) {
+    private fun show(row: LandingRow, titles: Cached<RowTitles>) {
         contents[row] = titles.toContent()
         updateState { copy(rows = type?.let(::rowsOf) ?: rows) }
 
@@ -126,7 +131,7 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
     }
 }
 
-private fun Cached<ChartTitles>.toContent(): RowContent = when (this) {
+private fun Cached<RowTitles>.toContent(): RowContent = when (this) {
     Cached.Loading -> RowContent.Loading
 
     is Cached.Failed -> RowContent.Failed(LoadFailure.of(failure))

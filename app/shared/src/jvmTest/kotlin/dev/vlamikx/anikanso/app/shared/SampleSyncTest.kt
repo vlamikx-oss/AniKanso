@@ -13,7 +13,6 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.zacsweers.metro.AppScope
@@ -106,8 +105,6 @@ internal interface SampleGraph : AppGraphBase {
     val database: AppDatabase
 
     val profileRepository: ProfileRepository
-
-    val discoverRepository: DiscoverRepository
 
     @DependencyGraph.Factory
     fun interface Factory {

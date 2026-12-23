@@ -26,8 +26,7 @@ internal fun homeDrawnLine(after: Duration): String =
     "anikanso: smoke test: Home drawn in ${after.inWholeMilliseconds} ms"
 
 /** The line a live one prints after that. `scripts/ci/desktop-smoke.sh` looks for it too. */
-internal fun chartLoadedLine(titles: Int): String =
-    "anikanso: smoke test: the first Chart loaded with $titles titles"
+internal fun chartLoadedLine(titles: Int): String = "anikanso: smoke test: the first Chart loaded with $titles titles"
 
 /** Whether the first Chart of [discover] loads. Says so in a line, or in a stack trace why it doesn't. */
 internal suspend fun loadsFromAniList(discover: DiscoverRepository): Boolean = discover.fetchFirstChart()

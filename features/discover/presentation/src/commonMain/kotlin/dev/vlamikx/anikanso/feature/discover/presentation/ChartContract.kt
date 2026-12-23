@@ -61,18 +61,7 @@ internal enum class ListEnd { Nothing, LoadingMore, LoadMoreFailed }
 
 /** What a list with [itemCount] titles shows. */
 internal fun CombinedLoadStates.toContent(itemCount: Int): ChartContent {
-    if (itemCount > 0) {
-        return ChartContent.Titles(
-            when {
-                append is LoadState.Error -> ListEnd.LoadMoreFailed
-
-                // Reading the next titles from the device takes no time worth showing.
-                mediator?.append is LoadState.Loading -> ListEnd.LoadingMore
-
-                else -> ListEnd.Nothing
-            },
-        )
-    }
+    if (itemCount > 0) return ChartContent.Titles(listEnd())
     val failed = (mediator?.refresh as? LoadState.Error) ?: (source.refresh as? LoadState.Error)
     return when {
         failed != null -> ChartContent.Failed(LoadFailure.of(failed.error))
@@ -81,5 +70,27 @@ internal fun CombinedLoadStates.toContent(itemCount: Int): ChartContent {
         refresh is LoadState.NotLoading && append.endOfPaginationReached -> ChartContent.Failed(LoadFailure.Other)
 
         else -> ChartContent.Loading
+    }
+}
+
+/**
+ * What the next page does. An old list is fetched again from its start before AniList is asked for more of it, and
+ * Paging holds the next page back until that went well. So once the titles on the device have all been read, the end
+ * says how that goes.
+ */
+private fun CombinedLoadStates.listEnd(): ListEnd {
+    val waitsForRefresh = source.append.endOfPaginationReached && !append.endOfPaginationReached
+    val next = mediator?.append
+    return when {
+        append is LoadState.Error -> ListEnd.LoadMoreFailed
+
+        // Reading the next titles from the device takes no time worth showing.
+        next is LoadState.Loading -> ListEnd.LoadingMore
+
+        waitsForRefresh && mediator?.refresh is LoadState.Error -> ListEnd.LoadMoreFailed
+
+        waitsForRefresh && mediator?.refresh is LoadState.Loading -> ListEnd.LoadingMore
+
+        else -> ListEnd.Nothing
     }
 }

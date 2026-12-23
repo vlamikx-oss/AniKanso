@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.data
 
+import androidx.paging.LoadState
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.Lane
@@ -30,8 +31,8 @@ import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.discover.data.ScriptedDiscoverRemoteDataSource.Call
-import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,7 +56,7 @@ class DiscoverRepositoryImplTest {
 
         val row = settledRow()
 
-        assertEquals((1..15).toList(), assertIs<Cached.Content<ChartTitles>>(row).value.media.map { it.id })
+        assertEquals((1..15).toList(), assertIs<Cached.Content<RowTitles>>(row).value.media.map { it.id })
         assertEquals(listOf<Call>(trendingAt(TestStart)), remote.calls)
         // The whole page is stored, where the Chart itself opens on it.
         assertNotNull(database.catalogueDao().media(50, showAdult = false).first())
@@ -84,7 +85,7 @@ class DiscoverRepositoryImplTest {
 
         settledRow(refresh = true)
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow())
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow())
         assertEquals((51..65).toList(), row.value.media.map { it.id })
         assertEquals(2, remote.calls.size)
     }
@@ -96,7 +97,7 @@ class DiscoverRepositoryImplTest {
         remote.enqueueChart(Result.failure(error))
         settledRow()
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow(refresh = true))
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow(refresh = true))
 
         assertEquals((1..15).toList(), row.value.media.map { it.id })
         assertSame(error, row.failure)
@@ -117,7 +118,7 @@ class DiscoverRepositoryImplTest {
         settledRow()
         database.catalogueDao().upsert(media = listOf(card(1).copy(isAdult = true)))
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow())
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow())
 
         assertEquals((2..16).toList(), row.value.media.map { it.id })
     }
@@ -125,11 +126,11 @@ class DiscoverRepositoryImplTest {
     @Test
     fun aChangeOfTheTitleLanguageShowsAtOnceAndFetchesNothing() = runRepositoryTest {
         remote.enqueueChart(Result.success(page(1..50)))
-        assertEquals(TitleLanguage.ROMAJI, assertIs<Cached.Content<ChartTitles>>(settledRow()).value.titleLanguage)
+        assertEquals(TitleLanguage.ROMAJI, assertIs<Cached.Content<RowTitles>>(settledRow()).value.titleLanguage)
 
         database.viewerWriteDao().replace(viewer.copy(titleLanguage = TitleLanguage.NATIVE))
 
-        assertEquals(TitleLanguage.NATIVE, assertIs<Cached.Content<ChartTitles>>(settledRow()).value.titleLanguage)
+        assertEquals(TitleLanguage.NATIVE, assertIs<Cached.Content<RowTitles>>(settledRow()).value.titleLanguage)
         assertEquals(1, remote.calls.size)
     }
 
@@ -140,7 +141,7 @@ class DiscoverRepositoryImplTest {
         remote.enqueueChart(Result.success(page(1..50)))
         database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow())
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow())
 
         assertEquals(listOf(true), row.value.media.map { it.isAdult })
         assertEquals(listOf<Call>(trendingAt(TestStart, showAdult = true)), remote.calls)
@@ -223,6 +224,37 @@ class DiscoverRepositoryImplTest {
         assertEquals(listOf(1, 2, 3), remote.calls.map { assertIs<Call.ChartPage>(it).page })
     }
 
+    /** The states the Chart's screen tells it from: the refresh failed, and Room has no more. */
+    @Test
+    fun anOldChartThatCannotRefreshGoesOnAfterARetryAtItsEnd() = runRepositoryTest {
+        remote.enqueueChart(Result.success(page(1..50)))
+        settledRow()
+        delay(13.hours)
+        remote.enqueueChart(Result.failure(AppError.Network()))
+
+        scope.showPaged(repository.chart(Chart.TRENDING_ANIME)) {
+            repeat(4) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+            assertEquals(50, items.last().rank)
+            assertIs<LoadState.Error>(loadStates.mediator?.refresh)
+            assertEquals(true, loadStates.source.append.endOfPaginationReached)
+            assertEquals(false, loadStates.append.endOfPaginationReached)
+
+            remote.enqueueChart(Result.success(page(1..50)))
+            remote.enqueueChart(Result.success(page(51..60).copy(hasNextPage = false)))
+            retry()
+            repeat(4) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+            assertEquals(60, items.last().rank)
+        }
+    }
+
     @Test
     fun theTop100StopsAtAHundred() = runRepositoryTest {
         for (chart in listOf(Chart.TOP_100_ANIME, Chart.TOP_100_MANGA)) {
@@ -299,7 +331,7 @@ class DiscoverRepositoryImplTest {
         suspend fun settledRow(
             row: LandingRow = LandingRow.TRENDING_ANIME,
             refresh: Boolean = false,
-        ): Cached<ChartTitles> = repository.row(row, refresh)
+        ): Cached<RowTitles> = repository.row(row, refresh)
             .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
 
         /** What the settings file has for the type: the name and the words are in every installed app. */

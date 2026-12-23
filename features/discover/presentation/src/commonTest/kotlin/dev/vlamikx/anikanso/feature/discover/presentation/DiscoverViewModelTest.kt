@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaTitle
@@ -13,9 +14,8 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.ui.LoadFailure
-import dev.vlamikx.anikanso.core.model.Chart
-import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -128,7 +128,9 @@ class DiscoverViewModelTest {
             viewModel.onEvent(DiscoverEvent.Refresh)
             assertEquals(showing(loaded(first), refreshing = true), awaitState())
 
-            repository.trending.emit(Cached.Content(titles(first), refreshing = false, failure = AppError.NotAnswering()))
+            repository.trending.emit(
+                Cached.Content(titles(first), refreshing = false, failure = AppError.NotAnswering()),
+            )
 
             assertEquals(showing(loaded(first)), awaitState())
             assertEquals(DiscoverSideEffect.RefreshFailed(LoadFailure.NotAnswering), awaitSideEffect())
@@ -232,6 +234,22 @@ class DiscoverViewModelTest {
         }
     }
 
+    /** A list that is followed fetches when it is emptied, as at a logout. */
+    @Test
+    fun theHiddenRowsStopFollowingTheirLists() = runViewModelTest {
+        openWith(Cached.Content(titles(first), refreshing = false))
+        assertEquals(1, repository.trending.subscriptionCount.value)
+
+        viewModel.onEvent(DiscoverEvent.TypePicked(MediaType.MANGA))
+        runCurrent()
+        assertEquals(0, repository.trending.subscriptionCount.value)
+
+        // The screen never drew the manga, so the rows it reported are still the anime's.
+        viewModel.onEvent(DiscoverEvent.TypePicked(MediaType.ANIME))
+        runCurrent()
+        assertEquals(1, repository.trending.subscriptionCount.value)
+    }
+
     @Test
     fun aTypeThatCannotBeKeptIsNotShown() = runViewModelTest {
         openWith(Cached.Content(titles(first), refreshing = false))
@@ -251,7 +269,7 @@ class DiscoverViewModelTest {
     }
 
     /** The ViewModel with its row on screen, showing [row]. */
-    private suspend fun TestScope.openWith(row: Cached<ChartTitles>) {
+    private suspend fun TestScope.openWith(row: Cached<RowTitles>) {
         repository.trending.emit(row)
         viewModel.onEvent(TrendingOnScreen)
         runCurrent()
@@ -268,7 +286,7 @@ class DiscoverViewModelTest {
 
     private fun loaded(media: MediaCard) = RowContent.Loaded(persistentListOf(media), TitleLanguage.ENGLISH)
 
-    private fun titles(vararg media: MediaCard) = ChartTitles(media.toList(), TitleLanguage.ENGLISH)
+    private fun titles(vararg media: MediaCard) = RowTitles(media.toList(), TitleLanguage.ENGLISH)
 
     private companion object {
         val TrendingOnScreen = DiscoverEvent.RowsOnScreen(setOf(LandingRow.TRENDING_ANIME))

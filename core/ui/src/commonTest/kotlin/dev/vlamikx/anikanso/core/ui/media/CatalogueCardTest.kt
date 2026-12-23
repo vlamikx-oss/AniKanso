@@ -42,7 +42,10 @@ class CatalogueCardTest {
     fun aStandardCardSaysTheFactsAndThreeGenres() = runComposeUiTest {
         show(anime, ListLayout.Standard)
 
-        assertEquals(listOf("Tomoshibi", "TV\u00A0· 2013\u00A0· 25 episodes", "Action\u00A0· Drama\u00A0· Fantasy"), texts())
+        assertEquals(
+            listOf("Tomoshibi", "TV\u00A0· 2013\u00A0· 25 episodes", "Action\u00A0· Drama\u00A0· Fantasy"),
+            texts(),
+        )
         onNodeWithText("Tomoshibi").assertContentDescriptionEquals("Average score: 85%")
     }
 

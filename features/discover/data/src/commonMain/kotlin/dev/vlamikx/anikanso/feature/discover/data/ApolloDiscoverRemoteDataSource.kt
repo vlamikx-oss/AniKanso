@@ -9,10 +9,10 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
-import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSort
 import dev.vlamikx.anikanso.core.network.inLane
 import dev.vlamikx.anikanso.core.network.toMediaCard

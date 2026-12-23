@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
-import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
@@ -65,22 +62,12 @@ fun CatalogueCard(
     onClick: (() -> Unit)? = null,
 ) {
     when (layout) {
-        ListLayout.Standard -> Card(modifier) {
+        ListLayout.Standard -> ItemCard(modifier) {
             OpenableArea(onClick) { StandardContent(media, titleLanguage, rank) }
         }
 
         ListLayout.Compact -> OpenableArea(onClick, modifier) { CompactContent(media, titleLanguage, rank) }
     }
-}
-
-@Composable
-private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        content = content,
-    )
 }
 
 @Composable
@@ -93,7 +80,7 @@ private fun StandardContent(media: MediaCard, titleLanguage: TitleLanguage?, ran
         verticalAlignment = Alignment.CenterVertically,
     ) {
         rank?.let { Rank(it) }
-        MediaCover(media, StandardCover)
+        MediaCover(media, Modifier.size(StandardCoverSize))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall)) {
             Text(
                 text = media.title.shownIn(titleLanguage),
@@ -117,7 +104,7 @@ private fun CompactContent(media: MediaCard, titleLanguage: TitleLanguage?, rank
         verticalAlignment = Alignment.CenterVertically,
     ) {
         rank?.let { Rank(it) }
-        MediaCover(media, CompactCover)
+        MediaCover(media, Modifier.size(CompactCoverSize))
         Column(Modifier.weight(1f)) {
             Text(
                 text = media.title.shownIn(titleLanguage),
@@ -177,40 +164,6 @@ private fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
     val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
     pluralStringResource(words, total, total)
 }
-
-/** What a [CatalogueCard] leaves room for while its list is loading. */
-@Composable
-fun CatalogueCardPlaceholder(layout: ListLayout, modifier: Modifier = Modifier) {
-    when (layout) {
-        ListLayout.Standard -> Card(modifier) {
-            PlaceholderRow(StandardCover, Modifier.padding(ItemGap)) {
-                Placeholder(Modifier.fillMaxWidth(fraction = 0.8f).height(14.dp))
-                Placeholder(Modifier.fillMaxWidth(fraction = 0.5f).height(10.dp))
-                Placeholder(Modifier.fillMaxWidth(fraction = 0.6f).height(10.dp))
-            }
-        }
-
-        ListLayout.Compact -> PlaceholderRow(CompactCover, modifier) {
-            Placeholder(Modifier.fillMaxWidth(fraction = 0.7f).height(12.dp))
-            Placeholder(Modifier.fillMaxWidth(fraction = 0.4f).height(10.dp))
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderRow(cover: Modifier, modifier: Modifier = Modifier, lines: @Composable () -> Unit) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ItemGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Placeholder(cover, RoundedCornerShape(AniKansoTheme.sizes.coverCorner))
-        Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) { lines() }
-    }
-}
-
-private val StandardCover = Modifier.size(width = 72.dp, height = 104.dp)
-private val CompactCover = Modifier.size(width = 40.dp, height = 56.dp)
 
 private const val SHOWN_GENRES = 3
 private const val LARGE_TEXT = 1.5f

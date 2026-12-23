@@ -25,11 +25,8 @@ import kotlinx.coroutines.launch
 
 /** All of one Chart, in the list layout that [settings] has for the app's lists. */
 @AssistedInject
-internal class ChartViewModel(
-    @Assisted chart: Chart,
-    repository: DiscoverRepository,
-    settings: DeviceSettings,
-) : ContractViewModel<ChartState, ChartEvent, ChartSideEffect>(ChartState(chart)) {
+internal class ChartViewModel(@Assisted chart: Chart, repository: DiscoverRepository, settings: DeviceSettings) :
+    ContractViewModel<ChartState, ChartEvent, ChartSideEffect>(ChartState(chart)) {
 
     /** The Chart's titles, which keep their place while the screen is recreated. */
     val titles: Flow<PagingData<RankedTitle>> = repository.chart(chart, ::onRefreshed).cachedIn(viewModelScope)
@@ -64,7 +61,7 @@ internal class ChartViewModel(
 
     /** Makes the ViewModel of one Chart. */
     @AssistedFactory
-    @ManualViewModelAssistedFactoryKey(Factory::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     fun interface Factory : ManualViewModelAssistedFactory {
         fun create(chart: Chart): ChartViewModel

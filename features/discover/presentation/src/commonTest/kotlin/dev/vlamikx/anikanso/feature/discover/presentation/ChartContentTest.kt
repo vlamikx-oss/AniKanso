@@ -58,13 +58,35 @@ class ChartContentTest {
         }
     }
 
-    /** The states of a list whose first page and next pages AniList gives, and that Room, the [source], gives at once. */
-    private fun states(refresh: LoadState = idle, append: LoadState = idle, source: LoadState = idle) =
-        CombinedLoadStates(
-            refresh = refresh,
-            prepend = ended,
-            append = append,
-            source = LoadStates(refresh = source, prepend = ended, append = idle),
-            mediator = LoadStates(refresh = refresh, prepend = ended, append = append),
+    /** The next page waits until an old list is new again, so its end tells how that goes. */
+    @Test
+    fun theEndOfWhatIsStoredSaysHowTheRefreshGoes() {
+        val ends = mapOf(LoadState.Loading to ListEnd.LoadingMore, offline to ListEnd.LoadMoreFailed)
+        for ((refresh, end) in ends) {
+            assertEquals(
+                ChartContent.Titles(end),
+                states(refresh, sourceAppend = ended).toContent(itemCount = 50),
+                "$refresh",
+            )
+        }
+        // The whole Chart is there.
+        assertEquals(
+            ChartContent.Titles(ListEnd.Nothing),
+            states(refresh = offline, append = ended, sourceAppend = ended).toContent(itemCount = 100),
         )
+    }
+
+    /** The states of a list whose first page and next pages AniList gives, and that Room, the [source], gives at once. */
+    private fun states(
+        refresh: LoadState = idle,
+        append: LoadState = idle,
+        source: LoadState = idle,
+        sourceAppend: LoadState = idle,
+    ) = CombinedLoadStates(
+        refresh = refresh,
+        prepend = ended,
+        append = append,
+        source = LoadStates(refresh = source, prepend = ended, append = sourceAppend),
+        mediator = LoadStates(refresh = refresh, prepend = ended, append = append),
+    )
 }

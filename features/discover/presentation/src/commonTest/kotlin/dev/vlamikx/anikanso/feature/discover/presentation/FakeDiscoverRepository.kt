@@ -9,10 +9,10 @@ import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
+import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.onStart
 /** Gives a row the states that the test sends to its [rowFlow], and records what the ViewModel asked for. */
 internal class FakeDiscoverRepository : DiscoverRepository {
 
-    private val rows = LandingRow.entries.associateWith { MutableSharedFlow<Cached<ChartTitles>>(replay = 1) }
+    private val rows = LandingRow.entries.associateWith { MutableSharedFlow<Cached<RowTitles>>(replay = 1) }
 
     /** The states of the first row, the one most tests look at. */
     val trending = rows.getValue(LandingRow.TRENDING_ANIME)
@@ -47,7 +47,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
         return Result.success(Unit)
     }
 
-    override fun row(row: LandingRow, refresh: Boolean): Flow<Cached<ChartTitles>> =
+    override fun row(row: LandingRow, refresh: Boolean): Flow<Cached<RowTitles>> =
         rows.getValue(row).onStart { loads += row to refresh }
 
     override fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit): Flow<PagingData<RankedTitle>> {
@@ -56,5 +56,5 @@ internal class FakeDiscoverRepository : DiscoverRepository {
         return this.chart
     }
 
-    fun rowFlow(row: LandingRow): MutableSharedFlow<Cached<ChartTitles>> = rows.getValue(row)
+    fun rowFlow(row: LandingRow): MutableSharedFlow<Cached<RowTitles>> = rows.getValue(row)
 }

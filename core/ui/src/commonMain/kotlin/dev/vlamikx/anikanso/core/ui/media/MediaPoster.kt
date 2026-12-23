@@ -57,7 +57,9 @@ fun MediaPoster(
     // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
     val name = listOfNotNull(
         media.title.shownIn(titleLanguage),
-        media.weightedScore?.let { stringResource(Res.string.average_score, stringResource(Res.string.score_percent, it)) },
+        media.weightedScore?.let {
+            stringResource(Res.string.average_score, stringResource(Res.string.score_percent, it))
+        },
     ).joinToString()
     OpenableArea(onClick, modifier.semantics { contentDescription = name }) { Poster(media, titleLanguage) }
 }

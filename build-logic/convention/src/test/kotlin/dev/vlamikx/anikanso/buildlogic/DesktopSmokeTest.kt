@@ -63,7 +63,10 @@ class DesktopSmokeTest {
 
         assertEquals(1, result.code, result.output)
         assertContains(result.output, "SSLHandshakeException")
-        assertContains(result.output, Regex("\\[AF-RELEASE-06] the packaged desktop app exited with code 1.*Fix:.*Why:"))
+        assertContains(
+            result.output,
+            Regex("\\[AF-RELEASE-06] the packaged desktop app exited with code 1.*Fix:.*Why:"),
+        )
     }
 
     @Test
@@ -103,7 +106,8 @@ class DesktopSmokeTest {
             if [ "$1" = --smoke-test=live ]; then $live; fi
             """.trimIndent(),
         )
-        val command = listOf(File(scripts, "desktop-smoke.sh"), File(folder.root, "AniKanso"), File(folder.root, "work"))
+        val command =
+            listOf(File(scripts, "desktop-smoke.sh"), File(folder.root, "AniKanso"), File(folder.root, "work"))
         val process = ProcessBuilder(listOf("sh") + command.map { it.invariantSeparatorsPath })
             .redirectErrorStream(true)
             .apply {

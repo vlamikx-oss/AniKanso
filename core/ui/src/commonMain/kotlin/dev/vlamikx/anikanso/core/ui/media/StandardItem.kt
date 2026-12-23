@@ -53,18 +53,14 @@ fun StandardItem(
     onPlusOne: (() -> Unit)? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
 ) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
+    ItemCard(modifier) {
         ClickableSurface(onClick, contextMenu = contextMenu) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(ItemGap),
                 horizontalArrangement = Arrangement.spacedBy(ItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MediaCover(item.media, Modifier.size(width = 72.dp, height = 104.dp))
+                MediaCover(item.media, Modifier.size(StandardCoverSize))
                 Facts(item, now, Modifier.weight(1f))
                 if (onPlusOne != null && item.isInProgress) {
                     PlusOne(item) { label, text ->
@@ -127,9 +123,6 @@ private fun ProgressBar(fraction: Float) {
         drawStopIndicator = {},
     )
 }
-
-/** Between the parts of an item, and inside its card. */
-internal val ItemGap = 12.dp
 
 @FormFactorPreviews
 @Composable

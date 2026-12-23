@@ -4,28 +4,26 @@
 package dev.vlamikx.anikanso.app.shared
 
 import androidx.paging.PagingData
-import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.AppError
-import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
-import dev.zacsweers.metro.createGraphFactory
+import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.createTempDirectory
-import kotlin.io.path.deleteRecursively
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
 /** What the packaged app does for `scripts/ci/desktop-smoke.sh`, which reads the two lines spelled out here. */
@@ -38,24 +36,20 @@ class SmokeTestTest {
     }
 
     @Test
-    @OptIn(ExperimentalPathApi::class)
-    fun `the first Chart loads through the app's own graph`() = runTest {
-        val folder = createTempDirectory("anikanso-smoke")
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(debug = false, offlineSample = true),
-        )
+    fun `a Chart that loads passes, once it is no longer being fetched`() = runTest {
+        val old = RowTitles(listOf(media), TitleLanguage.ROMAJI)
+        val new = RowTitles(listOf(media, media), TitleLanguage.ROMAJI)
 
-        assertEquals(Result.success(15), graph.discoverRepository.fetchFirstChart())
+        val chart = answering(Cached.Content(old, refreshing = true), Cached.Content(new, refreshing = false))
 
-        graph.database.close()
-        folder.deleteRecursively()
+        assertEquals(Result.success(2), chart.fetchFirstChart())
+        assertTrue(loadsFromAniList(chart))
     }
 
     @Test
     fun `a Chart that fails or is empty fails the test`() = runTest {
         val error = AppError.Network()
-        val empty = ChartTitles(emptyList(), TitleLanguage.ROMAJI)
+        val empty = RowTitles(emptyList(), TitleLanguage.ROMAJI)
 
         assertEquals(Result.failure(error), answering(Cached.Loading, Cached.Failed(error)).fetchFirstChart())
         assertEquals(
@@ -65,7 +59,24 @@ class SmokeTestTest {
         assertFalse(loadsFromAniList(answering(Cached.Content(empty, refreshing = false))))
     }
 
-    private fun answering(vararg states: Cached<ChartTitles>) = object : DiscoverRepository {
+    private val media = MediaCard(
+        id = 1,
+        type = MediaType.ANIME,
+        format = null,
+        status = null,
+        isAdult = false,
+        title = MediaTitle(romaji = "Tomoshibi", english = null, native = null),
+        cover = MediaCover(medium = null, large = null, extraLarge = null, color = null),
+        episodes = null,
+        chapters = null,
+        volumes = null,
+        startYear = null,
+        weightedScore = null,
+        genres = emptyList(),
+        nextAiringEpisode = null,
+    )
+
+    private fun answering(vararg states: Cached<RowTitles>) = object : DiscoverRepository {
         override val shownType: Flow<MediaType> = emptyFlow()
         override val titleLanguage: Flow<TitleLanguage> = emptyFlow()
 
