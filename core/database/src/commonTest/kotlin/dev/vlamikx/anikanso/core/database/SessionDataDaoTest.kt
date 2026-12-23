@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What a logout and a login delete. A new table joins [Wiped] or [Kept], and gets a row in [seed]. */
@@ -37,6 +39,7 @@ class SessionDataDaoTest {
 
         for (table in Wiped) assertEquals(0, database.rowsIn(table), table)
         for (table in Kept) assertTrue(database.rowsIn(table) > 0, table)
+        assertNull(database.snapshotDao().snapshot(VIEWER_STATS_KEY).first())
         assertNotNull(database.catalogueDao().media(fullMedia.id, showAdult = true).first())
         assertEquals(null, database.catalogueDao().media(adultMedia.id, showAdult = true).first())
     }
@@ -72,6 +75,13 @@ class SessionDataDaoTest {
         viewerWriteDao().replace(testViewer)
         libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
+        statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
+        addCatalogueSnapshot()
+    }
+
+    /** No Feature writes a snapshot of the Catalogue's yet, so there is no DAO for it. */
+    private suspend fun AppDatabase.addCatalogueSnapshot() = useWriterConnection { connection ->
+        connection.usePrepared("INSERT INTO snapshot VALUES ('genres-tags', '{}', 0, 0)") { it.step() }
     }
 
     private val adultMedia = fullMedia.copy(id = 22, isAdult = true)
@@ -90,8 +100,8 @@ private val Wiped = PagedLists + setOf(
     "library_sync",
 )
 
-/** The Catalogue's tables. Logout deletes only the adult media in them. */
-private val Kept = setOf("media", "person")
+/** The Catalogue's tables. Logout deletes only the adult media in them, and the Viewer's Stats. */
+private val Kept = setOf("media", "person", "snapshot")
 
 /** The tables of the app's entities, sorted: neither SQLite's own nor Room's. */
 private suspend fun AppDatabase.tables(): List<String> = useReaderConnection { connection ->

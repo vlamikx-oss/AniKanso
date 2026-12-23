@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.profile.data
+
+import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.feature.profile.domain.Stats
+
+/**
+ * What the profile Feature asks AniList for. [ApolloProfileRemoteDataSource] asks it,
+ * [SampleProfileRemoteDataSource] answers in the Offline sample, and [BoundProfileRemoteDataSource] picks one
+ * of them.
+ *
+ * Every method takes the lane of its request, because only the caller knows whether someone waits for the answer.
+ */
+internal interface ProfileRemoteDataSource {
+
+    /** The Stats of the Viewer the token belongs to. A failure is an `AppError`. */
+    suspend fun stats(lane: Lane = Lane.Now): Result<ViewerStats>
+}
+
+/** The [stats] of the Viewer [viewerId]. */
+internal data class ViewerStats(val viewerId: Int, val stats: Stats)

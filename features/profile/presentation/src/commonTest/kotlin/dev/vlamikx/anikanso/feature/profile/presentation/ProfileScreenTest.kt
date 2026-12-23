@@ -1,0 +1,163 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.profile.presentation
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Profile. On the JVM it runs with the desktop renderer, offscreen. */
+@OptIn(ExperimentalTestApi::class)
+class ProfileScreenTest {
+
+    private val events = mutableListOf<ProfileEvent>()
+    private val page = ProfileState.Viewer(viewer = testViewer, stats = testTotals)
+
+    @Test
+    fun eachValueSaysWhatItIs() = runComposeUiTest {
+        show(page)
+
+        onNodeWithText("Viewer").assertIsDisplayed()
+        for (hint in listOf(
+            "Titles: 23",
+            "Days watched: 49.4",
+            "Mean score: 8.0",
+            "Titles: 10",
+            "Chapters read: 2,395",
+            "Mean score: 9.0",
+        )) {
+            onNodeWithContentDescription(hint).assertExists()
+        }
+    }
+
+    @Test
+    fun theMeanFollowsTheScoreFormat() {
+        val hints = mapOf(
+            ScoreFormat.POINT_100 to "Mean score: 80",
+            ScoreFormat.POINT_10 to "Mean score: 8",
+            ScoreFormat.POINT_5 to "Mean score: 4 of 5 stars",
+            ScoreFormat.POINT_3 to "Mean score: Liked",
+        )
+        for ((format, hint) in hints) {
+            runComposeUiTest {
+                show(page.copy(viewer = testViewer.copy(scoreFormat = format)))
+                onAllNodesWithContentDescription(hint).onFirst().assertExists()
+            }
+        }
+    }
+
+    @Test
+    fun aTypeWithNoTitlesSaysSoAndCannotBeTapped() = runComposeUiTest {
+        show(page.copy(stats = testTotals.copy(manga = Totals(0, 0, 0.0))))
+
+        onNodeWithText("No manga in your Library yet").assertExists().assertHasNoClickAction()
+    }
+
+    @Test
+    fun aLapsedViewerSeesTheBannerOverTheirData() = runComposeUiTest {
+        show(page.copy(lapsed = true))
+
+        onNodeWithText("AniList logged you out. Log in to sync your changes").assertExists()
+        onNodeWithContentDescription("Days watched: 49.4").assertExists()
+    }
+
+    @Test
+    fun theOverflowIsLeftOutWithoutAPageToOpen() = runComposeUiTest {
+        show(page.copy(viewer = testViewer.copy(siteUrl = null)))
+
+        onNodeWithContentDescription("Settings").assertIsDisplayed()
+        onNodeWithContentDescription("More options").assertDoesNotExist()
+    }
+
+    @Test
+    fun theKeyboardAloneReachesEveryAction() = runComposeUiTest {
+        show(page.copy(stats = StatsContent.Failed(LoadFailure.Offline), lapsed = true))
+
+        press(Key.Tab)
+        press(Key.Enter)
+        press(Key.Tab)
+        press(Key.Enter)
+        onNodeWithText("Open on AniList").assertIsDisplayed()
+        press(Key.DirectionDown)
+        press(Key.Enter)
+        press(Key.Tab)
+        press(Key.Enter)
+        press(Key.Tab)
+        press(Key.Enter)
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+
+        assertEquals(
+            listOf(
+                ProfileEvent.SettingsClicked,
+                ProfileEvent.OpenOnAniListClicked,
+                ProfileEvent.LogInClicked,
+                ProfileEvent.Retry,
+                ProfileEvent.Refresh,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun aGuestReachesTheSettingsAndTheLoginWithTheKeyboard() = runComposeUiTest {
+        show(ProfileState.Guest)
+
+        onNodeWithText("Your stats and favourites").assertIsDisplayed()
+        press(Key.Tab)
+        press(Key.Enter)
+        press(Key.Tab)
+        press(Key.Enter)
+
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.SettingsClicked, ProfileEvent.LogInClicked), events)
+    }
+
+    @Test
+    fun pullingDownRefreshes() = runComposeUiTest {
+        show(page)
+
+        onNodeWithTag("profile-screen").performTouchInput { swipeDown(startY = centerY) }
+        waitForIdle()
+
+        assertTrue(ProfileEvent.Refresh in events)
+    }
+
+    private fun ComposeUiTest.press(key: Key) {
+        // An open menu is a root of its own, on top of the screen's.
+        onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.show(state: ProfileState) = setContent {
+        AniKansoTheme(colorSource = ColorSource.Vermilion) {
+            // The app's root, which runs the shortcuts and moves the focus with the arrow keys.
+            KeyboardShortcutRoot(actions = emptyMap()) {
+                ProfileScreen(state = state, onEvent = { events += it })
+            }
+        }
+    }
+}

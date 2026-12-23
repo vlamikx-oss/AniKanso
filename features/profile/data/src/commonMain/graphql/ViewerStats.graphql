@@ -1,0 +1,196 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The Viewer's Stats of both types in one request, unsorted. The id tells whose they are.
+query ViewerStats {
+  Viewer {
+    id
+    statistics {
+      anime {
+        count
+        meanScore
+        standardDeviation
+        minutesWatched
+        episodesWatched
+        chaptersRead
+        volumesRead
+        scores {
+          score
+          count
+          meanScore
+          minutesWatched
+        }
+        lengths {
+          length
+          count
+          meanScore
+          minutesWatched
+        }
+        statuses {
+          status
+          count
+          meanScore
+          minutesWatched
+        }
+        formats {
+          format
+          count
+          meanScore
+          minutesWatched
+        }
+        countries {
+          country
+          count
+          meanScore
+          minutesWatched
+        }
+        releaseYears {
+          releaseYear
+          count
+          meanScore
+          minutesWatched
+        }
+        startYears {
+          startYear
+          count
+          meanScore
+          minutesWatched
+        }
+        genres {
+          genre
+          count
+          meanScore
+          minutesWatched
+        }
+        tags {
+          tag {
+            id
+            name
+            isAdult
+          }
+          count
+          meanScore
+          minutesWatched
+        }
+        staff {
+          staff {
+            id
+            name {
+              userPreferred
+            }
+            image {
+              medium
+            }
+          }
+          count
+          meanScore
+          minutesWatched
+        }
+        voiceActors {
+          voiceActor {
+            id
+            name {
+              userPreferred
+            }
+            image {
+              medium
+            }
+          }
+          count
+          meanScore
+          minutesWatched
+        }
+        studios {
+          studio {
+            id
+            name
+          }
+          count
+          meanScore
+          minutesWatched
+        }
+      }
+      manga {
+        count
+        meanScore
+        standardDeviation
+        minutesWatched
+        episodesWatched
+        chaptersRead
+        volumesRead
+        scores {
+          score
+          count
+          meanScore
+          chaptersRead
+        }
+        lengths {
+          length
+          count
+          meanScore
+          chaptersRead
+        }
+        statuses {
+          status
+          count
+          meanScore
+          chaptersRead
+        }
+        formats {
+          format
+          count
+          meanScore
+          chaptersRead
+        }
+        countries {
+          country
+          count
+          meanScore
+          chaptersRead
+        }
+        releaseYears {
+          releaseYear
+          count
+          meanScore
+          chaptersRead
+        }
+        startYears {
+          startYear
+          count
+          meanScore
+          chaptersRead
+        }
+        genres {
+          genre
+          count
+          meanScore
+          chaptersRead
+        }
+        tags {
+          tag {
+            id
+            name
+            isAdult
+          }
+          count
+          meanScore
+          chaptersRead
+        }
+        staff {
+          staff {
+            id
+            name {
+              userPreferred
+            }
+            image {
+              medium
+            }
+          }
+          count
+          meanScore
+          chaptersRead
+        }
+      }
+    }
+  }
+}

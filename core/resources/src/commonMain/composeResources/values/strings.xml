@@ -63,7 +63,7 @@
     <!-- The score the Viewer gave, such as "Your score: 8.5" or "Your score: Liked". -->
     <string name="your_score">Your score: %1$s</string>
     <string name="your_score_stars">Your score: %1$d of 5 stars</string>
-    <!-- A score with one decimal, such as "8.5": use the language's decimal separator. -->
+    <!-- A score or another number with one decimal, such as "8.5": use the language's decimal separator. -->
     <string name="score_decimal">%1$d.%2$d</string>
     <!-- The average score of AniList’s users, such as "85%", and the same in words. -->
     <string name="score_percent">%1$d%</string>
@@ -72,4 +72,8 @@
     <string name="score_disliked">Disliked</string>
     <string name="score_average">Average</string>
     <string name="score_liked">Liked</string>
+    <!-- The user asked for newer content and it couldn't be loaded. What was there before still shows. -->
+    <string name="refresh_failed">Couldn’t refresh</string>
+    <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>
+    <string name="refresh_failed_not_answering">Couldn’t refresh. AniList isn’t answering</string>
 </resources>

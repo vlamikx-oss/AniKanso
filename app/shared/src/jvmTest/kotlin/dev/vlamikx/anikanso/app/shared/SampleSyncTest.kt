@@ -8,14 +8,18 @@ import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
+import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
@@ -67,6 +71,24 @@ class SampleSyncTest {
         assertNotNull(graph.database.libraryDao().sync().first()?.newestUpdatedAt)
         graph.database.close()
     }
+
+    @Test
+    fun `Profile shows the Stats of the sample Library after a Sync`() = runTest {
+        val graph = createGraphFactory<SampleGraph.Factory>().create(
+            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
+            BuildInfo(debug = false, offlineSample = true),
+        )
+        graph.syncRunner.syncNow()
+
+        val stats = graph.profileRepository.stats().filterIsInstance<Cached.Content<Stats>>().first().value
+
+        assertNotNull(graph.profileRepository.viewer().first())
+        val anime = graph.database.libraryDao().entries(MediaType.ANIME, showAdult = true).first()
+        val planned = anime.count { it.entry.status == MediaListStatus.PLANNING }
+        assertEquals(anime.size - planned, stats.anime.titles)
+        assertTrue(stats.manga.titles > 0)
+        graph.database.close()
+    }
 }
 
 /** The Custom lists that have an entry. No DAO gives them out yet. */
@@ -81,6 +103,8 @@ private suspend fun AppDatabase.customLists(): List<String> = useReaderConnectio
 internal interface SampleGraph : AppGraphBase {
 
     val database: AppDatabase
+
+    val profileRepository: ProfileRepository
 
     @DependencyGraph.Factory
     fun interface Factory {

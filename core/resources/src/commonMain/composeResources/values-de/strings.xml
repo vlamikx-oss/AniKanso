@@ -55,4 +55,7 @@
     <string name="score_disliked">Gefällt mir nicht</string>
     <string name="score_average">Durchschnittlich</string>
     <string name="score_liked">Gefällt mir</string>
+    <string name="refresh_failed">Aktualisieren fehlgeschlagen</string>
+    <string name="refresh_failed_offline">Aktualisieren fehlgeschlagen. Du bist offline</string>
+    <string name="refresh_failed_not_answering">Aktualisieren fehlgeschlagen. AniList antwortet nicht</string>
 </resources>

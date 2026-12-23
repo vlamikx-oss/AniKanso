@@ -44,17 +44,14 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.refreshMessage
 import dev.vlamikx.anikanso.feature.discover.domain.Chart
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.discover_title
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.refresh_failed
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.refresh_failed_not_answering
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.refresh_failed_offline
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
@@ -117,14 +114,6 @@ private fun ReportRowsOnScreen(listState: LazyListState, onChange: (Set<Chart>) 
         }
     }
 }
-
-/** How a snackbar says that a refresh failed. */
-internal val LoadFailure.refreshMessage: StringResource
-    get() = when (this) {
-        LoadFailure.Offline -> Res.string.refresh_failed_offline
-        LoadFailure.NotAnswering -> Res.string.refresh_failed_not_answering
-        LoadFailure.Other -> Res.string.refresh_failed
-    }
 
 @FormFactorPreviews
 @Composable

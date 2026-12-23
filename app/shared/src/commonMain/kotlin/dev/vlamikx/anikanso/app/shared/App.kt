@@ -25,6 +25,7 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_discover
+import dev.vlamikx.anikanso.app.shared.generated.resources.destination_profile
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_settings
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveNavigationScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
@@ -44,6 +45,7 @@ import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.withShortcut
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
+import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
@@ -203,10 +205,16 @@ internal val TopLevelDestinations = listOf(
         AppShortcuts.destination(0),
     ),
     TopLevelDestination(
+        ProfileKey,
+        Res.string.destination_profile,
+        AppIcons.Profile,
+        AppShortcuts.destination(1),
+    ),
+    TopLevelDestination(
         SettingsKey,
         Res.string.destination_settings,
         AppIcons.Settings,
-        AppShortcuts.destination(1),
+        AppShortcuts.destination(2),
     ),
 )
 

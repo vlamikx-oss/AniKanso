@@ -21,6 +21,7 @@ abstract class SessionDataDao {
     @Transaction
     open suspend fun wipe() {
         deleteViewer()
+        deleteViewerStats()
         deleteLibraryEntries()
         deleteLibrarySync()
         deleteAdultMedia()
@@ -40,6 +41,9 @@ abstract class SessionDataDao {
 
     @Query("DELETE FROM viewer")
     protected abstract suspend fun deleteViewer()
+
+    @Query("DELETE FROM snapshot WHERE `key` = '$VIEWER_STATS_KEY'")
+    protected abstract suspend fun deleteViewerStats()
 
     @Query("DELETE FROM media WHERE isAdult = 1")
     protected abstract suspend fun deleteAdultMedia()

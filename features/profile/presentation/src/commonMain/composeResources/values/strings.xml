@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Profile</string>
+    <string name="settings">Settings</string>
+    <string name="more_options">More options</string>
+    <!-- Opens the user’s page on anilist.co in the browser. -->
+    <string name="open_on_anilist">Open on AniList</string>
+    <!-- Shown to someone who isn’t logged in. -->
+    <string name="guest_title">Your stats and favourites</string>
+    <string name="guest_line">Log in to see your anime and manga stats and favourites.</string>
+    <string name="stats_anime">Anime</string>
+    <string name="stats_manga">Manga</string>
+    <!-- “Library” is the user’s list of anime and manga, one of the app’s destinations. -->
+    <string name="stats_no_anime">No anime in your Library yet</string>
+    <string name="stats_no_manga">No manga in your Library yet</string>
+    <!-- The tooltips of the numbers on the cards: how many titles, days and chapters, and the mean of the user’s scores. -->
+    <string name="stats_titles">Titles: %1$s</string>
+    <string name="stats_days_watched">Days watched: %1$s</string>
+    <string name="stats_chapters_read">Chapters read: %1$s</string>
+    <string name="stats_mean_score">Mean score: %1$s</string>
+    <string name="stats_mean_score_stars">Mean score: %1$d of 5 stars</string>
+    <!-- What the language puts between the thousands of a number, such as "2,395". -->
+    <string name="number_group_separator">,</string>
+    <!-- AniList ended the user’s login, and refreshing needs it. The button next to it says "Log in". -->
+    <string name="log_in_to_refresh">Log in again to refresh this</string>
+    <string name="log_in">Log in</string>
+</resources>
