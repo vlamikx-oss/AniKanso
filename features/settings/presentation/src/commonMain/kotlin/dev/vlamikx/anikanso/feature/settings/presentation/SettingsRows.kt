@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -73,6 +74,7 @@ internal fun <T> InlineChoices(
     picked: T,
     onPick: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Column(modifier) {
         SettingLabel(label)
@@ -82,19 +84,23 @@ internal fun <T> InlineChoices(
                 val selected = choice.value == picked
                 // The whole row is the target, and the radio button only shows whether it is picked.
                 ListItem(
-                    leadingContent = { RadioButton(selected = selected, onClick = null) },
+                    leadingContent = { RadioButton(selected = selected, onClick = null, enabled = enabled) },
                     modifier = Modifier.fillMaxWidth().selectable(
                         selected = selected,
+                        enabled = enabled,
                         onClick = { onPick(choice.value) },
                         role = Role.RadioButton,
                     ),
-                ) { Text(choice.label) }
+                ) { RowText(choice.label, enabled) }
             }
         }
     }
 }
 
-/** A Setting with more choices than fit the page: the row shows the picked one and opens a menu of them all. */
+/**
+ * A Setting with more choices than fit the page: the row shows the picked one and opens a menu of them all. [line] says
+ * what a pick does, where its name alone could mislead.
+ */
 @Composable
 internal fun <T> MenuChoices(
     label: String,
@@ -102,14 +108,28 @@ internal fun <T> MenuChoices(
     picked: T,
     onPick: (T) -> Unit,
     modifier: Modifier = Modifier,
+    line: String? = null,
+    enabled: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         ListItem(
-            supportingContent = { Text(choices.first { it.value == picked }.label) },
-            trailingContent = { Icon(AppIcons.OpenDropdown.painter(), contentDescription = null) },
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.DropdownList) { open = true },
-        ) { Text(label) }
+            supportingContent = {
+                Column {
+                    RowText(choices.first { it.value == picked }.label, enabled)
+                    if (line != null) RowText(line, enabled)
+                }
+            },
+            trailingContent = {
+                val color = LocalContentColor.current
+                Icon(
+                    painter = AppIcons.OpenDropdown.painter(),
+                    contentDescription = null,
+                    tint = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
+                )
+            },
+            modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.DropdownList) { open = true },
+        ) { RowText(label, enabled) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             choices.forEach { choice ->
                 val selected = choice.value == picked
@@ -131,18 +151,18 @@ internal fun <T> MenuChoices(
     }
 }
 
-/** A Setting that is on or off, with a [line] that says what on does. The whole row switches it while [enabled]. */
+/** A Setting that is on or off. A [line] says what on does where the name doesn't. The whole row switches it while [enabled]. */
 @Composable
 internal fun SwitchRow(
     label: String,
-    line: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    line: String? = null,
     enabled: Boolean = true,
 ) {
     ListItem(
-        supportingContent = { Text(line) },
+        supportingContent = line?.let { { Text(it) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         modifier = modifier.fillMaxWidth().toggleable(
             value = checked,
@@ -150,10 +170,23 @@ internal fun SwitchRow(
             role = Role.Switch,
             onValueChange = onCheckedChange,
         ),
-    ) {
-        val color = MaterialTheme.colorScheme.onSurface
-        Text(label, color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA))
-    }
+    ) { RowText(label, enabled) }
+}
+
+/** A row that opens a page outside the app. */
+@Composable
+internal fun LinkRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ListItem(
+        trailingContent = { Icon(AppIcons.OpenInBrowser.painter(), contentDescription = null) },
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+    ) { Text(label) }
+}
+
+/** Text in the colour its place in the row gives, fainter while the row is disabled. */
+@Composable
+private fun RowText(text: String, enabled: Boolean) {
+    val color = LocalContentColor.current
+    Text(text, color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA))
 }
 
 /** How visible Material draws the text of something disabled. */

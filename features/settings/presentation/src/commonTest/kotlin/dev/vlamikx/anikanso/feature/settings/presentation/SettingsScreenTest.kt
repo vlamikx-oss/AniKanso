@@ -11,9 +11,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -31,8 +34,12 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
+import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import kotlin.test.Test
@@ -69,6 +76,143 @@ class SettingsScreenTest {
 
         onNodeWithText("Appearance").assertIsDisplayed()
         onNodeWithText("Log in with AniList").assertDoesNotExist()
+    }
+
+    @Test
+    fun accountComesFirstWithEveryOption() = runComposeUiTest {
+        showAccount(DefaultAccount.copy(keptWithoutKeyring = true))
+
+        val headings = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.Text].single().text }
+        assertEquals(listOf("Account", "Title language", "Staff and character names", "Appearance"), headings.take(4))
+        onNodeWithText("Logged in as Kansou").assertIsDisplayed()
+        onNodeWithText("Stored without a keyring on this computer").assertExists()
+        onNodeWithText("English").assertIsSelected()
+        onNodeWithText("Family name first · Mori Haruka").assertIsSelected()
+        onNodeWithText("Out of 10, one decimal · 8.5").assertExists()
+        onNodeWithText("Your scores stay the same; they show in the new format.").assertExists()
+        onNodeWithText("Show adult content").assertIsOn()
+        onNodeWithText("Blur adult covers").assertIsOn()
+    }
+
+    @Test
+    fun eachPickInAccountIsReported() = runComposeUiTest {
+        showAccount(DefaultAccount)
+
+        onNodeWithText("Native").performScrollTo().performClick()
+        onNodeWithText("Given name first · Haruka Mori").performScrollTo().performClick()
+        onNodeWithText("Score format").performScrollTo().performClick()
+        val formats = listOf(
+            "Out of 100 · 85",
+            "Out of 10, one decimal · 8.5",
+            "Out of 10 · 8",
+            "Five stars · 4 stars",
+            "Three smileys · Liked",
+        )
+        assertEquals(formats, menuItems())
+        onNode(hasTextInMenu("Five stars · 4 stars")).performClick()
+        onNodeWithText("Show adult content").performScrollTo().performClick()
+        onNodeWithText("Blur adult covers").performScrollTo().performClick()
+        onNodeWithText("More settings on AniList").performScrollTo().performClick()
+
+        assertEquals(
+            listOf(
+                SettingsEvent.OptionPicked(ViewerOption.Titles(TitleLanguage.NATIVE)),
+                SettingsEvent.OptionPicked(ViewerOption.Names(StaffNameLanguage.ROMAJI_WESTERN)),
+                SettingsEvent.OptionPicked(ViewerOption.Scores(ScoreFormat.POINT_5)),
+                SettingsEvent.OptionPicked(ViewerOption.AdultContent(shown = false)),
+                SettingsEvent.BlurAdultCoversSwitched(on = false),
+                SettingsEvent.MoreOnAniListClicked,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun theBlurIsOfferedOnlyWhileAdultContentShows() = runComposeUiTest {
+        showAccount(DefaultAccount.copy(options = DefaultAccount.options.copy(displayAdultContent = false)))
+
+        onNodeWithText("Show adult content").assertIsOff()
+        onNodeWithText("Blur adult covers").assertDoesNotExist()
+    }
+
+    /** The blur is a Setting of the device, and the page on AniList needs no login of the app's. */
+    @Test
+    fun theOptionsAloneAreDisabledUnderTheReasonWhy() = runComposeUiTest {
+        val lock = mutableStateOf<OptionsLock?>(null)
+        setContent {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                SettingsScreen(
+                    SettingsState(
+                        guest = false,
+                        account = DefaultAccount.copy(lock = lock.value),
+                        choices = DefaultChoices,
+                    ),
+                    onEvent = { events += it },
+                )
+            }
+        }
+        val reasons = mapOf(
+            OptionsLock.Offline to "Connect to change these.",
+            OptionsLock.LoggedOut to "AniList logged you out. Log in to change these.",
+        )
+        val options = listOf("Romaji", "Native · 森 遥", "Score format", "Show adult content")
+
+        for (current in listOf(null, OptionsLock.Offline, OptionsLock.LoggedOut)) {
+            lock.value = current
+            waitForIdle()
+
+            for (option in options) {
+                onNodeWithText(option).run { if (current == null) assertIsEnabled() else assertIsNotEnabled() }
+            }
+            onNodeWithText("Blur adult covers").assertIsEnabled()
+            onNodeWithText("More settings on AniList").assertIsEnabled()
+            for ((reason, line) in reasons) onAllNodesWithText(line).assertCountEquals(if (reason == current) 1 else 0)
+        }
+        onNodeWithText("Log in").performClick()
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.LogInClicked), events)
+    }
+
+    @Test
+    fun theKeyboardAloneChangesEveryOptionInAccount() = runComposeUiTest {
+        showAccount(DefaultAccount)
+
+        onRoot().performKeyInput {
+            // Past the back button to the first title language.
+            pressKey(Key.Tab)
+            pressKey(Key.Tab)
+            pressKey(Key.Enter)
+            // The third name order.
+            repeat(5) { pressKey(Key.Tab) }
+            pressKey(Key.Spacebar)
+            // The menu of Score formats.
+            pressKey(Key.Tab)
+            pressKey(Key.Enter)
+        }
+        waitForIdle()
+        onNode(isPopup()).performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.Enter)
+        }
+        waitForIdle()
+        onRoot().performKeyInput {
+            repeat(3) {
+                pressKey(Key.Tab)
+                pressKey(Key.Enter)
+            }
+        }
+
+        assertEquals(
+            listOf(
+                SettingsEvent.OptionPicked(ViewerOption.Titles(TitleLanguage.ROMAJI)),
+                SettingsEvent.OptionPicked(ViewerOption.Names(StaffNameLanguage.NATIVE)),
+                SettingsEvent.OptionPicked(ViewerOption.Scores(ScoreFormat.POINT_100)),
+                SettingsEvent.OptionPicked(ViewerOption.AdultContent(shown = false)),
+                SettingsEvent.BlurAdultCoversSwitched(on = false),
+                SettingsEvent.MoreOnAniListClicked,
+            ),
+            events,
+        )
     }
 
     /** Each stored colour, and the swatch that is picked with and without the wallpaper's colours. */
@@ -217,11 +361,17 @@ class SettingsScreenTest {
         )
     }
 
-    private fun ComposeUiTest.show(guest: Boolean = true, wallpaper: Color? = Wallpaper) = setContent {
+    private fun ComposeUiTest.showAccount(account: AccountState) =
+        show(SettingsState(guest = false, account = account, choices = DefaultChoices), wallpaper = null)
+
+    private fun ComposeUiTest.show(guest: Boolean = true, wallpaper: Color? = Wallpaper) =
+        show(SettingsState(guest, choices = DefaultChoices), wallpaper)
+
+    private fun ComposeUiTest.show(state: SettingsState, wallpaper: Color?) = setContent {
         AniKansoTheme(colorSource = ColorSource.Vermilion) {
             // The app's root, which moves the focus with the arrow keys.
             KeyboardShortcutRoot(actions = emptyMap()) {
-                SettingsScreen(SettingsState(guest, DefaultChoices), onEvent = { events += it }, wallpaper = wallpaper)
+                SettingsScreen(state, onEvent = { events += it }, wallpaper = wallpaper)
             }
         }
     }

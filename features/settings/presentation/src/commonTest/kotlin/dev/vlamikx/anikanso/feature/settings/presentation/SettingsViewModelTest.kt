@@ -7,9 +7,11 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.auth.testing.FakeViewerOptions
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
@@ -23,6 +25,8 @@ import kotlin.test.assertEquals
 class SettingsViewModelTest {
 
     private val session = FakeSession()
+    private val connectivity = FakeConnectivity()
+    private val accounts = FakeAccountRepository()
     private val repository = FakeSettingsRepository()
     private val deviceSettings = FakeDeviceSettings()
 
@@ -34,6 +38,7 @@ class SettingsViewModelTest {
         SettingsEvent.ListLayoutPicked(ListLayout.Compact) to DefaultChoices.copy(listLayout = ListLayout.Compact),
         SettingsEvent.VoiceActorLanguagePicked(VoiceActorLanguage.GERMAN) to
             DefaultChoices.copy(voiceActorLanguage = VoiceActorLanguage.GERMAN),
+        SettingsEvent.BlurAdultCoversSwitched(on = false) to DefaultChoices.copy(blurAdultCovers = false),
     )
 
     @Test
@@ -43,15 +48,17 @@ class SettingsViewModelTest {
         repository.pureBlack.value = true
         deviceSettings.listLayout.value = ListLayout.Compact
         deviceSettings.voiceActorLanguage.value = VoiceActorLanguage.KOREAN
+        deviceSettings.blurAdultCovers.value = false
         val picked = SettingsChoices(
             theme = ThemeSetting.Dark,
             color = ColorSetting.Pink,
             pureBlack = true,
             listLayout = ListLayout.Compact,
             voiceActorLanguage = VoiceActorLanguage.KOREAN,
+            blurAdultCovers = false,
         )
 
-        SettingsViewModel(session, repository, deviceSettings).test {
+        viewModel().test {
             assertEquals(SettingsState(guest = true, choices = null), awaitState())
             assertEquals(SettingsState(guest = true, choices = picked), awaitState())
         }
@@ -61,7 +68,7 @@ class SettingsViewModelTest {
     fun aPickIsKeptAndShown() = runViewModelTest {
         for ((event, expected) in picks) {
             val repository = FakeSettingsRepository()
-            val viewModel = SettingsViewModel(session, repository, FakeDeviceSettings())
+            val viewModel = viewModel(repository, FakeDeviceSettings())
             runCurrent()
 
             viewModel.onEvent(event)
@@ -112,6 +119,10 @@ class SettingsViewModelTest {
         }
     }
 
-    private fun TestScope.shownViewModel() =
-        SettingsViewModel(session, repository, deviceSettings).also { runCurrent() }
+    private fun TestScope.shownViewModel() = viewModel().also { runCurrent() }
+
+    private fun viewModel(
+        repository: FakeSettingsRepository = this.repository,
+        deviceSettings: FakeDeviceSettings = this.deviceSettings,
+    ) = SettingsViewModel(session, connectivity, accounts, FakeViewerOptions(), repository, deviceSettings)
 }
