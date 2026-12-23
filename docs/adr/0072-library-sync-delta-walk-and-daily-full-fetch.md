@@ -1,6 +1,6 @@
 # 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
 
-Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, and 2026-12-22 (below)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, 2026-12-22 and 2026-12-23 (below)
 
 ## Context
 The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
@@ -114,3 +114,40 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
 - **It stores nothing for a Viewer who logged out meanwhile:** each transaction first checks that the `viewer` row is
   still theirs.
 - **One entry for each media.** When a media was removed and added again between two chunks, the newer entry stays.
+
+## Amendment (2026-12-23): how a delta walk ends
+- **It stops at the first entry older than the marker,** the newest `updatedAt` stored. One exactly as old is read
+  again, because another entry may have changed in the same second. An entry whose time AniList doesn't know is older
+  than any marker. With no marker, after a full fetch of an empty Library, it walks to the last page.
+- **Each page is stored as it comes,** and the marker moves in the last page's transaction. A walk that stops halfway
+  keeps its entries, and the next one starts again from the newest.
+- **After AniList's 100th page,** with no older entry found, the same Sync runs the full fetch, which moves the marker.
+  AniList's word that no page follows isn't trusted there, since none can.
+- **The marker never moves back,** such as when the newest entry was deleted. Only a full fetch that got to its end can
+  lower it.
+- **A full fetch sets the marker back by as long as it took.** An anime can change after its answer came, and a manga
+  after that but before its own did. A marker at the manga's change would hide the anime's from the next walk. Only that
+  length comes from the device's clock, never the time.
+- **A full fetch whose check fails leaves the marker too.** An entry it couldn't ask about may have changed before the
+  newest one it stored did, and the next delta walk has to reach it.
+- **A page that lacks an entry, or whether more pages follow, is a failure:** the walk would pass a change it didn't
+  store.
+- **A deletion while a walk is between two pages** moves the later entries up, so the walk can miss one. The daily full
+  fetch brings it.
+
+## Amendment (2026-12-23): how the triggers run
+- **Returning to the foreground** is the whole app's, not one Activity's, so a rotation isn't a return. AndroidX's
+  `ProcessLifecycleOwner` tells it, from `androidx.lifecycle:lifecycle-process`. AndroidX libraries already brought it
+  in; `app:shared` now declares it. Its version has to match the Lifecycle that the template uses, so it is in
+  `gradle/libs.versions.toml` (ADR-0029). Counting started Activities ourselves would redo what it does, its wait for a
+  rotation included.
+- **A cold start is the first return.** WorkManager can start the process with no screen, and then the first return
+  follows the 15-minute rule too.
+- **No Sync finished yet** counts as due, on a return and at the desktop's 15-minute check. So the check tries a failed
+  launch Sync again.
+- **The network returning** waits for a Sync that still runs, which may have begun without a network and be about to fail.
+- **Knowing whether there is a network** is `Connectivity` in `core:common`. Android follows the default network and asks
+  for the `ACCESS_NETWORK_STATE` permission, which Android grants without asking anyone. An app that Android
+  itself keeps off the network, as it does in the background from Android 15 on, counts as offline. So coming back to the
+  app retries a Sync that failed there, whatever the 15-minute rule says. The desktop follows its own requests
+  (ADR-0071).

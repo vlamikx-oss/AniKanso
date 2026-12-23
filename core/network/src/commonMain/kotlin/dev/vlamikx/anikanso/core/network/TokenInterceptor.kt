@@ -58,7 +58,7 @@ private fun <D : Operation.Data> ApolloRequest<D>.refusedWithoutToken(): ApolloR
     return ApolloResponse.Builder(operation, requestUuid).exception(refusal).build()
 }
 
-private val ApolloRequest<*>.goesToAniList: Boolean
+internal val ApolloRequest<*>.goesToAniList: Boolean
     get() = url?.let(::Url)?.let { it.protocol == URLProtocol.HTTPS && it.host == ANILIST_HOST } == true
 
-private const val ANILIST_HOST = "graphql.anilist.co"
+internal const val ANILIST_HOST = "graphql.anilist.co"

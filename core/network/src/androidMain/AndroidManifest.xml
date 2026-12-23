@@ -3,6 +3,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Merged into the app's manifest, so the permission comes with the module that needs it. -->
+    <!-- Merged into the app's manifest, so the permissions come with the module that needs them. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To know when the network is back. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>

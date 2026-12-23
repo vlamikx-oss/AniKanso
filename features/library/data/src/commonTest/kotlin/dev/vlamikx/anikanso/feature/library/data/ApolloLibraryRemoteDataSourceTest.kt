@@ -17,6 +17,7 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
+import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryPageQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.fragment.LibraryEntryFields
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -109,6 +110,29 @@ class ApolloLibraryRemoteDataSourceTest {
     }
 
     @Test
+    fun aPageGivesTheEntriesTheAppCanReadAndWhetherThereAreMore() = runTest {
+        val newStatus = remoteEntry.copy(mediaId = 2, status = MediaListStatus.UNKNOWN__)
+        for (hasNext in listOf(true, false)) {
+            answerPage(listOf(remoteEntry, newStatus), hasNext)
+
+            assertEquals(
+                LibraryPage(listOf(expectedEntry), hasNext),
+                remote.page(viewerId = 7, page = 1).getOrThrow(),
+            )
+        }
+    }
+
+    @Test
+    fun aPageThatLacksAnEntryOrWhetherThereAreMoreIsAFailure() = runTest {
+        answerPage(entries = null, hasNext = false)
+        answerPage(listOf(remoteEntry, null), hasNext = false)
+        answerPage(listOf(remoteEntry), hasNext = null)
+        client.enqueueTestResponse(pageQuery, LibraryPageQuery.Data(Page = null))
+
+        repeat(4) { assertIs<AppError.Unknown>(remote.page(viewerId = 7, page = 1).exceptionOrNull()) }
+    }
+
+    @Test
     fun aPartOfTheAnswerThatIsMissingIsAFailureAndNotAnEmptyLibrary() = runTest {
         for (data in listOf(chunkData(lists = null), LibraryChunkQuery.Data(MediaListCollection = null))) {
             client.enqueueTestResponse(chunkQuery, data)
@@ -127,6 +151,9 @@ class ApolloLibraryRemoteDataSourceTest {
 
         client.enqueueTestNetworkError()
         assertIs<AppError.Network>(remote.entriesOf(viewerId = 7, mediaIds = listOf(1)).exceptionOrNull())
+
+        client.enqueueTestNetworkError()
+        assertIs<AppError.Network>(remote.page(viewerId = 7, page = 1).exceptionOrNull())
     }
 
     private val chunkQuery = LibraryChunkQuery(userId = 7, type = RemoteMediaType.ANIME, chunk = 1)
@@ -152,6 +179,18 @@ class ApolloLibraryRemoteDataSourceTest {
         LibraryEntriesOfQuery.Data(
             LibraryEntriesOfQuery.Page(
                 entries?.map { entry -> entry?.let { LibraryEntriesOfQuery.MediaList("MediaList", it) } },
+            ),
+        ),
+    )
+
+    private val pageQuery = LibraryPageQuery(userId = 7, page = 1)
+
+    private fun answerPage(entries: List<LibraryEntryFields?>?, hasNext: Boolean?) = client.enqueueTestResponse(
+        pageQuery,
+        LibraryPageQuery.Data(
+            LibraryPageQuery.Page(
+                pageInfo = LibraryPageQuery.PageInfo(hasNext),
+                mediaList = entries?.map { entry -> entry?.let { LibraryPageQuery.MediaList("MediaList", it) } },
             ),
         ),
     )

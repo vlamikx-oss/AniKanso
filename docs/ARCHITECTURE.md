@@ -84,11 +84,15 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **Sync:** each Feature that keeps something of the Viewer's contributes a `SyncStep`. `SyncRunner`, in the Composition
   root, runs them in order, one Sync at a time and only while a Viewer is logged in. A screen starts one, and reads how
   the last one went, through `Sync` in `core/common` (ADR-0067, ADR-0072).
+  `SyncTriggers`, beside it, starts the ones nobody asks for: at launch, on returning to the app, after 6 hours on the
+  desktop, and when the network returns after a failed one (ADR-0071, ADR-0072).
+- **Connectivity:** `Connectivity` in `core/common` says whether there is a network. Android tells it; the desktop works
+  it out from its own requests, and tries to connect to AniList while offline (ADR-0071).
 - **The Viewer:** the first of these steps keeps the `viewer` row, which holds their Viewer options. Every `data` Layer
   reads those from the database, for its screens to follow in titles, names, scores and adult content.
-- **The Library:** the next step fetches the whole Library after a login, when a person syncs and once a day, and only
-  that removes the entries AniList no longer has. It stores the titles and the synonyms folded as well, without case and
-  accents, for the search (ADR-0072).
+- **The Library:** the next step fetches the entries that changed, usually with one request. After a login, when a
+  person syncs and once a day it fetches the whole Library instead, and only that removes the entries AniList no longer
+  has. It stores the titles and the synonyms folded as well, without case and accents, for the search (ADR-0072).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
   `core/ui`'s `LoadFailure` turns the error into one of the three reasons a screen gives. Its `LoadingMessage` counts down
   while AniList asks the app to wait (ADR-0073).

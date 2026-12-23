@@ -3,18 +3,15 @@
 
 package dev.vlamikx.anikanso.feature.library.data
 
-import androidx.room3.withWriteTransaction
-import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
-import dev.vlamikx.anikanso.core.database.LibraryEntryRows
-import dev.vlamikx.anikanso.core.database.LibraryMediaEntity
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.feature.library.data.LibraryRemoteDataSource.Companion.MAX_ENTRIES_OF
+import dev.vlamikx.anikanso.feature.library.data.LibraryRemoteDataSource.Companion.PER_PAGE
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -24,6 +21,7 @@ import kotlin.time.Instant
 @Inject
 internal class LibraryFullFetch(
     private val remote: LibraryRemoteDataSource,
+    private val store: LibraryStore,
     private val database: AppDatabase,
     private val clock: Clock,
 ) {
@@ -37,17 +35,29 @@ internal class LibraryFullFetch(
         val startedAt = clock.now()
         val listed = listedEntries(viewerId, lane).getOrElse { return Result.failure(it) }
         val last = database.libraryDao().sync().first()
-        // Until the check below is done too, a full fetch stays as due as it was.
-        store(viewerId, listed, LibrarySyncEntity(newestChange(listed), last?.lastFullFetchAt ?: startedAt))
+        // Until the check below is done too, a full fetch stays as due as it was, and a delta walk goes as far back.
+        store.write(viewerId, listed, last ?: LibrarySyncEntity(markerOf(listed, startedAt), startedAt))
             .onFailure { return Result.failure(it) }
 
         val unlisted = database.libraryWriteDao().mediaIds() - listed.map { it.entry.mediaId }.toSet()
-        val answers = unlisted.chunked(MAX_ENTRIES_OF).map { mediaIds ->
+        val answers = unlisted.chunked(PER_PAGE).map { mediaIds ->
             remote.entriesOf(viewerId, mediaIds, lane).getOrElse { return Result.failure(it) }
         }
         val found = answers.flatMap { it.entries }.onePerMedia()
         val gone = unlisted - answers.flatMap { it.mediaIds }.toSet()
-        return store(viewerId, found, LibrarySyncEntity(newestChange(listed + found), startedAt), gone)
+        return store.write(viewerId, found, LibrarySyncEntity(markerOf(listed + found, startedAt), startedAt), gone)
+    }
+
+    /**
+     * How far back the next delta walk goes. An entry can change after its answer came, and then another one before its
+     * own did, so the newest change of the [entries] doesn't tell that every older one is here. Going back by as long
+     * as the fetch took since [startedAt] is always enough, and it needs no match between the device's clock and
+     * AniList's.
+     */
+    private fun markerOf(entries: List<RemoteLibraryEntry>, startedAt: Instant): Instant? {
+        val took = (clock.now() - startedAt).coerceAtLeast(Duration.ZERO)
+        // AniList drops the fraction of a second, so this does too.
+        return newestChange(entries)?.let { Instant.fromEpochSeconds((it - took).epochSeconds) }
     }
 
     /** Every entry AniList lists, once each. */
@@ -63,49 +73,4 @@ internal class LibraryFullFetch(
         }
         return Result.success(entries.onePerMedia())
     }
-
-    /**
-     * Writes the [entries] and removes the [gone] ones, in one transaction with [sync]. It writes nothing once the
-     * Viewer's data was wiped, or is someone else's: they logged out while AniList was answering.
-     */
-    private suspend fun store(
-        viewerId: Int,
-        entries: List<RemoteLibraryEntry>,
-        sync: LibrarySyncEntity,
-        gone: List<Int> = emptyList(),
-    ): Result<Unit> {
-        val rows = entries.map { it.toRows() }
-        val stored = database.withWriteTransaction {
-            val isTheirs = database.viewerDao().id() == viewerId
-            if (isTheirs) {
-                database.catalogueDao().upsert(media = entries.map { it.media })
-                database.libraryWriteDao().upsert(rows)
-                database.libraryWriteDao().delete(gone)
-                database.libraryWriteDao().setSync(sync)
-            }
-            isTheirs
-        }
-        return if (stored) Result.success(Unit) else Result.failure(AppError.Unknown())
-    }
 }
-
-/**
- * Each entry once, although AniList gives it once for each list it is in. A media that was removed and added again
- * between two chunks has two entries, and the newer one, with the higher id, is the one that is left.
- */
-private fun List<RemoteLibraryEntry>.onePerMedia(): List<RemoteLibraryEntry> =
-    groupBy { it.entry.mediaId }.values.map { same -> same.maxBy { it.entry.entryId } }
-
-private fun newestChange(entries: List<RemoteLibraryEntry>): Instant? =
-    entries.mapNotNull { it.entry.updatedAt }.maxOrNull()
-
-private fun RemoteLibraryEntry.toRows() = LibraryEntryRows(
-    entry = entry,
-    media = LibraryMediaEntity(entry.mediaId, synonyms, searchText()),
-    genres = media.genres.toSet(),
-    customLists = customLists,
-)
-
-/** The titles and the synonyms, folded, one per line, so that no match runs from one into the next. */
-private fun RemoteLibraryEntry.searchText(): String =
-    (with(media.title) { listOfNotNull(romaji, english, native) } + synonyms).joinToString("\n", transform = ::fold)
