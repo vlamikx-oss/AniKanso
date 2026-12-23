@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.app.shared
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -30,6 +31,8 @@ internal const val SYNC_WORK = "sync"
 
 internal const val SYNC_INTERVAL_HOURS = 6L
 
+private const val FIRST_RETRY_MINUTES = 5L
+
 /**
  * Syncs every 6 hours in the background, with the app closed too, whenever a network is connected (ADR-0072). The
  * Offline sample has no such job, because nothing of its data changes.
@@ -44,6 +47,9 @@ class SyncJob(private val context: Context, private val buildInfo: BuildInfo) : 
         if (buildInfo.offlineSample) return stop()
         val request = PeriodicWorkRequestBuilder<SyncWorker>(SYNC_INTERVAL_HOURS, TimeUnit.HOURS)
             .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+            // Longer than the throttle's pause after each failure, from 2 to 30 minutes (ADR-0073). A run that comes
+            // sooner would only keep the device awake until the pause ends.
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, FIRST_RETRY_MINUTES, TimeUnit.MINUTES)
             // It would run at once otherwise, next to the Sync that the login or the start brings.
             .setInitialDelay(SYNC_INTERVAL_HOURS, TimeUnit.HOURS)
             .build()

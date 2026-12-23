@@ -38,6 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The 6-hour job in WorkManager and what a run of it answers (ADR-0072), through the real [SyncRunner]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,9 +107,10 @@ class SyncJobTest {
     }
 
     @Test
-    fun `a run that failed for now is tried again`() {
+    fun `a run that failed for now is tried again, after the throttle's first pause`() {
         startWorkManager()
         job.start()
+        val scheduledAt = assertNotNull(work()).nextScheduleTimeMillis - TimeUnit.HOURS.toMillis(6)
         step.answer = TemporaryFailure(Reason.Offline)
 
         runNow()
@@ -116,6 +118,8 @@ class SyncJobTest {
         assertEquals(1, step.contexts.size)
         val work = assertNotNull(work())
         assertEquals(WorkInfo.State.ENQUEUED to 1, work.state to work.runAttemptCount)
+        val wait = TimeUnit.MILLISECONDS.toMinutes(work.nextScheduleTimeMillis - scheduledAt)
+        assertTrue(wait in 5L..6L, "$wait minutes")
     }
 
     @Test

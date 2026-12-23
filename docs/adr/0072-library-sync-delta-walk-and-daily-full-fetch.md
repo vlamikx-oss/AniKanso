@@ -158,7 +158,9 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
 - **Every start of the app with a Viewer logged in schedules it too,** keeping the one that is there. So it comes back
   when it was lost, and an update from a version without it gets it.
 - **Only a temporary failure returns `retry()`.** A refused token, a rejected step and a lapsed Session return
-  `success()`: trying again sooner would change nothing. The retries back off from 30 seconds, WorkManager's default.
+  `success()`: trying again sooner would change nothing. The retries back off from 5 minutes, doubling.
+  WorkManager's default of 30 seconds is shorter than the pause that the throttle makes after a failure, from 2 to 30
+  minutes (ADR-0073), so a retry would only keep the device awake until the pause ends.
 - **A run that finds a Guest cancels the job.** Logging out does so already, but a Session can also be lost without a
   logout, such as when Android's key to its file is gone.
 - **The Offline sample has no job,** and cancels one that a live build left on the device.
