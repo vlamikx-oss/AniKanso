@@ -4,3 +4,16 @@
 plugins {
     id("anikanso.feature.presentation")
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // Who is using the app.
+            implementation(project(":features:auth:api"))
+        }
+        commonTest.dependencies {
+            implementation(project(":features:auth:testing"))
+            implementation(project(":features:settings:testing"))
+        }
+    }
+}

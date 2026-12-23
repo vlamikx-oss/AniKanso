@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
-import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -42,7 +41,7 @@ class SettingsScreenLocaleTest {
         runComposeUiTest {
             setContent {
                 AniKansoTheme(colorSource = ColorSource.Vermilion) {
-                    SettingsScreen(state = SettingsState(theme = ThemeSetting.System), onEvent = {})
+                    SettingsScreen(state = SettingsState(guest = true, choices = defaultChoices), onEvent = {})
                 }
             }
             assertions()

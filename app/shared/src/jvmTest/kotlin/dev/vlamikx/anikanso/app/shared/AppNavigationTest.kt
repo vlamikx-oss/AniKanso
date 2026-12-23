@@ -3,20 +3,28 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.zacsweers.metro.createGraphFactory
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -39,10 +47,7 @@ class AppNavigationTest {
 
     @Test
     fun `the app opens on Home, and Settings stays open on Profile until back closes it`() = runComposeUiTest {
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(debug = false, offlineSample = true),
-        )
+        val graph = sampleGraph()
         setContent { App(graph) }
         awaitScreen("home-screen")
 
@@ -61,6 +66,64 @@ class AppNavigationTest {
         goBack()
         awaitScreen("home-screen")
         graph.database.close()
+    }
+
+    @Test
+    fun `Ctrl and comma opens Settings within Profile, once, from any destination`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+
+        openSettings()
+        awaitScreen("settings-screen")
+        openSettings()
+
+        goBack()
+        awaitScreen("profile-screen")
+        goBack()
+        awaitScreen("home-screen")
+        graph.database.close()
+    }
+
+    /** The desktop has no wallpaper colours, so its default is vermilion. */
+    @Test
+    fun `a pick in Settings re-themes the whole app at once`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        openSettings()
+        awaitScreen("settings-screen")
+
+        // The first theme, System default, is dark on a computer whose own theme is.
+        onNodeWithText("Light").performScrollTo().performClick()
+        awaitBackground(schemeOf(ColorSource.Vermilion, dark = false).surface)
+
+        onNodeWithContentDescription("Teal").performScrollTo().performClick()
+        awaitBackground(schemeOf(ColorSource.Teal, dark = false).surface)
+
+        onNodeWithText("Dark").performScrollTo().performClick()
+        awaitBackground(schemeOf(ColorSource.Teal, dark = true).surface)
+
+        onNodeWithText("Pure black").performScrollTo().performClick()
+        awaitBackground(Color.Black)
+        graph.database.close()
+    }
+
+    private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
+        AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
+        BuildInfo(debug = false, offlineSample = true),
+    )
+
+    private fun schemeOf(source: ColorSource, dark: Boolean) = seedColorScheme(checkNotNull(source.seed), dark)
+
+    /** Waits until the settings page's bottom end corner, where nothing is drawn, has [color]. */
+    private fun ComposeUiTest.awaitBackground(color: Color) = waitUntil(timeoutMillis = 10_000) {
+        val image = onNodeWithTag("settings-screen").captureToImage()
+        image.toPixelMap()[image.width - 1, image.height - 1].toArgb() == color.toArgb()
+    }
+
+    private fun ComposeUiTest.openSettings() = onRoot().performKeyInput {
+        withKeyDown(Key.CtrlLeft) { pressKey(Key.Comma) }
     }
 
     private fun ComposeUiTest.goBack() = onRoot().performKeyInput {

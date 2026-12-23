@@ -1,8 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Settings</string>
+    <!-- The login card, which a Guest sees in place of their account. “Library” is the user’s list of anime and manga, one
+         of the app’s destinations. -->
+    <string name="guest_title">Your AniList account</string>
+    <string name="guest_line">Log in to sync your Library and change your AniList options.</string>
+    <!-- The headings of the page's sections. -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_general">General</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="settings_color">Colour</string>
+    <!-- The colours the app can take, each the name of a swatch. The first takes them from the phone's wallpaper. -->
+    <string name="color_wallpaper">Wallpaper</string>
+    <string name="color_vermilion">Vermilion</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="settings_pure_black">Pure black</string>
+    <string name="settings_pure_black_line">Black background in dark theme</string>
+    <!-- How a list draws its titles: Standard as cards, Compact as short rows. -->
+    <string name="settings_list_layout">List layout</string>
+    <string name="list_layout_standard">Standard</string>
+    <string name="list_layout_compact">Compact</string>
+    <!-- The language of the voice actors that a character is shown with. -->
+    <string name="settings_voice_actor_language">Voice actor language</string>
+    <string name="language_japanese">Japanese</string>
+    <string name="language_english">English</string>
+    <string name="language_korean">Korean</string>
+    <string name="language_italian">Italian</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_portuguese">Portuguese</string>
+    <string name="language_french">French</string>
+    <string name="language_german">German</string>
+    <string name="language_hebrew">Hebrew</string>
+    <string name="language_hungarian">Hungarian</string>
 </resources>

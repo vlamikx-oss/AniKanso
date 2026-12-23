@@ -75,5 +75,6 @@ private val InboxNotifications = switch("inbox_notifications", Defaults.INBOX_NO
 private val NotificationPermissionAsked =
     switch("notification_permission_asked", Defaults.NOTIFICATION_PERMISSION_ASKED)
 
-private fun switch(name: String, default: Boolean) =
+/** A Setting that is on or off. */
+internal fun switch(name: String, default: Boolean) =
     Setting(name = name, default = default, storedValues = mapOf(true to "on", false to "off"))

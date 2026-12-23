@@ -19,7 +19,11 @@ internal class SettingsEntryInstaller : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
         entry<SettingsKey> {
-            SettingsRoute(onBack = navigator::back)
+            SettingsRoute(
+                onBack = navigator::back,
+                // The app has no login screen to open yet.
+                onLogIn = {},
+            )
         }
     }
 }
