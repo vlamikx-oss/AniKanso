@@ -1,8 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Einstellungen</string>
+    <string name="guest_title">Dein AniList-Konto</string>
+    <string name="guest_line">Melde dich an, um deine Bibliothek zu synchronisieren und deine AniList-Optionen zu ändern.</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_general">Allgemein</string>
     <string name="settings_theme">Design</string>
     <string name="theme_system">Systemstandard</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
+    <string name="settings_color">Farbe</string>
+    <string name="color_wallpaper">Hintergrundbild</string>
+    <string name="color_vermilion">Zinnoberrot</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Gelb</string>
+    <string name="color_green">Grün</string>
+    <string name="color_teal">Blaugrün</string>
+    <string name="color_blue">Blau</string>
+    <string name="color_purple">Violett</string>
+    <string name="color_pink">Pink</string>
+    <string name="settings_pure_black">Reines Schwarz</string>
+    <string name="settings_pure_black_line">Schwarzer Hintergrund im dunklen Design</string>
+    <string name="settings_list_layout">Listenansicht</string>
+    <string name="list_layout_standard">Standard</string>
+    <string name="list_layout_compact">Kompakt</string>
+    <string name="settings_voice_actor_language">Sprache der Synchronsprecher</string>
+    <string name="language_japanese">Japanisch</string>
+    <string name="language_english">Englisch</string>
+    <string name="language_korean">Koreanisch</string>
+    <string name="language_italian">Italienisch</string>
+    <string name="language_spanish">Spanisch</string>
+    <string name="language_portuguese">Portugiesisch</string>
+    <string name="language_french">Französisch</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_hebrew">Hebräisch</string>
+    <string name="language_hungarian">Ungarisch</string>
 </resources>

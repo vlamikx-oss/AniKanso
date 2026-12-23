@@ -8,7 +8,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -34,6 +36,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.NavigationLabel
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
 import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
@@ -51,9 +54,13 @@ import dev.vlamikx.anikanso.feature.home.api.HomeKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
 import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
+import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
+import dev.vlamikx.anikanso.feature.settings.presentation.toColorSource
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -63,6 +70,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * [openedLink] is the screen a deep link opened the app on, and [newLinks] are the ones that arrive while it runs.
  * Desktop has no deep links (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the desktop menu bar.
+ * [onStart] runs whenever there is something to draw, the first time when the app stops being empty.
  */
 @Composable
 fun App(
@@ -71,12 +79,14 @@ fun App(
     openedLink: NavKey? = null,
     newLinks: Flow<NavKey> = emptyFlow(),
     shortcuts: KeyboardShortcutState = remember { KeyboardShortcutState() },
+    onStart: () -> Unit = {},
 ) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
-    val theme = themeOnceStarted(graph) ?: return
+    val look = lookOnceStarted(graph) ?: return
+    SideEffect { onStart() }
 
-    AniKansoTheme(themeMode = theme.toThemeMode()) {
+    AniKansoTheme(look.themeMode, look.colorSource, look.pureBlack) {
         ProvideToScreens(graph) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
             val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
@@ -87,15 +97,16 @@ fun App(
                 }
             }
 
-            // Ctrl+1, Ctrl+2 and so on open the destinations, as their items in the bar or rail do. The screens add
-            // their own shortcuts. Back is here too: a destination's first screen has no back button to add it.
-            val destinationShortcuts = remember(navigator) {
+            // Ctrl+1, Ctrl+2 and so on open the destinations, as their items in the bar or rail do, and Ctrl+, opens the
+            // settings, as Profile's gear does. The screens add their own shortcuts. Back is here too: a destination's
+            // first screen has no back button to add it.
+            val openingShortcuts = remember(navigator) {
                 TopLevelDestinations.mapNotNull { destination ->
                     destination.shortcut?.let { it to { navigator.switchTo(destination.key) } }
-                }.toMap()
+                }.toMap() + (AppShortcuts.Settings to { navigator.openWithin(ProfileKey, SettingsKey) })
             }
             val back = if (navigator.canGoBack) mapOf(AppShortcuts.Back to navigator::back) else emptyMap()
-            KeyboardShortcutRoot(destinationShortcuts + back, modifier, state = shortcuts) {
+            KeyboardShortcutRoot(openingShortcuts + back, modifier, state = shortcuts) {
                 // A bar on a narrow window, a rail on a wide one.
                 AdaptiveNavigationScaffold(
                     navigationItems = {
@@ -142,19 +153,27 @@ fun App(
     }
 }
 
+/** What the user picked for how the app looks, in the design system's names. */
+@Immutable
+private data class Look(val themeMode: ThemeMode, val colorSource: ColorSource, val pureBlack: Boolean)
+
+private fun SettingsRepository.look(): Flow<Look> = combine(theme(), color(), pureBlack()) { theme, color, pureBlack ->
+    Look(theme.toThemeMode(), color.toColorSource(), pureBlack)
+}
+
 /**
- * The theme, or null while nothing may be drawn yet: until the theme has been read from the settings file, so the app
- * never shows in the wrong theme first, and until the Session is known, so a Viewer never sees a Guest's app first.
+ * How the app looks, or null while nothing may be drawn yet: until that has been read from the settings file, so the
+ * app never shows in the wrong theme first, and until the Session is known, so a Viewer never sees a Guest's app first.
  * Both are quick.
  */
 @Composable
-private fun themeOnceStarted(graph: AppGraphBase): ThemeSetting? {
-    val theme by remember(graph) { graph.settingsRepository.theme() }.collectAsState(initial = null)
+private fun lookOnceStarted(graph: AppGraphBase): Look? {
+    val look by remember(graph) { graph.settingsRepository.look() }.collectAsState(initial = null)
     val sessionKnown by produceState(initialValue = false, graph) {
         graph.session.awaitState()
         value = true
     }
-    return theme.takeIf { sessionKnown }
+    return look.takeIf { sessionKnown }
 }
 
 /**

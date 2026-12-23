@@ -153,3 +153,8 @@ These rules settle what the Decision left open.
   ignores it.
 - **The splash and the desktop icon.** Android's splash shows the ensō on washi in light and on ink in dark. On the
   desktop, the SVG is the window icon, and a committed 512 × 512 PNG made from it is the packages' icon.
+
+## Amendment (2026-12-23): no red accent
+- **Seven accents.** Red `#E53935` is gone from the Colour setting: beside vermilion `#D9381E`, its swatch and its
+  scheme looked the same. Vermilion stays, as it is the app's own colour. The accents are orange, yellow, green, teal,
+  blue, purple and pink, with the seeds the Decision gives them.

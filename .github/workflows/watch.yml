@@ -18,6 +18,14 @@ concurrency:
   group: watch-${{ github.ref }}
   cancel-in-progress: false
 
+# What the jobs download, which verify's `check` job caches for all of them (docs/CI.md). The same in every workflow:
+# GitHub finds an entry only under the very paths it was saved with.
+env:
+  DOWNLOADS: |
+    ~/.gradle/caches/modules-2
+    ~/.gradle/wrapper
+    ~/.m2/repository/org/robolectric
+
 jobs:
   live:
     name: ciWatch
@@ -31,11 +39,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      # Reads verify's cache and never writes its own.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
-          cache-read-only: true
+          cache-disabled: true
+      # Reads verify's cache and never writes its own.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DOWNLOADS }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/*.toml', '**/*.gradle.kts', 'build-logic/convention/src/main/**') }}
+          restore-keys: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
       - run: ./gradlew ciWatch
 
   # On main as it is, so a keep rule that went missing while an outage skipped the pull request's run is found here.
