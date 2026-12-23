@@ -140,6 +140,12 @@ restore_dialogs() {
     esac
 }
 trap restore_dialogs EXIT
+# The setting stops new dialogs only. One from the boot stays open, over every attempt, until its app is stopped.
+adb shell dumpsys window 2>/dev/null | tr -d '\r' | sed -n 's/.*Application Not Responding: \([A-Za-z0-9_.]*\).*/\1/p' | sort -u |
+    while read -r frozen; do
+        echo "android-smoke: $frozen isn't responding; stopping it to close the system's dialog about it."
+        adb shell am force-stop "$frozen" </dev/null >/dev/null 2>&1 || true
+    done
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 device=
 [ -n "${ANDROID_SERIAL:-}" ] && device="--device=$ANDROID_SERIAL"
