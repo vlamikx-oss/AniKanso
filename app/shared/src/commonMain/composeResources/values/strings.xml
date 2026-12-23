@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The labels of the top-level destinations in the navigation bar or rail. -->
+    <string name="destination_home">Home</string>
+    <string name="destination_library">Library</string>
     <string name="destination_discover">Discover</string>
     <string name="destination_profile">Profile</string>
-    <string name="destination_settings">Settings</string>
     <!-- The desktop menu bar's menu, which lists everything the app's keyboard shortcuts do. -->
     <string name="menu_actions">Actions</string>
 </resources>

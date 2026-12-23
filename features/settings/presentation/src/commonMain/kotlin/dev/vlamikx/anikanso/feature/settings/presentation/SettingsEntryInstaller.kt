@@ -19,7 +19,7 @@ internal class SettingsEntryInstaller : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
         entry<SettingsKey> {
-            SettingsRoute()
+            SettingsRoute(onBack = navigator::back)
         }
     }
 }

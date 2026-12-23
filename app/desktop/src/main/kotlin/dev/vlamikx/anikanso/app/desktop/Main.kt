@@ -19,7 +19,7 @@ private const val DEBUG_PROPERTY = "anikanso.debug"
 /** Set when the app was built with `-Panikanso.sample.offline=true`, to run on the bundled sample data. */
 private const val OFFLINE_SAMPLE_PROPERTY = "anikanso.sample.offline"
 
-/** The argument `scripts/ci/desktop-smoke.sh` starts the packaged app with: it exits after the first frame. */
+/** The argument `scripts/ci/desktop-smoke.sh` starts the packaged app with: it exits once Home is drawn. */
 private const val SMOKE_TEST_ARGUMENT = "--smoke-test"
 
 /** The window's icon in this module's resources. The packages' launcher entry has a PNG made from it. */

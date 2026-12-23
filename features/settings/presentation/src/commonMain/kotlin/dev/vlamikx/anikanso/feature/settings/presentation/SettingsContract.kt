@@ -15,6 +15,11 @@ internal sealed interface SettingsEvent {
 
     /** The user picked [theme]. */
     data class ThemePicked(val theme: ThemeSetting) : SettingsEvent
+
+    data object BackClicked : SettingsEvent
 }
 
-// The settings screen tells its UI nothing once, so its ViewModel's side effects are `Nothing`.
+internal sealed interface SettingsSideEffect {
+
+    data object GoBack : SettingsSideEffect
+}

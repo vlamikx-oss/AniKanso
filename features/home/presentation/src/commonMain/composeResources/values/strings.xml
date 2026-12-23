@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Home</string>
+    <!-- Shown to someone who isn’t logged in. -->
+    <string name="guest_title">Pick up where you left off</string>
+    <string name="guest_line">Log in to see what airs today and continue your anime and manga.</string>
+    <!-- Opens Discover, one of the app’s destinations. -->
+    <string name="browse_discover">Browse Discover</string>
+</resources>

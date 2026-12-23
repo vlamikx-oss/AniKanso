@@ -6,11 +6,14 @@ package dev.vlamikx.anikanso.core.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -74,6 +77,30 @@ fun LoginCard(
     }
 }
 
+/**
+ * A screen's whole content for a Guest: its [LoginCard], in a column that scrolls where the card doesn't fit.
+ * [contentPadding] is what the screen's scaffold gives.
+ */
+@Composable
+fun LoginPage(
+    title: String,
+    line: String,
+    onLogIn: () -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    secondaryAction: LabeledAction? = null,
+) {
+    CenteredPane(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)) {
+        LoginCard(
+            title = title,
+            line = line,
+            onLogIn = onLogIn,
+            modifier = Modifier.padding(AniKansoTheme.spacing.medium),
+            secondaryAction = secondaryAction,
+        )
+    }
+}
+
 /** Asks a Viewer whose Session lapsed to log in again. It is quiet: the Library below it still works. */
 @Composable
 fun LapsedBanner(onLogIn: () -> Unit, modifier: Modifier = Modifier) {
@@ -129,6 +156,21 @@ internal fun LoginCardPreview() {
                     )
                 }
             }
+        }
+    }
+}
+
+@FormFactorPreviews
+@Composable
+internal fun LoginPagePreview() {
+    AniKansoPreview {
+        Surface(Modifier.fillMaxSize()) {
+            LoginPage(
+                title = PREVIEW_LIBRARY_TITLE,
+                line = "Track what you watch and read.",
+                onLogIn = {},
+                contentPadding = PaddingValues(),
+            )
         }
     }
 }

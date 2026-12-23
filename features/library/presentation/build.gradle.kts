@@ -1,7 +1,18 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// No screen yet: the Library comes here with `scripts/new-feature.sh library --screen Library`.
 plugins {
     id("anikanso.feature.presentation")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // Who is using the app.
+            implementation(project(":features:auth:api"))
+        }
+        commonTest.dependencies {
+            implementation(project(":features:auth:testing"))
+        }
+    }
 }

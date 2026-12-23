@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- “Library” is the user’s list of anime and manga, one of the app’s destinations. -->
+    <string name="library_title">Library</string>
+    <!-- Shown to someone who isn’t logged in. -->
+    <string name="guest_title">Your Library</string>
+    <string name="guest_line">Track what you watch and read, and keep your AniList lists with you, even offline.</string>
+</resources>

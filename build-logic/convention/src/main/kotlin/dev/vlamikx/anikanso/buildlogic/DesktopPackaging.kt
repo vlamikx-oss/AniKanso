@@ -146,13 +146,13 @@ private fun Project.packageOutput(task: String): Provider<Directory> =
 
 /**
  * Registers `ciDesktopSmoke`, which starts the packaged release app on a virtual display with `--smoke-test`, through
- * `scripts/ci/desktop-smoke.sh`. The app must draw its first frame and exit with code 0 (ADR-0049, spike S14).
+ * `scripts/ci/desktop-smoke.sh`. The app must draw Home and exit with code 0 (ADR-0049, spike S14).
  */
 private fun Project.registerCiDesktopSmoke(appFolder: Provider<Directory>) {
     val workDir = layout.buildDirectory.dir("smoke")
     tasks.register<Exec>("ciDesktopSmoke") {
         group = "verification"
-        description = "Starts the packaged desktop app on a virtual display and checks that it draws its first frame."
+        description = "Starts the packaged desktop app on a virtual display and checks that it draws Home."
         executable = isolated.rootProject.projectDirectory.file("scripts/ci/desktop-smoke.sh").asFile.absolutePath
         inputs.dir(appFolder).withPropertyName("appFolder")
         argumentProviders += CommandLineArgumentProvider {

@@ -22,7 +22,7 @@ rewriting the workflow files, nothing else.
   their length, and that every rule ID, path and Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it
   asks Gradle for the tasks, so it runs in this job). Then `./gradlew ciAssemble` (the
   release APK and the desktop app folder), then `./gradlew ciDesktopSmoke`, which starts the packaged desktop app
-  under `xvfb-run` and waits for its first frame (spike S14, ADR-0049). It uploads the reports, test results and the
+  under `xvfb-run` and waits until Home is drawn (ADR-0049, ADR-0077). It uploads the reports, test results and the
   desktop smoke log (`reports`), the unsigned release APK with its R8 mapping (`android-release-unsigned`) and the
   desktop app folder (`desktop-app-linux-x64`).
   The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).

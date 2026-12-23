@@ -12,7 +12,15 @@ appId: dev.vlamikx.anikanso
 ---
 - launchApp:
     clearState: true
-# The app opens on Discover, before anything has come from AniList.
+# The app opens on Home, which shows a Guest the login card and asks AniList for nothing.
+- extendedWaitUntil:
+    visible:
+      id: home-guest-card
+    timeout: 90000
+- takeScreenshot: home
+# Discover, by its item in the navigation bar.
+- tapOn:
+    id: app-discover
 - extendedWaitUntil:
     visible:
       id: discover-screen

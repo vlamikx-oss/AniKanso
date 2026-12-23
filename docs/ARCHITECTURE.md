@@ -51,8 +51,15 @@ them. ViewModels are injected with `metroViewModel()`. Metro is a compiler plugi
 
 Navigation 3 (`core/navigation`). A destination is a `@Serializable` NavKey in a Feature's `api`; its
 `SerializersModule` registers it, which the desktop app needs to save the back stack (`[AF-NAV-01]`). Each Feature's
-`EntryInstaller` adds its entries. A list and its detail share one scene that shows one or two panes by width
-(ADR-0055). On Android, `@SerialName` doubles as the deep link (ADR-0033).
+`EntryInstaller` adds its entries.
+
+Home, Library, Discover and Profile are the destinations of the navigation bar or rail, and each keeps a back stack of
+its own (`Navigator`). Picking the current one again closes everything above its first screen. Back on the first screen
+of another destination leads to Home, and back there leaves the app. A deep link opens on the current back stack, or
+above Home when it starts the app.
+
+A list and its detail share one scene that shows one or two panes by width (ADR-0055). On Android, `@SerialName`
+doubles as the deep link (ADR-0033).
 
 ## Presentation
 

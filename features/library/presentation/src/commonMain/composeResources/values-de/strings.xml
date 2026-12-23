@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Bibliothek</string>
+    <string name="guest_title">Deine Bibliothek</string>
+    <string name="guest_line">Behalte im Blick, was du schaust und liest, und nimm deine AniList-Listen überallhin mit, auch offline.</string>
+</resources>

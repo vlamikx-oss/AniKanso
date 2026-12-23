@@ -23,5 +23,8 @@ class StateAndLoginScreenshotTest : ScreenshotTest() {
     fun loginCard() = captureFormFactors("LoginCard") { LoginCardPreview() }
 
     @Test
+    fun loginPage() = captureFormFactors("LoginPage") { LoginPagePreview() }
+
+    @Test
     fun lapsedBanner() = captureFormFactors("LapsedBanner") { LapsedBannerPreview() }
 }

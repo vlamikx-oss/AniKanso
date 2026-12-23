@@ -1,6 +1,6 @@
 # 0049. Desktop testing: shared UI tests and a packaged-app smoke test
 
-Status: accepted (2026-11-14), amended 2026-11-28 by spike S14
+Status: accepted (2026-11-14), amended 2026-11-28 by spike S14 and by ADR-0077, which waits for Home instead of the first frame
 
 ## Context
 Roborazzi's desktop support is experimental. `runComposeUiTest` on the JVM renders offscreen with the desktop renderer. Some problems, such as a bundled Java runtime that lacks a module, show only in the packaged app.

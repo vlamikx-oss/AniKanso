@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.home.presentation
+
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import dev.vlamikx.anikanso.core.navigation.EntryInstaller
+import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
+import dev.vlamikx.anikanso.feature.home.api.HomeKey
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.Inject
+
+/** Adds Home. It takes the whole window, however wide. */
+@ContributesIntoSet(AppScope::class)
+@Inject
+internal class HomeEntryInstaller : EntryInstaller {
+
+    override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
+        entry<HomeKey> {
+            HomeRoute(
+                // The app has no login screen to open yet.
+                onLogIn = {},
+                onBrowseDiscover = { navigator.switchTo(DiscoverKey) },
+            )
+        }
+    }
+}
