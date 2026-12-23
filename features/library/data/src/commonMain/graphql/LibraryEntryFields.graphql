@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Everything the Library keeps about an entry. Every request that reads entries spreads this, so a stored entry always
+# has the same fields filled.
+fragment LibraryEntryFields on MediaList {
+  id
+  mediaId
+  status
+  score(format: POINT_100)
+  progress
+  progressVolumes
+  repeat
+  priority
+  private
+  notes
+  hiddenFromStatusLists
+  customLists
+  advancedScores
+  startedAt {
+    year
+    month
+    day
+  }
+  completedAt {
+    year
+    month
+    day
+  }
+  createdAt
+  updatedAt
+  media {
+    ...MediaCardFields
+    synonyms
+  }
+}

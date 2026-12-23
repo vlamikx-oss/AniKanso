@@ -3,14 +3,18 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.room3.useReaderConnection
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -20,6 +24,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** A Sync of the Offline sample through the app's own dependency graph, with every Feature's steps (ADR-0070). */
 class SampleSyncTest {
@@ -33,7 +38,7 @@ class SampleSyncTest {
     }
 
     @Test
-    fun `a Sync succeeds and stores the sample Viewer`() = runTest {
+    fun `a Sync succeeds and stores the sample Viewer and their Library`() = runTest {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
             BuildInfo(debug = false, offlineSample = true),
@@ -42,7 +47,20 @@ class SampleSyncTest {
         assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
 
         assertNotNull(graph.database.viewerDao().id())
+        val anime = graph.database.libraryDao().entries(MediaType.ANIME, showAdult = true).first().map { it.entry }
+        val manga = graph.database.libraryDao().entries(MediaType.MANGA, showAdult = true).first().map { it.entry }
+        assertEquals(MediaListStatus.entries.toSet(), (anime + manga).map { it.status }.toSet())
+        assertTrue(anime.count { it.status == MediaListStatus.CURRENT } >= 60)
+        assertNotNull(graph.database.libraryDao().sync().first())
+        assertEquals(2, graph.database.customLists().size)
         graph.database.close()
+    }
+}
+
+/** The Custom lists that have an entry. No DAO gives them out yet. */
+private suspend fun AppDatabase.customLists(): List<String> = useReaderConnection { connection ->
+    connection.usePrepared("SELECT DISTINCT listName FROM custom_list_membership") { statement ->
+        buildList { while (statement.step()) add(statement.getText(0)) }
     }
 }
 

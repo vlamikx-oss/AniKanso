@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The Viewer's entries of at most 50 media, whichever lists they are in, or in none.
+query LibraryEntriesOf($userId: Int!, $mediaIds: [Int!]!) {
+  Page(perPage: 50) {
+    mediaList(userId: $userId, mediaId_in: $mediaIds) {
+      ...LibraryEntryFields
+    }
+  }
+}

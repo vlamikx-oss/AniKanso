@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /** Where the Viewer's token goes and what happens when AniList refuses it (ADR-0073). */
@@ -54,6 +55,20 @@ class TokenInterceptorTest {
         send("a Guest's").await()
 
         assertEquals(null, authorization.single())
+    }
+
+    @Test
+    fun aViewersRequestIsNeverSentWithoutAToken() = networkTest {
+        tokens.token = "secret"
+        engine.enqueue(ScriptedAnswer())
+        assertTrue(sendAsViewer("with a token").await().isSuccess)
+
+        tokens.token = null
+        val failure = sendAsViewer("without").await().exceptionOrNull()
+
+        assertIs<AppError.TokenRefused>(failure)
+        assertEquals(listOf("with a token"), sentLabels)
+        assertEquals(emptyList(), tokens.refused)
     }
 
     @Test
