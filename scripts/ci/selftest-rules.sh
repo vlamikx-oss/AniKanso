@@ -19,7 +19,7 @@ trap cleanup EXIT
 
 # The tracked and new files, as a commit of the working tree would hold them.
 (cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$work"
+    (cd "$repo" && tar -cf - --null -T -) | tar -xf - -C "$work"
 [ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$work/"
 
 expectations="$work/.selftest-expectations"
@@ -286,7 +286,7 @@ expect AF-RELEASE-07 "the release would run on the Offline sample"
 repro="$work-reproducible"
 mkdir "$repro"
 (cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$repro"
+    (cd "$repo" && tar -cf - --null -T -) | tar -xf - -C "$repro"
 [ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$repro/"
 printf '\nandroid { defaultConfig { versionNameSuffix = "-" + System.nanoTime() } }\n' \
     >>"$repro/app/android/build.gradle.kts"
