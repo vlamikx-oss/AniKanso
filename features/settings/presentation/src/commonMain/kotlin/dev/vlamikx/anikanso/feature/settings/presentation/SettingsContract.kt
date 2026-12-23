@@ -16,17 +16,17 @@ import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 /** What the settings page shows. */
 @Immutable
 internal data class SettingsState(
-    /** Whether nobody is logged in: the login card is in the place of their account then. */
+    /** Whether nobody is logged in: the login card is in the place of their viewer then. */
     val guest: Boolean,
     /** Null for a Guest, and until the Viewer has been read from the database, which is quick. */
-    val account: AccountState? = null,
+    val viewer: ViewerState? = null,
     /** Null until the settings file has been read, which is quick. */
     val choices: SettingsChoices? = null,
 )
 
 /** Who is logged in, and their Viewer options. */
 @Immutable
-internal data class AccountState(
+internal data class ViewerState(
     val name: String,
     /** Null when AniList has none. */
     val avatar: StoredImage?,

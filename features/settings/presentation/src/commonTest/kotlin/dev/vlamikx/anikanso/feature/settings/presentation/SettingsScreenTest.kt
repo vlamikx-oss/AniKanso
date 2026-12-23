@@ -80,7 +80,7 @@ class SettingsScreenTest {
 
     @Test
     fun accountComesFirstWithEveryOption() = runComposeUiTest {
-        showAccount(DefaultAccount.copy(keptWithoutKeyring = true))
+        showViewer(DefaultViewer.copy(keptWithoutKeyring = true))
 
         val headings = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Text].single().text }
@@ -97,7 +97,7 @@ class SettingsScreenTest {
 
     @Test
     fun eachPickInAccountIsReported() = runComposeUiTest {
-        showAccount(DefaultAccount)
+        showViewer(DefaultViewer)
 
         onNodeWithText("Native").performScrollTo().performClick()
         onNodeWithText("Given name first · Haruka Mori").performScrollTo().performClick()
@@ -130,7 +130,7 @@ class SettingsScreenTest {
 
     @Test
     fun theBlurIsOfferedOnlyWhileAdultContentShows() = runComposeUiTest {
-        showAccount(DefaultAccount.copy(options = DefaultAccount.options.copy(displayAdultContent = false)))
+        showViewer(DefaultViewer.copy(options = DefaultViewer.options.copy(displayAdultContent = false)))
 
         onNodeWithText("Show adult content").assertIsOff()
         onNodeWithText("Blur adult covers").assertDoesNotExist()
@@ -145,7 +145,7 @@ class SettingsScreenTest {
                 SettingsScreen(
                     SettingsState(
                         guest = false,
-                        account = DefaultAccount.copy(lock = lock.value),
+                        viewer = DefaultViewer.copy(lock = lock.value),
                         choices = DefaultChoices,
                     ),
                     onEvent = { events += it },
@@ -175,7 +175,7 @@ class SettingsScreenTest {
 
     @Test
     fun theKeyboardAloneChangesEveryOptionInAccount() = runComposeUiTest {
-        showAccount(DefaultAccount)
+        showViewer(DefaultViewer)
 
         onRoot().performKeyInput {
             // Past the back button to the first title language.
@@ -361,8 +361,8 @@ class SettingsScreenTest {
         )
     }
 
-    private fun ComposeUiTest.showAccount(account: AccountState) =
-        show(SettingsState(guest = false, account = account, choices = DefaultChoices), wallpaper = null)
+    private fun ComposeUiTest.showViewer(viewer: ViewerState) =
+        show(SettingsState(guest = false, viewer = viewer, choices = DefaultChoices), wallpaper = null)
 
     private fun ComposeUiTest.show(guest: Boolean = true, wallpaper: Color? = Wallpaper) =
         show(SettingsState(guest, choices = DefaultChoices), wallpaper)

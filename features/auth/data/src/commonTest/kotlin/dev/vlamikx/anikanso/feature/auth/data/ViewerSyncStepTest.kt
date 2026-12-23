@@ -88,15 +88,15 @@ class ViewerSyncStepTest {
         val remote = ScriptedViewerRemoteDataSource(testClock())
         withDatabase { database ->
             database.viewerWriteDao().replace(viewer(id = 7))
-            val savedOptions = SavedOptions()
-            val options = ViewerOptionsImpl(remote, database, savedOptions)
+            val saves = OptionSaves()
+            val options = ViewerOptionsImpl(remote, database, saves)
             val changed = viewer(id = 7).copy(scoreFormat = ScoreFormat.POINT_3)
             remote.enqueueUpdate(Result.success(7))
             remote.enqueueViewer(Result.success(viewer(id = 7)))
             remote.enqueueViewer(Result.success(changed))
             remote.duringNextViewer { options.update(ViewerOption.Scores(ScoreFormat.POINT_3)).getOrThrow() }
 
-            assertEquals(SyncOutcome.Done, ViewerSyncStep(remote, database, savedOptions).run(background))
+            assertEquals(SyncOutcome.Done, ViewerSyncStep(remote, database, saves).run(background))
 
             assertEquals(changed, database.viewerDao().viewer().first())
             assertEquals(2, remote.calls.count { it is Call.Viewer })
@@ -107,6 +107,6 @@ class ViewerSyncStepTest {
         test: suspend (ViewerSyncStep, ScriptedViewerRemoteDataSource, AppDatabase) -> Unit,
     ): TestResult = runTest {
         val remote = ScriptedViewerRemoteDataSource(testClock())
-        withDatabase { database -> test(ViewerSyncStep(remote, database, SavedOptions()), remote, database) }
+        withDatabase { database -> test(ViewerSyncStep(remote, database, OptionSaves()), remote, database) }
     }
 }

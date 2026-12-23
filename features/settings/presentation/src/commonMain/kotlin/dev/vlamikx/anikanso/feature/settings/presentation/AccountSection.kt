@@ -60,13 +60,13 @@ import org.jetbrains.compose.resources.stringResource
  * at any time. It is here because it only matters while adult content shows.
  */
 @Composable
-internal fun AccountSection(account: AccountState, blurAdultCovers: Boolean, onEvent: (SettingsEvent) -> Unit) {
-    val options = account.options
-    val enabled = account.lock == null
+internal fun AccountSection(viewer: ViewerState, blurAdultCovers: Boolean, onEvent: (SettingsEvent) -> Unit) {
+    val options = viewer.options
+    val enabled = viewer.lock == null
     val pick = { option: ViewerOption -> onEvent(SettingsEvent.OptionPicked(option)) }
     SettingsSection(stringResource(Res.string.settings_account)) {
-        LoggedInAs(account)
-        account.lock?.let { OptionsLockLine(it, onLogIn = { onEvent(SettingsEvent.LogInClicked) }) }
+        LoggedInAs(viewer)
+        viewer.lock?.let { OptionsLockLine(it, onLogIn = { onEvent(SettingsEvent.LogInClicked) }) }
         InlineChoices(
             label = stringResource(Res.string.title_language),
             choices = TitleLanguage.entries.filter { it.plain == it }
@@ -111,7 +111,7 @@ internal fun AccountSection(account: AccountState, blurAdultCovers: Boolean, onE
 }
 
 @Composable
-private fun LoggedInAs(account: AccountState) {
+private fun LoggedInAs(viewer: ViewerState) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = AniKansoTheme.spacing.medium, vertical = AniKansoTheme.spacing.small)
@@ -119,30 +119,30 @@ private fun LoggedInAs(account: AccountState) {
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(account)
+        Avatar(viewer)
         Column {
-            Text(stringResource(Res.string.logged_in_as, account.name), style = MaterialTheme.typography.bodyLarge)
-            if (account.keptWithoutKeyring) QuietLine(stringResource(Res.string.kept_without_keyring))
+            Text(stringResource(Res.string.logged_in_as, viewer.name), style = MaterialTheme.typography.bodyLarge)
+            if (viewer.keptWithoutKeyring) QuietLine(stringResource(Res.string.kept_without_keyring))
         }
     }
 }
 
 /** The avatar, or the first letter of the name for someone without one. The name beside it says whose it is. */
 @Composable
-private fun Avatar(account: AccountState) {
-    if (account.avatar == null) {
+private fun Avatar(viewer: ViewerState) {
+    if (viewer.avatar == null) {
         Surface(
             modifier = Modifier.size(AvatarSize).clearAndSetSemantics {},
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text(account.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
+                Text(viewer.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
             }
         }
     } else {
         CoverImage(
-            image = account.avatar,
+            image = viewer.avatar,
             contentDescription = null,
             modifier = Modifier.size(AvatarSize),
             shape = CircleShape,

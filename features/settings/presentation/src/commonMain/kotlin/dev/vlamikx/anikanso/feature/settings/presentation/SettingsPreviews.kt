@@ -33,7 +33,7 @@ internal fun SettingsScreenPreview() {
 @Composable
 internal fun SettingsScreenLoggedInPreview() {
     AniKansoPreview {
-        PreviewAccount(DefaultAccount.copy(keptWithoutKeyring = true))
+        PreviewAccount(DefaultViewer.copy(keptWithoutKeyring = true))
     }
 }
 
@@ -43,8 +43,8 @@ internal fun SettingsScreenLoggedInPreview() {
 internal fun SettingsScreenOfflinePreview() {
     AniKansoPreview {
         PreviewAccount(
-            DefaultAccount.copy(
-                options = DefaultAccount.options.copy(displayAdultContent = false),
+            DefaultViewer.copy(
+                options = DefaultViewer.options.copy(displayAdultContent = false),
                 lock = OptionsLock.Offline,
             ),
         )
@@ -55,13 +55,13 @@ internal fun SettingsScreenOfflinePreview() {
 @FormFactorPreviews
 @Composable
 internal fun SettingsScreenLapsedPreview() {
-    AniKansoPreview { PreviewAccount(DefaultAccount.copy(lock = OptionsLock.LoggedOut)) }
+    AniKansoPreview { PreviewAccount(DefaultViewer.copy(lock = OptionsLock.LoggedOut)) }
 }
 
 @Composable
-private fun PreviewAccount(account: AccountState) {
+private fun PreviewAccount(viewer: ViewerState) {
     SettingsScreen(
-        SettingsState(guest = false, account = account, choices = DefaultChoices),
+        SettingsState(guest = false, viewer = viewer, choices = DefaultChoices),
         onEvent = {},
         wallpaper = null,
     )
@@ -95,7 +95,7 @@ internal val DefaultChoices = SettingsChoices(
 )
 
 /** Someone without an avatar, with adult content on and each other option at neither end of its choices. */
-internal val DefaultAccount = AccountState(
+internal val DefaultViewer = ViewerState(
     name = "Kansou",
     avatar = null,
     keptWithoutKeyring = false,

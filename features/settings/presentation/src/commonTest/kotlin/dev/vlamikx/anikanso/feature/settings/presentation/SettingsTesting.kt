@@ -4,19 +4,19 @@
 package dev.vlamikx.anikanso.feature.settings.presentation
 
 import dev.vlamikx.anikanso.core.common.AppError
-import dev.vlamikx.anikanso.feature.settings.domain.Account
-import dev.vlamikx.anikanso.feature.settings.domain.AccountRepository
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewer
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewerRepository
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Gives out [account], which a test changes as a Sync or a saved change would. */
-internal class FakeAccountRepository(account: Account? = null) : AccountRepository {
+/** Gives out [viewer], which a test changes as a Sync or a saved change would. */
+internal class FakeSettingsViewerRepository(viewer: SettingsViewer? = null) : SettingsViewerRepository {
 
-    val account = MutableStateFlow(account)
+    val viewer = MutableStateFlow(viewer)
 
-    override fun account() = account
+    override fun viewer() = viewer
 }
 
 /** Keeps how the app looks in memory. While [failure] is set, every setter fails with it and changes nothing. */

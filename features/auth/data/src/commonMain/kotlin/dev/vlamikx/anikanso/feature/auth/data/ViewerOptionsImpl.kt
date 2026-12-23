@@ -27,7 +27,7 @@ import kotlin.concurrent.Volatile
 internal class ViewerOptionsImpl(
     private val remote: ViewerRemoteDataSource,
     private val database: AppDatabase,
-    private val savedOptions: SavedOptions,
+    private val saves: OptionSaves,
 ) : ViewerOptions {
 
     /** Two picks of the same option reach AniList in their order, so the last one stays. */
@@ -37,27 +37,36 @@ internal class ViewerOptionsImpl(
     override suspend fun update(option: ViewerOption): Result<Unit> = withContext(NonCancellable) {
         mutex.withLock {
             val viewerId = remote.update(option).getOrElse { return@withLock Result.failure(it) }
-            savedOptions.countOne()
-            runSuspendCatching { database.viewerWriteDao().store(viewerId, option) }.mapFailure { AppError.Unknown(it) }
+            runSuspendCatching { saves.record { database.viewerWriteDao().store(viewerId, option) } }
+                .mapFailure { AppError.Unknown(it) }
         }
     }
 }
 
 /**
- * Counts the changes that AniList has saved since the app started. While the count stays the same, what AniList says about
- * the Viewer can't be from before a change.
+ * Counts the changes that AniList has saved since the app started, so that a Sync doesn't store an answer from before one
+ * over it.
  */
 @SingleIn(AppScope::class)
 @Inject
-internal class SavedOptions {
+internal class OptionSaves {
+
+    /** Keeps a change from being stored between a Sync's look at [count] and its own write. */
+    private val mutex = Mutex()
 
     @Volatile
     var count = 0
         private set
 
-    /** Only [ViewerOptionsImpl] calls it, one change at a time. */
-    fun countOne() {
+    /** Counts a change that AniList has, and stores it with [write]. */
+    suspend fun record(write: suspend () -> Unit) = mutex.withLock {
         count++
+        write()
+    }
+
+    /** Runs [write] if no change was saved since there were [countBefore], and gives whether it did. */
+    suspend fun writeUnlessChanged(countBefore: Int, write: suspend () -> Unit): Boolean = mutex.withLock {
+        (count == countBefore).also { unchanged -> if (unchanged) write() }
     }
 }
 

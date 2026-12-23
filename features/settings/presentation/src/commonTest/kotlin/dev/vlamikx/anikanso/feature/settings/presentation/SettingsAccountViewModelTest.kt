@@ -18,7 +18,7 @@ import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.api.with
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.auth.testing.FakeViewerOptions
-import dev.vlamikx.anikanso.feature.settings.domain.Account
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewer
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -33,9 +33,9 @@ class SettingsAccountViewModelTest {
 
     private val session = FakeSession(LoggedIn)
     private val connectivity = FakeConnectivity()
-    private val accounts = FakeAccountRepository(TestAccount)
+    private val viewers = FakeSettingsViewerRepository(TestViewer)
 
-    // Nothing reaches `accounts` by itself: the page may not wait for the database to show what was saved.
+    // Nothing reaches `viewers` by itself: the page may not wait for the database to show what was saved.
     private val viewerOptions = FakeViewerOptions()
 
     private val changes = listOf(
@@ -49,26 +49,26 @@ class SettingsAccountViewModelTest {
     fun showsTheViewerAndFollowsThem() = runViewModelTest {
         val viewModel = shownViewModel()
         assertEquals(
-            AccountState("Viewer", avatar = null, keptWithoutKeyring = false, TestAccount.options, lock = null),
-            viewModel.state.value.account,
+            ViewerState("Viewer", avatar = null, keptWithoutKeyring = false, TestViewer.options, lock = null),
+            viewModel.state.value.viewer,
         )
 
-        accounts.account.value = TestAccount.copy(name = "Renamed", avatarMedium = "m")
+        viewers.viewer.value = TestViewer.copy(name = "Renamed", avatarMedium = "m")
         session.keptWithoutKeyring.value = true
         runCurrent()
 
-        val account = viewModel.state.value.account
-        assertEquals("Renamed", account?.name)
-        assertEquals(StoredImage.portrait("m", null), account?.avatar)
-        assertEquals(true, account?.keptWithoutKeyring)
+        val viewer = viewModel.state.value.viewer
+        assertEquals("Renamed", viewer?.name)
+        assertEquals(StoredImage.portrait("m", null), viewer?.avatar)
+        assertEquals(true, viewer?.keptWithoutKeyring)
         assertEquals(emptyList(), viewerOptions.asked)
     }
 
     @Test
-    fun aGuestHasNoAccount() = runViewModelTest {
+    fun aGuestHasNoAccountSection() = runViewModelTest {
         session.state.value = SessionState.Guest
 
-        assertNull(shownViewModel().state.value.account)
+        assertNull(shownViewModel().state.value.viewer)
     }
 
     @Test
@@ -78,11 +78,11 @@ class SettingsAccountViewModelTest {
             viewerOptions.hold()
 
             viewModel.onEvent(SettingsEvent.OptionPicked(option))
-            assertEquals(TestAccount.options.with(option), viewModel.options)
+            assertEquals(TestViewer.options.with(option), viewModel.options)
 
             viewerOptions.release()
             runCurrent()
-            assertEquals(TestAccount.options.with(option), viewModel.options)
+            assertEquals(TestViewer.options.with(option), viewModel.options)
         }
         assertEquals(changes, viewerOptions.asked)
     }
@@ -103,10 +103,10 @@ class SettingsAccountViewModelTest {
                     awaitState()
 
                     viewModel.onEvent(SettingsEvent.OptionPicked(option))
-                    assertEquals(TestAccount.options.with(option), awaitState().account?.options)
+                    assertEquals(TestViewer.options.with(option), awaitState().viewer?.options)
 
                     viewerOptions.release()
-                    assertEquals(TestAccount.options, awaitState().account?.options)
+                    assertEquals(TestViewer.options, awaitState().viewer?.options)
                     assertEquals(SettingsSideEffect.ChangeFailed(option, told), awaitSideEffect())
                 }
             }
@@ -122,8 +122,8 @@ class SettingsAccountViewModelTest {
 
             viewModel.onEvent(SettingsEvent.OptionPicked(changes.first()))
 
-            assertEquals(TestAccount.options.with(changes.first()), awaitState().account?.options)
-            assertEquals(TestAccount.options, awaitState().account?.options)
+            assertEquals(TestViewer.options.with(changes.first()), awaitState().viewer?.options)
+            assertEquals(TestViewer.options, awaitState().viewer?.options)
             assertEquals(SettingsSideEffect.ChangeNeedsLogin, awaitSideEffect())
         }
     }
@@ -131,21 +131,20 @@ class SettingsAccountViewModelTest {
     @Test
     fun aFailedPickLeavesALaterOneAlone() = runViewModelTest {
         val viewModel = shownViewModel()
-        viewerOptions.failure = FakeViewerOptions.Offline
+        val later = listOf(ViewerOption.Scores(ScoreFormat.POINT_5), ViewerOption.AdultContent(shown = true))
         viewerOptions.hold()
+        viewerOptions.failure = FakeViewerOptions.Offline
         viewModel.onEvent(SettingsEvent.OptionPicked(ViewerOption.Scores(ScoreFormat.POINT_3)))
         runCurrent()
-        viewerOptions.release()
         viewerOptions.failure = null
-        viewerOptions.hold()
-
-        viewModel.onEvent(SettingsEvent.OptionPicked(ViewerOption.AdultContent(shown = true)))
+        later.forEach { viewModel.onEvent(SettingsEvent.OptionPicked(it)) }
         runCurrent()
+        assertEquals(3, viewerOptions.asked.size)
 
-        assertEquals(true, viewModel.options?.displayAdultContent)
         viewerOptions.release()
         runCurrent()
-        assertEquals(true, viewModel.options?.displayAdultContent)
+
+        assertEquals(later.fold(TestViewer.options) { options, option -> options.with(option) }, viewModel.options)
     }
 
     /** The rows are disabled, and a late "Retry" sends nothing either. */
@@ -153,25 +152,25 @@ class SettingsAccountViewModelTest {
     fun nothingIsSentOfflineOrOnALapsedSession() = runViewModelTest {
         val viewModel = shownViewModel()
         viewModel.test {
-            assertNull(awaitState().account?.lock)
+            assertNull(awaitState().viewer?.lock)
 
             connectivity.online.value = false
-            assertEquals(OptionsLock.Offline, awaitState().account?.lock)
+            assertEquals(OptionsLock.Offline, awaitState().viewer?.lock)
             viewModel.onEvent(SettingsEvent.OptionPicked(changes.first()))
             assertEquals(SettingsSideEffect.ChangeFailed(changes.first(), LoadFailure.Offline), awaitSideEffect())
 
             // Being logged out matters more: a connection alone wouldn't help.
             session.state.value = SessionState.Lapsed(viewerId = 7)
-            assertEquals(OptionsLock.LoggedOut, awaitState().account?.lock)
+            assertEquals(OptionsLock.LoggedOut, awaitState().viewer?.lock)
             viewModel.onEvent(SettingsEvent.OptionPicked(changes.first()))
             assertEquals(SettingsSideEffect.ChangeNeedsLogin, awaitSideEffect())
 
             session.state.value = LoggedIn
-            assertEquals(OptionsLock.Offline, awaitState().account?.lock)
+            assertEquals(OptionsLock.Offline, awaitState().viewer?.lock)
             connectivity.online.value = true
-            assertNull(awaitState().account?.lock)
+            assertNull(awaitState().viewer?.lock)
         }
-        assertEquals(TestAccount.options, viewModel.options)
+        assertEquals(TestViewer.options, viewModel.options)
         assertEquals(emptyList(), viewerOptions.asked)
     }
 
@@ -187,12 +186,12 @@ class SettingsAccountViewModelTest {
         }
     }
 
-    private val SettingsViewModel.options get() = state.value.account?.options
+    private val SettingsViewModel.options get() = state.value.viewer?.options
 
     private fun TestScope.shownViewModel() = SettingsViewModel(
         session,
         connectivity,
-        accounts,
+        viewers,
         viewerOptions,
         FakeSettingsRepository(),
         FakeDeviceSettings(),
@@ -201,7 +200,7 @@ class SettingsAccountViewModelTest {
 
 internal val LoggedIn = SessionState.LoggedIn(viewerId = 7)
 
-internal val TestAccount = Account(
+internal val TestViewer = SettingsViewer(
     name = "Viewer",
     avatarMedium = null,
     avatarLarge = null,

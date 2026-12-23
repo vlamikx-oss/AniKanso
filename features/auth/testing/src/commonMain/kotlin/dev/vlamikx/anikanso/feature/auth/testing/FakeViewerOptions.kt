@@ -9,12 +9,10 @@ import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * Stands in for AniList's side of the Viewer options. It records what it is [asked] for and hands what it accepts to
- * [onSaved], for a test to change its own Viewer with. While [failure] is set, such as [Offline], [Lapsed] or [Refused],
- * every change fails with it. After [hold] the changes wait for [release].
+ * Stands in for AniList's side of the Viewer options, and records what it is [asked] for. A change that begins while
+ * [failure] is set, such as [Offline], [Lapsed] or [Refused], fails with it. After [hold] the changes wait for [release].
  */
-class FakeViewerOptions(var failure: AppError? = null, private val onSaved: (ViewerOption) -> Unit = {}) :
-    ViewerOptions {
+class FakeViewerOptions(var failure: AppError? = null) : ViewerOptions {
 
     private val recorded = mutableListOf<ViewerOption>()
     private var gate = CompletableDeferred(Unit)
@@ -32,10 +30,9 @@ class FakeViewerOptions(var failure: AppError? = null, private val onSaved: (Vie
 
     override suspend fun update(option: ViewerOption): Result<Unit> {
         recorded += option
+        val failure = failure
         gate.await()
-        failure?.let { return Result.failure(it) }
-        onSaved(option)
-        return Result.success(Unit)
+        return if (failure == null) Result.success(Unit) else Result.failure(failure)
     }
 
     companion object {

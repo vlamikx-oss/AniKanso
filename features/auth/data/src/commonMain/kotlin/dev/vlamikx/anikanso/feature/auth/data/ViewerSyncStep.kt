@@ -9,7 +9,6 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStep
 import dev.vlamikx.anikanso.core.common.toSyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
-import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -20,21 +19,24 @@ import dev.zacsweers.metro.Inject
 internal class ViewerSyncStep(
     private val remote: ViewerRemoteDataSource,
     private val database: AppDatabase,
-    private val savedOptions: SavedOptions,
+    private val saves: OptionSaves,
 ) : SyncStep {
 
     override val order: Int = 20
 
     override suspend fun run(context: SyncContext): SyncOutcome {
-        var viewer: ViewerEntity
-        do {
-            val savedBefore = savedOptions.count
-            viewer = remote.viewer(context.lane).getOrElse { return it.toSyncOutcome() }
-            // An option was changed while the request was on its way: this may be from before that, and would undo it here.
-        } while (savedOptions.count != savedBefore)
-        // Someone else logged in while the request was on its way. Their own Sync stores them.
-        if (viewer.id != context.viewerId) return SyncOutcome.Rejected(AppError.Unknown())
-        database.viewerWriteDao().replace(viewer)
-        return SyncOutcome.Done
+        while (true) {
+            val savesBefore = saves.count
+            val viewer = remote.viewer(context.lane).getOrElse { return it.toSyncOutcome() }
+            // Someone else logged in while the request was on its way. Their own Sync stores them.
+            if (viewer.id != context.viewerId) return SyncOutcome.Rejected(AppError.Unknown())
+            // A Viewer option changed meanwhile: the answer may be from before that, and would undo it here. Ask again.
+            if (saves.writeUnlessChanged(savesBefore) {
+                    database.viewerWriteDao().replace(viewer)
+                }
+            ) {
+                return SyncOutcome.Done
+            }
+        }
     }
 }

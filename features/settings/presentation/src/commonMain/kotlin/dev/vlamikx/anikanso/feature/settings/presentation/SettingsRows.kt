@@ -48,7 +48,7 @@ internal fun SettingsSection(title: String, modifier: Modifier = Modifier, conte
     }
 }
 
-/** The name of a Setting whose choices are listed below it. */
+/** The name of a Setting or a Viewer option whose choices are listed below it. */
 @Composable
 internal fun SettingLabel(text: String, modifier: Modifier = Modifier) {
     Heading(text, MaterialTheme.typography.labelLarge, MaterialTheme.colorScheme.onSurfaceVariant, modifier)
@@ -66,7 +66,7 @@ private fun Heading(text: String, style: TextStyle, color: Color, modifier: Modi
     )
 }
 
-/** A Setting with few enough [choices] to show them all. */
+/** A Setting or a Viewer option with few enough [choices] to show them all. */
 @Composable
 internal fun <T> InlineChoices(
     label: String,
@@ -98,7 +98,7 @@ internal fun <T> InlineChoices(
 }
 
 /**
- * A Setting with more choices than fit the page: the row shows the picked one and opens a menu of them all. [line] says
+ * A Setting or a Viewer option with more choices than fit the page: the row shows the picked one and opens a menu of them all. [line] says
  * what a pick does, where its name alone could mislead.
  */
 @Composable
@@ -151,7 +151,7 @@ internal fun <T> MenuChoices(
     }
 }
 
-/** A Setting that is on or off. A [line] says what on does where the name doesn't. The whole row switches it while [enabled]. */
+/** A Setting or a Viewer option that is on or off. A [line] says what on does where the name doesn't. The whole row switches it while [enabled]. */
 @Composable
 internal fun SwitchRow(
     label: String,

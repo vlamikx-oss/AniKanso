@@ -3,7 +3,6 @@
 
 package dev.vlamikx.anikanso.feature.settings.data
 
-import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.ScoreFormat
@@ -11,17 +10,18 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
-import dev.vlamikx.anikanso.feature.settings.domain.Account
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewer
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class AccountRepositoryImplTest {
+class SettingsViewerRepositoryImplTest {
 
     @Test
-    fun theAccountFollowsTheViewersRow() = runTest {
+    fun theViewerFollowsTheViewersRow() = runTest {
         val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
         val options = ViewerOptionValues(
             titleLanguage = TitleLanguage.NATIVE_STYLISED,
@@ -30,15 +30,18 @@ class AccountRepositoryImplTest {
             displayAdultContent = true,
         )
 
-        AccountRepositoryImpl(database).account().test {
-            assertNull(awaitItem())
+        val repository = SettingsViewerRepositoryImpl(database)
 
-            database.viewerWriteDao().replace(viewer)
-            assertEquals(Account("Viewer", "m", "l", options), awaitItem())
+        assertNull(repository.viewer().first())
 
-            database.viewerWriteDao().setScoreFormat(viewer.id, ScoreFormat.POINT_3)
-            assertEquals(Account("Viewer", "m", "l", options.copy(scoreFormat = ScoreFormat.POINT_3)), awaitItem())
-        }
+        database.viewerWriteDao().replace(viewer)
+        assertEquals(SettingsViewer("Viewer", "m", "l", options), repository.viewer().first())
+
+        database.viewerWriteDao().setScoreFormat(viewer.id, ScoreFormat.POINT_3)
+        assertEquals(
+            SettingsViewer("Viewer", "m", "l", options.copy(scoreFormat = ScoreFormat.POINT_3)),
+            repository.viewer().first(),
+        )
         database.close()
     }
 

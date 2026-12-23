@@ -26,7 +26,7 @@ class SettingsViewModelTest {
 
     private val session = FakeSession()
     private val connectivity = FakeConnectivity()
-    private val accounts = FakeAccountRepository()
+    private val viewers = FakeSettingsViewerRepository()
     private val repository = FakeSettingsRepository()
     private val deviceSettings = FakeDeviceSettings()
 
@@ -124,5 +124,5 @@ class SettingsViewModelTest {
     private fun viewModel(
         repository: FakeSettingsRepository = this.repository,
         deviceSettings: FakeDeviceSettings = this.deviceSettings,
-    ) = SettingsViewModel(session, connectivity, accounts, FakeViewerOptions(), repository, deviceSettings)
+    ) = SettingsViewModel(session, connectivity, viewers, FakeViewerOptions(), repository, deviceSettings)
 }

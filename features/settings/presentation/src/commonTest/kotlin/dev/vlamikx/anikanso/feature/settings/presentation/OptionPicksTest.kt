@@ -47,8 +47,8 @@ class OptionPicksTest {
                 val viewModel = SettingsViewModel(
                     FakeSession(LoggedIn),
                     FakeConnectivity(),
-                    FakeAccountRepository(
-                        TestAccount.copy(options = TestAccount.options.copy(titleLanguage = row.stored)),
+                    FakeSettingsViewerRepository(
+                        TestViewer.copy(options = TestViewer.options.copy(titleLanguage = row.stored)),
                     ),
                     options,
                     FakeSettingsRepository(),

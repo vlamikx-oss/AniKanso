@@ -16,9 +16,9 @@ import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.api.with
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
-import dev.vlamikx.anikanso.feature.settings.domain.Account
-import dev.vlamikx.anikanso.feature.settings.domain.AccountRepository
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewer
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewerRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 internal class SettingsViewModel(
     session: Session,
     connectivity: Connectivity,
-    accounts: AccountRepository,
+    viewers: SettingsViewerRepository,
     private val viewerOptions: ViewerOptions,
     private val repository: SettingsRepository,
     private val deviceSettings: DeviceSettings,
@@ -50,7 +50,7 @@ internal class SettingsViewModel(
 ) {
 
     /** The Viewer as the device has them. Null for a Guest. */
-    private var saved: AccountState? = null
+    private var saved: ViewerState? = null
 
     /** The picks that AniList doesn't have yet, the oldest first. */
     private val saving = mutableListOf<ViewerOption>()
@@ -60,10 +60,10 @@ internal class SettingsViewModel(
             session.state.collect { sessionState -> updateState { copy(guest = sessionState == SessionState.Guest) } }
         }
         viewModelScope.launch {
-            combine(accounts.account(), session.state, session.keptWithoutKeyring, connectivity.online, ::accountState)
-                .collect { account ->
-                    saved = account
-                    showAccount()
+            combine(viewers.viewer(), session.state, session.keptWithoutKeyring, connectivity.online, ::viewerState)
+                .collect { viewer ->
+                    saved = viewer
+                    showViewer()
                 }
         }
         viewModelScope.launch { choices().collect { choices -> updateState { copy(choices = choices) } } }
@@ -114,7 +114,7 @@ internal class SettingsViewModel(
     }
 
     private fun save(option: ViewerOption) {
-        val shown = currentState.account ?: return
+        val shown = currentState.viewer ?: return
         if (shown.options.shows(option)) return
         if (shown.lock != null) {
             // The rows are disabled then, so this is the snackbar's "Retry", or a pick just as the connection went.
@@ -122,12 +122,12 @@ internal class SettingsViewModel(
             return
         }
         saving += option
-        showAccount()
+        showViewer()
         viewModelScope.launch {
             viewerOptions.update(option)
                 .onSuccess {
                     // The database says so too in a moment. Until then the page would show the old value again.
-                    saved = saved?.let { it.copy(options = it.options.with(option)) }
+                    saved = saved?.let { viewer -> viewer.copy(options = viewer.options.with(option)) }
                 }
                 .onFailure { error ->
                     logger.w(error) { "AniList didn't take $option." }
@@ -139,13 +139,13 @@ internal class SettingsViewModel(
                     )
                 }
             saving -= option
-            showAccount()
+            showViewer()
         }
     }
 
-    private fun showAccount() = updateState {
+    private fun showViewer() = updateState {
         copy(
-            account = saved?.let {
+            viewer = saved?.let {
                 it.copy(options = saving.fold(it.options) { options, pick -> options.with(pick) })
             },
         )
@@ -157,20 +157,20 @@ private fun OptionsLock.refusalOf(option: ViewerOption): SettingsSideEffect = wh
     OptionsLock.LoggedOut -> SettingsSideEffect.ChangeNeedsLogin
 }
 
-/** The [account] as the page shows it, which a Guest's page never does. */
-private fun accountState(
-    account: Account?,
+/** The [viewer] as the page shows it, which a Guest's page never does. */
+private fun viewerState(
+    viewer: SettingsViewer?,
     session: SessionState,
     keptWithoutKeyring: Boolean,
     online: Boolean,
-): AccountState? {
-    if (account == null || session == SessionState.Guest) return null
-    val hasAvatar = account.avatarMedium != null || account.avatarLarge != null
-    return AccountState(
-        name = account.name,
-        avatar = if (hasAvatar) StoredImage.portrait(account.avatarMedium, account.avatarLarge) else null,
+): ViewerState? {
+    if (viewer == null || session == SessionState.Guest) return null
+    val hasAvatar = viewer.avatarMedium != null || viewer.avatarLarge != null
+    return ViewerState(
+        name = viewer.name,
+        avatar = if (hasAvatar) StoredImage.portrait(viewer.avatarMedium, viewer.avatarLarge) else null,
         keptWithoutKeyring = keptWithoutKeyring,
-        options = account.options,
+        options = viewer.options,
         lock = when {
             session is SessionState.Lapsed -> OptionsLock.LoggedOut
             !online -> OptionsLock.Offline

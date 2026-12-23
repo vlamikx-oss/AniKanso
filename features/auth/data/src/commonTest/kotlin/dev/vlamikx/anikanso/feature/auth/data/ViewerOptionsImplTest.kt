@@ -116,7 +116,7 @@ class ViewerOptionsImplTest {
         val remote = ScriptedViewerRemoteDataSource(testClock())
         withDatabase { database ->
             database.viewerWriteDao().replace(stored)
-            Fixture(this, remote, database, ViewerOptionsImpl(remote, database, SavedOptions())).test()
+            Fixture(this, remote, database, ViewerOptionsImpl(remote, database, OptionSaves())).test()
         }
     }
 }

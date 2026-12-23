@@ -96,7 +96,7 @@ internal fun SettingsScreen(
                     )
                 }
                 if (state.choices != null) {
-                    state.account?.let { AccountSection(it, state.choices.blurAdultCovers, onEvent) }
+                    state.viewer?.let { AccountSection(it, state.choices.blurAdultCovers, onEvent) }
                     AppearanceSection(state.choices, wallpaper, onEvent)
                     GeneralSection(state.choices, onEvent)
                 }
