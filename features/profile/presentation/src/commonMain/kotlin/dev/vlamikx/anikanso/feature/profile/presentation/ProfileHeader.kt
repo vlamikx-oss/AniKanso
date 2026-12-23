@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -56,6 +57,8 @@ import org.jetbrains.compose.resources.stringResource
 /** The [viewer]'s banner with the buttons on it, their avatar over its edge, and their name. */
 @Composable
 internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Unit, modifier: Modifier = Modifier) {
+    // How much of the avatar is on the banner.
+    val overlap = AniKansoTheme.spacing.extraLarge
     Box(modifier.fillMaxWidth()) {
         Banner(viewer?.bannerImage)
         // Before the name in the reading order, as in a top bar.
@@ -66,12 +69,12 @@ internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Un
         )
         Row(
             modifier = Modifier.padding(start = AniKansoTheme.spacing.medium, end = AniKansoTheme.spacing.medium)
-                .padding(top = BannerHeight - AvatarOverlap),
+                .padding(top = BannerHeight - overlap),
             horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
         ) {
             Avatar(viewer)
             Box(
-                modifier = Modifier.padding(top = AvatarOverlap).heightIn(min = AvatarSize - AvatarOverlap),
+                modifier = Modifier.padding(top = overlap).heightIn(min = AvatarSize - overlap),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (viewer == null) {
@@ -90,19 +93,21 @@ internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Un
 
 /** The banner, which fades into the page, or a tonal surface without one. */
 @Composable
-private fun Banner(url: String?) {
-    CoverImage(
-        image = StoredImage.banner(url, color = null, isAdult = false),
-        contentDescription = null,
-        modifier = Modifier.fillMaxWidth().height(BannerHeight),
-        shape = RectangleShape,
-    )
-    if (url != null) {
-        val page = MaterialTheme.colorScheme.background
-        Box(
-            Modifier.fillMaxWidth().height(BannerHeight)
-                .background(Brush.verticalGradient(FADE_START to Color.Transparent, 1f to page)),
+private fun Banner(url: String?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(BannerHeight)) {
+        CoverImage(
+            image = StoredImage.banner(url, color = null, isAdult = false),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            shape = RectangleShape,
         )
+        if (url != null) {
+            val page = MaterialTheme.colorScheme.background
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(FADE_START to Color.Transparent, 1f to page)),
+            )
+        }
     }
 }
 
@@ -176,9 +181,6 @@ private fun Overflow(onOpenPage: () -> Unit) {
 private val BannerHeight = 168.dp
 private val AvatarSize = 96.dp
 private val AvatarRing = 3.dp
-
-/** How much of the avatar is on the banner. */
-private val AvatarOverlap = 32.dp
 
 /** From where down the banner fades. */
 private const val FADE_START = 0.6f

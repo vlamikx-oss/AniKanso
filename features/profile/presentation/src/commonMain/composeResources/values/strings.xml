@@ -19,14 +19,8 @@
     <string name="stats_chapters_read">Chapters read: %1$s</string>
     <string name="stats_mean_score">Mean score: %1$s</string>
     <string name="stats_mean_score_stars">Mean score: %1$d of 5 stars</string>
-    <!-- A number with one decimal, such as "49.4": use the language’s decimal separator. -->
-    <string name="number_decimal">%1$d.%2$d</string>
     <!-- What the language puts between the thousands of a number, such as "2,395". -->
     <string name="number_group_separator">,</string>
-    <!-- The user asked for newer content and it couldn't be loaded. What was there before still shows. -->
-    <string name="refresh_failed">Couldn’t refresh</string>
-    <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>
-    <string name="refresh_failed_not_answering">Couldn’t refresh. AniList isn’t answering</string>
     <!-- AniList ended the user’s login, and refreshing needs it. The button next to it says "Log in". -->
     <string name="log_in_to_refresh">Log in again to refresh this</string>
     <string name="log_in">Log in</string>

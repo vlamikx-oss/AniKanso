@@ -32,18 +32,16 @@ import dev.vlamikx.anikanso.core.designsystem.component.WrappingRow
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ScoreFormat
-import dev.vlamikx.anikanso.core.resources.generated.resources.score_average
-import dev.vlamikx.anikanso.core.resources.generated.resources.score_disliked
-import dev.vlamikx.anikanso.core.resources.generated.resources.score_liked
+import dev.vlamikx.anikanso.core.resources.generated.resources.score_decimal
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.media.smileyOf
 import dev.vlamikx.anikanso.feature.profile.domain.Decimal
 import dev.vlamikx.anikanso.feature.profile.domain.daysOf
 import dev.vlamikx.anikanso.feature.profile.domain.groupedCount
 import dev.vlamikx.anikanso.feature.profile.domain.shownMean
 import dev.vlamikx.anikanso.feature.profile.domain.toDecimal
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.number_decimal
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.number_group_separator
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_anime
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_chapters_read
@@ -137,11 +135,7 @@ private fun MeanNumber(value: String) {
 
 @Composable
 private fun SmileyMean(smiley: Int) {
-    val (icon, name) = when (smiley) {
-        1 -> AppIcons.Disliked to SharedRes.string.score_disliked
-        2 -> AppIcons.Average to SharedRes.string.score_average
-        else -> AppIcons.Liked to SharedRes.string.score_liked
-    }
+    val (icon, name) = smileyOf(smiley)
     Hint(stringResource(Res.string.stats_mean_score, stringResource(name))) {
         val size = Modifier.size(with(LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp() })
         Row(horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall)) {
@@ -189,7 +183,11 @@ internal fun LoadingStatsCards() {
         ) {
             repeat(2) {
                 CardSurface {
-                    Placeholder(Modifier.padding(vertical = 4.dp).size(width = 64.dp, height = 16.dp))
+                    Placeholder(
+                        Modifier.padding(
+                            vertical = AniKansoTheme.spacing.extraSmall,
+                        ).size(width = 64.dp, height = 16.dp),
+                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
                         verticalAlignment = Alignment.CenterVertically,
@@ -205,7 +203,8 @@ internal fun LoadingStatsCards() {
 }
 
 @Composable
-private fun decimalText(number: Decimal): String = stringResource(Res.string.number_decimal, number.whole, number.tenth)
+private fun decimalText(number: Decimal): String =
+    stringResource(SharedRes.string.score_decimal, number.whole, number.tenth)
 
 @Composable
 private fun countText(count: Int): String = groupedCount(count, stringResource(Res.string.number_group_separator))

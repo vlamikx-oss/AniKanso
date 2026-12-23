@@ -3,10 +3,8 @@
 
 package dev.vlamikx.anikanso.feature.profile.presentation
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -18,20 +16,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
-import dev.vlamikx.anikanso.core.resources.generated.resources.retry
-import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
+import dev.vlamikx.anikanso.core.ui.offer
+import dev.vlamikx.anikanso.core.ui.offerRetry
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.log_in
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.log_in_to_refresh
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.refresh_failed
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.refresh_failed_not_answering
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.refresh_failed_offline
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /** Connects Profile to its ViewModel, and does what its side effects ask for. */
 @Composable
@@ -74,25 +67,8 @@ internal fun ProfileRoute(
     )
 }
 
-private suspend fun SnackbarHostState.offerRetry(failure: LoadFailure): Boolean =
-    offer(getString(failure.refreshMessage), getString(SharedRes.string.retry))
-
 private suspend fun SnackbarHostState.offerLogin(): Boolean =
     offer(getString(Res.string.log_in_to_refresh), getString(Res.string.log_in))
-
-/** Shows [message] in place of an older one, and gives whether the user picked [action]. */
-private suspend fun SnackbarHostState.offer(message: String, action: String): Boolean {
-    currentSnackbarData?.dismiss()
-    return showSnackbar(message, action, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
-}
-
-/** How a snackbar says that a refresh failed. */
-internal val LoadFailure.refreshMessage: StringResource
-    get() = when (this) {
-        LoadFailure.Offline -> Res.string.refresh_failed_offline
-        LoadFailure.NotAnswering -> Res.string.refresh_failed_not_answering
-        LoadFailure.Other -> Res.string.refresh_failed
-    }
 
 /** Opens [url], unless the device has nothing that opens web pages, which isn't worth a crash. */
 private fun UriHandler.openIfPossible(url: String) {

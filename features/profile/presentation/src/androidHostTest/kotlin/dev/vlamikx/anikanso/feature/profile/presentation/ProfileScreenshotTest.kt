@@ -31,6 +31,9 @@ class ProfileScreenshotTest : ScreenshotTest() {
     fun lapsed() = capture("ProfileScreen_Lapsed") { ProfileLapsedPreview() }
 
     @Test
+    fun lapsedWithoutStats() = capture("ProfileScreen_LapsedWithoutStats") { ProfileLapsedWithoutStatsPreview() }
+
+    @Test
     fun guest() = capture("ProfileScreen_Guest") { ProfileGuestPreview() }
 
     private fun capture(name: String, preview: @Composable () -> Unit) =

@@ -24,7 +24,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** Answers with the Stats of the sample Library, at once and always (ADR-0070). No test uses it. */
+/** Answers with the Stats of the sample Library, at once and always (ADR-0070). */
 @Inject
 internal class SampleProfileRemoteDataSource(private val sample: SampleData) : ProfileRemoteDataSource {
 

@@ -26,6 +26,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.score_disliked
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_liked
 import dev.vlamikx.anikanso.core.resources.generated.resources.your_score
 import dev.vlamikx.anikanso.core.resources.generated.resources.your_score_stars
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -39,11 +40,7 @@ import kotlin.math.roundToInt
 fun ScoreDisplay(raw: Int, format: ScoreFormat, modifier: Modifier = Modifier) {
     val shown = format.shownScore(raw) ?: return
     if (format == ScoreFormat.POINT_3) {
-        val (icon, name) = when (shown.toInt()) {
-            1 -> AppIcons.Disliked to Res.string.score_disliked
-            2 -> AppIcons.Average to Res.string.score_average
-            else -> AppIcons.Liked to Res.string.score_liked
-        }
+        val (icon, name) = smileyOf(shown.toInt())
         val hint = stringResource(Res.string.your_score, stringResource(name))
         HintedIcon(icon, hint, MaterialTheme.colorScheme.primary, modifier)
     } else {
@@ -54,6 +51,13 @@ fun ScoreDisplay(raw: Int, format: ScoreFormat, modifier: Modifier = Modifier) {
         }
         IconValue(AppIcons.OwnScore, value, hint, modifier, filled = true)
     }
+}
+
+/** The icon and the word of [score], one of the three of `ScoreFormat.POINT_3`. */
+fun smileyOf(score: Int): Pair<AppIcons, StringResource> = when (score) {
+    1 -> AppIcons.Disliked to Res.string.score_disliked
+    2 -> AppIcons.Average to Res.string.score_average
+    else -> AppIcons.Liked to Res.string.score_liked
 }
 
 /** "8", or "8.5" where there are tenths. */

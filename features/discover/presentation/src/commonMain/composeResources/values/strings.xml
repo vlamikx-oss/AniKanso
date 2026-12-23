@@ -3,8 +3,4 @@
     <string name="discover_title">Discover</string>
     <!-- A row of titles that people are most active about at the moment. -->
     <string name="row_trending">Trending now</string>
-    <!-- The user asked for newer content and it couldn't be loaded. What was there before still shows. -->
-    <string name="refresh_failed">Couldn’t refresh</string>
-    <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>
-    <string name="refresh_failed_not_answering">Couldn’t refresh. AniList isn’t answering</string>
 </resources>

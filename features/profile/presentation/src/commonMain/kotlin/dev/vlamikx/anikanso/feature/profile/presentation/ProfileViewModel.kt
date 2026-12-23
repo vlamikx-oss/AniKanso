@@ -84,11 +84,12 @@ internal class ProfileViewModel(private val session: Session, private val reposi
     private fun refresh() {
         val page = currentState as? ProfileState.Viewer ?: return
         updatePage { copy(refreshing = true) }
-        if (page.lapsed) {
-            emitSideEffect(ProfileSideEffect.LogInToRefresh)
+        if (page.lapsed || page.viewer == null) {
+            // Nothing to fetch: AniList refuses the token, or the first Sync has yet to say who the Viewer is.
+            if (page.lapsed) emitSideEffect(ProfileSideEffect.LogInToRefresh)
             viewModelScope.launch {
                 // The indicator someone pulled down stays until it has seen a refresh begin and end.
-                delay(LapsedRefresh)
+                delay(EmptyRefresh)
                 updatePage { copy(refreshing = false) }
             }
         } else {
@@ -143,7 +144,7 @@ private fun ProfileState.after(session: SessionState): ProfileState = when (val 
     else -> next
 }
 
-private val LapsedRefresh = 300.milliseconds
+private val EmptyRefresh = 300.milliseconds
 
 private fun initialState(session: SessionState): ProfileState = when (session) {
     SessionState.Guest -> ProfileState.Guest

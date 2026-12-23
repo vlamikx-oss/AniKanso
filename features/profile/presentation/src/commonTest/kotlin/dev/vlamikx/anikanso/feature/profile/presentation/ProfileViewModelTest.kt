@@ -171,6 +171,19 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun aRefreshBeforeTheViewerIsKnownEnds() = runViewModelTest {
+        repository.viewer.value = null
+        val viewModel = ProfileViewModel(session, repository)
+
+        viewModel.test {
+            assertEquals(ProfileState.Viewer(), awaitState())
+            viewModel.onEvent(ProfileEvent.Refresh)
+            assertEquals(ProfileState.Viewer(refreshing = true), awaitState())
+            assertEquals(ProfileState.Viewer(), awaitState())
+        }
+    }
+
+    @Test
     fun theStatsStayWhenTheSessionLapses() = runViewModelTest {
         val viewModel = shownViewModel()
         repository.stored.value = testStats

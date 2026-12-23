@@ -60,6 +60,7 @@ class SampleSyncTest {
         graph.database.close()
     }
 
+    @Test
     fun `Profile shows the Stats of the sample Library after a Sync`() = runTest {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
