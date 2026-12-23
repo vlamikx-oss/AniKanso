@@ -64,6 +64,9 @@ class SearchScreenTest {
     private var found: List<SearchResult> = (1..PAGE).map { SearchResult.Media(it - 1, media(it)) }
     private var failing = false
 
+    /** Null while there is no second page, else whether it fails when it's asked for. */
+    private var nextPageFailing: Boolean? = null
+
     /** The smoke test's flow, `.maestro/smoke.yaml`, waits for these tags, so they are spelled out here. */
     @Test
     fun theScreenHasTheTagsTheSmokeTestWaitsFor() = runPagedUiTest {
@@ -126,6 +129,20 @@ class SearchScreenTest {
         waitForIdle()
 
         onNodeWithText("Title 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun aNextPageThatCannotLoadIsRetriedAtTheEndOfTheList() = runPagedUiTest {
+        nextPageFailing = true
+        show(SearchState(SearchType.ANIME, "title", look))
+
+        onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Couldn’t load more"))
+        nextPageFailing = false
+        onNodeWithText("Retry").performClick()
+        waitForIdle()
+
+        onNodeWithText("Couldn’t load more").assertDoesNotExist()
+        onNodeWithText("Title $PAGE").assertExists()
     }
 
     @Test
@@ -248,12 +265,10 @@ class SearchScreenTest {
     }
 
     private inner class Results : PagingSource<Int, SearchResult>() {
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, SearchResult> = if (failing) {
-            LoadResult.Error(
-                AppError.Network(),
-            )
-        } else {
-            LoadResult.Page(found, prevKey = null, nextKey = null)
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, SearchResult> = when {
+            failing || (params.key != null && nextPageFailing == true) -> LoadResult.Error(AppError.Network())
+            params.key != null -> LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
+            else -> LoadResult.Page(found, prevKey = null, nextKey = nextPageFailing?.let { 2 })
         }
 
         override fun getRefreshKey(state: PagingState<Int, SearchResult>): Int? = null

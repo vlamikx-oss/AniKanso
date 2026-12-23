@@ -74,7 +74,8 @@ internal class SearchViewModel(
 
             is SearchEvent.TypePicked -> search(event.type)
 
-            SearchEvent.Refresh -> {
+            // The snackbar of a refresh that failed may outlive the search it was for.
+            SearchEvent.Refresh -> if (currentState.query.isNotEmpty()) {
                 updateState { copy(refreshing = true) }
                 emitSideEffect(SearchSideEffect.ReloadResults)
             }
@@ -100,7 +101,9 @@ internal class SearchViewModel(
     /** Searches for what is typed now. The same search again is none. */
     private fun search(type: SearchType = currentState.type) {
         pause?.cancel()
-        updateState { copy(type = type, query = if (typed.isTooShort()) "" else typed) }
+        val query = if (typed.isTooShort()) "" else typed
+        if (type == currentState.type && query == currentState.query) return
+        updateState { copy(type = type, query = query, refreshing = false) }
     }
 
     /** The first page was fetched again. Only someone who asked for that hears that it failed. */

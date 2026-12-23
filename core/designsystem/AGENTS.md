@@ -5,7 +5,7 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
 ## Tokens first
 
 - Colors, type and shapes come from `MaterialTheme` inside `AniKansoTheme`, spacing from `AniKansoTheme.spacing`, and
-  shared widths and corners from `AniKansoTheme.sizes`. No literal color or `dp` where a token exists, or fits here.
+  shared widths and corners from `AniKansoTheme.sizes`. A Feature uses these, never literals, or adds a token here.
 - The theme follows the user's setting (`ThemeMode`); on Linux "system" falls back to light (ADR-0048).
 - `ColorSource` holds the seeds. `CoverTheme(color)` draws a screen in a cover's colours, in the app's light, dark or
   Pure black mode (ADR-0074).

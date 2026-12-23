@@ -172,6 +172,28 @@ class SearchViewModelTest {
         assertEquals(SearchSideEffect.RefreshFailed(LoadFailure.NotAnswering), viewModel.sideEffects.first())
     }
 
+    /** As from the snackbar of a refresh that failed, which outlives the search it was for. */
+    @Test
+    fun aRefreshWithNothingToSearchForDoesNothing() = runSearchTest {
+        search("cowboy")
+        type("")
+        runCurrent()
+
+        viewModel.onEvent(SearchEvent.Refresh)
+
+        assertEquals(false, viewModel.state.value.refreshing)
+    }
+
+    @Test
+    fun anotherSearchIsNoLongerARefresh() = runSearchTest {
+        search("cowboy")
+        viewModel.onEvent(SearchEvent.Refresh)
+
+        search("cowboy bebop")
+
+        assertEquals(false, viewModel.state.value.refreshing)
+    }
+
     /** The screen itself says why the first results couldn't be loaded. */
     @Test
     fun aSearchThatFailsWithoutARefreshNeedsNoSnackbar() = runViewModelTest {

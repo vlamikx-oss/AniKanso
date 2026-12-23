@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fitInside
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -33,7 +32,6 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.designsystem.component.ChoiceChips
-import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.SearchField
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
@@ -51,13 +49,10 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.resources.generated.resources.type_anime
 import dev.vlamikx.anikanso.core.resources.generated.resources.type_manga
-import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
-import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.no_results
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_hint
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_hint_line
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_placeholder
@@ -86,7 +81,8 @@ internal fun SearchScreen(
 ) {
     ReportText(text, onChange = { onEvent(SearchEvent.TextChanged(it)) })
     ScreenScaffold(
-        modifier = modifier.testTag(TestTags.SEARCH_SCREEN),
+        // Above the on-screen keyboard, which is there from the start. So are the snackbars.
+        modifier = modifier.fitInside(WindowInsetsRulers.Ime.current).testTag(TestTags.SEARCH_SCREEN),
         topBar = {
             SearchField(
                 text = text,
@@ -104,8 +100,7 @@ internal fun SearchScreen(
             start = contentPadding.calculateStartPadding(direction),
             end = contentPadding.calculateEndPadding(direction),
         )
-        // Above the on-screen keyboard, which is there from the start.
-        Column(Modifier.fillMaxSize().fitInside(WindowInsetsRulers.Ime.current)) {
+        Column(Modifier.fillMaxSize()) {
             ChoiceChips(
                 options = SearchTypes,
                 selected = state.type,
@@ -127,39 +122,6 @@ internal fun SearchScreen(
                 // Another search starts at its top.
                 key(state.type, state.query) { Results(results, state, onEvent, contentPadding) }
             }
-        }
-    }
-}
-
-@Composable
-private fun Results(
-    results: LazyPagingItems<SearchResult>,
-    state: SearchState,
-    onEvent: (SearchEvent) -> Unit,
-    contentPadding: PaddingValues,
-) {
-    // With no results the screen itself says that it loads, or why it can't, so there is no refresh to follow.
-    val refresh = { if (results.itemCount > 0) onEvent(SearchEvent.Refresh) else results.refresh() }
-    KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
-    RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
-        // Drawn in the wrong layout first, the list would jump.
-        val look = state.look ?: return@RefreshBox
-        val spacing = AniKansoTheme.spacing
-        val gridPadding = contentPadding +
-            PaddingValues(start = spacing.medium, top = spacing.small, end = spacing.medium, bottom = spacing.medium)
-        when (val content = results.loadState.toContent(results.itemCount)) {
-            PagedContent.Loading -> LoadingResults(state.type, look, gridPadding)
-
-            is PagedContent.Failed -> FailedList(content.failure, results::refresh, contentPadding)
-
-            // In a list, so that it can be pulled down too.
-            PagedContent.Empty -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-                item {
-                    StateMessage(AppIcons.Search, stringResource(Res.string.no_results), Modifier.fillParentMaxSize())
-                }
-            }
-
-            is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding)
         }
     }
 }

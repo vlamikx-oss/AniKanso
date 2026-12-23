@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -125,7 +126,8 @@ private fun PersonTileName(text: String, modifier: Modifier = Modifier) {
 private fun PersonCard.portrait(): StoredImage = StoredImage.portrait(image?.medium, image?.large)
 
 private val PortraitShape
-    @Composable get() = MaterialTheme.shapes.medium
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.shapes.medium
 
 /** The width of a portrait to its height. */
 private const val PORTRAIT_RATIO = 0.85f

@@ -21,7 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -136,7 +136,7 @@ private fun ClearButton(onClick: () -> Unit) {
 @Composable
 private fun FocusOnce(focusRequester: FocusRequester) {
     var focused by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(focusRequester) {
+    SideEffect(focusRequester) {
         if (!focused) focusRequester.requestFocus()
         focused = true
     }
@@ -148,10 +148,10 @@ internal fun SearchFieldPreview() {
     AniKansoPreview {
         Surface {
             Column {
-                PreviewField(text = "")
-                PreviewField(text = "Harbour Lights")
+                PreviewField("")
+                PreviewField("Harbour Lights")
                 PreviewField(
-                    text = "I Was Reborn as the Weather Forecast and Now Everyone Plans Their Picnics Around Me",
+                    "I Was Reborn as the Weather Forecast and Now Everyone Plans Their Picnics Around Me",
                 )
             }
         }
@@ -165,8 +165,10 @@ private fun PreviewField(text: String) {
         placeholder = "Search anime, manga, characters, staff",
         onSearch = {},
         backButton = {
-            IconButton(onClick = {}) { Icon(AppIcons.Back.painter(), contentDescription = "Back") }
+            IconButton(onClick = {}) { Icon(AppIcons.Back.painter(), contentDescription = PREVIEW_BACK) }
         },
         modifier = Modifier.fillMaxWidth(),
     )
 }
+
+private const val PREVIEW_BACK = "Back"

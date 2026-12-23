@@ -100,16 +100,15 @@ internal class DiscoverRepositoryImpl(
         onRefreshed: (failure: Throwable?) -> Unit,
     ): Flow<PagingData<SearchResult>> = showAdult.flatMapLatest { showAdult ->
         val label = pagedListLabel("search:$type", showAdult, query)
-        fun media(type: MediaType) =
-            searchList(label) { page -> remote.searchMedia(type, query, page, showAdult) }
+        fun media(mediaType: MediaType) =
+            searchList(label) { page -> remote.searchMedia(mediaType, query, page, showAdult) }
                 .pages(onRefreshed) { database.pagedListDao().media(label, showAdult) }
                 .map { found -> found.map<_, SearchResult> { SearchResult.Media(it.position, it.media.toCard()) } }
 
         // AniList marks no person as adult. The label says the option all the same, as every label does.
-        fun people(kind: PersonKind) =
-            searchList(label) { page -> remote.searchPeople(kind, query, page) }
-                .pages(onRefreshed) { database.pagedListDao().people(label) }
-                .map { found -> found.map<_, SearchResult> { SearchResult.Person(it.position, it.person.toCard()) } }
+        fun people(kind: PersonKind) = searchList(label) { page -> remote.searchPeople(kind, query, page) }
+            .pages(onRefreshed) { database.pagedListDao().people(label) }
+            .map { found -> found.map<_, SearchResult> { SearchResult.Person(it.position, it.person.toCard()) } }
 
         when (type) {
             SearchType.ANIME -> media(MediaType.ANIME)
@@ -129,8 +128,9 @@ internal class DiscoverRepositoryImpl(
     private fun <T : Any> CatalogueList.pages(
         onRefreshed: (failure: Throwable?) -> Unit,
         source: () -> PagingSource<Int, T>,
-    ): Flow<PagingData<T>> = Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
-        .flow
+    ): Flow<PagingData<T>> =
+        Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
+            .flow
 
     private fun LandingRow.list(showAdult: Boolean): CatalogueList = when (this) {
         LandingRow.POPULAR_THIS_SEASON -> seasonList(currentSeason(), showAdult)

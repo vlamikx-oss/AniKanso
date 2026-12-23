@@ -6,6 +6,8 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -13,9 +15,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
+import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
+import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.ui.AppShortcuts
+import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.media.CatalogueCard
 import dev.vlamikx.anikanso.core.ui.media.CatalogueCardPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.PersonTile
@@ -24,10 +31,47 @@ import dev.vlamikx.anikanso.core.ui.media.PersonTilePlaceholder
 import dev.vlamikx.anikanso.core.ui.media.StudioRow
 import dev.vlamikx.anikanso.core.ui.media.StudioRowPlaceholder
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.no_results
+import org.jetbrains.compose.resources.stringResource
+
+/** The results of a search that has a query, or why there are none. Pulling down or Ctrl+R searches again. */
+@Composable
+internal fun Results(
+    results: LazyPagingItems<SearchResult>,
+    state: SearchState,
+    onEvent: (SearchEvent) -> Unit,
+    contentPadding: PaddingValues,
+) {
+    // With no results the screen itself says that it loads, or why it can't, so there is no refresh to follow.
+    val refresh = { if (results.itemCount > 0) onEvent(SearchEvent.Refresh) else results.refresh() }
+    KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
+    RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
+        // Drawn in the wrong layout first, the list would jump.
+        val look = state.look ?: return@RefreshBox
+        val spacing = AniKansoTheme.spacing
+        val gridPadding = contentPadding +
+            PaddingValues(start = spacing.medium, top = spacing.small, end = spacing.medium, bottom = spacing.medium)
+        when (val content = results.loadState.toContent(results.itemCount)) {
+            PagedContent.Loading -> LoadingResults(state.type, look, gridPadding)
+
+            is PagedContent.Failed -> FailedList(content.failure, results::refresh, contentPadding)
+
+            // In a list, so that it can be pulled down too.
+            PagedContent.Empty -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                item {
+                    StateMessage(AppIcons.Search, stringResource(Res.string.no_results), Modifier.fillParentMaxSize())
+                }
+            }
+
+            is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding)
+        }
+    }
+}
 
 /** What a search found: titles as cards, characters and staff as portraits, or studios as lines of text. */
 @Composable
-internal fun ResultGrid(
+private fun ResultGrid(
     results: LazyPagingItems<SearchResult>,
     look: SearchLook,
     end: ListEnd,
@@ -48,7 +92,7 @@ internal fun ResultGrid(
 
 /** Placeholders for the results of [type]. */
 @Composable
-internal fun LoadingResults(type: SearchType, look: SearchLook, contentPadding: PaddingValues) {
+private fun LoadingResults(type: SearchType, look: SearchLook, contentPadding: PaddingValues) {
     val portraits = type == SearchType.CHARACTERS || type == SearchType.STAFF
     LoadingGrid(contentPadding, columnWidth(portraits)) {
         when (type) {
@@ -73,6 +117,5 @@ private fun Result(result: SearchResult, look: SearchLook, modifier: Modifier = 
 
 private fun SearchResult?.isPortrait(): Boolean = this is SearchResult.Person && person.kind != PersonKind.STUDIO
 
-@Composable
 private fun columnWidth(portraits: Boolean): Dp =
     if (portraits) PersonTileMinWidth else AniKansoTheme.sizes.minColumnWidth
