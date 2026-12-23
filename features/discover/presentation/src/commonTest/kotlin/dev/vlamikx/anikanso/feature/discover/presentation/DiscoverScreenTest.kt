@@ -7,14 +7,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeDown
@@ -22,10 +30,12 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
-import dev.vlamikx.anikanso.feature.discover.domain.Chart
+import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
@@ -53,7 +63,47 @@ class DiscoverScreenTest {
         show(RowContent.Loading)
         waitForIdle()
 
-        assertEquals(DiscoverEvent.RowsOnScreen(setOf(Chart.TRENDING_ANIME)), events.last())
+        assertEquals(DiscoverEvent.RowsOnScreen(setOf(LandingRow.TRENDING_ANIME)), events.last())
+    }
+
+    @Test
+    fun theSwitchReportsTheTypeThatWasPicked() = runComposeUiTest {
+        show(posters)
+
+        onNodeWithText("Anime").assertIsSelected()
+        onNodeWithText("Manga").assertIsNotSelected().performClick()
+
+        assertEquals(DiscoverEvent.TypePicked(MediaType.MANGA), events.last())
+    }
+
+    @Test
+    fun theHeaderAndTheLastTileOpenTheChart() = runComposeUiTest {
+        show(posters)
+        waitForIdle()
+        events.clear()
+
+        onNodeWithText("See all").performClick()
+        // The landing itself scrolls, and so does its one row, by 15 posters to the tile.
+        onAllNodes(hasScrollToIndexAction())[1].performScrollToIndex(15)
+        onAllNodesWithText("See all").onLast().performClick()
+
+        assertEquals(List<DiscoverEvent>(2) { DiscoverEvent.SeeAllClicked(Chart.TRENDING_ANIME) }, events)
+    }
+
+    @Test
+    fun theRowOfASeasonHasNothingToOpenYet() = runComposeUiTest {
+        show(posters, LandingRow.POPULAR_THIS_SEASON)
+
+        onNodeWithText("Popular this season").assertIsDisplayed()
+        onNodeWithText("See all").assertDoesNotExist()
+    }
+
+    /** AniList can give the same title twice, and a list that has it as the key of two items crashes. */
+    @Test
+    fun aRowMayHoldATitleTwice() = runComposeUiTest {
+        show(RowContent.Loaded(persistentListOf(media(1), media(1)), TitleLanguage.ROMAJI))
+
+        onAllNodesWithText("Title 1").assertCountEquals(2)
     }
 
     @Test
@@ -63,12 +113,13 @@ class DiscoverScreenTest {
         events.clear()
 
         onRoot().performKeyInput {
-            pressKey(Key.Tab)
+            // Past the switch and the header's "See all".
+            repeat(TABS_TO_THE_ROW) { pressKey(Key.Tab) }
             pressKey(Key.Enter)
             withKeyDown(Key.CtrlLeft) { pressKey(Key.R) }
         }
 
-        assertEquals(listOf(DiscoverEvent.Retry(Chart.TRENDING_ANIME), DiscoverEvent.Refresh), events)
+        assertEquals(listOf(DiscoverEvent.Retry(LandingRow.TRENDING_ANIME), DiscoverEvent.Refresh), events)
     }
 
     @Test
@@ -76,7 +127,7 @@ class DiscoverScreenTest {
         show(posters)
 
         onRoot().performKeyInput {
-            pressKey(Key.Tab)
+            repeat(TABS_TO_THE_ROW) { pressKey(Key.Tab) }
             repeat(14) { pressKey(Key.DirectionRight) }
         }
 
@@ -93,10 +144,10 @@ class DiscoverScreenTest {
         assertTrue(DiscoverEvent.Refresh in events)
     }
 
-    private fun ComposeUiTest.show(trending: RowContent) = setContent {
+    private fun ComposeUiTest.show(content: RowContent, row: LandingRow = LandingRow.TRENDING_ANIME) = setContent {
         InTheApp {
             DiscoverScreen(
-                state = DiscoverState(persistentListOf(ChartRow(Chart.TRENDING_ANIME, trending))),
+                state = DiscoverState(row.type, persistentListOf(ShownRow(row, content))),
                 onEvent = { events += it },
             )
         }
@@ -108,5 +159,10 @@ class DiscoverScreenTest {
         AniKansoTheme(colorSource = ColorSource.Vermilion) {
             KeyboardShortcutRoot(actions = emptyMap()) { content() }
         }
+    }
+
+    private companion object {
+        /** The two halves of the switch, the header's button, and then the row's first item. */
+        const val TABS_TO_THE_ROW = 4
     }
 }

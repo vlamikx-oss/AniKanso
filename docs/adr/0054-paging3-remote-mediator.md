@@ -1,6 +1,6 @@
 # 0054. Paging 3 with a RemoteMediator for paged lists
 
-Status: accepted (2026-11-21), amended 2026-12-22 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
+Status: accepted (2026-11-21), amended 2026-12-22 and 2026-12-23 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
 
 ## Context
 Ticket 05 pages the characters list. The owner asked for a standard, idiomatic paging library instead of a cursor written by hand in the ViewModel. AndroidX Paging 3 is multiplatform: `paging-common`, `paging-compose` and `paging-testing` ship desktop and Android variants. Room 3 has `room3-paging`, which lets a DAO return a `PagingSource`. Store5 and a network-only `PagingSource` were the alternatives. Store5 brings a second caching model next to Room. A network-only source would page past the Room cache, so the list would no longer work offline (ADR-0007).
@@ -26,3 +26,8 @@ Ticket 05 pages the characters list. The owner asked for a standard, idiomatic p
 - **The label names the request.** `pagedListLabel` builds it from the list, its filters in a fixed order and whether adult media are in it, so the same request always finds the same rows.
 - **A row of the landing is the start of the same list.** It reads the first items from Room, without `Pager`, and fills the first page of the label the whole list opens on.
 - **`Pager` reads less at a time than a page of AniList** (`CataloguePaging`). Paging asks for the next page once it has read all that is cached, so reading 50 at a time would request page 2 as soon as a list opens.
+
+## Amendment (2026-12-23): a refresh someone asks for reports back
+- **The mediator says when a refresh is over.** `CatalogueList.mediator()` takes a callback with the failure, if there was one. The ViewModel uses it for `refreshing` in its State and for the "Couldn't refresh" snackbar, and ignores it when nobody asked. Paging's load states don't tell enough: they are conflated, so a fast refresh may never show in them, and they don't say who asked.
+- **Loading and retry stay Paging's.** The refresh itself still goes through the UI's `LazyPagingItems`, which the ViewModel asks for with a side effect. A refresh past Paging would leave it believing that the old list's end is the new one's.
+- **An old list's next page waits for its refresh.** When that fails, Paging reports nothing about the next page. The pure function over the load states therefore shows "Couldn't load more" at the end of what is stored, and Paging's `retry()` repeats the refresh.

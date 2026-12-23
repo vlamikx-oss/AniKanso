@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.Season
 import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -65,8 +66,8 @@ class SampleDataTest {
     fun everyDiscoverRowFillsAScreen() {
         val anime = ofType(MediaType.ANIME)
         val manga = ofType(MediaType.MANGA)
-        val thisSeason = anime.filter { it.season == MediaSeason.FALL && it.seasonYear == 2026 }
-        val nextSeason = anime.filter { it.season == MediaSeason.WINTER && it.seasonYear == 2027 }
+        val thisSeason = anime.filter { it.season == Season(MediaSeason.FALL, 2026) }
+        val nextSeason = anime.filter { it.season == Season(MediaSeason.WINTER, 2027) }
 
         for (row in listOf(anime, manga, thisSeason, nextSeason, manga.filter { it.country == "KR" })) {
             assertTrue(row.count { !it.card.isAdult } >= 15, "${row.size} titles don't fill a row")
@@ -183,12 +184,12 @@ class SampleDataTest {
     @Test
     fun theSeasonIsTheCurrentOne() {
         val seasons = mapOf(
-            "2026-01-01" to (MediaSeason.WINTER to 2026),
-            "2026-03-31" to (MediaSeason.WINTER to 2026),
-            "2026-04-01" to (MediaSeason.SPRING to 2026),
-            "2026-07-15" to (MediaSeason.SUMMER to 2026),
-            "2026-10-01" to (MediaSeason.FALL to 2026),
-            "2026-12-31" to (MediaSeason.FALL to 2026),
+            "2026-01-01" to Season(MediaSeason.WINTER, 2026),
+            "2026-03-31" to Season(MediaSeason.WINTER, 2026),
+            "2026-04-01" to Season(MediaSeason.SPRING, 2026),
+            "2026-07-15" to Season(MediaSeason.SUMMER, 2026),
+            "2026-10-01" to Season(MediaSeason.FALL, 2026),
+            "2026-12-31" to Season(MediaSeason.FALL, 2026),
         )
         for ((date, season) in seasons) {
             assertEquals(season, currentSeasonAt(Instant.parse("${date}T12:00:00Z"), TimeZone.UTC), date)
@@ -199,12 +200,12 @@ class SampleDataTest {
     fun theSeasonIsReadInTheDevicesTimeZone() {
         val lastEveningOfTheYear = Instant.parse("2026-12-31T18:00:00Z")
 
-        assertEquals(MediaSeason.WINTER to 2027, currentSeasonAt(lastEveningOfTheYear, Tokyo))
+        assertEquals(Season(MediaSeason.WINTER, 2027), currentSeasonAt(lastEveningOfTheYear, Tokyo))
     }
 
-    private fun currentSeasonAt(start: Instant, zone: TimeZone): Pair<MediaSeason?, Int?> =
-        SampleData(start, zone).media.filter { it.card.status == MediaStatus.RELEASING && it.season != null }
-            .map { it.season to it.seasonYear }.distinct().single()
+    private fun currentSeasonAt(start: Instant, zone: TimeZone): Season =
+        SampleData(start, zone).media.filter { it.card.status == MediaStatus.RELEASING }
+            .mapNotNull { it.season }.distinct().single()
 
     private fun ofType(type: MediaType) = sample.media.filter { it.card.type == type }
 

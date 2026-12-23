@@ -11,6 +11,8 @@ kotlin {
             // `api`, because the repository gives out `MediaCard`s.
             api(project(":core:model"))
             api(libs.kotlinx.coroutines.core)
+            // `api`, because the repository gives out a Chart as Paging's `PagingData` (ADR-0054).
+            api(libs.paging.common)
         }
     }
 }

@@ -2,21 +2,37 @@
 # SPDX-FileCopyrightText: The AniKanso contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display with
-# `--smoke-test`. The app must draw Home, print the line below and exit with code 0; otherwise this fails with
-# [AF-RELEASE-06]. It catches what only the package shows, such as a Java module missing from the runtime.
-# `./gradlew ciDesktopSmoke` builds the app folder and runs it; why: docs/adr/0049-desktop-testing.md.
+# The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display, twice:
+#
+# - with `--smoke-test`, the app must draw Home, print the line that says so and exit with code 0. It asks nobody for
+#   anything. This catches what only the package shows, such as a Java module missing from the runtime.
+# - with `--smoke-test=live`, it must then load Discover's first Chart from AniList too, through the same runtime.
+#
+# Otherwise this fails with [AF-RELEASE-06]. `./gradlew ciDesktopSmoke` builds the app folder and runs it; why:
+# docs/adr/0049-desktop-testing.md and docs/adr/0077-performance-budget.md.
 #
 #   scripts/ci/desktop-smoke.sh <app folder, with bin/<start script>> <work folder>
 #
 # The display is xvfb-run's (apt install xvfb); without it, the display DISPLAY names. The app keeps its files in the
-# work folder, never in the user's own, and gets a D-Bus session of its own from dbus-run-session (apt install
-# dbus-daemon). SMOKE_TIMEOUT (default 120) is how many seconds the app gets.
+# work folder, never in the user's own. Both starts share one D-Bus session, made for them by dbus-run-session
+# (apt install dbus-daemon). SMOKE_TIMEOUT (default 120) is how many seconds each start gets.
+#
+# scripts/ci/probe-anilist.sh is asked before the live start: while AniList isn't answering, that one is skipped with a
+# warning, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the app never asks AniList, so nor does this.
 set -eu
 
 if [ "$#" -ne 2 ] || [ ! -d "$1" ]; then
     echo "usage: $0 <app folder, with bin/<start script>> <work folder>" >&2
     exit 2
+fi
+
+# A session bus of its own, so that the app never meets the user's (ADR-0071). It ends with this script.
+if [ "${SMOKE_ON_OWN_BUS:-}" != true ]; then
+    if ! command -v dbus-run-session >/dev/null 2>&1; then
+        echo "desktop-smoke: no dbus-run-session: install it (apt install dbus-daemon, dnf install dbus-daemon)." >&2
+        exit 1
+    fi
+    SMOKE_ON_OWN_BUS=true exec dbus-run-session -- "$0" "$@"
 fi
 app=$(cd "$1" && pwd)
 work=$2
@@ -34,53 +50,76 @@ case "$seconds" in
         exit 2
         ;;
 esac
-# The line DesktopShell.kt prints once Home is drawn (smokeTestPassed): change both.
-passed="anikanso: smoke test: Home drawn in [0-9][0-9]* ms"
+# The lines the app prints (SmokeTest.kt): change both.
+home_drawn="anikanso: smoke test: Home drawn in [0-9][0-9]* ms"
+chart_loaded="anikanso: smoke test: the first Chart loaded with [0-9][0-9]* titles"
 
-# A first start, as a new user's: empty data, config and cache folders.
 mkdir -p "$work"
 work=$(cd "$work" && pwd)
-rm -rf "$work/user"
-mkdir -p "$work/user/data" "$work/user/config" "$work/user/cache"
-XDG_DATA_HOME="$work/user/data" XDG_CONFIG_HOME="$work/user/config" XDG_CACHE_HOME="$work/user/cache"
-export XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
 
 if command -v xvfb-run >/dev/null 2>&1; then
-    set -- xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" "$launcher" --smoke-test
+    display=xvfb
 elif [ -n "${DISPLAY:-}" ]; then
     echo "desktop-smoke: xvfb-run isn't installed, so the app opens on the display $DISPLAY."
-    set -- "$launcher" --smoke-test
+    display=own
 else
     echo "desktop-smoke: no virtual display: install xvfb (apt install xvfb, dnf install xorg-x11-server-Xvfb)," \
         "or run it in a desktop session." >&2
     exit 1
 fi
 
-# A session bus of its own, so that the app never meets the user's (ADR-0071). It ends with the app.
-if ! command -v dbus-run-session >/dev/null 2>&1; then
-    echo "desktop-smoke: no dbus-run-session: install it (apt install dbus-daemon, dnf install dbus-daemon)." >&2
+fail() {
+    echo "[AF-RELEASE-06] $1 Why: docs/adr/0049-desktop-testing.md" >&2
     exit 1
-fi
-set -- dbus-run-session -- "$@"
+}
 
-log="$work/desktop-smoke.log"
-echo "desktop-smoke: starting $launcher --smoke-test"
-status=0
-timeout --kill-after=10 "$seconds" "$@" >"$log" 2>&1 || status=$?
-if [ "$status" -eq 0 ] && line=$(grep -x "$passed" "$log"); then
-    echo "$line"
-    echo "desktop-smoke: the packaged app drew Home and exited with code 0."
-    exit 0
-fi
+# launch <argument> <the line that says it passed> <what the app does, for a failure> <log name>
+launch() {
+    # A first start, as a new user's: empty data, config and cache folders.
+    rm -rf "$work/user"
+    mkdir -p "$work/user/data" "$work/user/config" "$work/user/cache"
+    XDG_DATA_HOME="$work/user/data" XDG_CONFIG_HOME="$work/user/config" XDG_CACHE_HOME="$work/user/cache"
+    export XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
 
-tail -n 40 "$log" >&2 || true
-case "$status" in
-    0) outcome="exited with code 0 without drawing Home" ;;
-    124 | 137) outcome="didn't draw Home within $seconds seconds" ;;
-    *) outcome="exited with code $status" ;;
-esac
-echo "[AF-RELEASE-06] the packaged desktop app $outcome, at $launcher (its output: $log)." \
-    "Fix: read the app's output for the error; for a missing java.* or jdk.* class, add the module that" \
-    "./gradlew :app:desktop:suggestRuntimeModules lists to RUNTIME_MODULES in DesktopPackaging.kt." \
-    "Why: docs/adr/0049-desktop-testing.md" >&2
-exit 1
+    log="$work/$4"
+    echo "desktop-smoke: starting $launcher $1"
+    status=0
+    if [ "$display" = xvfb ]; then
+        timeout --kill-after=10 "$seconds" \
+            xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" "$launcher" "$1" >"$log" 2>&1 || status=$?
+    else
+        timeout --kill-after=10 "$seconds" "$launcher" "$1" >"$log" 2>&1 || status=$?
+    fi
+    if [ "$status" -eq 0 ] && line=$(grep -x "$2" "$log"); then
+        echo "$line"
+        return
+    fi
+
+    tail -n 40 "$log" >&2 || true
+    case "$status" in
+        0) outcome="exited with code 0, but it didn't $3" ;;
+        124 | 137) outcome="didn't $3 within $seconds seconds" ;;
+        *) outcome="exited with code $status" ;;
+    esac
+    fail "the packaged desktop app $outcome, at $launcher $1 (its output: $log). Fix: read the app's output for the \
+error; for a missing java.* or jdk.* class, add the module that ./gradlew :app:desktop:suggestRuntimeModules lists to \
+RUNTIME_MODULES in DesktopPackaging.kt."
+}
+
+launch --smoke-test "$home_drawn" "draw Home" desktop-smoke.log
+
+if [ "${OFFLINE_SAMPLE:-false}" != true ]; then
+    probe=0
+    "$(dirname "$0")/probe-anilist.sh" || probe=$?
+    case "$probe" in
+        0) ;;
+        75) exit 0 ;;
+        1)
+            fail "AniList isn't answering, so the packaged desktop app can't be tested against it, at $launcher \
+--smoke-test=live. Fix: wait until AniList answers, then run it again."
+            ;;
+        *) exit "$probe" ;;
+    esac
+fi
+launch --smoke-test=live "$chart_loaded" "load Discover's first Chart" desktop-smoke-live.log
+echo "desktop-smoke: the packaged app drew Home, loaded a Chart and exited with code 0."

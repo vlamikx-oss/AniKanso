@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +31,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.component.LabeledAction
 import dev.vlamikx.anikanso.core.designsystem.component.LapsedBanner
 import dev.vlamikx.anikanso.core.designsystem.component.LoginPage
+import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -47,6 +47,7 @@ import dev.vlamikx.anikanso.core.ui.media.CompactItem
 import dev.vlamikx.anikanso.core.ui.media.CompactItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.StandardItem
 import dev.vlamikx.anikanso.core.ui.media.StandardItemPlaceholder
+import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.browse_discover
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_anime
@@ -91,7 +92,7 @@ private fun GuestLibrary(onEvent: (LibraryEvent) -> Unit, modifier: Modifier = M
 }
 
 /** The switch, the lapsed banner and the tabs stay in place over the rows. Pulling down or Ctrl+R starts a Sync. */
-@OptIn(ExperimentalMaterial3Api::class) // `TopAppBar` and `PullToRefreshBox`, as above.
+@OptIn(ExperimentalMaterial3Api::class) // `TopAppBar`, as above.
 @Composable
 private fun ViewerLibrary(
     state: LibraryState.Viewer,
@@ -125,8 +126,8 @@ private fun ViewerLibrary(
         },
         snackbarHost = snackbarHost,
     ) { contentPadding ->
-        PullToRefreshBox(
-            isRefreshing = state.refreshing,
+        RefreshBox(
+            refreshing = state.refreshing,
             onRefresh = { onEvent(LibraryEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {

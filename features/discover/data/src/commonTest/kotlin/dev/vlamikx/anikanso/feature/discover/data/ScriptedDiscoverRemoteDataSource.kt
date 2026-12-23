@@ -5,7 +5,8 @@ package dev.vlamikx.anikanso.feature.discover.data
 
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CataloguePage
-import dev.vlamikx.anikanso.feature.discover.domain.Chart
+import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.Season
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -17,6 +18,7 @@ import kotlin.time.Instant
 internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : DiscoverRemoteDataSource {
 
     private val chartAnswers = ArrayDeque<Result<CataloguePage>>()
+    private val seasonAnswers = ArrayDeque<Result<CataloguePage>>()
     private val recorded = mutableListOf<Call>()
 
     /** Every call so far, the oldest first. */
@@ -27,15 +29,36 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         chartAnswers += answer
     }
 
+    /** Queues [answer] for the next call of [season] that has none yet. */
+    fun enqueueSeason(answer: Result<CataloguePage>) {
+        seasonAnswers += answer
+    }
+
     override suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
         recorded += Call.ChartPage(chart, page, showAdult, lane, clock.now())
-        return checkNotNull(chartAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+        return next(chartAnswers)
     }
+
+    override suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
+        recorded += Call.SeasonPage(season, page, showAdult, lane, clock.now())
+        return next(seasonAnswers)
+    }
+
+    private fun next(answers: ArrayDeque<Result<CataloguePage>>): Result<CataloguePage> =
+        checkNotNull(answers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
 
     /** One call: which method, with what, and when by the test clock. */
     sealed interface Call {
         data class ChartPage(
             val chart: Chart,
+            val page: Int,
+            val showAdult: Boolean,
+            val lane: Lane,
+            val at: Instant,
+        ) : Call
+
+        data class SeasonPage(
+            val season: Season,
             val page: Int,
             val showAdult: Boolean,
             val lane: Lane,

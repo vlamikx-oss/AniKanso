@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
@@ -54,11 +53,7 @@ fun StandardItem(
     onPlusOne: (() -> Unit)? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
 ) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
+    ItemCard(modifier) {
         ClickableSurface(onClick, contextMenu = contextMenu) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(ItemGap),
@@ -128,11 +123,6 @@ private fun ProgressBar(fraction: Float) {
         drawStopIndicator = {},
     )
 }
-
-internal val StandardCoverSize = DpSize(width = 72.dp, height = 104.dp)
-
-/** Between the parts of an item, and inside its card. */
-internal val ItemGap = 12.dp
 
 @FormFactorPreviews
 @Composable

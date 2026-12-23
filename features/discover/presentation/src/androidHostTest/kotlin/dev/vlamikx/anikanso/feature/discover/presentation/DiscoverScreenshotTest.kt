@@ -16,6 +16,9 @@ class DiscoverScreenshotTest : ScreenshotTest() {
     fun loaded() = capture("DiscoverScreen") { DiscoverScreenPreview() }
 
     @Test
+    fun manga() = capture("DiscoverScreen_Manga") { DiscoverMangaPreview() }
+
+    @Test
     fun loading() = capture("DiscoverScreen_Loading") { DiscoverLoadingPreview() }
 
     @Test

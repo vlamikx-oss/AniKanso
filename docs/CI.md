@@ -23,10 +23,10 @@ rewriting the workflow files, nothing else.
   asks Gradle for the tasks, so it runs in this job). Then `./gradlew ciAssemble` (the
   release APK and the desktop app folder), then `./gradlew ciDesktopKeyring`, which tests the desktop's token store
   on a headless gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the packaged desktop app under
-  `xvfb-run`, in a D-Bus session of its own, and waits until Home is drawn (ADR-0049, ADR-0077).
-  `scripts/ci/install-keyring.sh` installs what the two need. It uploads the reports, test results and the
-  desktop's logs (`reports`), the unsigned release APK with its R8 mapping (`android-release-unsigned`) and the
-  desktop app folder (`desktop-app-linux-x64`).
+  `xvfb-run`, in a D-Bus session of its own, and waits until Home is drawn, then starts it again to load Discover's
+  first Chart from AniList (ADR-0049, ADR-0077). `scripts/ci/install-keyring.sh` installs what the two need. It uploads
+  the reports, test results and the desktop's logs (`reports`), the unsigned release APK with its R8 mapping
+  (`android-release-unsigned`) and the desktop app folder (`desktop-app-linux-x64`).
   The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).
 - `smoke`: the workflow `smoke.yml`, below.
 - `rules`: `scripts/ci/selftest-rules.sh`, which proves that every rule in docs/RULES.md still fails (ADR-0035).
@@ -34,8 +34,10 @@ rewriting the workflow files, nothing else.
   `scripts/new-feature.sh` refuses bad names and leaves the copy as it was, then generates a Feature and a second
   screen in it and runs `ciCheck` there, which must be green with no edits (ADR-0024).
 
-**release:** `smoke.yml` with skipping off, and once it passed: `scripts/ci/release-keystore.sh`, `./gradlew ciRelease`
-(the Android files and the Linux `.deb`, `.rpm` and `.tar.gz`), `actions/attest` over every file in `build/release/`,
+**release:** `smoke.yml` with skipping off, and once it passed: `scripts/ci/release-keystore.sh`, `scripts/ci/install-keyring.sh`,
+`./gradlew ciRelease`
+(the Android files and the Linux `.deb`, `.rpm` and `.tar.gz`, and `ciDesktopSmoke`, which skips nothing there),
+`actions/attest` over every file in `build/release/`,
 then `scripts/ci/publish-release.sh`, which creates the GitHub Release with git-cliff's notes for the tag.
 docs/RELEASING.md describes the whole release.
 
@@ -46,7 +48,7 @@ the very steps a release depends on (ADR-0060).
 
 - **The probe.** `ciSmoke` first runs `scripts/ci/probe-anilist.sh`, which sends AniList one tiny query. While AniList
   isn't answering, the job passes with a warning on the run's page, and no flow runs. A 429 is waited out as its
-  `Retry-After` says.
+  `Retry-After` says. `ciDesktopSmoke` asks the same before its live start.
 - **Skipping off.** `-Panikanso.liveChecks.skipOnOutage=false` makes an outage a failure. `release.yml` sets it through
   the workflow's input `skip-on-outage`, and `ciRelease` never skips a live check.
 

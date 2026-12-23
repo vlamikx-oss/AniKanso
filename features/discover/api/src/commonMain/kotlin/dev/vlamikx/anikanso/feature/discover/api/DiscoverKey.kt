@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.discover.api
 
 import androidx.navigation3.runtime.NavKey
+import dev.vlamikx.anikanso.core.model.Chart
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -22,7 +23,12 @@ import kotlinx.serialization.modules.polymorphic
 @SerialName("discover")
 data object DiscoverKey : NavKey
 
-/** Registers [DiscoverKey]. A key that is missing here crashes the desktop app when it's opened. */
+/** All of one Chart. Deep link: `/chart/{chart}`, with the chart's name, such as `/chart/TOP_100_ANIME`. */
+@Serializable
+@SerialName("chart")
+data class ChartKey(val chart: Chart) : NavKey
+
+/** Registers the Feature's keys. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object DiscoverNavKeySerializers {
@@ -31,6 +37,7 @@ object DiscoverNavKeySerializers {
     fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(DiscoverKey::class, DiscoverKey.serializer())
+            subclass(ChartKey::class, ChartKey.serializer())
         }
     }
 }

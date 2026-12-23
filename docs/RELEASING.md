@@ -76,10 +76,16 @@ printf '[Desktop Entry]\nType=Application\nName=AniKanso\nExec=%s/AniKanso/bin/A
     "$PWD" "$PWD" >~/.local/share/applications/anikanso.desktop
 ```
 
-**Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it with `--smoke-test` under `xvfb-run`
-(`scripts/ci/desktop-smoke.sh`), with empty data, config and cache folders under `app/desktop/build/smoke/`. The app
-prints how long it took to draw Home and exits. Anything else fails with `[AF-RELEASE-06]` and the
-app's output: most often a Java module missing from the bundled runtime, which only the packaged app shows. Run
+**Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it twice under `xvfb-run`
+(`scripts/ci/desktop-smoke.sh`), each time with empty data, config and cache folders under `app/desktop/build/smoke/`:
+
+- With `--smoke-test`, the app prints how long it took to draw Home and exits. It sends no request.
+- With `--smoke-test=live`, it then loads Discover's first Chart from AniList before it exits, which tries the bundled
+  runtime's TLS. While AniList isn't answering, this start is skipped with a warning, as the Android smoke test is.
+  `ciRelease` runs the task too, and never skips it.
+
+Anything else fails with `[AF-RELEASE-06]` and the app's output: most often a Java module missing from the bundled
+runtime, which only the packaged app shows. Run
 `./gradlew :app:desktop:suggestRuntimeModules` after adding a library, and add what it lists to `RUNTIME_MODULES` in
 `DesktopPackaging.kt`. It needs `dbus-run-session`, for a D-Bus session of its own.
 Without `xvfb-run`, the window opens on your display for a moment.

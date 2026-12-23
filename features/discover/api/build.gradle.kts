@@ -4,3 +4,12 @@
 plugins {
     id("anikanso.feature.api")
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // `api`, because `ChartKey` holds a `Chart`.
+            api(project(":core:model"))
+        }
+    }
+}

@@ -31,14 +31,16 @@ class MediaPosterTest {
     fun aScreenReaderHearsTheTitleAndTheScoreInWords() = runComposeUiTest {
         setContent { AniKansoPreview { MediaPoster(media, titleLanguage = null) } }
 
-        onNodeWithText("Tomoshibi").assertTextEquals("Tomoshibi").assertContentDescriptionEquals("Average score: 87%")
+        // The first one is the poster's own, which is the one that is read out. The other is the badge's.
+        onNodeWithText("Tomoshibi").assertTextEquals("Tomoshibi")
+            .assertContentDescriptionEquals("Tomoshibi, Average score: 87%", "Average score: 87%")
     }
 
     @Test
     fun withoutAScoreThereIsNoBadge() = runComposeUiTest {
         setContent { AniKansoPreview { MediaPoster(media.copy(weightedScore = null), titleLanguage = null) } }
 
-        onNodeWithText("Tomoshibi").assertContentDescriptionEquals()
+        onNodeWithText("Tomoshibi").assertContentDescriptionEquals("Tomoshibi")
     }
 
     @Test
