@@ -131,7 +131,9 @@ class LibrarySyncStepTest {
     @Test
     fun aMediaRemovedAndAddedAgainDuringTheFetchKeepsItsNewerEntry() = runStepTest {
         val removed = libraryEntry(mediaId = 1, customLists = setOf("First"))
-        val again = removed.copy(entry = removed.entry.copy(entryId = removed.entry.entryId + 1, progress = 0))
+        val again = removed.copy(
+            entry = removed.entry.copy(entryId = 1 + ENTRY_IDS + removed.entry.mediaId, progress = 0),
+        )
         answerChunk(again, hasNext = true)
         answerChunk(removed)
         answerChunk()

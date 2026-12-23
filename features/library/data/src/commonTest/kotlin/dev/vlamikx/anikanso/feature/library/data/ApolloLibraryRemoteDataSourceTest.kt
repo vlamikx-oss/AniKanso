@@ -200,7 +200,7 @@ class ApolloLibraryRemoteDataSourceTest {
     /** [expectedEntry] in AniList's own words. */
     private val remoteEntry = with(expectedEntry) {
         LibraryEntryFields(
-            id = entry.entryId,
+            id = checkNotNull(entry.entryId),
             mediaId = 1,
             status = MediaListStatus.CURRENT,
             score = 85.0,

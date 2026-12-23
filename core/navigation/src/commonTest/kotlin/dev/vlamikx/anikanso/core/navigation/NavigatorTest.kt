@@ -65,6 +65,21 @@ class NavigatorTest {
     private fun Navigator.currentScreen(): NavKey = backStacks[current].last()
 
     @Test
+    fun onlySwitchingToADestinationCountsAsPickingIt() {
+        navigator.switchTo(library)
+        navigator.navigate(Page("title"))
+        navigator.back()
+        assertEquals(1, navigator.picksOf(library))
+
+        navigator.switchTo(library)
+        navigator.switchTo(home)
+        navigator.switchTo(library)
+        assertEquals(3, navigator.picksOf(library))
+        assertEquals(1, navigator.picksOf(home))
+        assertEquals(0, navigator.picksOf(profile))
+    }
+
+    @Test
     fun switchingKeepsEachBackStack() {
         navigator.navigate(Page("title"))
         navigator.switchTo(profile)

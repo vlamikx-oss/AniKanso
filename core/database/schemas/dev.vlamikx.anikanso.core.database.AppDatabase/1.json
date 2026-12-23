@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "26c76a7ec6af0170dad6a736bde3fa85",
+    "identityHash": "f9f9f44f9707f49e1b01ab5931a746fb",
     "entities": [
       {
         "tableName": "media",
@@ -399,7 +399,7 @@
       },
       {
         "tableName": "library_entry",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `entryId` INTEGER NOT NULL, `status` TEXT NOT NULL, `scoreRaw` INTEGER NOT NULL, `progress` INTEGER NOT NULL, `progressVolumes` INTEGER NOT NULL, `rewatches` INTEGER NOT NULL, `priority` INTEGER NOT NULL, `private` INTEGER NOT NULL, `notes` TEXT, `hiddenFromStatusLists` INTEGER NOT NULL, `advancedScores` TEXT NOT NULL, `startedYear` INTEGER, `startedMonth` INTEGER, `startedDay` INTEGER, `completedYear` INTEGER, `completedMonth` INTEGER, `completedDay` INTEGER, `createdAt` INTEGER, `updatedAt` INTEGER, PRIMARY KEY(`mediaId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `entryId` INTEGER, `status` TEXT NOT NULL, `scoreRaw` INTEGER NOT NULL, `progress` INTEGER NOT NULL, `progressVolumes` INTEGER NOT NULL, `rewatches` INTEGER NOT NULL, `priority` INTEGER NOT NULL, `private` INTEGER NOT NULL, `notes` TEXT, `hiddenFromStatusLists` INTEGER NOT NULL, `advancedScores` TEXT NOT NULL, `startedYear` INTEGER, `startedMonth` INTEGER, `startedDay` INTEGER, `completedYear` INTEGER, `completedMonth` INTEGER, `completedDay` INTEGER, `createdAt` INTEGER, `updatedAt` INTEGER, PRIMARY KEY(`mediaId`))",
         "fields": [
           {
             "fieldPath": "mediaId",
@@ -410,8 +410,7 @@
           {
             "fieldPath": "entryId",
             "columnName": "entryId",
-            "affinity": "INTEGER",
-            "notNull": true
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "status",
@@ -678,11 +677,53 @@
             "id"
           ]
         }
+      },
+      {
+        "tableName": "pending_edit",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `field` TEXT NOT NULL, `base` TEXT, `value` TEXT NOT NULL, `editedAt` INTEGER NOT NULL, PRIMARY KEY(`mediaId`, `field`))",
+        "fields": [
+          {
+            "fieldPath": "mediaId",
+            "columnName": "mediaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "field",
+            "columnName": "field",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "base",
+            "columnName": "base",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "editedAt",
+            "columnName": "editedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mediaId",
+            "field"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '26c76a7ec6af0170dad6a736bde3fa85')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f9f9f44f9707f49e1b01ab5931a746fb')"
     ]
   }
 }

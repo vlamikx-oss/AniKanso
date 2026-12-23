@@ -196,6 +196,7 @@ private const val CORE_DATABASE = "core/database"
 private val WriteDaoOwners = mapOf(
     "ViewerWriteDao" to "features/auth/data",
     "LibraryWriteDao" to "features/library/data",
+    "PendingEditWriteDao" to "features/library/data",
     "StatsWriteDao" to "features/profile/data",
 )
 

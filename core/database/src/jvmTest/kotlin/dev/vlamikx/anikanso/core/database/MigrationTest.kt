@@ -5,10 +5,13 @@ package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.testing.MigrationTestHelper
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -54,20 +57,42 @@ class MigrationTest {
 
     @Test
     fun `the app opens the database file of version 1`() = runTest {
+        val database = openInApp { helper -> helper.createDatabase(version = 1).close() }
+
+        database.catalogueDao().upsert(media = listOf(fullMedia))
+
+        assertEquals(fullMedia, database.catalogueDao().media(fullMedia.id, showAdult = false).first()?.toCard())
+        database.close()
+    }
+
+    /** Nothing else has it, so losing it would lose what the Viewer did (ADR-0078). */
+    @Test
+    fun `a Pending edit survives the update`() = runTest {
+        val database = openInApp { helper ->
+            helper.createDatabase(version = 1).use { connection ->
+                connection.execSQL(
+                    "INSERT INTO pending_edit (mediaId, field, base, value, editedAt) VALUES " +
+                        "(${testPendingEdit.mediaId}, 'PROGRESS', '3', '4', ${TestStart.toEpochMilliseconds()})",
+                )
+            }
+        }
+
+        assertEquals(listOf(testPendingEdit), database.pendingEditWriteDao().all())
+        database.close()
+    }
+
+    /** The app's own database, on the file that [create] makes as an older version of the app would. */
+    private suspend fun TestScope.openInApp(create: suspend (MigrationTestHelper) -> Unit): AppDatabase {
         val appDirs = AppDirs.resolve(
             folderName = "anikanso",
             env = { null },
             systemProperty = mapOf("os.name" to "Linux", "user.home" to folder.toString())::get,
         )
         appDirs.data.createDirectories()
-        migrationHelper(appDirs.data.resolve(DATABASE_FILE_NAME)).createDatabase(version = 1).close()
+        create(migrationHelper(appDirs.data.resolve(DATABASE_FILE_NAME)))
 
-        val database = PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
+        return PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
             .buildAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
-        database.catalogueDao().upsert(media = listOf(fullMedia))
-
-        assertEquals(fullMedia, database.catalogueDao().media(fullMedia.id, showAdult = false).first()?.toCard())
-        database.close()
     }
 
     private fun committedVersions(): List<Int> = schemas.resolve(checkNotNull(AppDatabase::class.qualifiedName))

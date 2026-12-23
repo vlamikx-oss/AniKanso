@@ -19,6 +19,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(project(":features:auth:testing"))
+            implementation(project(":features:library:testing"))
             implementation(project(":features:settings:testing"))
         }
     }

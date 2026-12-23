@@ -23,9 +23,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.minutes
 
-/** Connects the Library to its ViewModel, and does what its side effects ask for. */
+/**
+ * Connects the Library to its ViewModel, and does what its side effects ask for. [picks] is how many times the Library
+ * has been picked in the navigation bar or rail.
+ */
 @Composable
 internal fun LibraryRoute(
+    picks: Int,
     onLogIn: () -> Unit,
     onOpenMedia: (mediaId: Int) -> Unit,
     onBrowseDiscover: () -> Unit,
@@ -36,6 +40,7 @@ internal fun LibraryRoute(
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    LaunchedEffect(viewModel, picks) { viewModel.onEvent(LibraryEvent.Shown(picks)) }
     EveryMinuteOnScreen { viewModel.onEvent(LibraryEvent.MinutePassed) }
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->

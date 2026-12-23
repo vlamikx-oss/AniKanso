@@ -6,10 +6,12 @@ package dev.vlamikx.anikanso.feature.library.data
 import dev.vlamikx.anikanso.core.common.SyncContext
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,12 +31,17 @@ internal class StepTest(
     val step: LibrarySyncStep,
     val remote: ScriptedLibraryRemoteDataSource,
     val database: AppDatabase,
+    val pendingEdits: PendingEditStore,
+    val actions: LibraryEntryActionsImpl,
 ) {
     fun answerChunk(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
         remote.enqueueChunk(Result.success(LibraryChunk(entries.toList(), hasNext)))
 
     fun answerPage(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
         remote.enqueuePage(Result.success(LibraryPage(entries.toList(), hasNext)))
+
+    suspend fun storedEntry(mediaId: Int): LibraryEntryEntity =
+        checkNotNull(database.libraryWriteDao().entry(mediaId)) { "$mediaId isn't stored." }.entry
 
     /** Runs a Sync that finds these anime and no manga. */
     suspend fun fetchAll(vararg anime: RemoteLibraryEntry) {
@@ -57,7 +64,9 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
     )
     try {
         database.viewerWriteDao().replace(viewer(id = 7))
-        StepTest(step, remote, database).test()
+        val pendingEdits = PendingEditStore(database, clock)
+        val actions = LibraryEntryActionsImpl(database, pendingEdits, clock, TestTimeZoneProvider)
+        StepTest(step, remote, database, pendingEdits, actions).test()
     } finally {
         database.close()
     }

@@ -94,3 +94,6 @@ internal fun viewer(id: Int): ViewerEntity = ViewerEntity(
     advancedScoringEnabled = false,
     advancedScoringSections = emptyList(),
 )
+
+internal fun RemoteLibraryEntry.edited(change: LibraryEntryEntity.() -> LibraryEntryEntity): RemoteLibraryEntry =
+    copy(entry = entry.change())

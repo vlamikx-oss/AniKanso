@@ -3,8 +3,10 @@
 
 package dev.vlamikx.anikanso.feature.library.data
 
+import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.AiringEpisode
@@ -14,11 +16,13 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -148,6 +152,62 @@ class LibraryRepositoryImplTest {
     }
 
     @Test
+    fun anEditCountsAsTheLastUpdate() = runRepositoryTest {
+        store(
+            libraryEntry(mediaId = 1, updatedAt = TestStart - 2.minutes),
+            libraryEntry(mediaId = 2, updatedAt = TestStart - 1.minutes),
+            libraryEntry(mediaId = 3, updatedAt = TestStart + 1.minutes),
+        )
+
+        edit(mediaId = 1) { copy(progress = 4) }
+
+        assertEquals(listOf(3, 1, 2), page().ids())
+    }
+
+    @Test
+    fun heldRowsKeepTheirPlacesAndFollowTheirEntries() = runRepositoryTest {
+        store(libraryEntry(mediaId = 1), libraryEntry(mediaId = 2), libraryEntry(mediaId = 3))
+        val watching = LibraryTab.Status(MediaListStatus.CURRENT)
+
+        repository.page(MediaType.ANIME, watching, held = listOf(3, 1)).test {
+            // The second joined after the rows were read.
+            assertEquals(listOf(3, 1), assertNotNull(awaitItem()).ids())
+
+            edit(mediaId = 1) { copy(status = MediaListStatus.PAUSED) }
+            val left = assertNotNull(expectMostRecentPage())
+            assertEquals(
+                listOf(3 to MediaListStatus.CURRENT, 1 to MediaListStatus.PAUSED),
+                left.rows.map { it.media.id to it.status },
+            )
+            assertEquals(listOf(status(MediaListStatus.CURRENT, 2), status(MediaListStatus.PAUSED, 1)), left.tabs)
+
+            edits.delete(mediaId = 3)
+            assertEquals(listOf(1), assertNotNull(expectMostRecentPage()).ids())
+        }
+    }
+
+    @Test
+    fun aHeldTabStaysOnceItsLastRowLeft() = runRepositoryTest {
+        store(libraryEntry(mediaId = 1).with(MediaListStatus.REPEATING), libraryEntry(mediaId = 2))
+        val rewatching = LibraryTab.Status(MediaListStatus.REPEATING)
+        edit(mediaId = 1) { copy(status = MediaListStatus.COMPLETED) }
+
+        val held = assertNotNull(repository.page(MediaType.ANIME, rewatching, held = listOf(1)).first())
+
+        assertEquals(rewatching, held.selected)
+        assertEquals(listOf(1), held.ids())
+        assertEquals(
+            listOf(
+                status(MediaListStatus.CURRENT, 1),
+                status(MediaListStatus.REPEATING, 0),
+                status(MediaListStatus.COMPLETED, 1),
+            ),
+            held.tabs,
+        )
+        assertEquals(LibraryTab.Status(MediaListStatus.CURRENT), page(tab = rewatching).selected)
+    }
+
+    @Test
     fun aRowSaysHowManyEpisodesAired() = runRepositoryTest {
         val airing = libraryEntry(mediaId = 1)
         store(airing.copy(media = airing.media.copy(nextAiringEpisode = AiringEpisode(8, TestStart + 1.minutes))))
@@ -155,7 +215,23 @@ class LibraryRepositoryImplTest {
         assertEquals(7, page().rows.single().airedEpisodes)
     }
 
-    private class RepositoryTest(val database: AppDatabase, val repository: LibraryRepositoryImpl) {
+    private class RepositoryTest(
+        val database: AppDatabase,
+        val repository: LibraryRepositoryImpl,
+        val edits: PendingEditStore,
+        private val scheduler: TestCoroutineScheduler,
+    ) {
+
+        suspend fun edit(mediaId: Int, change: LibraryEntryEntity.() -> LibraryEntryEntity) {
+            val stored = checkNotNull(database.libraryWriteDao().entry(mediaId)).entry
+            edits.save(EditableEntry(stored.change(), customLists = emptySet()))
+        }
+
+        /** The page once everything that an edit changes has been read: the counts and the rows come one by one. */
+        fun ReceiveTurbine<LibraryPage?>.expectMostRecentPage(): LibraryPage? {
+            scheduler.advanceUntilIdle()
+            return expectMostRecentItem()
+        }
 
         suspend fun store(vararg entries: RemoteLibraryEntry) {
             val sync = LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart)
@@ -171,7 +247,12 @@ class LibraryRepositoryImplTest {
         val database = inMemoryAppDatabase(dispatchers)
         try {
             database.viewerWriteDao().replace(viewer(7))
-            RepositoryTest(database, LibraryRepositoryImpl(database, dispatchers)).test()
+            RepositoryTest(
+                database,
+                LibraryRepositoryImpl(database, dispatchers),
+                PendingEditStore(database, testClock()),
+                testScheduler,
+            ).test()
         } finally {
             database.close()
         }

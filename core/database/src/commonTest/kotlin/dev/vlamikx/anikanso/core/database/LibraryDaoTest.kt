@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 
 class LibraryDaoTest {
 
@@ -117,12 +118,26 @@ class LibraryDaoTest {
                 dao.statusCounts(MediaType.ANIME, showAdult).first(),
             )
             assertEquals(list, dao.entriesInCustomList(MediaType.ANIME, "First", showAdult).first().ids())
+            assertEquals(list, dao.entriesOf(listOf(1, 2, 3, 9), showAdult).first().ids())
             assertEquals(
                 setOf(CustomListCount("First", list.size), CustomListCount("Second", list.size)),
                 dao.customListCounts(MediaType.ANIME, showAdult).first().toSet(),
             )
         }
         assertEquals(emptySet(), dao.entriesWithStatus(MediaType.ANIME, MediaListStatus.CURRENT, true).first().ids())
+    }
+
+    @Test
+    fun anEntryHasOnePendingEditHoweverManyFieldsItChanged() = runLibraryTest { database ->
+        val dao = database.libraryDao()
+        assertEquals(PendingEditCount(count = 0, oldestEditedAt = null), dao.pendingEdits().first())
+
+        val later = TestStart + 1.minutes
+        val status = testPendingEdit.copy(field = PendingField.STATUS, value = "\"COMPLETED\"", editedAt = later)
+        val deleted = PendingEditEntity(mediaId = 2, PendingField.DELETED, base = "{}", value = "true", later)
+        database.pendingEditWriteDao().upsert(listOf(status, testPendingEdit, deleted))
+
+        assertEquals(PendingEditCount(count = 2, oldestEditedAt = TestStart), dao.pendingEdits().first())
     }
 
     private fun List<LibraryEntryWithMedia>.ids(): Set<Int> = map { it.entry.mediaId }.toSet()
