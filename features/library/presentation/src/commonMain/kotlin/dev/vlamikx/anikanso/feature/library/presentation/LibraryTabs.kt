@@ -6,14 +6,10 @@ package dev.vlamikx.anikanso.feature.library.presentation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,44 +29,8 @@ import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.tab_hint
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.tab_with_count
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.type_anime
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.type_manga
 import kotlinx.collections.immutable.ImmutableList
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** Switches between the anime and the manga of the Library. Neither is on while [selected] is null. */
-@Composable
-internal fun TypeSwitch(selected: MediaType?, onPick: (MediaType) -> Unit, modifier: Modifier = Modifier) {
-    SingleChoiceSegmentedButtonRow(modifier) {
-        MediaType.entries.forEachIndexed { index, type ->
-            SegmentedButton(
-                selected = type == selected,
-                onClick = { onPick(type) },
-                shape = SegmentedButtonDefaults.itemShape(index, MediaType.entries.size),
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                // The button draws its icon at the top of a large font, so the check is part of the label.
-                icon = {},
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (type == selected) {
-                        Icon(AppIcons.Done.painter(), null, Modifier.size(SegmentedButtonDefaults.IconSize))
-                    }
-                    Text(stringResource(type.word), maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-private val MediaType.word: StringResource
-    get() = when (this) {
-        MediaType.ANIME -> Res.string.type_anime
-        MediaType.MANGA -> Res.string.type_manga
-    }
 
 /**
  * The status tabs and then the Custom lists, with how many titles each has. A status is its icon, and its word too while

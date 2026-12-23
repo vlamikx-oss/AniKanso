@@ -3,9 +3,6 @@
 
 package dev.vlamikx.anikanso.core.ui.media
 
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,16 +17,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
@@ -59,17 +54,14 @@ fun MediaPoster(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    if (onClick != null) {
-        ClickableSurface(onClick, modifier) { Poster(media, titleLanguage) }
-    } else {
-        val interactions = remember { MutableInteractionSource() }
-        Box(
-            modifier
-                .focusable(interactionSource = interactions)
-                .indication(interactions, ripple())
-                .semantics(mergeDescendants = true) {},
-        ) { Poster(media, titleLanguage) }
-    }
+    // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
+    val name = listOfNotNull(
+        media.title.shownIn(titleLanguage),
+        media.weightedScore?.let {
+            stringResource(Res.string.average_score, stringResource(Res.string.score_percent, it))
+        },
+    ).joinToString()
+    OpenableArea(onClick, modifier.semantics { contentDescription = name }) { Poster(media, titleLanguage) }
 }
 
 @Composable
@@ -145,7 +137,8 @@ private fun AverageScoreBadge(score: Int, modifier: Modifier = Modifier) {
     }
 }
 
-private const val COVER_RATIO = 2f / 3f
+/** The width of a poster's cover to its height. */
+internal const val COVER_RATIO = 2f / 3f
 private const val TITLE_LINES = 2
 
 /** Scored, without a score, adult, with a title too long for its lines, and still loading. */

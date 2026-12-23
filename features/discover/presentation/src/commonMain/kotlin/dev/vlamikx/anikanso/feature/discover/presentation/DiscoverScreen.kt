@@ -44,19 +44,22 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.core.ui.refreshMessage
-import dev.vlamikx.anikanso.feature.discover.domain.Chart
+import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.discover_title
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
-/** Discover's landing: a row of posters for each Chart. Pulling down or Ctrl+R fetches the rows on screen again. */
+/**
+ * Discover's landing: the switch between anime and manga, and the rows of the one it is set to. Pulling down or Ctrl+R
+ * fetches the rows on screen again.
+ */
 // `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,8 +88,22 @@ internal fun DiscoverScreen(
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.large),
             ) {
-                items(state.rows, key = { it.chart }) { row ->
-                    ChartRowItem(row, onRetry = { onEvent(DiscoverEvent.Retry(row.chart)) })
+                if (state.type != null) {
+                    item {
+                        TypeSwitch(
+                            selected = state.type,
+                            onPick = { onEvent(DiscoverEvent.TypePicked(it)) },
+                            modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium),
+                        )
+                    }
+                }
+                items(state.rows, key = { it.row }) { shown ->
+                    LandingRowItem(
+                        shown = shown,
+                        onRetry = { onEvent(DiscoverEvent.Retry(shown.row)) },
+                        // The screen of a whole Season isn't there yet.
+                        onSeeAll = shown.row.chart?.let { chart -> { onEvent(DiscoverEvent.SeeAllClicked(chart)) } },
+                    )
                 }
             }
         }
@@ -99,13 +116,13 @@ internal fun DiscoverScreen(
  * window ahead of time, so a row can't tell by itself.
  */
 @Composable
-private fun ReportRowsOnScreen(listState: LazyListState, onChange: (Set<Chart>) -> Unit) {
+private fun ReportRowsOnScreen(listState: LazyListState, onChange: (Set<LandingRow>) -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentOnChange by rememberUpdatedState(onChange)
     LaunchedEffect(listState, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             try {
-                snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Chart }.toSet() }
+                snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? LandingRow }.toSet() }
                     .collect { currentOnChange(it) }
             } finally {
                 currentOnChange(emptySet())
@@ -118,6 +135,12 @@ private fun ReportRowsOnScreen(listState: LazyListState, onChange: (Set<Chart>) 
 @Composable
 internal fun DiscoverScreenPreview() {
     DiscoverPreview(RowContent.Loaded(PreviewMedia, TitleLanguage.ROMAJI))
+}
+
+@FormFactorPreviews
+@Composable
+internal fun DiscoverMangaPreview() {
+    DiscoverPreview(RowContent.Loaded(PreviewMedia, TitleLanguage.ROMAJI), type = MediaType.MANGA)
 }
 
 @FormFactorPreviews
@@ -167,18 +190,24 @@ internal fun DiscoverRefreshFailedPreview() {
     }
 }
 
+/** Every row of [type], in the state of the first one: they load at the same time, and an outage fails them all. */
 @Composable
-private fun DiscoverPreview(trending: RowContent, snackbarHost: @Composable () -> Unit = {}) {
+private fun DiscoverPreview(
+    content: RowContent,
+    type: MediaType = MediaType.ANIME,
+    snackbarHost: @Composable () -> Unit = {},
+) {
     AniKansoPreview {
         DiscoverScreen(
-            state = DiscoverState(rows = persistentListOf(ChartRow(Chart.TRENDING_ANIME, trending))),
+            state = DiscoverState(type, LandingRow.of(type).map { ShownRow(it, content) }.toImmutableList()),
             onEvent = {},
             snackbarHost = snackbarHost,
         )
     }
 }
 
-private val PreviewMedia: ImmutableList<MediaCard> = listOf(
+/** Invented titles with every fact a card can show, but no score for some. */
+internal val PreviewMedia: ImmutableList<MediaCard> = listOf(
     "The Lantern Keeper’s Apprentice" to 87,
     "Harbour Lights" to 91,
     "I Was Reborn as the Weather Forecast and Now Everyone Plans Their Picnics Around Me" to 68,
@@ -206,12 +235,12 @@ private val PreviewMedia: ImmutableList<MediaCard> = listOf(
             extraLarge = null,
             color = "#1a78bb",
         ),
-        episodes = null,
+        episodes = 12 + index,
         chapters = null,
         volumes = null,
-        startYear = null,
+        startYear = 2026 - index,
         weightedScore = score,
-        genres = emptyList(),
+        genres = listOf("Adventure", "Drama", "Fantasy"),
         nextAiringEpisode = null,
     )
 }.toImmutableList()

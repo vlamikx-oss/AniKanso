@@ -47,6 +47,7 @@ import dev.vlamikx.anikanso.core.ui.media.CompactItem
 import dev.vlamikx.anikanso.core.ui.media.CompactItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.StandardItem
 import dev.vlamikx.anikanso.core.ui.media.StandardItemPlaceholder
+import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.browse_discover
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_anime
