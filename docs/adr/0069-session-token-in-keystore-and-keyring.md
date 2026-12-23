@@ -112,10 +112,11 @@ Three of its choices don't fit as written:
 - **A login waits in memory alone.** After a process death the screen says that nobody logged in, and a late redirect is
   dropped. While the app runs, a redirect counts even after the user came back without one.
 - **The check sends the new token before anyone is logged in.** `core:network`'s `withCandidateToken` puts it on that one
-  request, which no other request shares. The token is then stored, the `viewer` row written and the paged lists reset
-  before the Session says LoggedIn. If the device can't do that, the token is deleted again.
+  request, which no other request shares. Then the paged lists are reset, the token is saved, the `viewer` row is written
+  and the Session says LoggedIn, in this order. If the row can't be written, the token is deleted again.
 - **A token AniList didn't answer about** is kept while the screen is open, so "Try again" repeats the check alone.
-- **Another Viewer than the lapsed one** first gets the logout's wipe, so nobody sees someone else's data.
+- **Another Viewer than the lapsed one** first gets the logout's wipe, before the token is saved, so
+  nobody sees someone else's data, even after a crash.
 - **Background work** starts and stops in one place, `BackgroundWork` in the Composition root. A login and each start with
   a Viewer logged in start it, a logout stops it, and a lapse leaves it alone: a job then finds no Viewer and sends
   nothing.

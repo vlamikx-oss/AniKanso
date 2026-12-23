@@ -15,10 +15,10 @@ internal sealed interface LoginState {
     /** AniList's page is open, on top of this screen. */
     data object Waiting : LoginState
 
-    /** The Viewer came back without approving AniKanso. */
+    /** The user came back without approving AniKanso. */
     data object Cancelled : LoginState
 
-    /** The Viewer approved, and AniList is asked who they are. */
+    /** The user approved, and AniList is asked who they are. */
     data object LoggingIn : LoginState
 
     data class Failed(val failure: LoadFailure) : LoginState

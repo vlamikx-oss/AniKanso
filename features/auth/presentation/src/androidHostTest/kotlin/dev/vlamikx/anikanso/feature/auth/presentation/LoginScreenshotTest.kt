@@ -14,7 +14,7 @@ class LoginScreenshotTest : ScreenshotTest() {
     fun waiting() = captureFormFactors("LoginScreen_Waiting", inspectionMode = true) { LoginWaitingPreview() }
 
     @Test
-    fun checking() = captureFormFactors("LoginScreen_LoggingIn", inspectionMode = true) { LoginCheckingPreview() }
+    fun loggingIn() = captureFormFactors("LoginScreen_LoggingIn", inspectionMode = true) { LoginLoggingInPreview() }
 
     @Test
     fun cancelled() = captureFormFactors("LoginScreen_Cancelled") { LoginCancelledPreview() }

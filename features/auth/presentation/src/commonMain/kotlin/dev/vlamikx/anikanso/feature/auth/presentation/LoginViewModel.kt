@@ -84,7 +84,7 @@ internal class LoginViewModel(
     private fun openPage() {
         val new = repository.newRequest()
         request = new
-        waitingLogin.await(onRedirect)
+        waitingLogin.expect(onRedirect)
         updateState { LoginState.Waiting }
         emitSideEffect(LoginSideEffect.OpenPage(new.url))
     }
@@ -102,7 +102,7 @@ internal class LoginViewModel(
         viewModelScope.launch {
             repository.logIn(token).onFailure { error ->
                 val failure = LoadFailure.of(error)
-                // Without an answer from AniList the token may still be good, and the Viewer needn't approve again.
+                // Without an answer from AniList the token may still be good, and the user needn't approve again.
                 approvedToken = token.takeIf { failure != LoadFailure.Other }
                 updateState { LoginState.Failed(failure) }
             }

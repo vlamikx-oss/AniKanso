@@ -20,7 +20,7 @@ internal class WaitingLogin : LoginRedirects {
     private var onRedirect: ((String) -> Unit)? = null
 
     /** Calls [onRedirect] with the next redirect, once. It takes the place of a login that waited before. */
-    fun await(onRedirect: (String) -> Unit) {
+    fun expect(onRedirect: (String) -> Unit) {
         this.onRedirect = onRedirect
     }
 

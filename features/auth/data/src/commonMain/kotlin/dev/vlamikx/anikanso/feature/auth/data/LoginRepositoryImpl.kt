@@ -11,7 +11,6 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
-import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -41,19 +40,22 @@ internal class LoginRepositoryImpl(
             ?: return Result.failure(AppError.TokenRefused())
         val viewer = remote.viewerOf(candidate).getOrElse { return Result.failure(it) }
         if (viewer.id != candidate.viewerId) return Result.failure(AppError.Unknown())
-        return runSuspendCatching { wipeUnlessOf(viewer) }
+        // Before the token is saved: if the app dies in between, the next start must not show the new Viewer what was left.
+        return runSuspendCatching { clearFor(viewer) }
             .mapFailure { AppError.Unknown(it) }
-            .fold(onSuccess = { store(candidate, viewer) }, onFailure = { Result.failure(it) })
+            .fold(
+                onSuccess = { tokens.logIn(candidate) { database.viewerWriteDao().replace(viewer) } },
+                onFailure = { Result.failure(it) },
+            )
     }
 
-    /** Only a lapsed Session has left someone's data here. Nobody else may see it, or have it mixed with their own. */
-    private suspend fun wipeUnlessOf(viewer: ViewerEntity) {
+    /**
+     * Deletes what the device has from before the login: a Guest's paged lists, which lack adult media, and everything
+     * of another Viewer, whose Session has lapsed. If the login fails after all, both can be fetched again.
+     */
+    private suspend fun clearFor(viewer: ViewerEntity) {
         val storedId = database.viewerDao().id()
         if (storedId != null && storedId != viewer.id) database.sessionDataDao().wipe()
-    }
-
-    private suspend fun store(token: ViewerToken, viewer: ViewerEntity): Result<Unit> = tokens.logIn(token) {
-        database.viewerWriteDao().replace(viewer)
         database.sessionDataDao().resetLists()
     }
 }

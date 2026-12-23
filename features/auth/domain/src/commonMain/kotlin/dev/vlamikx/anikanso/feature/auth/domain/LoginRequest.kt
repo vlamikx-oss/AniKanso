@@ -36,7 +36,7 @@ sealed interface LoginAnswer {
     /** The Viewer approved AniKanso, and AniList gave out [token]. */
     class Approved(val token: String) : LoginAnswer
 
-    /** The Viewer said no. */
+    /** The user said no. */
     data object Denied : LoginAnswer
 
     /** It isn't an answer to this login. */

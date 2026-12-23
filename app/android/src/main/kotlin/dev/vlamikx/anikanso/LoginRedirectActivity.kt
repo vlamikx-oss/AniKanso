@@ -14,7 +14,7 @@ import dev.vlamikx.anikanso.app.shared.loginRedirected
  *
  * It isn't `MainActivity`, for two reasons. The Custom Tab is on top of that one, so the browser would open a second
  * one, without the screens the user had open. And the system keeps the intent that started an activity, which must
- * never hold a token.
+ * never hold a token. In the manifest it has no task affinity, so it never starts the task that `MainActivity` is in.
  */
 class LoginRedirectActivity : Activity() {
 

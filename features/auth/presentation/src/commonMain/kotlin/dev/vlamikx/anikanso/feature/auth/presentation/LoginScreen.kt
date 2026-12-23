@@ -25,26 +25,23 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.core.resources.generated.resources.load_failure_not_answering
-import dev.vlamikx.anikanso.core.resources.generated.resources.load_failure_not_answering_line
-import dev.vlamikx.anikanso.core.resources.generated.resources.load_failure_offline
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_cancelled
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_cancelled_line
-import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_checking
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_failed
+import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_logging_in
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_open_again
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_title
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_try_again
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_waiting
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.login_waiting_line
 import org.jetbrains.compose.resources.stringResource
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res as CoreRes
 
-/** What is behind AniList's page during a login, and what the Viewer comes back to. */
+/** What is behind AniList's page during a login, and what the user comes back to. */
 // `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,7 +60,9 @@ internal fun LoginScreen(state: LoginState, onEvent: (LoginEvent) -> Unit, modif
         when (state) {
             LoginState.Waiting -> WaitingMessage(onOpenAgain = { onEvent(LoginEvent.OpenAgainClicked) }, content)
 
-            LoginState.LoggingIn -> LoadingMessage(content) { SpinnerTitle(stringResource(Res.string.login_checking)) }
+            LoginState.LoggingIn -> LoadingMessage(content) {
+                SpinnerTitle(stringResource(Res.string.login_logging_in))
+            }
 
             LoginState.Cancelled -> StateMessage(
                 icon = AppIcons.Error,
@@ -73,7 +72,13 @@ internal fun LoginScreen(state: LoginState, onEvent: (LoginEvent) -> Unit, modif
                 action = tryAgain,
             )
 
-            is LoginState.Failed -> FailedMessage(state.failure, tryAgain, content)
+            is LoginState.Failed -> LoadFailureMessage(
+                failure = state.failure,
+                onRetry = tryAgain.onClick,
+                modifier = content,
+                otherTitle = stringResource(Res.string.login_failed),
+                retryLabel = tryAgain.label,
+            )
         }
     }
 }
@@ -113,37 +118,13 @@ private fun SpinnerTitle(text: String) {
     )
 }
 
-@Composable
-private fun FailedMessage(failure: LoadFailure, tryAgain: LabeledAction, modifier: Modifier = Modifier) {
-    when (failure) {
-        LoadFailure.Offline ->
-            StateMessage(
-                icon = AppIcons.Offline,
-                title = stringResource(CoreRes.string.load_failure_offline),
-                modifier = modifier,
-                action = tryAgain,
-            )
-
-        LoadFailure.NotAnswering -> StateMessage(
-            icon = AppIcons.ServerDown,
-            title = stringResource(CoreRes.string.load_failure_not_answering),
-            modifier = modifier,
-            line = stringResource(CoreRes.string.load_failure_not_answering_line),
-            action = tryAgain,
-        )
-
-        LoadFailure.Other ->
-            StateMessage(AppIcons.Error, stringResource(Res.string.login_failed), modifier, action = tryAgain)
-    }
-}
-
 @FormFactorPreviews
 @Composable
 internal fun LoginWaitingPreview() = LoginPreview(LoginState.Waiting)
 
 @FormFactorPreviews
 @Composable
-internal fun LoginCheckingPreview() = LoginPreview(LoginState.LoggingIn)
+internal fun LoginLoggingInPreview() = LoginPreview(LoginState.LoggingIn)
 
 @FormFactorPreviews
 @Composable

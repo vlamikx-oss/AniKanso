@@ -32,9 +32,10 @@ internal fun Project.aniListClientId(property: String): String {
  * path to a screen, and `<scheme>://auth`, where AniList redirects a login.
  */
 internal fun ApplicationDefaultConfig.configureLinkHosts() {
-    manifestPlaceholders["deepLinkHost"] = "app"
+    val deepLinkHost = "app"
+    manifestPlaceholders["deepLinkHost"] = deepLinkHost
     manifestPlaceholders["loginHost"] = "auth"
-    buildConfigField("String", "DEEP_LINK_HOST", "\"app\"")
+    buildConfigField("String", "DEEP_LINK_HOST", "\"$deepLinkHost\"")
 }
 
 /** Opens [scheme]'s links with this build type, and logs in with the AniList client [clientId], which redirects to them. */
