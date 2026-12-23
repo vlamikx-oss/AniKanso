@@ -11,9 +11,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
@@ -27,8 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -53,12 +48,9 @@ import dev.vlamikx.anikanso.core.ui.refreshMessage
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.discover_title
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.type_anime
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.type_manga
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
@@ -111,26 +103,6 @@ internal fun DiscoverScreen(
         }
     }
 }
-
-@Composable
-private fun TypeSwitch(shown: MediaType, onPick: (MediaType) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.padding(horizontal = AniKansoTheme.spacing.medium)) {
-        MediaType.entries.forEachIndexed { index, type ->
-            SegmentedButton(
-                selected = type == shown,
-                onClick = { onPick(type) },
-                shape = SegmentedButtonDefaults.itemShape(index, MediaType.entries.size),
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            ) { Text(stringResource(type.switchLabel)) }
-        }
-    }
-}
-
-private val MediaType.switchLabel: StringResource
-    get() = when (this) {
-        MediaType.ANIME -> Res.string.type_anime
-        MediaType.MANGA -> Res.string.type_manga
-    }
 
 /**
  * Tells [onChange] which rows are on screen, now and each time that changes. None are while the app is in the
