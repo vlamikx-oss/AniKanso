@@ -42,4 +42,7 @@ sealed class AppError(cause: Throwable?) : Exception(cause) {
 
     /** A failure that fits none of the other kinds. */
     class Unknown(cause: Throwable? = null) : AppError(cause)
+
+    /** The desktop's keyring stayed locked, so it can't keep a new token (ADR-0069). */
+    class KeyringLocked : AppError(cause = null)
 }

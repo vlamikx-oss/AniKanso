@@ -320,13 +320,14 @@ printf '{ "elements": [ { "outputFile": "android-release.apk" } ] }\n' >"$smoke/
 expect AF-RELEASE-05 "the minified release app failed the smoke flow"
 
 # The desktop smoke test's plant is an app that dies at start, as one with a module missing from its runtime would.
-# A stand-in xvfb-run starts it with no display.
+# A stand-in xvfb-run and dbus-run-session start it with no display and no bus.
 desktop="$work/.selftest-desktop"
 mkdir -p "$desktop/bin" "$desktop/AniKanso/bin"
 printf '#!/bin/sh\nshift 2\nexec "$@"\n' >"$desktop/bin/xvfb-run"
+printf '#!/bin/sh\nshift\nexec "$@"\n' >"$desktop/bin/dbus-run-session"
 printf '#!/bin/sh\necho "java.lang.NoClassDefFoundError: java/sql/Date" >&2\nexit 1\n' \
     >"$desktop/AniKanso/bin/AniKanso"
-chmod +x "$desktop/bin/xvfb-run" "$desktop/AniKanso/bin/AniKanso"
+chmod +x "$desktop/bin/xvfb-run" "$desktop/bin/dbus-run-session" "$desktop/AniKanso/bin/AniKanso"
 expect AF-RELEASE-06 "the packaged desktop app exited with code 1"
 
 # The workflow rules: a step with inline logic and an unpinned action, planted in verify.yml.

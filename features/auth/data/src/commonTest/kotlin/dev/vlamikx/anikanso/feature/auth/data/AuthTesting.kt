@@ -29,16 +29,18 @@ internal fun token(viewerId: Int, expiresAt: Instant, login: String = "first"): 
 
 /**
  * Starts the app on [file] and runs [block] with its [TokenStore]. [storedViewer] is the Viewer with data on the device:
- * nobody, unless the test says so.
+ * nobody, unless the test says so. There is no
+ * [keyring] on Android, as here by default.
  */
 internal suspend fun <T> TestScope.withTokenStore(
     file: InMemorySessionFile,
     storedViewer: StoredViewer = StoredViewer { null },
     clock: Clock = testClock(),
+    keyring: Keyring = NoKeyringExpected,
     block: suspend (TokenStore) -> T,
 ): T = file.withStore { store ->
     val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
-    block(TokenStore(SavedLogin(store), storedViewer, clock, dispatchers))
+    block(TokenStore(SavedLogin(store, keyring), storedViewer, clock, dispatchers))
 }
 
 /** Runs [block] with an empty database, on the test's own time. */

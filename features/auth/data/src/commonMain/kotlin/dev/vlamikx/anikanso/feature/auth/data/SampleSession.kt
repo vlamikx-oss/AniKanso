@@ -18,6 +18,8 @@ internal class SampleSession(sample: SampleData) : ViewerSession {
 
     override val state: StateFlow<SessionState> = MutableStateFlow(SessionState.LoggedIn(sample.viewer.id))
 
+    override val keptWithoutKeyring: StateFlow<Boolean> = MutableStateFlow(false)
+
     override suspend fun awaitState(): SessionState = state.value
 
     override suspend fun current(): String? = null
