@@ -65,7 +65,10 @@ class SessionDataDaoTest {
             media = listOf(fullMedia, adultMedia),
             people = listOf(PersonCard(PersonKind.STUDIO, id = 1, name = PersonName(full = "Studio"))),
         )
-        remoteKeyDao().upsert(RemoteKeyEntity("items", nextPage = 2))
+        remoteKeyDao().upsert(RemoteKeyEntity("items", nextPage = 2, fetchedAt = TestStart, lastUsedAt = TestStart))
+        pagedListDao().insert(
+            listOf(PagedListItemEntity("items", position = 0, PagedItemKind.MEDIA, fullMedia.id, edge = null)),
+        )
         viewerWriteDao().replace(testViewer)
         libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
@@ -75,7 +78,7 @@ class SessionDataDaoTest {
 }
 
 /** The lists that were fetched with or without adult content. */
-private val PagedLists = setOf("remote_keys")
+private val PagedLists = setOf("paged_list_item", "remote_keys")
 
 /** What logout empties: every Viewer-owned table, and the paged lists. */
 private val Wiped = PagedLists + setOf(

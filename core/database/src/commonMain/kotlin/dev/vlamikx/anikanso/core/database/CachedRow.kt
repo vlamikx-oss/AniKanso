@@ -17,8 +17,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
- * Shows [row] from Room and keeps it fresh (ADR-0065), for data that is one row. A paged list checks its TTL in its
- * mediator.
+ * Shows [row] from Room and keeps it fresh (ADR-0065), for data that is one row. A paged list goes
+ * through its [CatalogueList].
  *
  * A collection calls [fetch] once when the row is missing, when its [fetchedAt] is at least [ttl] ago, or with [force],
  * for a pull-to-refresh. It fetches again only when the row it showed is deleted. To refresh again, collect again.
@@ -68,4 +68,4 @@ private fun <T : Any> stateOf(value: T?, refresh: Refresh): Cached<T> = when {
 }
 
 /** A row from the future is stale: the device's clock was ahead when it was fetched, and it could stay for years. */
-private fun isFresh(fetchedAt: Instant, ttl: Duration, now: Instant): Boolean = now - fetchedAt in Duration.ZERO..<ttl
+internal fun isFresh(fetchedAt: Instant, ttl: Duration, now: Instant): Boolean = now - fetchedAt in Duration.ZERO..<ttl

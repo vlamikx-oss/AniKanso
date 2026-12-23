@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.database
 
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestStart
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -30,7 +31,7 @@ class PlatformDatabaseBindingsTest {
         systemProperty = mapOf("os.name" to "Linux", "user.home" to home.toString())::get,
     )
 
-    private val nextPage = RemoteKeyEntity("items", nextPage = 2)
+    private val nextPage = RemoteKeyEntity("items", nextPage = 2, fetchedAt = TestStart, lastUsedAt = TestStart)
 
     @AfterTest
     @OptIn(ExperimentalPathApi::class)

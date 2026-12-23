@@ -6,8 +6,9 @@ package dev.vlamikx.anikanso.core.database
 import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Upsert
+import kotlin.time.Instant
 
-/** Where each paged list continues on the server. */
+/** Where each paged list continues on the server, and how old it is. */
 @Dao
 interface RemoteKeyDao {
 
@@ -17,4 +18,8 @@ interface RemoteKeyDao {
 
     @Upsert
     suspend fun upsert(key: RemoteKeyEntity)
+
+    /** Records that a screen opened the list at [now]. A list that isn't cached yet gets the time with its first page. */
+    @Query("UPDATE remote_keys SET lastUsedAt = :now WHERE label = :label")
+    suspend fun stampUsed(label: String, now: Instant)
 }

@@ -15,7 +15,8 @@ class NamedShortcutsTest {
     fun everyShortcutIsListedWithWhatItDoes() = runTest {
         assertEquals(
             listOf(
-                NamedShortcut("Settings", KeyboardShortcut(Key.One, ctrl = true)),
+                NamedShortcut("Discover", KeyboardShortcut(Key.One, ctrl = true)),
+                NamedShortcut("Settings", KeyboardShortcut(Key.Two, ctrl = true)),
                 NamedShortcut("Back", KeyboardShortcut(Key.DirectionLeft, alt = true)),
                 NamedShortcut("Refresh", KeyboardShortcut(Key.R, ctrl = true)),
             ),

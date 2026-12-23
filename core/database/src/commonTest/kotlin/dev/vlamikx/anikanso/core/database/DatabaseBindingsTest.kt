@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.database
 
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestStart
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -19,7 +20,7 @@ class DatabaseBindingsTest {
             platformBuilder = { error("The offline sample opened the database file, where the live app's cache is.") },
             dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
         )
-        val cached = RemoteKeyEntity("items", nextPage = 2)
+        val cached = RemoteKeyEntity("items", nextPage = 2, fetchedAt = TestStart, lastUsedAt = TestStart)
 
         database.remoteKeyDao().upsert(cached)
 

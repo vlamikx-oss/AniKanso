@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "c201b2c1ddf8ba765ca1dcfba0efa20c",
+    "identityHash": "047efde48115b07ab1e7ff0568bd183b",
     "entities": [
       {
         "tableName": "media",
@@ -181,8 +181,62 @@
         }
       },
       {
+        "tableName": "paged_list_item",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`label` TEXT NOT NULL, `position` INTEGER NOT NULL, `kind` TEXT NOT NULL, `id` INTEGER NOT NULL, `edge` TEXT, PRIMARY KEY(`label`, `position`))",
+        "fields": [
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "edge",
+            "columnName": "edge",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "label",
+            "position"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_paged_list_item_kind_id",
+            "unique": false,
+            "columnNames": [
+              "kind",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_paged_list_item_kind_id` ON `${TABLE_NAME}` (`kind`, `id`)"
+          }
+        ]
+      },
+      {
         "tableName": "remote_keys",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`label` TEXT NOT NULL, `nextPage` INTEGER, PRIMARY KEY(`label`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`label` TEXT NOT NULL, `nextPage` INTEGER, `fetchedAt` INTEGER NOT NULL, `lastUsedAt` INTEGER NOT NULL, PRIMARY KEY(`label`))",
         "fields": [
           {
             "fieldPath": "label",
@@ -194,6 +248,18 @@
             "fieldPath": "nextPage",
             "columnName": "nextPage",
             "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastUsedAt",
+            "columnName": "lastUsedAt",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -580,7 +646,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c201b2c1ddf8ba765ca1dcfba0efa20c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '047efde48115b07ab1e7ff0568bd183b')"
     ]
   }
 }

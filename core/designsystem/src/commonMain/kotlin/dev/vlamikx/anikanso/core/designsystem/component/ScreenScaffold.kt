@@ -20,15 +20,16 @@ import androidx.compose.ui.platform.LocalLayoutDirection
  * Tab moves the focus in the order elements are placed, and `Scaffold` places its top bar last, so that it draws
  * over the content. A keyboard user would reach the content before the back arrow above it. This one lays the two out
  * one above the other, so Tab follows the reading order. [content] gets the padding that keeps it clear of the system
- * bars, apart from the top one, which [topBar] handles.
+ * bars, apart from the top one, which [topBar] handles. [snackbarHost] draws over its bottom.
  */
 @Composable
 fun ScreenScaffold(
     topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (contentPadding: PaddingValues) -> Unit,
 ) {
-    Scaffold(modifier = modifier) { insetsPadding ->
+    Scaffold(modifier = modifier, snackbarHost = snackbarHost) { insetsPadding ->
         val layoutDirection = LocalLayoutDirection.current
         val contentPadding = PaddingValues(
             start = insetsPadding.calculateStartPadding(layoutDirection),

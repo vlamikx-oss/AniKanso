@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
+import dev.vlamikx.anikanso.app.shared.generated.resources.destination_discover
 import dev.vlamikx.anikanso.app.shared.generated.resources.destination_settings
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveNavigationScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
@@ -42,6 +43,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.withShortcut
+import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
@@ -195,10 +197,16 @@ private fun DestinationIcon(destination: TopLevelDestination, selected: Boolean)
 /** The destinations in the navigation bar or rail, in order. The first is the screen the app opens on. */
 internal val TopLevelDestinations = listOf(
     TopLevelDestination(
+        DiscoverKey,
+        Res.string.destination_discover,
+        AppIcons.Discover,
+        AppShortcuts.destination(0),
+    ),
+    TopLevelDestination(
         SettingsKey,
         Res.string.destination_settings,
         AppIcons.Settings,
-        AppShortcuts.destination(0),
+        AppShortcuts.destination(1),
     ),
 )
 

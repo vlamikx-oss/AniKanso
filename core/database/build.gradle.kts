@@ -15,6 +15,7 @@ kotlin {
             api(project(":core:model"))
             // `api`, because a DAO gives out Paging's `PagingSource` (ADR-0054).
             api(libs.room3.paging)
+            implementation(libs.kermit)
             // The columns that hold JSON.
             implementation(libs.kotlinx.serialization.json)
         }

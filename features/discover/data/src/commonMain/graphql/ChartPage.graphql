@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# One page of a Chart. 50 is core:database's CATALOGUE_PAGE_SIZE, which the paged lists count their pages by.
+query ChartPage($page: Int!, $type: MediaType!, $sort: [MediaSort!]!, $isAdult: Boolean) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    media(type: $type, sort: $sort, isAdult: $isAdult) {
+      ...MediaCardFields
+    }
+  }
+}

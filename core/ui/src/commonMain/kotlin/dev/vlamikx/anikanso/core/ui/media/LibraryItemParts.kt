@@ -49,13 +49,16 @@ import kotlin.time.Instant
 /** The cover of [media], blurred by the rules of [CoverImage]. The title beside it names it, so it stays silent. */
 @Composable
 internal fun MediaCover(media: MediaCard, modifier: Modifier = Modifier) {
-    val cover = media.cover
     CoverImage(
-        image = StoredImage.cover(cover.medium, cover.large, cover.extraLarge, coverColor(cover.color), media.isAdult),
+        image = media.cover(),
         contentDescription = null,
         modifier = modifier,
     )
 }
+
+/** The cover of this media, as [CoverImage] draws it. */
+internal fun MediaCard.cover(): StoredImage =
+    StoredImage.cover(cover.medium, cover.large, cover.extraLarge, coverColor(cover.color), isAdult)
 
 /** AniList's `#rrggbb` as a colour, or null when it's missing or something else. */
 private fun coverColor(hex: String?): Color? {

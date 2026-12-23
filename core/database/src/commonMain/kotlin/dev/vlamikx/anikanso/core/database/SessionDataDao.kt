@@ -34,6 +34,7 @@ abstract class SessionDataDao {
     }
 
     private suspend fun deletePagedLists() {
+        deletePagedListItems()
         deleteRemoteKeys()
     }
 
@@ -42,6 +43,9 @@ abstract class SessionDataDao {
 
     @Query("DELETE FROM media WHERE isAdult = 1")
     protected abstract suspend fun deleteAdultMedia()
+
+    @Query("DELETE FROM paged_list_item")
+    protected abstract suspend fun deletePagedListItems()
 
     @Query("DELETE FROM remote_keys")
     protected abstract suspend fun deleteRemoteKeys()
