@@ -16,7 +16,6 @@ import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
@@ -57,8 +57,7 @@ import kotlin.time.Duration.Companion.seconds
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /** Discover's landing: a row of posters for each Chart. Pulling down or Ctrl+R fetches the rows on screen again. */
-// `TopAppBar` and `PullToRefreshBox` are experimental in Material 3. Every opt-in is allowed where an API needs it
-// (ADR-0014).
+// `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DiscoverScreen(
@@ -73,8 +72,8 @@ internal fun DiscoverScreen(
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.discover_title)) }) },
         snackbarHost = snackbarHost,
     ) { contentPadding ->
-        PullToRefreshBox(
-            isRefreshing = state.refreshing,
+        RefreshBox(
+            refreshing = state.refreshing,
             onRefresh = { onEvent(DiscoverEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {
