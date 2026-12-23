@@ -449,9 +449,9 @@ class SettingsScreenTest {
 /** What the rows of About report, from the top. */
 private val AboutEvents = listOf<SettingsEvent>(
     SettingsEvent.VersionClicked,
-    SettingsEvent.SourceCodeClicked,
-    SettingsEvent.PrivacyPolicyClicked,
-    SettingsEvent.ReportProblemClicked,
+    SettingsEvent.AboutLinkClicked(AboutLink.SourceCode),
+    SettingsEvent.AboutLinkClicked(AboutLink.PrivacyPolicy),
+    SettingsEvent.AboutLinkClicked(AboutLink.ReportProblem),
 )
 
 private val Wallpaper = Color.Cyan

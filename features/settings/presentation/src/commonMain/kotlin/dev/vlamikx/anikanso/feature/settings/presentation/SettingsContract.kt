@@ -77,16 +77,15 @@ internal sealed interface SettingsEvent {
 
     data object VersionClicked : SettingsEvent
 
-    data object SourceCodeClicked : SettingsEvent
-
-    data object PrivacyPolicyClicked : SettingsEvent
-
-    data object ReportProblemClicked : SettingsEvent
+    data class AboutLinkClicked(val link: AboutLink) : SettingsEvent
 
     data object LogInClicked : SettingsEvent
 
     data object BackClicked : SettingsEvent
 }
+
+/** The pages that About opens. */
+internal enum class AboutLink { SourceCode, PrivacyPolicy, ReportProblem }
 
 internal sealed interface SettingsSideEffect {
 

@@ -32,7 +32,7 @@ class BugReportFormTest {
         )
         assertEquals(ReportedPlatform.entries, devices.keys.map { it.platform })
         for ((device, platform) in devices) {
-            val url = URI(aboutApp(device).bugReportUrl())
+            val url = URI(aboutApp(device).urlOf(AboutLink.ReportProblem))
 
             assertEquals("https://github.com/vlamikx-oss/AniKanso/issues/new", "$url".substringBefore('?'))
             val expected = mapOf(

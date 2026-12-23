@@ -98,12 +98,8 @@ internal class SettingsViewModel(
 
             SettingsEvent.VersionClicked -> emitSideEffect(SettingsSideEffect.CopyVersion(about.version))
 
-            SettingsEvent.SourceCodeClicked -> emitSideEffect(SettingsSideEffect.OpenPage(SOURCE_CODE_URL))
-
-            SettingsEvent.PrivacyPolicyClicked -> emitSideEffect(SettingsSideEffect.OpenPage(PRIVACY_POLICY_URL))
-
-            SettingsEvent.ReportProblemClicked -> viewModelScope.launch {
-                emitSideEffect(SettingsSideEffect.OpenPage(about.bugReportUrl()))
+            is SettingsEvent.AboutLinkClicked -> viewModelScope.launch {
+                emitSideEffect(SettingsSideEffect.OpenPage(about.urlOf(event.link)))
             }
 
             SettingsEvent.LogInClicked -> emitSideEffect(SettingsSideEffect.OpenLogin)

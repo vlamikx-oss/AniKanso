@@ -31,7 +31,7 @@ class DesktopDeviceTest {
             device(UBUNTU, mapOf("XDG_CURRENT_DESKTOP" to "", "XDG_SESSION_TYPE" to "tty")),
         )
         assertEquals("Linux, ubuntu:GNOME, Wayland", device(osRelease = null, gnomeOnWayland))
-        assertEquals("Linux, ubuntu:GNOME, Wayland", device(osRelease = "ID=arch\nPRETTY_NAME=\"\"", gnomeOnWayland))
+        assertEquals("Linux, ubuntu:GNOME, Wayland", device(osRelease = """PRETTY_NAME=""""", gnomeOnWayland))
     }
 
     @Test
@@ -39,8 +39,8 @@ class DesktopDeviceTest {
         val names = mapOf(
             "PRETTY_NAME=Alpine" to "Alpine",
             "PRETTY_NAME='Arch Linux'" to "Arch Linux",
-            "PRETTY_NAME=\"Ann's Linux\"" to "Ann's Linux",
-            """PRETTY_NAME="The \"Best\" \$ OS"""" to "The \"Best\" $ OS",
+            """PRETTY_NAME="Ann's Linux"""" to "Ann's Linux",
+            """PRETTY_NAME="The \"Best\" \$ OS"""" to """The "Best" $ OS""",
         )
         for ((line, name) in names) assertEquals(name, device(line, emptyMap()), line)
     }

@@ -128,9 +128,10 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsEvent.VersionClicked)
             assertEquals(SettingsSideEffect.CopyVersion("1.2.0 (1002000)"), awaitSideEffect())
             val pages = listOf(
-                SettingsEvent.SourceCodeClicked to "https://github.com/vlamikx-oss/AniKanso",
-                SettingsEvent.PrivacyPolicyClicked to "https://github.com/vlamikx-oss/AniKanso/blob/main/PRIVACY.md",
-                SettingsEvent.ReportProblemClicked to aboutApp().bugReportUrl(),
+                SettingsEvent.AboutLinkClicked(AboutLink.SourceCode) to "https://github.com/vlamikx-oss/AniKanso",
+                SettingsEvent.AboutLinkClicked(AboutLink.PrivacyPolicy) to
+                    "https://github.com/vlamikx-oss/AniKanso/blob/main/PRIVACY.md",
+                SettingsEvent.AboutLinkClicked(AboutLink.ReportProblem) to aboutApp().urlOf(AboutLink.ReportProblem),
             )
             for ((event, page) in pages) {
                 viewModel.onEvent(event)

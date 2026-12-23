@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.ab
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_source_code
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_version
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.settings_about
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Which [version] of the app this is, where it comes from, and whose data and ideas it uses. */
@@ -31,15 +32,9 @@ internal fun AboutSection(version: String, onEvent: (SettingsEvent) -> Unit) {
             copyLabel = stringResource(Res.string.about_copy),
             onCopy = { onEvent(SettingsEvent.VersionClicked) },
         )
-        LinkRow(stringResource(Res.string.about_source_code), onClick = { onEvent(SettingsEvent.SourceCodeClicked) })
-        LinkRow(
-            label = stringResource(Res.string.about_privacy_policy),
-            onClick = { onEvent(SettingsEvent.PrivacyPolicyClicked) },
-        )
-        LinkRow(
-            label = stringResource(Res.string.about_report_problem),
-            onClick = { onEvent(SettingsEvent.ReportProblemClicked) },
-        )
+        AboutLink.entries.forEach { link ->
+            LinkRow(stringResource(link.label), onClick = { onEvent(SettingsEvent.AboutLinkClicked(link)) })
+        }
         Column(
             modifier = Modifier.padding(AniKansoTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
@@ -50,3 +45,10 @@ internal fun AboutSection(version: String, onEvent: (SettingsEvent) -> Unit) {
         }
     }
 }
+
+private val AboutLink.label: StringResource
+    get() = when (this) {
+        AboutLink.SourceCode -> Res.string.about_source_code
+        AboutLink.PrivacyPolicy -> Res.string.about_privacy_policy
+        AboutLink.ReportProblem -> Res.string.about_report_problem
+    }
