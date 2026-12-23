@@ -19,6 +19,7 @@ class NamedShortcutsTest {
                 NamedShortcut("Library", KeyboardShortcut(Key.Two, ctrl = true)),
                 NamedShortcut("Discover", KeyboardShortcut(Key.Three, ctrl = true)),
                 NamedShortcut("Profile", KeyboardShortcut(Key.Four, ctrl = true)),
+                NamedShortcut("Settings", KeyboardShortcut(Key.Comma, ctrl = true)),
                 NamedShortcut("Back", KeyboardShortcut(Key.DirectionLeft, alt = true)),
                 NamedShortcut("Refresh", KeyboardShortcut(Key.R, ctrl = true)),
             ),

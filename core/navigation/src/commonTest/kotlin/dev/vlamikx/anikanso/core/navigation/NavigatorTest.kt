@@ -129,6 +129,27 @@ class NavigatorTest {
     }
 
     @Test
+    fun aScreenOfAnotherDestinationOpensThereOnce() {
+        navigator.navigate(Page("title"))
+
+        navigator.openWithin(profile, Page("settings"))
+        navigator.openWithin(profile, Page("settings"))
+
+        assertEquals(listOf(Page("settings"), profile, Page("title"), home), navigator.wayBack())
+    }
+
+    @Test
+    fun openingAScreenThatIsBelowOthersClosesThem() {
+        navigator.openWithin(profile, Page("settings"))
+        navigator.navigate(Page("licences"))
+        navigator.switchTo(library)
+
+        navigator.openWithin(profile, Page("settings"))
+
+        assertEquals(listOf(Page("settings"), profile, home), navigator.wayBack())
+    }
+
+    @Test
     fun aDetailTakesThePlaceOfTheDetail() {
         navigator.navigate(Page("first"))
 

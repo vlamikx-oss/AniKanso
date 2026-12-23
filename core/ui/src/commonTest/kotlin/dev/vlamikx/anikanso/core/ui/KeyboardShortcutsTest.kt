@@ -194,13 +194,13 @@ class KeyboardShortcutsTest {
         val labels = mutableListOf<String>()
         setContent {
             AppShortcuts.ScreenShortcuts.keys.forEach { labels += shortcutLabel(it) }
-            listOfNotNull(AppShortcuts.destination(0), AppShortcuts.destination(8)).forEach {
+            listOfNotNull(AppShortcuts.Settings, AppShortcuts.destination(0), AppShortcuts.destination(8)).forEach {
                 labels += shortcutLabel(it)
             }
         }
         waitForIdle()
 
-        assertEquals(listOf("Alt+←", "Ctrl+R", "Ctrl+1", "Ctrl+9"), labels)
+        assertEquals(listOf("Alt+←", "Ctrl+R", "Ctrl+,", "Ctrl+1", "Ctrl+9"), labels)
     }
 
     @Test

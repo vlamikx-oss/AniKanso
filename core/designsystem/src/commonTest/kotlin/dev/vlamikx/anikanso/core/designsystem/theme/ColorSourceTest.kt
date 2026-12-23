@@ -15,7 +15,6 @@ class ColorSourceTest {
         val expected = mapOf(
             ColorSource.Wallpaper to (ColorSource.Wallpaper to ColorSource.Vermilion),
             ColorSource.Vermilion to (ColorSource.Vermilion to ColorSource.Vermilion),
-            ColorSource.Red to (ColorSource.Red to ColorSource.Red),
             ColorSource.Orange to (ColorSource.Orange to ColorSource.Orange),
             ColorSource.Yellow to (ColorSource.Yellow to ColorSource.Yellow),
             ColorSource.Green to (ColorSource.Green to ColorSource.Green),
@@ -37,7 +36,6 @@ class ColorSourceTest {
         val expected = mapOf(
             ColorSource.Wallpaper to null,
             ColorSource.Vermilion to Color(0xFFD9381E),
-            ColorSource.Red to Color(0xFFE53935),
             ColorSource.Orange to Color(0xFFFB8C00),
             ColorSource.Yellow to Color(0xFFFDD835),
             ColorSource.Green to Color(0xFF43A047),
