@@ -44,7 +44,7 @@ private const val DESCRIPTION_FILE = "fastlane/metadata/android/en-US/short_desc
  * `./gradlew :app:desktop:suggestRuntimeModules` lists them for the app's classpath. A missing one shows only in the
  * packaged app, which is what `ciDesktopSmoke` catches (ADR-0049). Run the suggestion again after adding a library.
  */
-private val RUNTIME_MODULES = listOf("java.instrument", "java.management", "jdk.unsupported")
+private val RUNTIME_MODULES = listOf("java.instrument", "java.management", "jdk.security.auth", "jdk.unsupported")
 
 /**
  * Packages the desktop app for Linux x64 (ADR-0045): `.deb` and `.rpm` through the Compose plugin's `jpackage` tasks,

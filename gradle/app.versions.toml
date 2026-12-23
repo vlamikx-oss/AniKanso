@@ -7,10 +7,15 @@
 [versions]
 # Opens AniList's login page in a Custom Tab on Android (ADR-0069).
 androidx-browser = "1.10.0"
+# D-Bus, which the keyring is reached over. The version `secret-service` is built with; Renovate moves the two together
+# (ADR-0071).
+dbus-java = "5.2.2"
 # Time zones and calendar dates, and the HTTP date format. `kotlin.time` has the clock and `Instant` (ADR-0078).
 kotlinx-datetime = "0.9.1"
 # Drag to reorder, only inside `core:designsystem` (ADR-0068).
 reorderable = "3.1.0"
+# The desktop's keyring, which keeps the token (ADR-0069).
+secret-service = "1.3.3"
 # Encrypts the session file on Android, with a key in the Android Keystore (ADR-0069).
 tink = "1.24.0"
 # The 6-hour Sync in the background on Android, and its test harness (ADR-0072, ADR-0078).
@@ -20,6 +25,9 @@ work = "2.12.0"
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
+dbus-java-core = { module = "com.github.hypfvieh:dbus-java-core", version.ref = "dbus-java" }
+dbus-java-transport = { module = "com.github.hypfvieh:dbus-java-transport-native-unixsocket", version.ref = "dbus-java" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
+secret-service = { module = "org.purejava:secret-service", version.ref = "secret-service" }

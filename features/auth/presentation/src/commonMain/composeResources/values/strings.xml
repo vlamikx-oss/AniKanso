@@ -11,4 +11,19 @@
     <string name="login_cancelled_line">AniList’s page closed before you approved AniKanso.</string>
     <string name="login_failed">Couldn’t log in</string>
     <string name="login_try_again">Try again</string>
+    <!-- The desktop’s login, in two steps. AniList’s page shows a token, a long code, to copy into the app. -->
+    <string name="token_login_title">Log in with AniList</string>
+    <string name="token_login_step_open">Open AniList and approve AniKanso</string>
+    <string name="token_login_open">Open AniList</string>
+    <string name="token_login_copy_link">Copy link</string>
+    <string name="token_login_step_paste">Paste the token AniList shows</string>
+    <string name="token_login_token">Token</string>
+    <string name="token_login_show">Show token</string>
+    <string name="token_login_hide">Hide token</string>
+    <string name="token_login_button">Log in</string>
+    <!-- Under the field for the token: why nobody is logged in. -->
+    <string name="token_login_not_a_token">That isn’t an AniList token</string>
+    <string name="token_login_refused">Couldn’t log in with this token. Get a new one</string>
+    <!-- The keyring is where the desktop keeps passwords. The button below is "Try again". -->
+    <string name="token_login_keyring_locked">Your keyring is locked. Unlock it to log in</string>
 </resources>

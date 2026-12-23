@@ -10,9 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 
-/** A Custom Tab, or the browser itself when it has none. */
+/**
+ * Opens AniList's page, whose URL it is given, on top of the app: in a Custom Tab, or the browser itself when it has none.
+ * Returns false when nothing could open it.
+ */
 @Composable
-internal actual fun rememberLoginPageOpener(): (url: String) -> Boolean {
+internal fun rememberLoginPageOpener(): (url: String) -> Boolean {
     val context = LocalContext.current
     return remember(context) {
         { url ->

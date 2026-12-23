@@ -47,6 +47,11 @@
       groupName: 'androidx-room',
       matchPackageNames: ['/^androidx\\.room3?[.:]/', '/^androidx\\.sqlite:/'],
     },
+    // The keyring's library is built on one version of dbus-java (ADR-0069, ADR-0071).
+    {
+      groupName: 'dbus-java',
+      matchPackageNames: ['/^org\\.purejava:secret-service/', '/^com\\.github\\.hypfvieh:dbus-java/'],
+    },
     // Anything still on a pre-release gets a human review too, such as detekt 2.0 (ADR-0017): config:recommended
     // offers newer pre-releases of it, which is how it reaches a stable version. Majors are never automerged: the
     // first rule leaves them out.

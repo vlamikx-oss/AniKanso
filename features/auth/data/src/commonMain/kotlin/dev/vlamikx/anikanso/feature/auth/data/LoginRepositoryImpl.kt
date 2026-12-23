@@ -34,12 +34,18 @@ internal class LoginRepositoryImpl(
     override fun newRequest(): LoginRequest =
         LoginRequest(buildInfo.aniListClientId, state = Uuid.random().toHexString())
 
+    override fun isToken(text: String): Boolean = viewerTokenOf(text) != null
+
+    override suspend fun retryKeyring() = tokens.retryKeyring()
+
     override suspend fun logIn(token: String): Result<Unit> {
         // One that has expired by this device's clock would lapse at once.
         val candidate = viewerTokenOf(token)?.takeIf { it.isGoodAt(clock.now()) }
             ?: return Result.failure(AppError.TokenRefused())
         val viewer = remote.viewerOf(candidate).getOrElse { return Result.failure(it) }
         if (viewer.id != candidate.viewerId) return Result.failure(AppError.Unknown())
+        // Before anything is deleted for a login that can't finish.
+        tokens.unlockKeyring().onFailure { return Result.failure(it) }
         // Before the token is saved: if the app dies in between, the next start must not show the new Viewer what was left.
         return runSuspendCatching { clearFor(viewer) }
             .mapFailure { AppError.Unknown(it) }
