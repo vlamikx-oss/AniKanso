@@ -11,37 +11,37 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** What a Chart shows for each of Paging's load states. */
-class ChartContentTest {
+/** What a list shows for each of Paging's load states. */
+class PagedContentTest {
 
     private val idle = LoadState.NotLoading(endOfPaginationReached = false)
     private val ended = LoadState.NotLoading(endOfPaginationReached = true)
     private val offline = LoadState.Error(AppError.Network())
 
     @Test
-    fun withoutTitlesItLoadsOrSaysWhyItCannot() {
-        assertEquals(ChartContent.Loading, states().toContent(itemCount = 0))
-        assertEquals(ChartContent.Loading, states(refresh = LoadState.Loading).toContent(itemCount = 0))
+    fun withoutItemsItLoadsOrSaysWhyItCannot() {
+        assertEquals(PagedContent.Loading, states().toContent(itemCount = 0))
+        assertEquals(PagedContent.Loading, states(refresh = LoadState.Loading).toContent(itemCount = 0))
         assertEquals(
-            ChartContent.Failed(LoadFailure.Offline),
+            PagedContent.Failed(LoadFailure.Offline),
             states(refresh = offline).toContent(itemCount = 0),
         )
         // Room itself couldn't be read.
         assertEquals(
-            ChartContent.Failed(LoadFailure.Other),
+            PagedContent.Failed(LoadFailure.Other),
             states(source = LoadState.Error(AppError.Unknown())).toContent(itemCount = 0),
         )
     }
 
     @Test
-    fun aChartWithNothingInItFailed() {
-        assertEquals(ChartContent.Failed(LoadFailure.Other), states(append = ended).toContent(itemCount = 0))
+    fun aListThatEndedWithNothingInItIsEmpty() {
+        assertEquals(PagedContent.Empty, states(append = ended).toContent(itemCount = 0))
     }
 
     @Test
-    fun titlesStayThroughARefreshAndItsFailure() {
+    fun itemsStayThroughARefreshAndItsFailure() {
         for (refresh in listOf(idle, LoadState.Loading, offline)) {
-            assertEquals(ChartContent.Titles(ListEnd.Nothing), states(refresh).toContent(itemCount = 40))
+            assertEquals(PagedContent.Items(ListEnd.Nothing), states(refresh).toContent(itemCount = 40))
         }
     }
 
@@ -54,7 +54,7 @@ class ChartContentTest {
             offline to ListEnd.LoadMoreFailed,
         )
         for ((append, end) in ends) {
-            assertEquals(ChartContent.Titles(end), states(append = append).toContent(itemCount = 40), "$append")
+            assertEquals(PagedContent.Items(end), states(append = append).toContent(itemCount = 40), "$append")
         }
     }
 
@@ -64,14 +64,14 @@ class ChartContentTest {
         val ends = mapOf(LoadState.Loading to ListEnd.LoadingMore, offline to ListEnd.LoadMoreFailed)
         for ((refresh, end) in ends) {
             assertEquals(
-                ChartContent.Titles(end),
+                PagedContent.Items(end),
                 states(refresh, sourceAppend = ended).toContent(itemCount = 50),
                 "$refresh",
             )
         }
-        // The whole Chart is there.
+        // The whole list is there.
         assertEquals(
-            ChartContent.Titles(ListEnd.Nothing),
+            PagedContent.Items(ListEnd.Nothing),
             states(refresh = offline, append = ended, sourceAppend = ended).toContent(itemCount = 100),
         )
     }

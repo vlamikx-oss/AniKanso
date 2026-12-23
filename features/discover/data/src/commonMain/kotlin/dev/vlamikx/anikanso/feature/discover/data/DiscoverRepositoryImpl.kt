@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.discover.data
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
 import androidx.paging.map
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
@@ -22,12 +23,16 @@ import dev.vlamikx.anikanso.core.datastore.Setting
 import dev.vlamikx.anikanso.core.datastore.SettingsStore
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -42,9 +47,9 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /**
- * The Charts and the Seasons as paged lists in the database, one label each, which [remote] fills. A row and the Chart
- * it is the start of are the same list, so neither fetches the first page again after the other. The shown type is a
- * Setting of Discover's own, in [settings] (ADR-0057).
+ * The Charts, the Seasons and the searches as paged lists in the database, one label each, which [remote] fills. A row
+ * and the Chart it is the start of are the same list, so neither fetches the first page again after the other. The shown
+ * type is a Setting of Discover's own, in [settings] (ADR-0057).
  */
 @ContributesBinding(AppScope::class)
 @Inject
@@ -63,6 +68,9 @@ internal class DiscoverRepositoryImpl(
 
     override val titleLanguage: Flow<TitleLanguage> = options.map { it.titleLanguage }.distinctUntilChanged()
 
+    override val staffNameLanguage: Flow<StaffNameLanguage> =
+        options.map { it.staffNameLanguage }.distinctUntilChanged()
+
     override val shownType: Flow<MediaType> = settings.value(ShownType)
 
     override suspend fun setShownType(type: MediaType): Result<Unit> = settings.set(ShownType, type)
@@ -77,16 +85,51 @@ internal class DiscoverRepositoryImpl(
         }
     }
 
-    // `flatMapLatest` and `Pager`'s mediator. Every opt-in is allowed where an API needs it (ADR-0014).
-    @OptIn(ExperimentalCoroutinesApi::class, ExperimentalPagingApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit): Flow<PagingData<RankedTitle>> =
         showAdult.flatMapLatest { showAdult ->
-            Pager(
-                config = CataloguePaging,
-                remoteMediator = chartList(chart, showAdult).mediator(onRefreshed),
-                pagingSourceFactory = { database.pagedListDao().media(chart.label(showAdult), showAdult) },
-            ).flow
+            chartList(chart, showAdult).pages(onRefreshed) {
+                database.pagedListDao().media(chart.label(showAdult), showAdult)
+            }
         }.map { titles -> titles.map { RankedTitle(rank = it.position + 1, media = it.media.toCard()) } }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override fun search(
+        type: SearchType,
+        query: String,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<SearchResult>> = showAdult.flatMapLatest { showAdult ->
+        val label = pagedListLabel("search:$type", showAdult, query)
+        fun media(type: MediaType) =
+            searchList(label) { page -> remote.searchMedia(type, query, page, showAdult) }
+                .pages(onRefreshed) { database.pagedListDao().media(label, showAdult) }
+                .map { found -> found.map<_, SearchResult> { SearchResult.Media(it.position, it.media.toCard()) } }
+
+        // AniList marks no person as adult. The label says the option all the same, as every label does.
+        fun people(kind: PersonKind) =
+            searchList(label) { page -> remote.searchPeople(kind, query, page) }
+                .pages(onRefreshed) { database.pagedListDao().people(label) }
+                .map { found -> found.map<_, SearchResult> { SearchResult.Person(it.position, it.person.toCard()) } }
+
+        when (type) {
+            SearchType.ANIME -> media(MediaType.ANIME)
+            SearchType.MANGA -> media(MediaType.MANGA)
+            SearchType.CHARACTERS -> people(PersonKind.CHARACTER)
+            SearchType.STAFF -> people(PersonKind.STAFF)
+            SearchType.STUDIOS -> people(PersonKind.STUDIO)
+        }
+    }
+
+    private fun searchList(label: String, fetch: suspend (page: Int) -> Result<CataloguePage>) =
+        CatalogueList(label, CacheTtl.Search, database, clock, fetch = fetch)
+
+    /** The whole list, a page at a time, read from [source]. */
+    @OptIn(ExperimentalPagingApi::class) // `Pager`'s mediator. Every opt-in is allowed where an API needs it (ADR-0014).
+    private fun <T : Any> CatalogueList.pages(
+        onRefreshed: (failure: Throwable?) -> Unit,
+        source: () -> PagingSource<Int, T>,
+    ): Flow<PagingData<T>> = Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
+        .flow
 
     private fun LandingRow.list(showAdult: Boolean): CatalogueList = when (this) {
         LandingRow.POPULAR_THIS_SEASON -> seasonList(currentSeason(), showAdult)

@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.discover.presentation
+
+import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+
+/**
+ * What the search shows, apart from its results: those are Paging's, so the ViewModel gives them in a stream of their own
+ * (ADR-0054).
+ *
+ * The results are those of [type] for [query], which follows the field when the typing stops. It is empty while there is
+ * nothing to search for. [look] is null until it has been read from the device, which is quick. [refreshing] is while
+ * someone waits for newer results.
+ */
+@Immutable
+internal data class SearchState(
+    val type: SearchType,
+    val query: String = "",
+    val look: SearchLook? = null,
+    val refreshing: Boolean = false,
+)
+
+/** How the titles are drawn, and the languages that titles and people are named in. */
+@Immutable
+internal data class SearchLook(
+    val layout: ListLayout,
+    val titleLanguage: TitleLanguage,
+    val nameLanguage: StaffNameLanguage,
+)
+
+/** What the search reports to its ViewModel. */
+internal sealed interface SearchEvent {
+
+    /** The field has [text] now. */
+    data class TextChanged(val text: String) : SearchEvent
+
+    /** Search for [text] at once, without waiting for more of it. */
+    data class Submitted(val text: String) : SearchEvent
+
+    data class TypePicked(val type: SearchType) : SearchEvent
+
+    /** Fetch the results again from their start, however new they are. */
+    data object Refresh : SearchEvent
+
+    data object BackClicked : SearchEvent
+}
+
+internal sealed interface SearchSideEffect {
+
+    /** The list has to load again: only the one who shows Paging's items can tell it to. */
+    data object ReloadResults : SearchSideEffect
+
+    /** The refresh someone asked for failed, and the list still shows what it did. */
+    data class RefreshFailed(val failure: LoadFailure) : SearchSideEffect
+
+    data object GoBack : SearchSideEffect
+}

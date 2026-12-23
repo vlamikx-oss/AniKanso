@@ -17,4 +17,13 @@ internal object TestTags {
 
     /** Each title of a whole Chart. */
     const val CHART_TITLE = "discover-chart-title"
+
+    /** The field on the landing that opens the search. */
+    const val OPEN_SEARCH = "discover-open-search"
+
+    const val SEARCH_SCREEN = "discover-search-screen"
+    const val SEARCH_FIELD = "discover-search-field"
+
+    /** Each result of a search. */
+    const val SEARCH_RESULT = "discover-search-result"
 }

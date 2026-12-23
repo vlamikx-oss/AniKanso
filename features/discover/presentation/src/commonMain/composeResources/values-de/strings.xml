@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="discover_title">Entdecken</string>
     <string name="row_trending">Gerade im Trend</string>
     <string name="row_popular_this_season">Beliebt in dieser Season</string>
     <string name="row_upcoming_next_season">Demnächst in der nächsten Season</string>
@@ -14,4 +13,11 @@
     <string name="chart_popular_manhwa">Beliebte Manhwa</string>
     <string name="chart_top_100_anime">Top 100 Anime</string>
     <string name="chart_top_100_manga">Top 100 Manga</string>
+    <string name="search_placeholder">Anime, Manga, Charaktere, Mitwirkende suchen</string>
+    <string name="type_characters">Charaktere</string>
+    <string name="type_staff">Mitwirkende</string>
+    <string name="type_studios">Studios</string>
+    <string name="search_hint">Finde Anime, Manga, Charaktere, Mitwirkende und Studios</string>
+    <string name="search_hint_line">Gib mindestens zwei Buchstaben ein.</string>
+    <string name="no_results">Keine Ergebnisse</string>
 </resources>

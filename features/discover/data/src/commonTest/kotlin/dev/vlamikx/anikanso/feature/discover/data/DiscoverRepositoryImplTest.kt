@@ -20,7 +20,11 @@ import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
 import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
@@ -33,6 +37,7 @@ import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.discover.data.ScriptedDiscoverRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,12 +47,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** The Charts on real Room and the virtual clock. */
+/** The Charts and the searches on real Room and the virtual clock. */
 class DiscoverRepositoryImplTest {
 
     @Test
@@ -295,6 +302,129 @@ class DiscoverRepositoryImplTest {
             assertEquals(listOf<Throwable?>(error), ends)
             assertEquals((1..40).toList(), items.map { it.media.id })
         }
+    }
+
+    @Test
+    fun aSearchPagesOnInAListOfItsOwn() = runRepositoryTest {
+        remote.enqueueSearch(Result.success(page(1..50)))
+        remote.enqueueSearch(Result.success(page(51..60).copy(hasNextPage = false)))
+
+        scope.showPaged(repository.search(SearchType.MANGA, "Cowboy  Bebop")) {
+            repeat(4) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+
+            assertEquals(SearchResult.Media(position = 59, card(60)), items.last())
+            assertEquals(true, loadStates.append.endOfPaginationReached)
+        }
+        assertEquals(
+            listOf<Call>(
+                Call.MediaSearchPage(MediaType.MANGA, "Cowboy  Bebop", page = 1, false, Lane.Now, TestStart),
+                Call.MediaSearchPage(MediaType.MANGA, "Cowboy  Bebop", page = 2, false, Lane.Now, TestStart),
+            ),
+            remote.calls,
+        )
+        assertNotNull(database.remoteKeyDao().remoteKey("search:MANGA|query=cowboy bebop|adult=0"))
+    }
+
+    @Test
+    fun aSearchIsFreshForAnHour() = runRepositoryTest {
+        repeat(2) { remote.enqueueSearch(Result.success(page(1..10).copy(hasNextPage = false))) }
+        suspend fun open() = scope.showPaged(repository.search(SearchType.ANIME, "title")) {
+            runUntilIdle()
+            assertEquals(10, items.size)
+        }
+        open()
+
+        delay(1.hours - 1.minutes)
+        open()
+        assertEquals(1, remote.calls.size)
+
+        delay(1.minutes)
+        open()
+        assertEquals(2, remote.calls.size)
+    }
+
+    @Test
+    fun everyKindOfPersonIsSearchedByItself() = runRepositoryTest {
+        val kinds = mapOf(
+            SearchType.CHARACTERS to PersonKind.CHARACTER,
+            SearchType.STAFF to PersonKind.STAFF,
+            SearchType.STUDIOS to PersonKind.STUDIO,
+        )
+        for ((type, kind) in kinds) {
+            // The same id in every kind, as AniList has it.
+            val person = PersonCard(kind, id = 1, name = PersonName(full = "$kind"))
+            remote.enqueueSearch(Result.success(CataloguePage(listOf(CatalogueItem.Person(person)), false)))
+
+            scope.showPaged(repository.search(type, "kana")) {
+                runUntilIdle()
+                assertEquals(listOf<SearchResult>(SearchResult.Person(position = 0, person)), items)
+            }
+
+            assertEquals(Call.PeopleSearchPage(kind, "kana", page = 1, Lane.Now, TestStart), remote.calls.last())
+            assertNotNull(database.remoteKeyDao().remoteKey("search:$type|query=kana|adult=0"))
+        }
+    }
+
+    /** The states the screen tells "No results" from, at first and from the device. */
+    @Test
+    fun aSearchThatFindsNothingIsAListThatEnded() = runRepositoryTest {
+        remote.enqueueSearch(Result.success(CataloguePage(emptyList(), hasNextPage = false)))
+
+        repeat(2) {
+            scope.showPaged(repository.search(SearchType.STAFF, "nobody")) {
+                runUntilIdle()
+
+                assertEquals(emptyList(), items)
+                assertIs<LoadState.NotLoading>(loadStates.refresh)
+                assertEquals(true, loadStates.append.endOfPaginationReached)
+            }
+        }
+        assertEquals(1, remote.calls.size)
+    }
+
+    @Test
+    fun aSearchThatIsLeftStopsItsRequest() = runRepositoryTest {
+        val ends = mutableListOf<Throwable?>()
+        remote.enqueueSearch(Result.success(page(1..50)))
+        remote.answerAfter = 1.minutes
+
+        scope.showPaged(repository.search(SearchType.ANIME, "cow", onRefreshed = { ends += it })) {
+            delay(30.seconds)
+            assertEquals(1, remote.calls.size)
+        }
+        delay(1.minutes)
+
+        // Cancelled: over, but not failed, and it stored nothing.
+        assertEquals(listOf<Throwable?>(null), ends)
+        assertNull(database.remoteKeyDao().remoteKey("search:ANIME|query=cow|adult=0"))
+    }
+
+    @Test
+    fun aViewerWhoShowsAdultContentSearchesForItToo() = runRepositoryTest {
+        val adult = CataloguePage(listOf(CatalogueItem.Media(card(1).copy(isAdult = true))), hasNextPage = false)
+        remote.enqueueSearch(Result.success(adult))
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+
+        scope.showPaged(repository.search(SearchType.ANIME, "title")) {
+            runUntilIdle()
+            assertEquals(1, items.size)
+        }
+
+        assertEquals(true, assertIs<Call.MediaSearchPage>(remote.calls.single()).showAdult)
+        assertNotNull(database.remoteKeyDao().remoteKey("search:ANIME|query=title|adult=1"))
+    }
+
+    @Test
+    fun namesFollowTheViewersNameLanguage() = runRepositoryTest {
+        assertEquals(StaffNameLanguage.ROMAJI_WESTERN, repository.staffNameLanguage.first())
+
+        database.viewerWriteDao().replace(viewer.copy(staffNameLanguage = StaffNameLanguage.NATIVE))
+
+        assertEquals(StaffNameLanguage.NATIVE, repository.staffNameLanguage.first())
     }
 
     @Test

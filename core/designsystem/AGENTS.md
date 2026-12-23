@@ -5,8 +5,7 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
 ## Tokens first
 
 - Colors, type and shapes come from `MaterialTheme` inside `AniKansoTheme`, spacing from `AniKansoTheme.spacing`, and
-  the widths and corners screens share from `AniKansoTheme.sizes`.
-  A Feature uses no literal color or `dp` where a token exists: add the token here instead.
+  shared widths and corners from `AniKansoTheme.sizes`. No literal color or `dp` where a token exists, or fits here.
 - The theme follows the user's setting (`ThemeMode`); on Linux "system" falls back to light (ADR-0048).
 - `ColorSource` holds the seeds. `CoverTheme(color)` draws a screen in a cover's colours, in the app's light, dark or
   Pure black mode (ADR-0074).
@@ -28,8 +27,9 @@ needs in a stable composable here, so an API change touches one module; a Featur
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
 - `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
   `IconValue`, `StatTile` and `IconToggle` are built on them. Pull-to-refresh is `RefreshBox`, not Material's.
-- In place of content: `StateMessage`, `Placeholder`, `LoadMoreFailure`, `LoginCard`, `LoginPage` around it and
-  `LapsedBanner`. A failed load and a spinner are `core/ui`'s `LoadFailureMessage` and `LoadingMessage`.
+- One of a few options: `ChoiceChips`. In place of a top bar: `SearchField`. In place of content: `StateMessage`,
+  `Placeholder`, `LoadMoreFailure`, `LoginCard`, `LoginPage` around it and `LapsedBanner`. A failed load and a spinner
+  are `core/ui`'s `LoadFailureMessage` and `LoadingMessage`.
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The
   keyboard shortcuts live in `core/ui`, and the desktop menu bar shows the same ones.
 

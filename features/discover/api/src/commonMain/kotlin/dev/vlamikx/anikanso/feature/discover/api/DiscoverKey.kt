@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.discover.api
 
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -28,6 +29,11 @@ data object DiscoverKey : NavKey
 @SerialName("chart")
 data class ChartKey(val chart: Chart) : NavKey
 
+/** The search, which opens on [type]. Deep link: `/search/{type}`, with the name of the type, such as `/search/ANIME`. */
+@Serializable
+@SerialName("search")
+data class SearchKey(val type: SearchType) : NavKey
+
 /** Registers the Feature's keys. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -38,6 +44,7 @@ object DiscoverNavKeySerializers {
         polymorphic(NavKey::class) {
             subclass(DiscoverKey::class, DiscoverKey.serializer())
             subclass(ChartKey::class, ChartKey.serializer())
+            subclass(SearchKey::class, SearchKey.serializer())
         }
     }
 }

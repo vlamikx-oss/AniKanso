@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
@@ -49,6 +50,9 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
     override fun processEvent(event: DiscoverEvent) {
         when (event) {
             is DiscoverEvent.TypePicked -> pick(event.type)
+
+            DiscoverEvent.SearchClicked ->
+                emitSideEffect(DiscoverSideEffect.OpenSearch(currentState.type.toSearchType()))
 
             is DiscoverEvent.RowsOnScreen -> {
                 val arrived = event.rows - onScreen
@@ -129,6 +133,12 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
         }
         refreshFailure = null
     }
+}
+
+/** Before the type has been read, it is as if nobody had ever picked one. */
+private fun MediaType?.toSearchType(): SearchType = when (this) {
+    MediaType.ANIME, null -> SearchType.ANIME
+    MediaType.MANGA -> SearchType.MANGA
 }
 
 private fun Cached<RowTitles>.toContent(): RowContent = when (this) {

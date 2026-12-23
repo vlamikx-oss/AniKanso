@@ -4,32 +4,49 @@
 package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -48,7 +65,7 @@ import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.core.ui.refreshMessage
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.discover_title
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.search_placeholder
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
@@ -57,11 +74,9 @@ import kotlin.time.Duration.Companion.seconds
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
- * Discover's landing: the switch between anime and manga, and the rows of the one it is set to. Pulling down or Ctrl+R
- * fetches the rows on screen again.
+ * Discover's landing: the field that opens the search, the switch between anime and manga, and the rows of the one it is
+ * set to. Pulling down or Ctrl+R fetches the rows on screen again.
  */
-// `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DiscoverScreen(
     state: DiscoverState,
@@ -72,7 +87,7 @@ internal fun DiscoverScreen(
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(DiscoverEvent.Refresh) }
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.SCREEN),
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.discover_title)) }) },
+        topBar = { OpenSearchField(onClick = { onEvent(DiscoverEvent.SearchClicked) }) },
         snackbarHost = snackbarHost,
     ) { contentPadding ->
         RefreshBox(
@@ -106,6 +121,42 @@ internal fun DiscoverScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+/** Looks like the search field and opens the search, in the place of a top bar. */
+// `TopAppBarDefaults` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OpenSearchField(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+            .padding(AniKansoTheme.spacing.medium)
+            .widthIn(max = AniKansoTheme.sizes.maxContentWidth)
+            .fillMaxWidth()
+            .pointerHoverIcon(PointerIcon.Hand)
+            .semantics { role = Role.Button }
+            .testTag(TestTags.OPEN_SEARCH),
+        shape = CircleShape,
+        color = colors.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = AniKansoTheme.spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(AppIcons.Search.painter(), contentDescription = null)
+            Text(
+                text = stringResource(Res.string.search_placeholder),
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
     }
 }

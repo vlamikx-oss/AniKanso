@@ -7,10 +7,12 @@ import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import kotlinx.coroutines.flow.Flow
 
-/** The Charts, kept on the device, and the type of media that Discover shows. */
+/** The Charts and the searches, kept on the device, and the type of media that Discover shows. */
 interface DiscoverRepository {
 
     /** The type the landing shows, which stays until someone picks the other one: anime at first. */
@@ -21,6 +23,9 @@ interface DiscoverRepository {
 
     /** The language to show titles in: the Viewer's, or a Guest's. */
     val titleLanguage: Flow<TitleLanguage>
+
+    /** The language to show the names of characters and staff in: the Viewer's, or a Guest's. */
+    val staffNameLanguage: Flow<StaffNameLanguage>
 
     /**
      * The titles of [row], in order. What is stored shows at once, and a collection fetches the first page of the list
@@ -38,4 +43,15 @@ interface DiscoverRepository {
      * it went well or was cancelled.
      */
     fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit = {}): Flow<PagingData<RankedTitle>>
+
+    /**
+     * What AniList finds of [type] for [query], the best match first, a page at a time. The same search again shows what
+     * it found from the device, and asks AniList again when that is old. How the words are spaced and their case make no
+     * other search. A Guest finds no adult media. [onRefreshed] is as for [chart].
+     */
+    fun search(
+        type: SearchType,
+        query: String,
+        onRefreshed: (failure: Throwable?) -> Unit = {},
+    ): Flow<PagingData<SearchResult>>
 }

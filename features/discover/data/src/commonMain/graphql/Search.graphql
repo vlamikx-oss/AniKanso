@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# One page of a search. Media, characters, staff and studios have a query each, because an operation has one top-level
+# field. 50 is core:database's CATALOGUE_PAGE_SIZE. A filter that is left out doesn't filter; null isn't the same to
+# AniList.
+query MediaSearch($page: Int!, $search: String!, $type: MediaType!, $sort: [MediaSort!]!, $isAdult: Boolean) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    media(search: $search, type: $type, sort: $sort, isAdult: $isAdult) {
+      ...MediaCardFields
+    }
+  }
+}
+
+query CharacterSearch($page: Int!, $search: String!) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    characters(search: $search, sort: [SEARCH_MATCH]) {
+      ...CharacterCardFields
+    }
+  }
+}
+
+query StaffSearch($page: Int!, $search: String!) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    staff(search: $search, sort: [SEARCH_MATCH]) {
+      ...StaffCardFields
+    }
+  }
+}
+
+query StudioSearch($page: Int!, $search: String!) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    studios(search: $search, sort: [SEARCH_MATCH]) {
+      ...StudioCardFields
+    }
+  }
+}

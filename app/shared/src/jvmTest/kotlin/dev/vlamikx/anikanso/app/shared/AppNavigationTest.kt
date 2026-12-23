@@ -6,12 +6,17 @@ package dev.vlamikx.anikanso.app.shared
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -87,6 +92,26 @@ class AppNavigationTest {
         graph.database.close()
     }
 
+    @Test
+    fun `the field on Discover opens the search, which finds titles and people as someone types`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+
+        onNodeWithTag("discover-open-search").performClick()
+        awaitScreen("discover-search-screen")
+        onNodeWithTag("discover-search-field").assertIsFocused().performTextInput("last tick")
+        awaitText("The Last Ticket")
+        onNodeWithTag("discover-search-field").performTextReplacement("paper")
+        onNodeWithText("Studios").performClick()
+        awaitText("Studio Paperlantern")
+
+        goBack()
+        awaitScreen("discover-screen")
+        graph.database.close()
+    }
+
     private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
         AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
         BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
@@ -94,6 +119,10 @@ class AppNavigationTest {
 
     private fun ComposeUiTest.goBack() = onRoot().performKeyInput {
         withKeyDown(Key.AltLeft) { pressKey(Key.DirectionLeft) }
+    }
+
+    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
+        onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
     /** Waits until [tag] is the only screen: the one before it is gone once the change has been animated. */
@@ -110,6 +139,7 @@ private val ScreenTags = listOf(
     "home-screen",
     "library-screen",
     "discover-screen",
+    "discover-search-screen",
     "profile-screen",
     "settings-screen",
     "login-screen",
