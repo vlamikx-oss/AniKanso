@@ -1,7 +1,7 @@
 # 0073. One throttle for AniList's rate limit
 
 Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket and the Verify AniList mutation
-behaviour with a token ticket, and on 2026-12-20 (below)
+behaviour with a token ticket, and on 2026-12-20 and 2026-12-22 (below)
 
 ## Context
 AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
@@ -120,3 +120,8 @@ The Decision left open what marks a refused token. A token revoked on AniList wa
   A timeout is `Network`.
 - **The lane travels with the request.** A remote data source takes the lane as a parameter and sets it as an Apollo
   `ExecutionContext` element. A deduplicated request shared by a Now caller goes Now.
+
+## Amendment (2026-12-22): requests that need the token
+A request marked `asViewer()` is never sent without a token. When there is none at the moment it would go out, it fails
+as one with a refused token does. It is for what AniList also answers a Guest, only without what is private, such as
+someone's Library. Every other request still goes out as a Guest's.

@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.network
 import com.apollographql.apollo.api.Error
 import com.apollographql.apollo.exception.ApolloHttpException
 import com.apollographql.apollo.exception.ApolloNetworkException
+import com.apollographql.apollo.exception.DefaultApolloException
 import dev.vlamikx.anikanso.core.common.AppError
 import kotlinx.io.IOException
 
@@ -21,6 +22,9 @@ fun Throwable.toAppError(): AppError = when (this) {
 
     // `FailureInterceptor` has read the body and left its verdict as the cause.
     is ApolloHttpException -> cause as? AppError ?: toAppError(errors = emptyList())
+
+    // An interceptor of ours refused to send the request, for this cause.
+    is DefaultApolloException -> cause as? AppError ?: AppError.Unknown(this)
 
     // Any other I/O failure, should one arrive without Apollo's wrapper.
     is IOException -> AppError.Network(this)

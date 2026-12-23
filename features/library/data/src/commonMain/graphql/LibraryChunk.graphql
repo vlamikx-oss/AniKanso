@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# One chunk of the Viewer's whole anime or manga Library. An entry comes once for each list it is in: its status list and
+# its Custom lists.
+query LibraryChunk($userId: Int!, $type: MediaType!, $chunk: Int!) {
+  MediaListCollection(userId: $userId, type: $type, chunk: $chunk, perChunk: 500, forceSingleCompletedList: true) {
+    hasNextChunk
+    lists {
+      entries {
+        ...LibraryEntryFields
+      }
+    }
+  }
+}

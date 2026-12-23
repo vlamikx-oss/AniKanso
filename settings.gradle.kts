@@ -84,3 +84,8 @@ include(":features:settings:domain")
 include(":features:settings:data")
 include(":features:settings:presentation")
 include(":features:settings:testing")
+
+include(":features:library:api")
+include(":features:library:domain")
+include(":features:library:data")
+include(":features:library:presentation")
