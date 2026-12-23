@@ -4,6 +4,8 @@
 package dev.vlamikx.anikanso.app.shared
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.app.shared.generated.resources.Res
+import dev.vlamikx.anikanso.app.shared.generated.resources.settings
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import org.jetbrains.compose.resources.getString
@@ -13,10 +15,14 @@ import org.jetbrains.compose.resources.getString
 data class NamedShortcut(val name: String, val shortcut: KeyboardShortcut)
 
 /**
- * Every keyboard shortcut of the app with its name, in the order a list of them shows: the destinations, then the
- * shortcuts of the screens ([AppShortcuts.ScreenShortcuts]). Android's Keyboard Shortcut Helper lists them, and so can
- * the desktop menu bar.
+ * Every keyboard shortcut of the app with its name, in the order a list of them shows: the destinations, the settings,
+ * then the shortcuts of the screens ([AppShortcuts.ScreenShortcuts]). Android's Keyboard Shortcut Helper lists them,
+ * and so does the desktop menu bar.
  */
-suspend fun namedKeyboardShortcuts(): List<NamedShortcut> = TopLevelDestinations.mapNotNull { destination ->
-    destination.shortcut?.let { NamedShortcut(getString(destination.label), it) }
-} + AppShortcuts.ScreenShortcuts.map { (shortcut, name) -> NamedShortcut(getString(name), shortcut) }
+suspend fun namedKeyboardShortcuts(): List<NamedShortcut> = buildList {
+    TopLevelDestinations.forEach { destination ->
+        destination.shortcut?.let { add(NamedShortcut(getString(destination.label), it)) }
+    }
+    add(NamedShortcut(getString(Res.string.settings), AppShortcuts.Settings))
+    AppShortcuts.ScreenShortcuts.forEach { (shortcut, name) -> add(NamedShortcut(getString(name), shortcut)) }
+}

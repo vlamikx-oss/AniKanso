@@ -84,7 +84,7 @@ internal val DigitKeys =
  */
 private val KeySymbols: Map<Key, String> =
     DigitKeys.mapIndexed { index, key -> key to "${index + 1}" }.toMap() +
-        mapOf(Key.R to "R", Key.DirectionLeft to "←")
+        mapOf(Key.R to "R", Key.Comma to ",", Key.DirectionLeft to "←")
 
 /**
  * Every keyboard shortcut of the app, defined once here. The key handling, the tooltips that name a shortcut and the
@@ -100,6 +100,9 @@ object AppShortcuts {
 
     /** Load the current screen's content again. */
     val Refresh = KeyboardShortcut(Key.R, ctrl = true)
+
+    /** Open the settings, from any screen. */
+    val Settings = KeyboardShortcut(Key.Comma, ctrl = true)
 
     /** Ctrl+1 to Ctrl+9 open the top-level destinations, in the order the navigation bar or rail shows them. */
     fun destination(index: Int): KeyboardShortcut? =

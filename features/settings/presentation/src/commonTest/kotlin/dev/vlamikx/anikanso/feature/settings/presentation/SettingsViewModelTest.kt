@@ -4,83 +4,114 @@
 package dev.vlamikx.anikanso.feature.settings.presentation
 
 import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
-import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
+import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class) // `runCurrent`.
 class SettingsViewModelTest {
 
-    @Test
-    fun showsTheThemeTheUserPickedBefore() = runViewModelTest {
-        val viewModel = SettingsViewModel(FakeSettingsRepository(ThemeSetting.Dark))
+    private val session = FakeSession()
+    private val repository = FakeSettingsRepository()
+    private val deviceSettings = FakeDeviceSettings()
 
-        viewModel.test {
-            assertEquals(SettingsState(theme = null), awaitState())
-            assertEquals(SettingsState(theme = ThemeSetting.Dark), awaitState())
+    /** An event for each Setting on the page, and the choices once it was picked. */
+    private val picks = listOf(
+        SettingsEvent.ThemePicked(ThemeSetting.Dark) to DefaultChoices.copy(theme = ThemeSetting.Dark),
+        SettingsEvent.ColorPicked(ColorSetting.Teal) to DefaultChoices.copy(color = ColorSetting.Teal),
+        SettingsEvent.PureBlackSwitched(on = true) to DefaultChoices.copy(pureBlack = true),
+        SettingsEvent.ListLayoutPicked(ListLayout.Compact) to DefaultChoices.copy(listLayout = ListLayout.Compact),
+        SettingsEvent.VoiceActorLanguagePicked(VoiceActorLanguage.GERMAN) to
+            DefaultChoices.copy(voiceActorLanguage = VoiceActorLanguage.GERMAN),
+    )
+
+    @Test
+    fun showsWhatTheUserPickedBefore() = runViewModelTest {
+        repository.theme.value = ThemeSetting.Dark
+        repository.color.value = ColorSetting.Pink
+        repository.pureBlack.value = true
+        deviceSettings.listLayout.value = ListLayout.Compact
+        deviceSettings.voiceActorLanguage.value = VoiceActorLanguage.KOREAN
+        val picked = SettingsChoices(
+            theme = ThemeSetting.Dark,
+            color = ColorSetting.Pink,
+            pureBlack = true,
+            listLayout = ListLayout.Compact,
+            voiceActorLanguage = VoiceActorLanguage.KOREAN,
+        )
+
+        SettingsViewModel(session, repository, deviceSettings).test {
+            assertEquals(SettingsState(guest = true, choices = null), awaitState())
+            assertEquals(SettingsState(guest = true, choices = picked), awaitState())
         }
     }
 
     @Test
-    fun pickingAThemeMakesItTheTheme() = runViewModelTest {
-        val repository = FakeSettingsRepository(ThemeSetting.System)
-        val viewModel = SettingsViewModel(repository)
+    fun aPickIsKeptAndShown() = runViewModelTest {
+        for ((event, expected) in picks) {
+            val repository = FakeSettingsRepository()
+            val viewModel = SettingsViewModel(session, repository, FakeDeviceSettings())
+            runCurrent()
 
-        viewModel.test {
-            awaitState()
-            awaitState()
+            viewModel.onEvent(event)
+            runCurrent()
 
-            viewModel.onEvent(SettingsEvent.ThemePicked(ThemeSetting.Light))
-
-            assertEquals(SettingsState(theme = ThemeSetting.Light), awaitState())
+            assertEquals(expected, viewModel.state.value.choices, "$event")
         }
-        assertEquals(ThemeSetting.Light, repository.theme.value)
     }
 
     @Test
-    fun theBackButtonLeavesTheScreen() = runViewModelTest {
-        val viewModel = SettingsViewModel(FakeSettingsRepository(ThemeSetting.Dark))
+    fun keepsShowingWhatIsKeptWhenAPickFails() = runViewModelTest {
+        repository.failure = AppError.Unknown()
+        deviceSettings.failure = AppError.Unknown()
+        val viewModel = shownViewModel()
+
+        for ((event, _) in picks) {
+            viewModel.onEvent(event)
+            runCurrent()
+
+            assertEquals(DefaultChoices, viewModel.state.value.choices, "$event")
+        }
+    }
+
+    @Test
+    fun onlyAGuestIsAskedToLogIn() = runViewModelTest {
+        val viewModel = shownViewModel()
+        assertEquals(true, viewModel.state.value.guest)
+
+        for (state in listOf(SessionState.LoggedIn(viewerId = 7), SessionState.Lapsed(viewerId = 7))) {
+            session.state.value = state
+            runCurrent()
+
+            assertEquals(false, viewModel.state.value.guest, "$state")
+        }
+    }
+
+    @Test
+    fun theButtonsLeadOut() = runViewModelTest {
+        val viewModel = shownViewModel()
 
         viewModel.test {
             awaitState()
-            awaitState()
 
+            viewModel.onEvent(SettingsEvent.LogInClicked)
+            assertEquals(SettingsSideEffect.OpenLogin, awaitSideEffect())
             viewModel.onEvent(SettingsEvent.BackClicked)
-
             assertEquals(SettingsSideEffect.GoBack, awaitSideEffect())
         }
     }
 
-    @Test
-    fun keepsShowingTheThemeThatIsKeptWhenPickingOneFails() = runViewModelTest {
-        val repository = FakeSettingsRepository(ThemeSetting.System, failure = AppError.Unknown())
-        val viewModel = SettingsViewModel(repository)
-
-        viewModel.test {
-            awaitState()
-            awaitState()
-
-            viewModel.onEvent(SettingsEvent.ThemePicked(ThemeSetting.Dark))
-        }
-        assertEquals(SettingsState(theme = ThemeSetting.System), viewModel.state.value)
-    }
-}
-
-/** Keeps the theme in memory. With [failure], picking a theme fails and changes nothing. */
-private class FakeSettingsRepository(initial: ThemeSetting, private val failure: Throwable? = null) :
-    SettingsRepository {
-
-    val theme = MutableStateFlow(initial)
-
-    override fun theme(): Flow<ThemeSetting> = theme
-
-    override suspend fun setTheme(theme: ThemeSetting): Result<Unit> {
-        if (failure != null) return Result.failure(failure)
-        this.theme.value = theme
-        return Result.success(Unit)
-    }
+    private fun TestScope.shownViewModel() =
+        SettingsViewModel(session, repository, deviceSettings).also { runCurrent() }
 }
