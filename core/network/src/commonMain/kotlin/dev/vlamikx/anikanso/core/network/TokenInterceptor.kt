@@ -48,7 +48,7 @@ internal class TokenInterceptor(private val tokens: TokenSource) : ApolloInterce
     }
 }
 
-private val ApolloRequest<*>.goesToAniList: Boolean
+internal val ApolloRequest<*>.goesToAniList: Boolean
     get() = url?.let(::Url)?.let { it.protocol == URLProtocol.HTTPS && it.host == ANILIST_HOST } == true
 
-private const val ANILIST_HOST = "graphql.anilist.co"
+internal const val ANILIST_HOST = "graphql.anilist.co"

@@ -37,6 +37,9 @@ interface AppGraphBase : ViewModelGraph {
     /** Runs the Syncs, for the triggers that start one. */
     val syncRunner: SyncRunner
 
+    /** Starts the Syncs that nobody asks for. The entry point of each platform starts it. */
+    val syncTriggers: SyncTriggers
+
     /** The Settings that several Features read, such as whether adult covers are blurred. */
     val deviceSettings: DeviceSettings
 

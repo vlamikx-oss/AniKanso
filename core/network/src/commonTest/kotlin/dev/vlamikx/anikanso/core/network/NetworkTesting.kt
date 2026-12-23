@@ -28,6 +28,7 @@ internal class NetworkTest(
     clock: Clock,
     url: String = "https://graphql.anilist.co",
     offlineSample: Boolean = false,
+    reports: ConnectionReports = IgnoredReports,
 ) {
     private val dispatcher = StandardTestDispatcher(scope.testScheduler)
 
@@ -46,6 +47,7 @@ internal class NetworkTest(
         ),
         throttle = throttle,
         tokens = tokens,
+        reports = reports,
         dispatcher = dispatcher,
         engine = engine,
     )

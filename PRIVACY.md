@@ -22,7 +22,10 @@ identifier of you or of your device.
 
 ## Permissions
 
-On Android the app asks for one permission, **Internet access**, to download that data.
+On Android the app asks for two permissions:
+
+- **Internet access**, to download that data;
+- **View network connections**, to know when the network is back.
 
 ## Changes
 

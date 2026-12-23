@@ -3,6 +3,8 @@
 
 plugins {
     id("anikanso.kmp.library")
+    // Android's own word on the network is Android code.
+    id("anikanso.android.hosttest")
     id("anikanso.metro")
     // This module holds the GraphQL schema of the whole app. A Feature's `data` Layer adds its operations with
     // `anikanso.apollo`.
@@ -39,6 +41,11 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)
+        }
+        named("androidHostTest") {
+            dependencies {
+                implementation(libs.robolectric)
+            }
         }
     }
 }

@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.app.shared
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import androidx.lifecycle.ProcessLifecycleOwner
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -34,3 +35,6 @@ fun createAppGraph(context: Context, offlineSample: Boolean): AppGraph {
     configureLogging(buildInfo)
     return createGraphFactory<AppGraph.Factory>().create(context.applicationContext, buildInfo)
 }
+
+/** Starts the automatic Syncs. Call it once, from the `Application`, so that it sees the first screen start. */
+fun AppGraph.startSyncTriggers() = syncTriggers.startOnAndroid(ProcessLifecycleOwner.get().lifecycle)

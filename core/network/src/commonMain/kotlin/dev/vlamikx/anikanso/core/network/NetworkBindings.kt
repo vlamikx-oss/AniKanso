@@ -45,8 +45,9 @@ object NetworkBindings {
         config: NetworkConfig,
         throttle: AniListThrottle,
         tokens: TokenSource,
+        reports: ConnectionReports,
         dispatchers: DispatcherProvider,
-    ): ApolloClient = createApolloClient(config, throttle, tokens, dispatchers.io)
+    ): ApolloClient = createApolloClient(config, throttle, tokens, reports, dispatchers.io)
 
     @Provides
     fun provideServerClock(throttle: AniListThrottle): ServerClock = throttle

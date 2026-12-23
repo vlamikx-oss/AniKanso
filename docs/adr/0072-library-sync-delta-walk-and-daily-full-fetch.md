@@ -1,6 +1,6 @@
 # 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
 
-Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, and 2026-12-22 (below)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, 2026-12-22 and 2026-12-23 (below)
 
 ## Context
 The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
@@ -100,3 +100,18 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
   that starts a Sync of its own.
 - **Whoever started a Sync** can stop waiting for it, such as a screen that closes. It runs on, because others may wait
   for the same one.
+
+## Amendment (2026-12-23): how the triggers run
+- **Returning to the foreground** is the whole app's, not one Activity's, so a rotation isn't a return. AndroidX's
+  `ProcessLifecycleOwner` tells it, from `androidx.lifecycle:lifecycle-process`. AndroidX libraries already brought it
+  in; `app:shared` now declares it. Its version has to match the Lifecycle that the template uses, so it is in
+  `gradle/libs.versions.toml` (ADR-0029). Counting started Activities ourselves would redo what it does, its wait for a
+  rotation included.
+- **A cold start is the first return.** WorkManager can start the process with no screen, and then the first return
+  follows the 15-minute rule too.
+- **No Sync finished yet** counts as due, on a return and at the desktop's 15-minute check. So the check tries a failed
+  launch Sync again.
+- **The network returning** waits for a Sync that still runs, which may have begun without a network and be about to fail.
+- **Knowing whether there is a network** is `Connectivity` in `core:common`. Android follows the default network and asks
+  for the `ACCESS_NETWORK_STATE` permission, which Android grants without asking anyone. The desktop follows its own
+  requests (ADR-0071). A request that times out doesn't count as offline there, because AniList may be the slow one.

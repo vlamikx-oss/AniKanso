@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso
 import android.app.Application
 import dev.vlamikx.anikanso.app.shared.AppGraph
 import dev.vlamikx.anikanso.app.shared.createAppGraph
+import dev.vlamikx.anikanso.app.shared.startSyncTriggers
 import dev.vlamikx.anikanso.core.designsystem.adaptive.enableDeviceTraits
 
 class AniKansoApplication : Application() {
@@ -16,5 +17,6 @@ class AniKansoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         enableDeviceTraits()
+        graph.startSyncTriggers()
     }
 }
