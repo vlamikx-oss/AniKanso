@@ -4,8 +4,12 @@
 package dev.vlamikx.anikanso.app.shared
 
 import android.content.Intent
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation3.runtime.NavKey
@@ -55,14 +59,40 @@ class AndroidDeepLinks(graph: AppGraphBase, private val scheme: String, private 
 
 /**
  * The whole app on Android, opened on the screens [deepLinks] link to. Its test tags are resource IDs too, which is how
- * the smoke test's Maestro flow finds a screen in any language (ADR-0060).
+ * the smoke test's Maestro flow finds a screen in any language (ADR-0060). The splash stays until there is something to
+ * draw, as the empty window under it has the system's colour, not the app's.
  */
 @Composable
 fun App(graph: AppGraphBase, deepLinks: AndroidDeepLinks, modifier: Modifier = Modifier) {
+    val view = LocalView.current
+    val firstDraw = remember(view) { HeldFirstDraw(view) }
     App(
         graph = graph,
         modifier = modifier.semantics { testTagsAsResourceId = true },
         openedLink = deepLinks.openedLink,
         newLinks = deepLinks.newLinks,
+        onStarted = { firstDraw.release() },
     )
+}
+
+/** Keeps the window of [view] from drawing, and so the splash on the screen, until [release]. */
+private class HeldFirstDraw(private val view: View) {
+
+    private var held = true
+
+    init {
+        view.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (!held) view.viewTreeObserver.removeOnPreDrawListener(this)
+                    return !held
+                }
+            },
+        )
+    }
+
+    fun release() {
+        held = false
+        view.invalidate()
+    }
 }

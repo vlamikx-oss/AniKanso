@@ -69,6 +69,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * [openedLink] is the screen a deep link opened the app on, and [newLinks] are the ones that arrive while it runs.
  * Desktop has no deep links (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the desktop menu bar.
+ * [onStarted] runs once there is something to draw: until then the app is empty.
  */
 @Composable
 fun App(
@@ -77,10 +78,12 @@ fun App(
     openedLink: NavKey? = null,
     newLinks: Flow<NavKey> = emptyFlow(),
     shortcuts: KeyboardShortcutState = remember { KeyboardShortcutState() },
+    onStarted: () -> Unit = {},
 ) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
     val look = lookOnceStarted(graph) ?: return
+    LaunchedEffect(Unit) { onStarted() }
 
     AniKansoTheme(look.themeMode, look.colorSource, look.pureBlack) {
         ProvideToScreens(graph) {
