@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleLibraryEntry
+import dev.vlamikx.anikanso.feature.library.data.LibraryRemoteDataSource.Companion.PER_PAGE
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.number
 
@@ -60,8 +61,4 @@ internal class SampleLibraryRemoteDataSource(private val sample: SampleData) : L
         synonyms = emptyList(),
         customLists = customLists,
     )
-
-    private companion object {
-        const val PER_PAGE = 50
-    }
 }

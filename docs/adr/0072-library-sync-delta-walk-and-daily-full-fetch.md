@@ -121,9 +121,13 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
   than any marker. With no marker, after a full fetch of an empty Library, it walks to the last page.
 - **Each page is stored as it comes,** and the marker moves in the last page's transaction. A walk that stops halfway
   keeps its entries, and the next one starts again from the newest.
-- **After AniList's 100th page,** with more to come, the same Sync runs the full fetch, which moves the marker.
+- **After AniList's 100th page,** with no older entry found, the same Sync runs the full fetch, which moves the marker.
+  AniList's word that no page follows isn't trusted there, since none can.
 - **The marker never moves back,** such as when the newest entry was deleted. Only a full fetch that got to its end can
   lower it.
+- **A full fetch sets the marker back by as long as it took.** An anime can change after its answer came, and a manga
+  after that but before its own did. A marker at the manga's change would hide the anime's from the next walk. Only that
+  length comes from the device's clock, never the time.
 - **A full fetch whose check fails leaves the marker too.** An entry it couldn't ask about may have changed before the
   newest one it stored did, and the next delta walk has to reach it.
 - **A page that lacks an entry, or whether more pages follow, is a failure:** the walk would pass a change it didn't

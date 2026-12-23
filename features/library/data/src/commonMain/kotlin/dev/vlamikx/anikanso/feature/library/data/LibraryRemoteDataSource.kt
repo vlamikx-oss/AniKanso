@@ -21,7 +21,7 @@ internal interface LibraryRemoteDataSource {
      */
     suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane = Lane.Now): Result<LibraryChunk>
 
-    /** The Viewer's entries of these media, at most [MAX_ENTRIES_OF], whichever lists they are in. */
+    /** The Viewer's entries of these media, at most [PER_PAGE], whichever lists they are in. */
     suspend fun entriesOf(viewerId: Int, mediaIds: List<Int>, lane: Lane = Lane.Now): Result<FoundEntries>
 
     /**
@@ -31,10 +31,10 @@ internal interface LibraryRemoteDataSource {
     suspend fun page(viewerId: Int, page: Int, lane: Lane = Lane.Now): Result<LibraryPage>
 
     companion object {
-        /** How many media one request can ask about: AniList's page. */
-        const val MAX_ENTRIES_OF = 50
+        /** AniList's page: how many entries one request gives, and so how many media one can ask about. */
+        const val PER_PAGE = 50
 
-        /** How deep AniList's pages go: 5,000 entries, 50 a page. */
+        /** How deep AniList's pages go: 5,000 entries. */
         const val MAX_PAGES = 100
     }
 }

@@ -20,7 +20,7 @@ internal class LibraryDeltaWalk(private val remote: LibraryRemoteDataSource, pri
         /** The stored Library has every change. */
         CaughtUp,
 
-        /** AniList gives no more pages, and there are more changes. Only a full fetch gets them all. */
+        /** AniList gives no more pages, and there may be more changes. Only a full fetch gets them all. */
         TooManyChanges,
     }
 
@@ -38,8 +38,9 @@ internal class LibraryDeltaWalk(private val remote: LibraryRemoteDataSource, pri
             val changed = page.entries.takeWhile { !it.isOlderThan(last.newestUpdatedAt) }
             newest = listOfNotNull(newest, newestChange(changed)).maxOrNull()
 
-            val isLast = changed.size < page.entries.size || !page.hasNext
-            store.store(viewerId, changed.onePerMedia(), last.copy(newestUpdatedAt = newest).takeIf { isLast })
+            // On the deepest page, having no next one doesn't tell that there are no more entries.
+            val isLast = changed.size < page.entries.size || (!page.hasNext && number < MAX_PAGES)
+            store.write(viewerId, changed.onePerMedia(), last.copy(newestUpdatedAt = newest).takeIf { isLast })
                 .onFailure { return Result.failure(it) }
             if (isLast) return Result.success(End.CaughtUp)
         }

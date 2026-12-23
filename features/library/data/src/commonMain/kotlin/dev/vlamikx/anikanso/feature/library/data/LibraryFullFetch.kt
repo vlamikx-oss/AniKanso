@@ -7,10 +7,12 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.feature.library.data.LibraryRemoteDataSource.Companion.MAX_ENTRIES_OF
+import dev.vlamikx.anikanso.feature.library.data.LibraryRemoteDataSource.Companion.PER_PAGE
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 
 /**
  * Fetches the Viewer's whole Library, anime and manga, and makes the stored one match it. Nothing else removes the
@@ -34,16 +36,28 @@ internal class LibraryFullFetch(
         val listed = listedEntries(viewerId, lane).getOrElse { return Result.failure(it) }
         val last = database.libraryDao().sync().first()
         // Until the check below is done too, a full fetch stays as due as it was, and a delta walk goes as far back.
-        store.store(viewerId, listed, last ?: LibrarySyncEntity(newestChange(listed), startedAt))
+        store.write(viewerId, listed, last ?: LibrarySyncEntity(markerOf(listed, startedAt), startedAt))
             .onFailure { return Result.failure(it) }
 
         val unlisted = database.libraryWriteDao().mediaIds() - listed.map { it.entry.mediaId }.toSet()
-        val answers = unlisted.chunked(MAX_ENTRIES_OF).map { mediaIds ->
+        val answers = unlisted.chunked(PER_PAGE).map { mediaIds ->
             remote.entriesOf(viewerId, mediaIds, lane).getOrElse { return Result.failure(it) }
         }
         val found = answers.flatMap { it.entries }.onePerMedia()
         val gone = unlisted - answers.flatMap { it.mediaIds }.toSet()
-        return store.store(viewerId, found, LibrarySyncEntity(newestChange(listed + found), startedAt), gone)
+        return store.write(viewerId, found, LibrarySyncEntity(markerOf(listed + found, startedAt), startedAt), gone)
+    }
+
+    /**
+     * How far back the next delta walk goes. An entry can change after its answer came, and then another one before its
+     * own did, so the newest change of the [entries] doesn't tell that every older one is here. Going back by as long
+     * as the fetch took since [startedAt] is always enough, and it needs no match between the device's clock and
+     * AniList's.
+     */
+    private fun markerOf(entries: List<RemoteLibraryEntry>, startedAt: Instant): Instant? {
+        val took = (clock.now() - startedAt).coerceAtLeast(Duration.ZERO)
+        // AniList drops the fraction of a second, so this does too.
+        return newestChange(entries)?.let { Instant.fromEpochSeconds((it - took).epochSeconds) }
     }
 
     /** Every entry AniList lists, once each. */

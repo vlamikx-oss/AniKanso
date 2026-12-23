@@ -21,7 +21,7 @@ internal class LibraryStore(private val database: AppDatabase) {
      * It writes nothing once the Viewer's data was wiped, or is someone else's: they logged out while AniList was
      * answering.
      */
-    suspend fun store(
+    suspend fun write(
         viewerId: Int,
         entries: List<RemoteLibraryEntry>,
         sync: LibrarySyncEntity?,

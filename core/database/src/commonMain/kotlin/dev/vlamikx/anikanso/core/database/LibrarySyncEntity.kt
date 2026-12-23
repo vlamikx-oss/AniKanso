@@ -10,7 +10,10 @@ import kotlin.time.Instant
 /** How far the Library is in step with AniList. The table has one row, or none until the Library was fetched once. */
 @Entity(tableName = "library_sync")
 data class LibrarySyncEntity(
-    /** The newest `updatedAt` seen, by AniList's clock. Null while the Library is empty. */
+    /**
+     * Every change up to this `updatedAt`, by AniList's clock, is stored. It is the newest one seen, or a little before
+     * it after a full fetch. Null while the Library is empty.
+     */
     val newestUpdatedAt: Instant?,
     /** When the last full fetch that got to its end began, or the very first one. */
     val lastFullFetchAt: Instant,

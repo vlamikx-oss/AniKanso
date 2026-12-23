@@ -3,6 +3,8 @@
 
 package dev.vlamikx.anikanso.feature.library.data
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.common.SyncOutcome
@@ -19,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -141,14 +144,65 @@ class LibraryDeltaWalkTest {
     }
 
     @Test
-    fun aWalkThatEndsOnAniListsLastPageIsEnough() = runStepTest {
-        fetchAll(newest)
+    fun onAniListsLastPageOnlyAnOlderEntryEndsAWalkAndTheMarkerStaysUntilTheFullFetch() = runStepTest {
+        fetchAll(older, newest)
+        val before = database.sync()
+        val changed = libraryEntry(mediaId = 3, updatedAt = TestStart + 1.minutes)
+        repeat(MAX_PAGES - 1) { answerPage(changed, hasNext = true) }
+        // AniList may say so because no page can follow.
+        answerPage(changed, hasNext = false)
+        remote.enqueueChunk(Result.failure(AppError.Network()))
+
+        assertEquals(TemporaryFailure(Reason.Offline), step.run(background))
+
+        assertIs<Call.Chunk>(remote.calls.last())
+        assertEquals(before, database.sync())
+    }
+
+    @Test
+    fun aWalkThatFindsAnOlderEntryOnAniListsLastPageIsEnough() = runStepTest {
+        fetchAll(older, newest)
         repeat(MAX_PAGES - 1) { answerPage(newest, hasNext = true) }
-        answerPage(newest, hasNext = false)
+        answerPage(newest, older, hasNext = false)
 
         assertEquals(SyncOutcome.Done, step.run(background))
 
         assertIs<Call.Page>(remote.calls.last())
+    }
+
+    @Test
+    fun theLastPageAndTheMarkerAreStoredTogetherOrNotAtAll() = runStepTest {
+        fetchAll(older, newest)
+        val before = database.sync()
+        database.useWriterConnection {
+            it.executeSQL(
+                "CREATE TRIGGER fail BEFORE UPDATE ON library_sync BEGIN SELECT RAISE(ABORT, 'the app dies'); END",
+            )
+        }
+        answerPage(libraryEntry(mediaId = 3, updatedAt = TestStart + 1.minutes), older)
+
+        assertFails { step.run(background) }
+
+        assertEquals(setOf(1, 2), database.storedIds(ANIME))
+        assertEquals(before, database.sync())
+    }
+
+    @Test
+    fun itFindsWhatChangedDuringTheFullFetchBeforeIt() = runStepTest {
+        remote.answersAfter = 10.seconds
+        // The anime changes right after its answer, and the manga while its own is on the way.
+        val anime = libraryEntry(mediaId = 1, updatedAt = TestStart - 1.hours)
+        val manga = libraryEntry(mediaId = 4, type = MANGA, updatedAt = TestStart + 15.seconds)
+        val changedAnime = libraryEntry(mediaId = 1, updatedAt = TestStart + 12.seconds).withProgress(9)
+        answerChunk(anime)
+        answerChunk(manga)
+        assertEquals(SyncOutcome.Done, step.run(background))
+        answerPage(manga, changedAnime)
+
+        assertEquals(SyncOutcome.Done, step.run(background))
+
+        assertEquals(changedAnime.entry, storedEntry(1))
+        assertEquals(TestStart + 15.seconds, database.sync()?.newestUpdatedAt)
     }
 
     @Test

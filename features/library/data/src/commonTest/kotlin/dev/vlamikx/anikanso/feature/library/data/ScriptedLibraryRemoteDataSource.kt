@@ -6,7 +6,9 @@ package dev.vlamikx.anikanso.feature.library.data
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.model.MediaType
+import kotlinx.coroutines.delay
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -19,6 +21,9 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
     private val entriesOfAnswers = ArrayDeque<Result<FoundEntries>>()
     private val pageAnswers = ArrayDeque<Result<LibraryPage>>()
     private val recorded = mutableListOf<Call>()
+
+    /** How long every answer takes. */
+    var answersAfter: Duration = Duration.ZERO
 
     /** Every call so far, the oldest first. */
     val calls: List<Call> get() = recorded.toList()
@@ -47,16 +52,19 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
 
     override suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane): Result<LibraryChunk> {
         recorded += Call.Chunk(viewerId, type, chunk, lane, clock.now())
+        delay(answersAfter)
         return checkNotNull(chunkAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
     override suspend fun entriesOf(viewerId: Int, mediaIds: List<Int>, lane: Lane): Result<FoundEntries> {
         recorded += Call.EntriesOf(viewerId, mediaIds, lane, clock.now())
+        delay(answersAfter)
         return checkNotNull(entriesOfAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
     override suspend fun page(viewerId: Int, page: Int, lane: Lane): Result<LibraryPage> {
         recorded += Call.Page(viewerId, page, lane, clock.now())
+        delay(answersAfter)
         return checkNotNull(pageAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
