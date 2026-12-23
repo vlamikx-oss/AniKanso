@@ -121,7 +121,7 @@ internal class LibraryViewModel(
 
     private fun pickTab(tab: LibraryTab) {
         val page = currentState as? LibraryState.Viewer ?: return
-        val type = page.type
+        val type = page.type ?: return
         // Picking the tab that is open by default is no new visit to it.
         val alreadyOpen = selection.value?.tabs?.get(type) == null &&
             (page.content as? LibraryContent.Loaded)?.selected == tab

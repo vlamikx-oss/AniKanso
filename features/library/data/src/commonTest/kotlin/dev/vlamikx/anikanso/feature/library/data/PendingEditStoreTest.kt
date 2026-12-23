@@ -264,8 +264,7 @@ class PendingEditStoreTest {
             }
         }
 
-    private fun LibraryEntryEntity.completed(times: Int) =
-        copy(status = MediaListStatus.COMPLETED, rewatches = times)
+    private fun LibraryEntryEntity.completed(times: Int) = copy(status = MediaListStatus.COMPLETED, rewatches = times)
 
     private fun LibraryEntryEntity.rewatching(times: Int) = copy(status = MediaListStatus.REPEATING, rewatches = times)
 }
