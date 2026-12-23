@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "e8fe37f91e429d5b0d72b5129e379e3e",
+    "identityHash": "ad72279496446de24339e3fa02475f04",
     "entities": [
       {
         "tableName": "media",
@@ -270,6 +270,42 @@
         }
       },
       {
+        "tableName": "snapshot",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `json` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, `lastOpenedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "json",
+            "columnName": "json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastOpenedAt",
+            "columnName": "lastOpenedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "key"
+          ]
+        }
+      },
+      {
         "tableName": "viewer",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `avatarMedium` TEXT, `avatarLarge` TEXT, `bannerImage` TEXT, `siteUrl` TEXT, `titleLanguage` TEXT NOT NULL, `staffNameLanguage` TEXT NOT NULL, `displayAdultContent` INTEGER NOT NULL, `scoreFormat` TEXT NOT NULL, `animeCustomLists` TEXT NOT NULL, `mangaCustomLists` TEXT NOT NULL, `advancedScoringEnabled` INTEGER NOT NULL, `advancedScoringSections` TEXT NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
@@ -364,7 +400,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e8fe37f91e429d5b0d72b5129e379e3e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ad72279496446de24339e3fa02475f04')"
     ]
   }
 }

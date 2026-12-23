@@ -193,7 +193,10 @@ private const val CORE_SAMPLE = "dev.vlamikx.anikanso.core.sample."
 private const val CORE_DATABASE = "core/database"
 
 /** The module that writes the tables of each write DAO, as `core/database/AGENTS.md` lists them. */
-private val WriteDaoOwners = mapOf("ViewerWriteDao" to "features/auth/data")
+private val WriteDaoOwners = mapOf(
+    "StatsWriteDao" to "features/profile/data",
+    "ViewerWriteDao" to "features/auth/data",
+)
 
 /** A write DAO's type, or the function of `AppDatabase` that gives it out, which needs no import. */
 private val WriteDao = Regex("""\b[A-Za-z]\w*WriteDao\b""")

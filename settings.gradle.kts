@@ -89,3 +89,8 @@ include(":features:discover:api")
 include(":features:discover:domain")
 include(":features:discover:data")
 include(":features:discover:presentation")
+
+include(":features:profile:api")
+include(":features:profile:domain")
+include(":features:profile:data")
+include(":features:profile:presentation")

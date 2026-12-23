@@ -2,6 +2,7 @@
 <resources>
     <!-- The labels of the top-level destinations in the navigation bar or rail. -->
     <string name="destination_discover">Discover</string>
+    <string name="destination_profile">Profile</string>
     <string name="destination_settings">Settings</string>
     <!-- The desktop menu bar's menu, which lists everything the app's keyboard shortcuts do. -->
     <string name="menu_actions">Actions</string>

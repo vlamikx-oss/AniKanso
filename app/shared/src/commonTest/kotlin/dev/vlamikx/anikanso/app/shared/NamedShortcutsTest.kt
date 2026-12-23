@@ -16,7 +16,8 @@ class NamedShortcutsTest {
         assertEquals(
             listOf(
                 NamedShortcut("Discover", KeyboardShortcut(Key.One, ctrl = true)),
-                NamedShortcut("Settings", KeyboardShortcut(Key.Two, ctrl = true)),
+                NamedShortcut("Profile", KeyboardShortcut(Key.Two, ctrl = true)),
+                NamedShortcut("Settings", KeyboardShortcut(Key.Three, ctrl = true)),
                 NamedShortcut("Back", KeyboardShortcut(Key.DirectionLeft, alt = true)),
                 NamedShortcut("Refresh", KeyboardShortcut(Key.R, ctrl = true)),
             ),

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Profil</string>
+    <string name="settings">Einstellungen</string>
+    <string name="more_options">Weitere Optionen</string>
+    <string name="open_on_anilist">Auf AniList öffnen</string>
+    <string name="guest_title">Deine Statistiken und Favoriten</string>
+    <string name="guest_line">Melde dich an, um deine Anime- und Manga-Statistiken und deine Favoriten zu sehen.</string>
+    <string name="stats_anime">Anime</string>
+    <string name="stats_manga">Manga</string>
+    <string name="stats_no_anime">Noch keine Anime in deiner Bibliothek</string>
+    <string name="stats_no_manga">Noch keine Manga in deiner Bibliothek</string>
+    <string name="stats_titles">Titel: %1$s</string>
+    <string name="stats_days_watched">Tage geschaut: %1$s</string>
+    <string name="stats_chapters_read">Kapitel gelesen: %1$s</string>
+    <string name="stats_mean_score">Mittlere Wertung: %1$s</string>
+    <string name="stats_mean_score_stars">Mittlere Wertung: %1$d von 5 Sternen</string>
+    <string name="number_decimal">%1$d,%2$d</string>
+    <string name="number_group_separator">.</string>
+    <string name="refresh_failed">Aktualisieren fehlgeschlagen</string>
+    <string name="refresh_failed_offline">Aktualisieren fehlgeschlagen. Du bist offline</string>
+    <string name="refresh_failed_not_answering">Aktualisieren fehlgeschlagen. AniList antwortet nicht</string>
+    <string name="log_in_to_refresh">Melde dich zum Aktualisieren neu an</string>
+    <string name="log_in">Anmelden</string>
+</resources>
