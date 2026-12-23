@@ -27,7 +27,7 @@ internal fun HomeRoute(
             HomeSideEffect.OpenDiscover -> onBrowseDiscover()
         }
     }
-    // The first State is ready at once: it waits for nothing from the database.
+    // Neither State waits for the database. One that does, such as placeholders, mustn't count as drawn.
     ReportDrawnWhen { true }
 
     HomeScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)

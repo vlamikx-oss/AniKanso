@@ -160,6 +160,21 @@ internal fun LoginCardPreview() {
     }
 }
 
+@FormFactorPreviews
+@Composable
+internal fun LoginPagePreview() {
+    AniKansoPreview {
+        Surface(Modifier.fillMaxSize()) {
+            LoginPage(
+                title = PREVIEW_LIBRARY_TITLE,
+                line = "Track what you watch and read.",
+                onLogIn = {},
+                contentPadding = PaddingValues(),
+            )
+        }
+    }
+}
+
 private const val PREVIEW_HOME_TITLE = "Your shows, ready to continue"
 private const val PREVIEW_LIBRARY_TITLE = "Your Library"
 

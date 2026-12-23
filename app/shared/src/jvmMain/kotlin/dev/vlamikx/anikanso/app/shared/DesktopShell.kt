@@ -20,8 +20,6 @@ import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import kotlin.system.exitProcess
 import kotlin.time.Duration
-import kotlin.time.Instant
-import kotlin.time.toKotlinInstant
 
 private const val WINDOW_TITLE = "AniKanso"
 
@@ -51,7 +49,7 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
             val onDrawn = remember {
                 {
                     if (smokeTest) {
-                        println(smokeTestPassed(homeDrawnIn = graph.clock.now() - processStart()))
+                        println(smokeTestPassed(homeDrawnIn = processAge(graph.clock)))
                         exitApplication()
                     }
                 }
@@ -72,9 +70,6 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
 /** The line a smoke test prints once Home is drawn. `scripts/ci/desktop-smoke.sh` looks for it: change both. */
 internal fun smokeTestPassed(homeDrawnIn: Duration): String =
     "anikanso: smoke test: Home drawn in ${homeDrawnIn.inWholeMilliseconds} ms"
-
-/** When the system started this process, before the Java runtime was up. Linux and Windows always say it. */
-private fun processStart(): Instant = ProcessHandle.current().info().startInstant().orElseThrow().toKotlinInstant()
 
 /** The bounds of every screen, in the units of a window's position. */
 private fun screenBounds(): List<Rectangle> =
