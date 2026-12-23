@@ -72,7 +72,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 /**
  * One field that finds anime, manga, characters, staff and studios as someone types, the chips that pick which of them,
  * and what filters and sorts anime and manga. Pulling down or Ctrl+R searches again. With [focusField] it opens in the
- * field.
+ * field, and without it at the genre or the tag it is opened with.
  */
 @Composable
 internal fun SearchScreen(
@@ -122,6 +122,7 @@ internal fun SearchScreen(
                     state = state,
                     onEvent = onEvent,
                     contentPadding = sides + PaddingValues(horizontal = AniKansoTheme.spacing.medium),
+                    showGenres = !focusField,
                 )
             }
             val request = state.request
@@ -130,13 +131,7 @@ internal fun SearchScreen(
                     icon = AppIcons.Search,
                     title = stringResource(Res.string.search_hint),
                     modifier = Modifier.padding(contentPadding),
-                    line = stringResource(
-                        if (state.type.mediaType == null) {
-                            Res.string.search_hint_line
-                        } else {
-                            Res.string.search_hint_line_filters
-                        },
-                    ),
+                    line = stringResource(state.type.hintLine),
                 )
             } else {
                 // Another search starts at its top.
@@ -145,6 +140,10 @@ internal fun SearchScreen(
         }
     }
 }
+
+/** Only anime and manga have filters. */
+private val SearchType.hintLine: StringResource
+    get() = if (mediaType == null) Res.string.search_hint_line else Res.string.search_hint_line_filters
 
 /** Tells [onChange] the text of the field, now and each time it changes. */
 @Composable

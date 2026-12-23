@@ -4,7 +4,16 @@
 package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.paging.LoadState
@@ -48,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the results of a search for the media of [type] are sorted and filtered by, one chip each. "Clear" ends the row
- * while a filter is set, and leaves the sort as it is.
+ * while a filter is set, and leaves the sort as it is. With [showGenres] it opens scrolled to the genres and tags.
  */
 @Composable
 internal fun SearchFilterRow(
@@ -57,6 +66,7 @@ internal fun SearchFilterRow(
     onEvent: (SearchEvent) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    showGenres: Boolean = false,
 ) {
     val filters = state.filters
     val pick = { picked: SearchFilters -> onEvent(SearchEvent.FiltersPicked(picked)) }
@@ -102,7 +112,7 @@ internal fun SearchFilterRow(
             newest = state.newestYear,
             onApply = { from, to -> pick(filters.copy(fromYear = from, toYear = to)) },
         )
-        GenreAndTagFilter(filters, pick)
+        GenreAndTagFilter(filters, pick, scrollToIt = showGenres)
         SingleChoiceFilter(
             filter = FilterLabel(
                 AppIcons.Country,
@@ -117,9 +127,21 @@ internal fun SearchFilterRow(
     }
 }
 
-/** The genres and the tags that a title must have. The menu has the picked ones alone, to turn them off again. */
+/**
+ * The genres and the tags that a title must have. The menu has the picked ones alone, to turn them off again. With
+ * [scrollToIt] the row scrolls to it when it opens, but not again when the screen comes back.
+ */
 @Composable
-private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) -> Unit) {
+private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) -> Unit, scrollToIt: Boolean) {
+    val place = remember { BringIntoViewRequester() }
+    var isShown by rememberSaveable { mutableStateOf(!scrollToIt) }
+    LaunchedEffect(place) {
+        if (isShown) return@LaunchedEffect
+        // There is no place to scroll to before the row is laid out.
+        withFrameNanos {}
+        place.bringIntoView()
+        isShown = true
+    }
     val picks = filters.genres.map { GenreOrTag(it, isTag = false) } + filters.tags.map { GenreOrTag(it, isTag = true) }
     MultiChoiceFilter(
         filter = FilterLabel(
@@ -134,6 +156,7 @@ private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) ->
             onPick(filters.copy(genres = genres.names(), tags = tags.names()))
         },
         label = { it.name },
+        modifier = Modifier.bringIntoViewRequester(place),
     )
 }
 

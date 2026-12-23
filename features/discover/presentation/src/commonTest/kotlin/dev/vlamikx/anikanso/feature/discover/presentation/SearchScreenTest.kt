@@ -3,7 +3,9 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -38,6 +41,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
@@ -293,6 +298,19 @@ class SearchScreenTest {
         assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(filters)), events)
     }
 
+    /** Such as from a link. On a narrow window its chip is beyond the edge. */
+    @Test
+    fun aGenreItOpensWithIsScrolledTo() = runPagedUiTest {
+        show(
+            state(SearchType.ANIME, filters = SearchFilters(genres = setOf("Drama"))),
+            focusField = false,
+            width = 320.dp,
+        )
+
+        onNodeWithContentDescription("Genres & tags: Drama").assertIsDisplayed()
+        onNodeWithContentDescription("Sort: Popularity").assertIsNotDisplayed()
+    }
+
     @Test
     fun theArrowKeysMoveBetweenTheYearLists() = runPagedUiTest {
         show(state(SearchType.ANIME))
@@ -457,13 +475,25 @@ class SearchScreenTest {
     private fun state(type: SearchType, query: String = "", filters: SearchFilters = SearchFilters()) =
         SearchState(type, newestYear = 2027, query, filters, look = look)
 
-    private fun ComposeUiTest.show(state: SearchState, text: String = "") {
+    private fun ComposeUiTest.show(
+        state: SearchState,
+        text: String = "",
+        focusField: Boolean = true,
+        width: Dp = Dp.Unspecified,
+    ) {
         val results = Pager(PagingConfig(pageSize = PAGE)) { Results() }.flow
         val field = TextFieldState(text)
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 KeyboardShortcutRoot(actions = emptyMap()) {
-                    SearchScreen(results.collectAsLazyPagingItems(), state, onEvent = { events += it }, text = field)
+                    SearchScreen(
+                        results.collectAsLazyPagingItems(),
+                        state,
+                        onEvent = { events += it },
+                        modifier = Modifier.width(width),
+                        text = field,
+                        focusField = focusField,
+                    )
                 }
             }
         }
