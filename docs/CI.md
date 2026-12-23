@@ -74,8 +74,31 @@ warning. `ciRelease` runs the same check and fails then, so the release waits.
   `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. Renovate moves both (ADR-0023). A reusable
   workflow of this repository, `./.github/workflows/<name>.yml`, needs no pin: it comes from the same commit.
 
-`gradle/actions/setup-gradle` runs with `cache-provider: basic`, GitHub's own cache. Its default is a commercial
-caching service with its own terms (ADR-0023).
+`gradle/actions/setup-gradle` runs with `cache-provider: basic`, because its default is a commercial caching service
+with its own terms, and with its cache off: the jobs share a cache of their own (below).
+
+## The download cache
+
+Maven Central limits how much one address may download, and GitHub's runners share theirs: a job that downloads every
+dependency can get `429 Too Many Requests`. So the jobs of `verify`, `smoke` and `watch` restore one shared entry of
+GitHub's cache (ADR-0023):
+
+- **What it holds:** what a build downloads, nothing it makes. That is Gradle's `modules-2` folder, the Gradle
+  distribution and the Android jars that Robolectric fetches into `~/.m2` itself. A build's own outputs stay out.
+- **Who writes it:** the `check` job on `main`, once it's green. `ciCheck`, `ciAssemble` and `ciDesktopSmoke`
+  download what the other jobs need too. A pull request only reads it.
+- **Its key:** a hash of the version catalogs, the build scripts and the convention plugins. When one of them changed,
+  a job restores the newest entry of the same Gradle version instead and downloads only what is new. A new Gradle
+  version starts an empty one, so old libraries don't pile up.
+- **The copies of the repository** that the `rules` and `scaffolder` jobs build use the same Gradle home, so the entry
+  serves them too.
+
+`scripts/ci/report-downloads.sh` ends each of these jobs: the run's page then says how many files the job downloaded
+and how many came from the cache. A job that downloads many on every run needs something `check` doesn't.
+
+When a repository answers a download with a 429 or a 5xx, or not at all, Gradle asks again up to six times, after 2, 4,
+8, 16, 32 and 64 seconds (`systemProp.org.gradle.internal.repository.*` in `gradle.properties`). It retries only that
+download. A missing file, a compile error or a failing test fails at once, and no job or task is ever run twice.
 
 Need a new step? Write it as a ci task or a script, then call it. Need a new action? Read its source, add it to the
 allowlist and pin it.
