@@ -28,6 +28,19 @@
     <string name="format_manga">Manga</string>
     <string name="format_novel">Novel</string>
     <string name="format_one_shot">One Shot</string>
+    <!-- How long an anime or a manga is, such as "25 episodes". -->
+    <plurals name="episode_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <plurals name="chapter_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <!-- A title's place in a ranking, such as "#1". -->
+    <string name="rank">#%1$d</string>
+    <!-- Opens the whole list that a row shows the start of. -->
+    <string name="see_all">See all</string>
     <!-- The status of a title in the Library. A manga is read, so it has its own words for the first two. -->
     <string name="entry_status_watching">Watching</string>
     <string name="entry_status_reading">Reading</string>
@@ -76,4 +89,7 @@
     <string name="refresh_failed">Couldn’t refresh</string>
     <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>
     <string name="refresh_failed_not_answering">Couldn’t refresh. AniList isn’t answering</string>
+    <!-- The switch between the anime and the manga of a screen. -->
+    <string name="type_anime">Anime</string>
+    <string name="type_manga">Manga</string>
 </resources>

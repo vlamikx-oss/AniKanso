@@ -98,6 +98,19 @@ internal val PreviewItems = listOf(
     ),
 )
 
+/** The titles of [PreviewItems] with the facts of a catalogue's card, but for the last, which has only a title. */
+internal val PreviewCatalogue = PreviewItems.mapIndexed { index, item ->
+    if (index == PreviewItems.lastIndex) {
+        item.media.copy(format = null, episodes = null)
+    } else {
+        item.media.copy(
+            startYear = 2026 - index,
+            weightedScore = (91 - index).takeIf { index != 1 },
+            genres = listOf("Adventure", "Slice of Life", "Supernatural", "Drama").drop(index % 2),
+        )
+    }
+}
+
 private fun previewMedia(
     title: String,
     status: MediaStatus,

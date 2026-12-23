@@ -6,8 +6,8 @@ package dev.vlamikx.anikanso.core.sample
 import dev.vlamikx.anikanso.core.model.AiringEpisode
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
-import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import kotlinx.datetime.LocalDate
@@ -16,9 +16,8 @@ import kotlin.time.Instant
 /** An invented anime or manga: its [card], and what Discover's Charts sort and filter by. */
 data class SampleMedia(
     val card: MediaCard,
-    /** The Season an anime starts in, with [seasonYear]. A manga has none. */
-    val season: MediaSeason?,
-    val seasonYear: Int?,
+    /** The Season an anime starts in. A manga has none. */
+    val season: Season?,
     /** Where it comes from, as AniList's two-letter code: `JP`, or `KR` for a manhwa. */
     val country: String,
     /** In how many Libraries it is. */

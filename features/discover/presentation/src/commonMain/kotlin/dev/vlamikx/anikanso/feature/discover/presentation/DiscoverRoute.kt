@@ -11,14 +11,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.offerRetry
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 
-/** Connects Discover's landing to its ViewModel, and says in a snackbar when a refresh failed. */
+/** Connects Discover's landing to its ViewModel, opens Charts, and says in a snackbar when a refresh failed. */
 @Composable
-internal fun DiscoverRoute(modifier: Modifier = Modifier, viewModel: DiscoverViewModel = metroViewModel()) {
+internal fun DiscoverRoute(
+    onOpenChart: (Chart) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DiscoverViewModel = metroViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -29,6 +34,8 @@ internal fun DiscoverRoute(modifier: Modifier = Modifier, viewModel: DiscoverVie
             is DiscoverSideEffect.RefreshFailed -> scope.launch {
                 if (snackbars.offerRetry(sideEffect.failure)) viewModel.onEvent(DiscoverEvent.Refresh)
             }
+
+            is DiscoverSideEffect.OpenChart -> onOpenChart(sideEffect.chart)
         }
     }
 
