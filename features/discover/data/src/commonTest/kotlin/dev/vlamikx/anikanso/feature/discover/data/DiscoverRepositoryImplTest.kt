@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.data
 
+import androidx.paging.LoadState
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.Lane
@@ -11,22 +12,31 @@ import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
+import dev.vlamikx.anikanso.core.datastore.Setting
+import dev.vlamikx.anikanso.core.datastore.SettingsStore
+import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.testing.InMemorySettingsFile
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
+import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.discover.data.ScriptedDiscoverRemoteDataSource.Call
-import dev.vlamikx.anikanso.feature.discover.domain.Chart
-import dev.vlamikx.anikanso.feature.discover.domain.ChartTitles
+import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,7 +56,7 @@ class DiscoverRepositoryImplTest {
 
         val row = settledRow()
 
-        assertEquals((1..15).toList(), assertIs<Cached.Content<ChartTitles>>(row).value.media.map { it.id })
+        assertEquals((1..15).toList(), assertIs<Cached.Content<RowTitles>>(row).value.media.map { it.id })
         assertEquals(listOf<Call>(trendingAt(TestStart)), remote.calls)
         // The whole page is stored, where the Chart itself opens on it.
         assertNotNull(database.catalogueDao().media(50, showAdult = false).first())
@@ -75,7 +85,7 @@ class DiscoverRepositoryImplTest {
 
         settledRow(refresh = true)
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow())
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow())
         assertEquals((51..65).toList(), row.value.media.map { it.id })
         assertEquals(2, remote.calls.size)
     }
@@ -87,7 +97,7 @@ class DiscoverRepositoryImplTest {
         remote.enqueueChart(Result.failure(error))
         settledRow()
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow(refresh = true))
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow(refresh = true))
 
         assertEquals((1..15).toList(), row.value.media.map { it.id })
         assertSame(error, row.failure)
@@ -108,7 +118,7 @@ class DiscoverRepositoryImplTest {
         settledRow()
         database.catalogueDao().upsert(media = listOf(card(1).copy(isAdult = true)))
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow())
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow())
 
         assertEquals((2..16).toList(), row.value.media.map { it.id })
     }
@@ -116,11 +126,11 @@ class DiscoverRepositoryImplTest {
     @Test
     fun aChangeOfTheTitleLanguageShowsAtOnceAndFetchesNothing() = runRepositoryTest {
         remote.enqueueChart(Result.success(page(1..50)))
-        assertEquals(TitleLanguage.ROMAJI, assertIs<Cached.Content<ChartTitles>>(settledRow()).value.titleLanguage)
+        assertEquals(TitleLanguage.ROMAJI, assertIs<Cached.Content<RowTitles>>(settledRow()).value.titleLanguage)
 
         database.viewerWriteDao().replace(viewer.copy(titleLanguage = TitleLanguage.NATIVE))
 
-        assertEquals(TitleLanguage.NATIVE, assertIs<Cached.Content<ChartTitles>>(settledRow()).value.titleLanguage)
+        assertEquals(TitleLanguage.NATIVE, assertIs<Cached.Content<RowTitles>>(settledRow()).value.titleLanguage)
         assertEquals(1, remote.calls.size)
     }
 
@@ -131,7 +141,7 @@ class DiscoverRepositoryImplTest {
         remote.enqueueChart(Result.success(page(1..50)))
         database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
 
-        val row = assertIs<Cached.Content<ChartTitles>>(settledRow())
+        val row = assertIs<Cached.Content<RowTitles>>(settledRow())
 
         assertEquals(listOf(true), row.value.media.map { it.isAdult })
         assertEquals(listOf<Call>(trendingAt(TestStart, showAdult = true)), remote.calls)
@@ -142,23 +152,191 @@ class DiscoverRepositoryImplTest {
         assertEquals(trendingAt(TestStart, showAdult = false), remote.calls.last())
     }
 
-    private fun runRepositoryTest(test: suspend RepositoryTest.() -> Unit) = runTest {
+    @Test
+    fun everyRowOfAChartIsItsOwnList() = runRepositoryTest {
+        val labels = mapOf(
+            LandingRow.TRENDING_ANIME to "chart:ANIME:TRENDING|adult=0",
+            LandingRow.POPULAR_ANIME to "chart:ANIME:POPULAR|adult=0",
+            LandingRow.TOP_100_ANIME to "chart:ANIME:TOP_100|adult=0",
+            LandingRow.TRENDING_MANGA to "chart:MANGA:TRENDING|adult=0",
+            LandingRow.POPULAR_MANGA to "chart:MANGA:POPULAR|adult=0",
+            LandingRow.POPULAR_MANHWA to "chart:MANGA:POPULAR_MANHWA|adult=0",
+            LandingRow.TOP_100_MANGA to "chart:MANGA:TOP_100|adult=0",
+        )
+        assertEquals(LandingRow.entries.filter { it.chart != null }.toSet(), labels.keys)
+
+        for ((row, label) in labels) {
+            remote.enqueueChart(Result.success(page(1..50)))
+            settledRow(row)
+            assertEquals(row.chart, assertIs<Call.ChartPage>(remote.calls.last()).chart)
+            assertNotNull(database.remoteKeyDao().remoteKey(label), "$row")
+        }
+    }
+
+    /** The clock says 18:00 UTC on the last day of the year. In the test's time zone the next one has begun. */
+    @Test
+    fun theSeasonRowsFollowTheLocalDate() = runRepositoryTest(start = Instant.parse("2026-12-31T18:00:00Z")) {
+        repeat(2) { remote.enqueueSeason(Result.success(page(1..50))) }
+
+        settledRow(LandingRow.POPULAR_THIS_SEASON)
+        settledRow(LandingRow.UPCOMING_NEXT_SEASON)
+
+        assertEquals(
+            listOf(Season(MediaSeason.WINTER, 2027), Season(MediaSeason.SPRING, 2027)),
+            remote.calls.map { assertIs<Call.SeasonPage>(it).season },
+        )
+        // The seasonal chart opens on the same list, so its formats and sort are in the label.
+        val rest = "|format=MOVIE,ONA,OVA,SPECIAL,TV,TV_SHORT|sort=POPULARITY|adult=0"
+        assertNotNull(database.remoteKeyDao().remoteKey("season:2027:WINTER$rest"))
+        assertNotNull(database.remoteKeyDao().remoteKey("season:2027:SPRING$rest"))
+    }
+
+    @Test
+    fun aChartOpensOnThePageItsRowHasWithoutARequest() = runRepositoryTest {
+        remote.enqueueChart(Result.success(page(1..50)))
+        settledRow()
+
+        scope.showPaged(repository.chart(Chart.TRENDING_ANIME)) {
+            runUntilIdle()
+
+            assertEquals((1..40).toList(), items.map { it.media.id })
+            assertEquals((1..40).toList(), items.map { it.rank })
+        }
+        assertEquals(1, remote.calls.size)
+    }
+
+    @Test
+    fun aChartGoesOnToItsEnd() = runRepositoryTest {
+        remote.enqueueChart(Result.success(page(1..50)))
+        remote.enqueueChart(Result.success(page(51..100)))
+        remote.enqueueChart(Result.success(page(101..110).copy(hasNextPage = false)))
+
+        scope.showPaged(repository.chart(Chart.POPULAR_MANGA)) {
+            repeat(8) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+
+            assertEquals(110, items.last().rank)
+            assertEquals(true, loadStates.append.endOfPaginationReached)
+        }
+        assertEquals(listOf(1, 2, 3), remote.calls.map { assertIs<Call.ChartPage>(it).page })
+    }
+
+    /** The states the Chart's screen tells it from: the refresh failed, and Room has no more. */
+    @Test
+    fun anOldChartThatCannotRefreshGoesOnAfterARetryAtItsEnd() = runRepositoryTest {
+        remote.enqueueChart(Result.success(page(1..50)))
+        settledRow()
+        delay(13.hours)
+        remote.enqueueChart(Result.failure(AppError.Network()))
+
+        scope.showPaged(repository.chart(Chart.TRENDING_ANIME)) {
+            repeat(4) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+            assertEquals(50, items.last().rank)
+            assertIs<LoadState.Error>(loadStates.mediator?.refresh)
+            assertEquals(true, loadStates.source.append.endOfPaginationReached)
+            assertEquals(false, loadStates.append.endOfPaginationReached)
+
+            remote.enqueueChart(Result.success(page(1..50)))
+            remote.enqueueChart(Result.success(page(51..60).copy(hasNextPage = false)))
+            retry()
+            repeat(4) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+            assertEquals(60, items.last().rank)
+        }
+    }
+
+    @Test
+    fun theTop100StopsAtAHundred() = runRepositoryTest {
+        for (chart in listOf(Chart.TOP_100_ANIME, Chart.TOP_100_MANGA)) {
+            // AniList says that there is more after each of them.
+            remote.enqueueChart(Result.success(page(1..50)))
+            remote.enqueueChart(Result.success(page(51..100)))
+
+            scope.showPaged(repository.chart(chart)) {
+                repeat(8) {
+                    runUntilIdle()
+                    scrollToEnd()
+                }
+                runUntilIdle()
+
+                // Paging lets go of the titles far above the ones on screen, so only the end is certain.
+                assertEquals(100, items.last().rank)
+                assertEquals(true, loadStates.append.endOfPaginationReached)
+            }
+        }
+        assertEquals(4, remote.calls.size)
+    }
+
+    @Test
+    fun aRefreshOfAChartSaysWhenItIsOverAndWhy() = runRepositoryTest {
+        val error = AppError.NotAnswering()
+        val ends = mutableListOf<Throwable?>()
+        remote.enqueueChart(Result.success(page(1..50)))
+        remote.enqueueChart(Result.failure(error))
+        settledRow()
+
+        scope.showPaged(repository.chart(Chart.TRENDING_ANIME, onRefreshed = { ends += it })) {
+            runUntilIdle()
+            assertEquals(emptyList(), ends)
+
+            refresh()
+            runUntilIdle()
+
+            assertEquals(listOf<Throwable?>(error), ends)
+            assertEquals((1..40).toList(), items.map { it.media.id })
+        }
+    }
+
+    @Test
+    fun theShownTypeIsAnimeUntilSomeonePicksMangaAndStaysAfterALogout() = runRepositoryTest {
+        assertEquals(MediaType.ANIME, repository.shownType.first())
+
+        assertEquals(Result.success(Unit), repository.setShownType(MediaType.MANGA))
+        // A logout leaves the device's Settings alone.
+        database.sessionDataDao().wipe()
+
+        assertEquals(MediaType.MANGA, repository.shownType.first())
+        assertEquals("manga", storedType())
+    }
+
+    private fun runRepositoryTest(start: Instant = TestStart, test: suspend RepositoryTest.() -> Unit) = runTest {
         val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
-        val clock = testClock()
+        val clock = testClock(start)
         val remote = ScriptedDiscoverRemoteDataSource(clock)
-        RepositoryTest(database, remote, DiscoverRepositoryImpl(remote, database, clock)).test()
+        InMemorySettingsFile().withStore { settings ->
+            val repository = DiscoverRepositoryImpl(remote, database, settings, clock, TestTimeZoneProvider)
+            RepositoryTest(this, database, remote, settings, repository).test()
+        }
         database.close()
     }
 
     private class RepositoryTest(
+        val scope: TestScope,
         val database: AppDatabase,
         val remote: ScriptedDiscoverRemoteDataSource,
-        private val repository: DiscoverRepositoryImpl,
+        private val settings: SettingsStore,
+        val repository: DiscoverRepositoryImpl,
     ) {
-        /** The Trending row once nothing is being fetched for it. */
-        suspend fun settledRow(refresh: Boolean = false): Cached<ChartTitles> =
-            repository.row(Chart.TRENDING_ANIME, refresh)
-                .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
+        /** The [row] once nothing is being fetched for it. */
+        suspend fun settledRow(
+            row: LandingRow = LandingRow.TRENDING_ANIME,
+            refresh: Boolean = false,
+        ): Cached<RowTitles> = repository.row(row, refresh)
+            .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
+
+        /** What the settings file has for the type: the name and the words are in every installed app. */
+        suspend fun storedType(): String =
+            settings.value(Setting("discover_type", default = "", encode = { it }, decode = { it })).first()
     }
 
     private fun trendingAt(at: Instant, showAdult: Boolean = false) =
