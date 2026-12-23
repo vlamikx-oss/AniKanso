@@ -17,6 +17,7 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
 
     private val chunkAnswers = ArrayDeque<Result<LibraryChunk>>()
     private val entriesOfAnswers = ArrayDeque<Result<FoundEntries>>()
+    private val pageAnswers = ArrayDeque<Result<LibraryPage>>()
     private val recorded = mutableListOf<Call>()
 
     /** Every call so far, the oldest first. */
@@ -32,10 +33,16 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         entriesOfAnswers += answer
     }
 
+    /** Queues [answer] for the next call of [page] that has none yet. */
+    fun enqueuePage(answer: Result<LibraryPage>) {
+        pageAnswers += answer
+    }
+
     /** Forgets the answers that no call took. */
     fun dropAnswers() {
         chunkAnswers.clear()
         entriesOfAnswers.clear()
+        pageAnswers.clear()
     }
 
     override suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane): Result<LibraryChunk> {
@@ -48,11 +55,18 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         return checkNotNull(entriesOfAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
+    override suspend fun page(viewerId: Int, page: Int, lane: Lane): Result<LibraryPage> {
+        recorded += Call.Page(viewerId, page, lane, clock.now())
+        return checkNotNull(pageAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+    }
+
     /** One call: which method, with what, and when by the test clock. */
     sealed interface Call {
         data class Chunk(val viewerId: Int, val type: MediaType, val chunk: Int, val lane: Lane, val at: Instant) : Call
 
         data class EntriesOf(val viewerId: Int, val mediaIds: List<Int>, val lane: Lane, val at: Instant) : Call
+
+        data class Page(val viewerId: Int, val page: Int, val lane: Lane, val at: Instant) : Call
     }
 
     companion object {

@@ -9,26 +9,18 @@ import dev.vlamikx.anikanso.core.common.SyncContext
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
-import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
-import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.MediaType.ANIME
 import dev.vlamikx.anikanso.core.model.MediaType.MANGA
-import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
-import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Companion.EntryDeletedElsewhere
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Companion.RefusedToken
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Companion.RejectedEdit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestResult
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -39,9 +31,6 @@ import kotlin.time.Duration.Companion.seconds
 
 /** The Library step on a real database, with AniList's answers scripted (ADR-0072). */
 class LibrarySyncStepTest {
-
-    private val background = SyncContext(viewerId = 7, startedByPerson = false, firstAfterLogin = false, full = false)
-    private val person = background.copy(startedByPerson = true, full = true)
 
     @Test
     fun theFirstSyncStoresBothTypesChunkByChunk() = runStepTest {
@@ -174,10 +163,13 @@ class LibrarySyncStepTest {
         suspend fun fetches(context: SyncContext): Boolean {
             val before = remote.calls.size
             repeat(2) { answerChunk() }
+            answerPage()
             assertEquals(SyncOutcome.Done, step.run(context))
             // The answers nobody asked for would go to the next Sync.
             remote.dropAnswers()
-            return remote.calls.size > before
+            val calls = remote.calls.drop(before)
+            assertEquals(1, calls.map { it::class }.distinct().size, "a full fetch or a delta walk, never both")
+            return calls.first() is Call.Chunk
         }
         assertEquals(true, fetches(background), "none yet")
         assertEquals(false, fetches(background), "just fetched")
@@ -230,14 +222,15 @@ class LibrarySyncStepTest {
     fun aCheckThatFailsKeepsEveryEntryAndIsDueAgain() = runStepTest {
         fetchAll(libraryEntry(mediaId = 1), libraryEntry(mediaId = 2))
         delay(25.hours)
-        answerChunk(libraryEntry(mediaId = 1), libraryEntry(mediaId = 3))
+        answerChunk(libraryEntry(mediaId = 1), libraryEntry(mediaId = 3, updatedAt = TestStart + 1.hours))
         answerChunk()
         remote.enqueueEntriesOf(Result.failure(AppError.Network()))
 
         assertEquals(TemporaryFailure(Reason.Offline), step.run(background))
 
         assertEquals(setOf(1, 2, 3), database.storedIds(ANIME))
-        assertEquals(TestStart, database.sync()?.lastFullFetchAt)
+        // The entry it couldn't ask about may have changed before the newest one did.
+        assertEquals(LibrarySyncEntity(newestUpdatedAt = TestStart, lastFullFetchAt = TestStart), database.sync())
 
         answerChunk(libraryEntry(mediaId = 1), libraryEntry(mediaId = 3))
         answerChunk()
@@ -247,41 +240,4 @@ class LibrarySyncStepTest {
         assertEquals(setOf(1, 3), database.storedIds(ANIME))
         assertEquals(TestStart + 25.hours, database.sync()?.lastFullFetchAt)
     }
-
-    private fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTest {
-        val clock = testClock()
-        val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
-        val remote = ScriptedLibraryRemoteDataSource(clock)
-        val step = LibrarySyncStep(LibraryFullFetch(remote, database, clock), database, clock)
-        try {
-            database.viewerWriteDao().replace(viewer(id = 7))
-            StepTest(step, remote, database).test()
-        } finally {
-            database.close()
-        }
-    }
-
-    private class StepTest(
-        val step: LibrarySyncStep,
-        val remote: ScriptedLibraryRemoteDataSource,
-        val database: AppDatabase,
-    ) {
-        fun answerChunk(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
-            remote.enqueueChunk(Result.success(LibraryChunk(entries.toList(), hasNext)))
-
-        /** Runs a Sync that finds these anime and no manga. */
-        suspend fun fetchAll(vararg anime: RemoteLibraryEntry) {
-            answerChunk(*anime)
-            answerChunk()
-            assertEquals(
-                SyncOutcome.Done,
-                step.run(SyncContext(viewerId = 7, startedByPerson = false, firstAfterLogin = true, full = true)),
-            )
-        }
-    }
 }
-
-private suspend fun AppDatabase.storedIds(type: MediaType): Set<Int> =
-    libraryDao().entries(type, showAdult = true).first().map { it.entry.mediaId }.toSet()
-
-private suspend fun AppDatabase.sync(): LibrarySyncEntity? = libraryDao().sync().first()

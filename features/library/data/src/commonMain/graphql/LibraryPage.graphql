@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# One page of the Viewer's entries, anime and manga together, the last changed first.
+query LibraryPage($userId: Int!, $page: Int!) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    mediaList(userId: $userId, sort: [UPDATED_TIME_DESC]) {
+      ...LibraryEntryFields
+    }
+  }
+}

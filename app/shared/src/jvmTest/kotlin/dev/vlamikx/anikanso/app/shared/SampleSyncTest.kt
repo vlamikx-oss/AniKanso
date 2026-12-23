@@ -51,8 +51,12 @@ class SampleSyncTest {
         val manga = graph.database.libraryDao().entries(MediaType.MANGA, showAdult = true).first().map { it.entry }
         assertEquals(MediaListStatus.entries.toSet(), (anime + manga).map { it.status }.toSet())
         assertTrue(anime.count { it.status == MediaListStatus.CURRENT } >= 60)
-        assertNotNull(graph.database.libraryDao().sync().first())
+        val synced = assertNotNull(graph.database.libraryDao().sync().first())
         assertEquals(2, graph.database.customLists().size)
+
+        // The next one walks what changed, which is nothing.
+        assertEquals(SyncOutcome.Done, graph.syncRunner.sync(SyncTrigger.Automatic))
+        assertEquals(synced, graph.database.libraryDao().sync().first())
         graph.database.close()
     }
 }

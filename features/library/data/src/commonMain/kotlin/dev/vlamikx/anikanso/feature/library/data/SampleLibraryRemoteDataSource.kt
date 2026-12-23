@@ -11,7 +11,7 @@ import dev.vlamikx.anikanso.core.sample.SampleLibraryEntry
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.number
 
-/** Answers with the sample Viewer's Library, at once and always, in one chunk for each type (ADR-0070). */
+/** Answers with the sample Viewer's Library, at once and always: in one chunk for each type, or in pages (ADR-0070). */
 @Inject
 internal class SampleLibraryRemoteDataSource(private val sample: SampleData) : LibraryRemoteDataSource {
 
@@ -23,6 +23,12 @@ internal class SampleLibraryRemoteDataSource(private val sample: SampleData) : L
     override suspend fun entriesOf(viewerId: Int, mediaIds: List<Int>, lane: Lane): Result<FoundEntries> {
         val found = entries().filter { it.media.id in mediaIds }
         return Result.success(FoundEntries(found, found.map { it.media.id }.toSet()))
+    }
+
+    /** The sample keeps its Library in this order. */
+    override suspend fun page(viewerId: Int, page: Int, lane: Lane): Result<LibraryPage> {
+        val rest = entries().drop((page - 1) * PER_PAGE)
+        return Result.success(LibraryPage(rest.take(PER_PAGE), hasNext = rest.size > PER_PAGE))
     }
 
     private fun entries(): List<RemoteLibraryEntry> = sample.library.map { it.toLibraryEntry() }
@@ -54,4 +60,8 @@ internal class SampleLibraryRemoteDataSource(private val sample: SampleData) : L
         synonyms = emptyList(),
         customLists = customLists,
     )
+
+    private companion object {
+        const val PER_PAGE = 50
+    }
 }
