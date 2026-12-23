@@ -9,10 +9,8 @@ import dev.vlamikx.anikanso.core.testing.ContractViewModelTurbine
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.ui.LoadFailure
-import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
-import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -215,24 +213,8 @@ class LoginViewModelTest {
         viewModel.onEvent(LoginEvent.Resumed(seenBefore = true))
     }
 
-    private fun page(login: Int) = LoginSideEffect.OpenPage(LoginRequest(CLIENT, state = "$login").url)
+    private fun page(login: Int) =
+        LoginSideEffect.OpenPage(LoginRequest(FakeLoginRepository.CLIENT, state = "$login").url)
 
     private fun approval(login: Int) = "anikanso://auth#access_token=token-$login&token_type=Bearer&state=$login"
-
-    /** Its logins have the nonces 1, 2 and so on. A check ends once the test completes [answer]. */
-    private class FakeLoginRepository(private val session: FakeSession) : LoginRepository {
-        val checked = mutableListOf<String>()
-        var answer = CompletableDeferred<Result<Unit>>()
-        private var logins = 0
-
-        override fun newRequest() = LoginRequest(CLIENT, state = "${++logins}")
-
-        override suspend fun logIn(token: String): Result<Unit> {
-            checked += token
-            return answer.await().onSuccess { session.state.value = SessionState.LoggedIn(7) }
-                .also { answer = CompletableDeferred() }
-        }
-    }
 }
-
-private const val CLIENT = "59839"

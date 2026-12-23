@@ -26,6 +26,7 @@ enum class LoadFailure {
                 is AppError.NotAnswering -> NotAnswering
                 is AppError.TokenRefused, is AppError.Unauthorized, is AppError.Validation -> Other
                 is AppError.Http, is AppError.GraphQl, is AppError.NotFound, is AppError.Unknown -> Other
+                is AppError.KeyringLocked -> Other
             }
 
             // A repository's failure is always an `AppError`, so this is a bug. Trying again is still harmless.

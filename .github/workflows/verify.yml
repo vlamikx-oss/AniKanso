@@ -17,6 +17,14 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# What the jobs download, which verify's `check` job caches for all of them (docs/CI.md). The same in every workflow:
+# GitHub finds an entry only under the very paths it was saved with.
+env:
+  DOWNLOADS: |
+    ~/.gradle/caches/modules-2
+    ~/.gradle/wrapper
+    ~/.m2/repository/org/robolectric
+
 jobs:
   lint:
     name: workflows, Renovate, REUSE
@@ -44,12 +52,19 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      # Validates the Gradle wrapper and caches Gradle's files; only main writes the cache. The basic cache is
-      # GitHub's own; the default is a commercial service with its own terms.
+      # Validates the Gradle wrapper. Its own cache is off: the step after it restores the downloads, and falls back to
+      # the newest entry when a build file changed. The basic provider is GitHub's own; the default is a commercial
+      # service with its own terms.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-disabled: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: downloads
+        with:
+          path: ${{ env.DOWNLOADS }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/*.toml', '**/*.gradle.kts', 'build-logic/convention/src/main/**') }}
+          restore-keys: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
       # The shared UI tests run here with no display and no xvfb-run (spike S13).
       - run: ./gradlew --continue ciCheck
       # The AGENTS.md files: their length, and that every rule, path and task they name exists
@@ -57,8 +72,21 @@ jobs:
       - run: scripts/ci/check-agent-context.sh
       # The release APK and the desktop app folder, packaged with its Java runtime by the JDK that runs Gradle.
       - run: ./gradlew ciAssemble
-      # Starts the packaged desktop app under xvfb-run, which the runner has, and waits until Home is drawn.
+      # A D-Bus session bus and gnome-keyring, for the next two.
+      - run: scripts/ci/install-keyring.sh
+      # The desktop's keyring, on a headless gnome-keyring (ADR-0069).
+      - run: ./gradlew ciDesktopKeyring
+      # Starts the packaged desktop app under xvfb-run, which the runner has, in a D-Bus session of its own: once until
+      # Home is drawn, and once until Discover's first Chart has loaded.
       - run: ./gradlew ciDesktopSmoke
+      - run: scripts/ci/report-downloads.sh
+        if: ${{ !cancelled() }}
+      # Only main writes the cache, and only this job, which downloads what the other jobs need too.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.ref == 'refs/heads/main' && steps.downloads.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ env.DOWNLOADS }}
+          key: ${{ steps.downloads.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -68,6 +96,7 @@ jobs:
             **/build/test-results/
             **/build/outputs/roborazzi/
             app/desktop/build/smoke/*.log
+            features/auth/data/build/keyring/*.log
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -101,9 +130,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-disabled: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DOWNLOADS }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/*.toml', '**/*.gradle.kts', 'build-logic/convention/src/main/**') }}
+          restore-keys: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
       # Plants one violation of every rule in docs/RULES.md and expects each [AF-…] line (ADR-0035).
       - run: scripts/ci/selftest-rules.sh
+      - run: scripts/ci/report-downloads.sh
+        if: ${{ !cancelled() }}
 
   scaffolder:
     name: scaffolder
@@ -120,8 +156,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-disabled: true
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DOWNLOADS }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('gradle/*.toml', '**/*.gradle.kts', 'build-logic/convention/src/main/**') }}
+          restore-keys: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
       # Generates a throwaway Feature and a second screen in a copy of the repository, then runs ciCheck there, so
       # the templates can't rot (ADR-0024).
       - run: scripts/ci/check-scaffolder.sh --continue
+      - run: scripts/ci/report-downloads.sh
+        if: ${{ !cancelled() }}
 

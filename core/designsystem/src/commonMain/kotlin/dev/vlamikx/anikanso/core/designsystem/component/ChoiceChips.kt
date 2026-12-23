@@ -20,14 +20,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
@@ -59,11 +66,14 @@ fun <T> ChoiceChips(
 @Composable
 private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val intoView = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val margin = with(LocalDensity.current) { AniKansoTheme.spacing.medium.toPx() }
     LaunchedEffect(selected) {
         if (!selected) return@LaunchedEffect
         // A new chip has no place to scroll to before the first frame is laid out.
         withFrameNanos {}
-        intoView.bringIntoView()
+        // With the margin of the row, or the chip would touch the edge.
+        intoView.bringIntoView(Rect(-margin, 0f, size.width + margin, size.height.toFloat()))
     }
     FilterChip(
         selected = selected,
@@ -71,6 +81,7 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
         label = { Text(label, maxLines = 1) },
         modifier = Modifier
             .bringIntoViewRequester(intoView)
+            .onSizeChanged { size = it }
             .pointerHoverIcon(PointerIcon.Hand)
             // Material makes it a checkbox, which could be unchecked.
             .semantics { role = Role.RadioButton },

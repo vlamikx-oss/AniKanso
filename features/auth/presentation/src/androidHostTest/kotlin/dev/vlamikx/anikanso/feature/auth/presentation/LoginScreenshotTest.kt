@@ -27,4 +27,29 @@ class LoginScreenshotTest : ScreenshotTest() {
 
     @Test
     fun failed() = captureFormFactors("LoginScreen_Failed") { LoginFailedPreview() }
+
+    @Test
+    fun desktopSteps() = captureFormFactors("TokenLoginScreen_Steps") { TokenLoginPreview() }
+
+    @Test
+    fun desktopLoggingIn() = captureFormFactors("TokenLoginScreen_LoggingIn") { TokenLoginLoggingInPreview() }
+
+    @Test
+    fun desktopNotAToken() = captureFormFactors("TokenLoginScreen_NotAToken") { TokenLoginNotATokenPreview() }
+
+    @Test
+    fun desktopRefused() = captureFormFactors("TokenLoginScreen_Refused") { TokenLoginRefusedPreview() }
+
+    @Test
+    fun desktopOffline() = captureFormFactors("TokenLoginScreen_Offline") { TokenLoginOfflinePreview() }
+
+    @Test
+    fun desktopNotAnswering() = captureFormFactors("TokenLoginScreen_NotAnswering") { TokenLoginNotAnsweringPreview() }
+
+    @Test
+    fun desktopKeyringLocked() =
+        captureFormFactors("TokenLoginScreen_KeyringLocked") { TokenLoginKeyringLockedPreview() }
+
+    @Test
+    fun desktopFailed() = captureFormFactors("TokenLoginScreen_Failed") { TokenLoginFailedPreview() }
 }

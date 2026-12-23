@@ -20,7 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
-import kotlin.system.exitProcess
 
 private const val WINDOW_TITLE = "AniKanso"
 
@@ -70,8 +69,8 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
         runBlocking { graph.settingsStore.saveWindowPlacement(windowState, floatingBounds?.value) }
             .onFailure { log.w(it) { "The window's placement couldn't be kept for the next launch." } }
     }
-    // What `application` does by itself otherwise: Swing's threads would keep the process running.
-    exitProcess(exitCode)
+    // Swing's threads keep the process running, so something has to end it. Letting `application` do it can hang.
+    endProcess(exitCode)
 }
 
 /** The bounds of every screen, in the units of a window's position. */

@@ -9,4 +9,16 @@
     <string name="login_cancelled_line">Die Seite von AniList wurde geschlossen, bevor du AniKanso zugelassen hast.</string>
     <string name="login_failed">Anmeldung fehlgeschlagen</string>
     <string name="login_try_again">Erneut versuchen</string>
+    <string name="token_login_title">Mit AniList anmelden</string>
+    <string name="token_login_step_open">AniList öffnen und AniKanso zulassen</string>
+    <string name="token_login_open">AniList öffnen</string>
+    <string name="token_login_copy_link">Link kopieren</string>
+    <string name="token_login_step_paste">Das Token einfügen, das AniList anzeigt</string>
+    <string name="token_login_token">Token</string>
+    <string name="token_login_show">Token anzeigen</string>
+    <string name="token_login_hide">Token verbergen</string>
+    <string name="token_login_button">Anmelden</string>
+    <string name="token_login_not_a_token">Das ist kein AniList-Token</string>
+    <string name="token_login_refused">Anmeldung mit diesem Token fehlgeschlagen. Hol dir ein neues</string>
+    <string name="token_login_keyring_locked">Dein Schlüsselbund ist gesperrt. Entsperre ihn, um dich anzumelden</string>
 </resources>

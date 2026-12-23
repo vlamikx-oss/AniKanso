@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
@@ -22,9 +23,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -104,6 +107,18 @@ class SearchFieldTest {
         onNodeWithText("Studios").assertIsDisplayed()
     }
 
+    @Test
+    fun theSelectedChipKeepsTheMarginWhenItScrollsIntoView() = runComposeUiTest {
+        setContent {
+            Column(Modifier.width(200.dp).testTag(CHIPS)) {
+                Chips(selected = "Studios", contentPadding = PaddingValues(horizontal = 16.dp))
+            }
+        }
+
+        val end = onNodeWithTag(CHIPS).getBoundsInRoot().right
+        onNodeWithText("Studios").getBoundsInRoot().right.assertIsEqualTo(end - 16.dp, "end of the chip")
+    }
+
     private fun ComposeUiTest.showField(focusOnOpen: Boolean = false) = setContent { Field(focusOnOpen) }
 
     @Composable
@@ -119,14 +134,20 @@ class SearchFieldTest {
     }
 
     @Composable
-    private fun Chips(selected: String, onSelect: (String) -> Unit = {}) {
+    private fun Chips(
+        selected: String,
+        contentPadding: PaddingValues = PaddingValues(),
+        onSelect: (String) -> Unit = {},
+    ) {
         ChoiceChips(
             options = persistentListOf("Anime", "Manga", "Characters", "Staff", "Studios"),
             selected = selected,
             onSelect = onSelect,
             label = { it },
+            contentPadding = contentPadding,
         )
     }
 }
 
 private const val FIELD = "field"
+private const val CHIPS = "chips"
