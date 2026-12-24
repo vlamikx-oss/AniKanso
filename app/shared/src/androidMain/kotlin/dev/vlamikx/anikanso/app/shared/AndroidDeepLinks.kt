@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import android.app.Activity
 import android.content.Intent
 import android.view.View
 import android.view.ViewTreeObserver
@@ -19,27 +20,35 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
- * The deep links an activity receives, such as `anikanso://app/character/42` (ADR-0033). [scheme] and [host] are the
- * ones the manifest's intent filter declares. Create one per activity, and pass it to [App].
+ * The deep links [activity] receives, such as `anikanso://app/character/42` (ADR-0033). [scheme] and [host] are the ones
+ * the manifest's intent filter declares. Create one in each `onCreate`, and pass it to [App].
  */
-class AndroidDeepLinks(graph: AppGraphBase, private val scheme: String, private val host: String) {
+class AndroidDeepLinks(
+    private val activity: Activity,
+    graph: AppGraphBase,
+    private val scheme: String,
+    private val host: String,
+) {
 
     private val codec = DeepLinkCodec(graph.navKeySerializers)
     private val arrived = Channel<NavKey>(Channel.CONFLATED)
 
-    internal var openedLink: NavKey? = null
-        private set
+    /**
+     * The link in the activity's intent, also when the activity is recreated. A restored back stack ignores it, and the
+     * saved state alone doesn't tell whether there is one: an activity recreated before the app first drew saved none.
+     */
+    internal val openedLink: NavKey? = read(activity.intent)
 
     internal val newLinks: Flow<NavKey> = arrived.receiveAsFlow()
 
-    /** Call from `onCreate` when there's no saved state: a restored back stack already holds the link. */
-    fun opened(intent: Intent) {
-        openedLink = read(intent)
-    }
-
-    /** Call from `onNewIntent`, which a `singleTop` activity gets for a link that arrives while it runs. */
+    /**
+     * Call from `onNewIntent`, which a `singleTop` activity gets for a link that arrives while it runs. The activity
+     * keeps the link's intent, for when it is recreated before the app could open the link.
+     */
     fun arrived(intent: Intent) {
-        read(intent)?.let(arrived::trySend)
+        val link = read(intent) ?: return
+        activity.intent = intent
+        arrived.trySend(link)
     }
 
     /**

@@ -107,6 +107,21 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun aRedirectThatArrivesTwiceCountsOnce() = runViewModelTest {
+        val viewModel = viewModel()
+        viewModel.test {
+            opensPage(viewModel, login = 1)
+
+            repeat(2) { waitingLogin.arrived(approval(login = 1)) }
+
+            assertEquals(LoginState.LoggingIn, awaitState())
+            repository.answer.complete(Result.success(Unit))
+            assertEquals(LoginSideEffect.Close, awaitSideEffect())
+        }
+        assertEquals(listOf("token-1"), repository.checked)
+    }
+
+    @Test
     fun aTokenAniListDidNotAnswerAboutIsCheckedAgain() = runViewModelTest {
         val failures = listOf(
             AppError.Network() to LoadFailure.Offline,

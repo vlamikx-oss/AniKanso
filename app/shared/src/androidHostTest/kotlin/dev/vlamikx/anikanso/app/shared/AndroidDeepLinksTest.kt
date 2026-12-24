@@ -1,0 +1,270 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.app.shared
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.navigation3.runtime.NavKey
+import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.navigation.EntryInstaller
+import dev.vlamikx.anikanso.feature.auth.api.Session
+import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
+import dev.vlamikx.anikanso.feature.home.api.HomeKey
+import dev.vlamikx.anikanso.feature.library.api.LibraryKey
+import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
+import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
+import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
+import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowChoreographer
+import java.time.Duration
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The deep links of an activity that the system recreates, before and after the app has drawn anything. The app is the
+ * real one, on plain pages instead of the Features' screens, and it is empty until a test calls [LinkApp.start].
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Build.VERSION_CODES.S]) // The app's minSdk.
+class AndroidDeepLinksTest {
+
+    private var running: ActivityController<LinkActivity>? = null
+
+    /** Frames wait for the clock, which [idle] moves, so an animation can't keep the main thread busy. */
+    @BeforeTest
+    fun pauseFrames() = ShadowChoreographer.setPaused(true)
+
+    @BeforeTest
+    fun newApp() {
+        app = LinkApp(RuntimeEnvironment.getApplication())
+    }
+
+    /** Compose's dispatcher is the process's, so what a test leaves waiting in it would stop the next one's app. */
+    @AfterTest
+    fun closeApp() {
+        running?.pause()?.stop()?.destroy()
+        idle()
+    }
+
+    @Test
+    fun `a link that starts the app survives a recreation before the first frame`() {
+        val activity = open(link("/settings")).recreated()
+        assertEquals(emptyList(), app.shown, "nothing is drawn yet")
+
+        app.start()
+
+        assertEquals(listOf<NavKey>(SettingsKey, HomeKey), activity.wayBack())
+    }
+
+    @Test
+    fun `it survives the end of the process before the first frame`() {
+        val activity = open(link("/settings")).afterProcessDeath()
+
+        app.start()
+
+        assertEquals(listOf<NavKey>(SettingsKey, HomeKey), activity.wayBack())
+    }
+
+    @Test
+    fun `it opens once, however often the activity starts again after that`() {
+        app.start()
+        var activity = open(link("/settings")).recreated().recreated()
+        assertEquals(listOf<NavKey>(SettingsKey, HomeKey), activity.wayBack())
+
+        activity = activity.recreated()
+        assertEquals(listOf<NavKey>(HomeKey), app.shown)
+
+        activity.afterProcessDeath()
+        assertEquals(listOf<NavKey>(HomeKey), app.shown)
+    }
+
+    @Test
+    fun `a link that arrives before the first frame survives a recreation too`() {
+        val activity = open(link("/settings")).newIntent(link("/library")).recreated()
+
+        app.start()
+
+        assertEquals(listOf<NavKey>(LibraryKey, HomeKey), activity.wayBack())
+    }
+
+    @Test
+    fun `a link that arrives while the app runs opens once`() {
+        app.start()
+        val activity = open(Intent(Intent.ACTION_MAIN)).newIntent(link("/settings"))
+        idle()
+        assertEquals(listOf<NavKey>(SettingsKey, HomeKey), activity.wayBack())
+
+        activity.recreated()
+
+        assertEquals(listOf<NavKey>(HomeKey), app.shown)
+    }
+
+    /** As `LoginRedirectActivity` does: the intent that brings the app back links nowhere. */
+    @Test
+    fun `the way back from a login neither opens a page nor loses the link`() {
+        val activity = open(link("/settings")).newIntent(Intent()).recreated()
+
+        app.start()
+
+        assertEquals(listOf<NavKey>(SettingsKey, HomeKey), activity.wayBack())
+    }
+
+    @Test
+    fun `a login's return link opens nothing, and the activity doesn't keep it`() {
+        val redirect = Intent(Intent.ACTION_VIEW, Uri.parse("$SCHEME://auth#access_token=made-up"))
+        val activity = open(Intent(Intent.ACTION_MAIN)).newIntent(redirect)
+        assertEquals(null, activity.get().intent.data)
+
+        activity.recreated()
+        app.start()
+
+        assertEquals(listOf<NavKey>(HomeKey), app.shown)
+    }
+
+    @Test
+    fun `the app opened again from recents doesn't follow its old link`() {
+        app.start()
+
+        open(link("/settings").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)).recreated()
+
+        assertEquals(listOf<NavKey>(HomeKey), app.shown)
+    }
+
+    private fun link(path: String) = Intent(Intent.ACTION_VIEW, Uri.parse("$SCHEME://$HOST$path"))
+
+    private fun open(intent: Intent, saved: Bundle? = null): ActivityController<LinkActivity> {
+        val controller = Robolectric.buildActivity(LinkActivity::class.java, intent)
+        running = if (saved == null) controller.setup() else controller.setup(saved)
+        idle()
+        return controller
+    }
+
+    /** What a rotation does: a new activity gets the state the old one saved, and the intent it had by then. */
+    private fun ActivityController<LinkActivity>.recreated() = startedAgain(get().intent)
+
+    /** The same, but the system knows only the intent that first started the activity. */
+    private fun ActivityController<LinkActivity>.afterProcessDeath() = startedAgain(intent)
+
+    private fun ActivityController<LinkActivity>.startedAgain(intent: Intent): ActivityController<LinkActivity> {
+        val saved = Bundle()
+        pause().stop().saveInstanceState(saved).destroy()
+        idle()
+        return open(intent, saved)
+    }
+
+    /** The screen that is open, and those that Back leads to. */
+    private fun ActivityController<LinkActivity>.wayBack(): List<NavKey> = buildList {
+        idle()
+        add(app.shown.single())
+        while (last() != HomeKey) {
+            get().onBackPressedDispatcher.onBackPressed()
+            idle()
+            add(app.shown.single())
+        }
+    }
+}
+
+/** What the activities of a test show. It is the process's, as the graph is, so it outlives them. */
+private lateinit var app: LinkApp
+
+private class LinkApp(context: Context) {
+
+    private val started = CompletableDeferred<Unit>()
+
+    /** The screens drawn right now. */
+    val shown = mutableListOf<NavKey>()
+
+    private val sample = createAppGraph(
+        context,
+        offlineSample = true,
+        aniListClientId = "1",
+        versionName = "0.1.0",
+        versionCode = 1000,
+    )
+
+    val graph: AppGraphBase = object : AppGraphBase by sample {
+        override val entryInstallers = setOf(
+            EntryInstaller {
+                entry<HomeKey> { Page(it) }
+                entry<DiscoverKey> { Page(it) }
+                entry<ProfileKey> { Page(it) }
+                entry<LibraryKey> { Page(it) }
+                entry<SettingsKey> { Page(it) }
+            },
+        )
+
+        override val session = object : Session by FakeSession() {
+            override suspend fun awaitState(): SessionState {
+                started.await()
+                return state.value
+            }
+        }
+
+        override val settingsRepository = object : SettingsRepository by sample.settingsRepository {
+            override fun theme() = flowOf(ThemeSetting.System)
+            override fun color() = flowOf(ColorSetting.Vermilion)
+            override fun pureBlack() = flowOf(false)
+        }
+    }
+
+    /** The settings and the Session are read, so there is something to draw from now on. */
+    fun start() {
+        started.complete(Unit)
+        idle()
+    }
+
+    @Composable
+    private fun Page(key: NavKey) {
+        DisposableEffect(key) {
+            shown += key
+            onDispose { shown -= key }
+        }
+    }
+}
+
+/** Does with its intents what `MainActivity` does. */
+class LinkActivity : ComponentActivity() {
+
+    private lateinit var deepLinks: AndroidDeepLinks
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        deepLinks = AndroidDeepLinks(this, app.graph, SCHEME, HOST)
+        setContent { App(app.graph, deepLinks) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        deepLinks.arrived(intent)
+    }
+}
+
+/** Runs two seconds, longer than one screen takes to replace another. A paused frame needs a step of the clock each. */
+private fun idle() = repeat(FRAMES) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MILLIS)) }
+
+private const val FRAMES = 125
+private const val FRAME_MILLIS = 16L
+private const val SCHEME = "anikanso-test"
+private const val HOST = "app"
