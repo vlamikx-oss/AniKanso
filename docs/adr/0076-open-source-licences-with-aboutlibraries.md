@@ -1,6 +1,6 @@
 # 0076. Open-source licences: AboutLibraries, built offline, one committed text per licence
 
-Status: accepted (2026-12-19)
+Status: accepted (2026-12-19), amended 2026-12-24 (below)
 
 ## Context
 Settings' About section lists the open-source libraries the app ships, on Android and the desktop (the Settings

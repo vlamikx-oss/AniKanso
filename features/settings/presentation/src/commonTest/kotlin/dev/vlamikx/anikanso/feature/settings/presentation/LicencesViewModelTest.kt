@@ -45,6 +45,21 @@ class LicencesViewModelTest {
     }
 
     @Test
+    fun aClickOpensTheLicencesOfALibraryAndClosingReturnsToTheList() = runViewModelTest {
+        val viewModel = viewModel()
+
+        viewModel.test {
+            awaitState()
+            val library = awaitState().libraries.last()
+
+            viewModel.onEvent(LicencesEvent.LibraryClicked(library.uniqueId))
+            assertEquals(library, awaitState().open)
+            viewModel.onEvent(LicencesEvent.LicenceClosed)
+            assertEquals(null, awaitState().open)
+        }
+    }
+
+    @Test
     fun theBackButtonLeavesTheList() = runViewModelTest {
         val viewModel = viewModel()
 
@@ -55,6 +70,12 @@ class LicencesViewModelTest {
             viewModel.onEvent(LicencesEvent.BackClicked)
             assertEquals(LicencesSideEffect.GoBack, awaitSideEffect())
         }
+    }
+
+    /** Every State is logged in a debug build. */
+    @Test
+    fun theStateIsLoggedWithoutTheTextsOfTheLicences() {
+        assertEquals("LicencesState(libraries=4, open=null)", LicencesState(PreviewLibraries).toString())
     }
 
     private fun TestScope.viewModel() = LicencesViewModel(

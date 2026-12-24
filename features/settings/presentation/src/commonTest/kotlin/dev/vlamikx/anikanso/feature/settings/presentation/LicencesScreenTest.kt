@@ -3,6 +3,10 @@
 
 package dev.vlamikx.anikanso.feature.settings.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -116,6 +120,20 @@ class LicencesScreenTest {
     }
 
     private fun ComposeUiTest.show(state: LicencesState = LicencesState(PreviewLibraries)) = setContent {
-        AniKansoTheme(colorSource = ColorSource.Vermilion) { LicencesScreen(state, onEvent = { events += it }) }
+        // Opens and closes a licence as the ViewModel does.
+        var shown by remember { mutableStateOf(state) }
+        AniKansoTheme(colorSource = ColorSource.Vermilion) {
+            LicencesScreen(shown, onEvent = { event ->
+                events += event
+                when (event) {
+                    is LicencesEvent.LibraryClicked ->
+                        shown = shown.copy(open = state.libraries.single { it.uniqueId == event.id })
+
+                    LicencesEvent.LicenceClosed -> shown = shown.copy(open = null)
+
+                    LicencesEvent.BackClicked -> Unit
+                }
+            })
+        }
     }
 }

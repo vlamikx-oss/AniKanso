@@ -45,6 +45,12 @@ internal class LicencesViewModel(
     override fun processEvent(event: LicencesEvent) {
         when (event) {
             LicencesEvent.BackClicked -> emitSideEffect(LicencesSideEffect.GoBack)
+
+            is LicencesEvent.LibraryClicked -> updateState {
+                copy(open = libraries.find { it.uniqueId == event.id })
+            }
+
+            LicencesEvent.LicenceClosed -> updateState { copy(open = null) }
         }
     }
 

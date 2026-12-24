@@ -21,11 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -56,7 +52,6 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LicencesScreen(state: LicencesState, onEvent: (LicencesEvent) -> Unit, modifier: Modifier = Modifier) {
-    var openId by rememberSaveable { mutableStateOf<String?>(null) }
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.LICENCES_SCREEN),
         topBar = {
@@ -66,16 +61,17 @@ internal fun LicencesScreen(state: LicencesState, onEvent: (LicencesEvent) -> Un
             )
         },
     ) { contentPadding ->
-        LibraryList(state, onOpen = { openId = it.uniqueId }, contentPadding)
+        LibraryList(state, onOpen = { onEvent(LicencesEvent.LibraryClicked(it.uniqueId)) }, contentPadding)
     }
-    state.libraries.firstOrNull { it.uniqueId == openId }?.let { library ->
-        LicenceDialog(library, onDismiss = { openId = null })
+    state.open?.let { library ->
+        LicenceDialog(library, onDismiss = { onEvent(LicencesEvent.LicenceClosed) })
     }
 }
 
 @Composable
 private fun LibraryList(state: LicencesState, onOpen: (Library) -> Unit, contentPadding: PaddingValues) {
-    val libraries = remember(state) { Libs(state.libraries, state.libraries.flatMapTo(mutableSetOf()) { it.licenses }) }
+    val libraries =
+        remember(state.libraries) { Libs(state.libraries, state.libraries.flatMapTo(mutableSetOf()) { it.licenses }) }
     val typography = MaterialTheme.typography
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The list itself is as wide as the window, so the wheel also scrolls it from beside its one column.

@@ -46,6 +46,13 @@ class CheckLicencesTest {
     }
 
     @Test
+    fun `a licence that only a library names has no text either`() {
+        val violation = violations(definitions(library("a:one", "MTI"))).single()
+
+        assertContains(violation, "the licence \"MTI\" (no address) of a:one has no committed text")
+    }
+
+    @Test
     fun `names a library without a licence`() {
         val violation = violations(definitions(library("a:one"))).single()
 

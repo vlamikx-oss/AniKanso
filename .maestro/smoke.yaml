@@ -41,8 +41,10 @@ appId: dev.vlamikx.anikanso
 - extendedWaitUntil:
     visible:
       id: settings-licences-list
-      containsDescendants:
-        - text: Activity
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      text: Activity
     timeout: 90000
 - takeScreenshot: licences
 # Discover, by its item in the navigation bar.

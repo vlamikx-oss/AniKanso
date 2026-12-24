@@ -251,7 +251,7 @@ mv "$work/catalog.tmp" "$work/gradle/libs.versions.toml"
 expect AF-BUILD-01 "android-minSdk 23 is below the minSdk"
 
 rm "$work/app/shared/aboutlibraries/licenses/MIT.json"
-expect AF-BUILD-03 "the licence \"MIT License\""
+expect AF-BUILD-03 "as MIT.json"
 
 put features/settings/presentation/src/commonMain/composeResources/values-eo/strings.xml '<resources />'
 expect AF-L10N-01 "Locale 'eo' is translated"

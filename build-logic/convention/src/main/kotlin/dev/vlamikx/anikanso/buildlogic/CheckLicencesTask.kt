@@ -76,7 +76,9 @@ internal fun shippedLibraries(definitions: String): List<ShippedLibrary> {
         ShippedLibrary(
             library["uniqueId"] as String,
             (library["licenses"] as List<*>).map {
-                licences.getValue(it as String)
+                // An ID in a `libraries/` file that no licence has: AboutLibraries passes it on as it is.
+                val key = it as String
+                licences[key] ?: ShippedLicence(key, name = key, url = null, hasText = false)
             },
         )
     }
