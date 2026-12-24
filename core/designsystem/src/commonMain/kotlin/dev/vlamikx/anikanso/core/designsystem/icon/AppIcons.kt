@@ -41,6 +41,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_close
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_close_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_cloud_off
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_cloud_off_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_cloud_upload
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_cloud_upload_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_collections_bookmark
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_collections_bookmark_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_content_copy
@@ -249,6 +251,9 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     OpenInBrowser(Res.drawable.symbol_open_in_new, Res.drawable.symbol_open_in_new_fill),
     StandardLayout(Res.drawable.symbol_view_agenda, Res.drawable.symbol_view_agenda_fill),
     CompactLayout(Res.drawable.symbol_view_list, Res.drawable.symbol_view_list_fill),
+
+    /** Changes that AniList doesn't have yet. */
+    WaitingToSync(Res.drawable.symbol_cloud_upload, Res.drawable.symbol_cloud_upload_fill),
 
     // The state component
     Offline(Res.drawable.symbol_wifi_off, Res.drawable.symbol_wifi_off_fill),

@@ -21,8 +21,11 @@ import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
+import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
+import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
 class LibraryViewModelTest {
@@ -42,6 +46,8 @@ class LibraryViewModelTest {
     private val repository = FakeLibraryRepository()
     private var settings = FakeLibrarySettings()
     private val deviceSettings = FakeDeviceSettings()
+    private val actions = FakeLibraryEntryActions()
+    private val outbox = FakeLibraryOutbox()
     private val sync = FakeSync()
 
     private val watching = libraryRow(id = 1, MediaListStatus.CURRENT)
@@ -272,8 +278,192 @@ class LibraryViewModelTest {
         }
     }
 
-    private fun TestScope.openViewModel(): LibraryViewModel =
-        LibraryViewModel(session, repository, settings, deviceSettings, sync, testClock()).also { runCurrent() }
+    @Test
+    fun plusOneGoesToTheLibrary() = runViewModelTest {
+        repository.rows.value = listOf(watching)
+        val viewModel = openViewModel()
+
+        viewModel.onEvent(LibraryEvent.PlusOneClicked(mediaId = 1))
+        runCurrent()
+
+        assertEquals(listOf(1), actions.incremented)
+    }
+
+    @Test
+    fun rowsHoldStillWhileTheirContentsChange() = runViewModelTest {
+        val second = libraryRow(id = 4, MediaListStatus.CURRENT)
+        repository.rows.value = listOf(watching, second, planned)
+        val viewModel = openViewModel()
+
+        // The second is now the last updated, the first has left the tab, and another has joined it.
+        repository.rows.value =
+            listOf(second.copy(progress = 4), planned.copy(status = MediaListStatus.CURRENT), completed)
+        runCurrent()
+
+        val items = viewModel.page.loaded.items
+        assertEquals(
+            listOf(
+                Triple(1, MediaListStatus.COMPLETED, true),
+                Triple(4, MediaListStatus.CURRENT, false),
+            ),
+            items.map { Triple(it.media.id, it.status, it.showStatus) },
+        )
+        assertEquals(4, items.last().progress)
+
+        // One that is no longer in the Library goes at once.
+        repository.rows.value = listOf(second)
+        runCurrent()
+        assertEquals(listOf(4), viewModel.page.shownIds)
+    }
+
+    @Test
+    fun theTabStaysOpenOnceItsLastRowLeft() = runViewModelTest {
+        repository.rows.value = listOf(planned, watching)
+        settings = settingsOn(MediaListStatus.CURRENT)
+        val viewModel = openViewModel()
+
+        repository.rows.value = listOf(planned, completed)
+        runCurrent()
+
+        assertEquals(LibraryTab.Status(MediaListStatus.CURRENT), viewModel.page.loaded.selected)
+        assertEquals(listOf(1), viewModel.page.shownIds)
+    }
+
+    @Test
+    fun aNewVisitReadsTheRowsAnew() {
+        val planning = LibraryEvent.TabPicked(LibraryTab.Status(MediaListStatus.PLANNING))
+        val watchingTab = LibraryEvent.TabPicked(LibraryTab.Status(MediaListStatus.CURRENT))
+        val visits = mapOf<String, TestScope.(LibraryViewModel) -> Unit>(
+            "another tab" to { viewModel ->
+                viewModel.onEvent(planning)
+                runCurrent()
+                viewModel.onEvent(watchingTab)
+            },
+            "the other type" to { viewModel ->
+                viewModel.onEvent(LibraryEvent.TypePicked(MediaType.MANGA))
+                runCurrent()
+                viewModel.onEvent(LibraryEvent.TypePicked(MediaType.ANIME))
+            },
+            "a pick in the bar" to { viewModel -> viewModel.onEvent(LibraryEvent.Shown(picks = 2)) },
+            "a finished Sync" to { _ ->
+                sync.status.value = SyncStatus(lastOutcome = SyncOutcome.Done, lastFinishedAt = TestStart)
+            },
+        )
+        for ((name, visit) in visits) {
+            sync.status.value = SyncStatus()
+            runViewModelTest {
+                val viewModel = openWithAChangedRow()
+
+                visit(viewModel)
+                runCurrent()
+
+                assertEquals(listOf(4, 2), viewModel.page.shownIds, name)
+            }
+        }
+    }
+
+    @Test
+    fun whatIsNoNewVisitLeavesTheRows() = runViewModelTest {
+        val viewModel = openWithAChangedRow()
+
+        // Back from a screen above, the same tab again, a Sync that couldn't finish, and a Session that lapses.
+        viewModel.onEvent(LibraryEvent.Shown(picks = 1))
+        viewModel.onEvent(LibraryEvent.TabPicked(LibraryTab.Status(MediaListStatus.CURRENT)))
+        runCurrent()
+        sync.status.value = SyncStatus(running = true)
+        runCurrent()
+        sync.status.value = SyncStatus(lastOutcome = SyncOutcome.TemporaryFailure(Reason.Offline))
+        runCurrent()
+        session.state.value = SessionState.Lapsed(viewerId = 7)
+        runCurrent()
+        session.state.value = SessionState.LoggedIn(viewerId = 7)
+        runCurrent()
+
+        assertEquals(listOf(1, 4), viewModel.page.shownIds)
+    }
+
+    @Test
+    fun pickingTheTabThatIsOpenByDefaultLeavesTheRows() = runViewModelTest {
+        repository.rows.value = listOf(watching, planned)
+        val viewModel = openViewModel()
+        repository.rows.value = listOf(watching, planned.copy(status = MediaListStatus.CURRENT))
+        runCurrent()
+
+        viewModel.onEvent(LibraryEvent.TabPicked(LibraryTab.Status(MediaListStatus.CURRENT)))
+        runCurrent()
+
+        assertEquals(listOf(1), viewModel.page.shownIds)
+    }
+
+    @Test
+    fun changesShowOnceTheOldestHasWaitedAMinute() = runViewModelTest {
+        val viewModel = openViewModel()
+
+        outbox.pending.value = PendingEdits(count = 1, oldestEditedAt = TestStart)
+        advanceTimeBy(30.seconds)
+        outbox.pending.value = PendingEdits(count = 2, oldestEditedAt = TestStart)
+        advanceTimeBy(30.seconds)
+        assertEquals(0, viewModel.page.waitingChanges)
+
+        runCurrent()
+        assertEquals(2, viewModel.page.waitingChanges)
+
+        // One more shows at once, and the next ones start over when all of those were sent.
+        outbox.pending.value = PendingEdits(count = 3, oldestEditedAt = TestStart)
+        runCurrent()
+        assertEquals(3, viewModel.page.waitingChanges)
+        outbox.pending.value = null
+        runCurrent()
+        assertEquals(0, viewModel.page.waitingChanges)
+    }
+
+    @Test
+    fun changesFromBeforeTheAppStartedShowAtOnce() = runViewModelTest {
+        outbox.pending.value = PendingEdits(count = 1, oldestEditedAt = TestStart - 5.minutes)
+
+        assertEquals(1, openViewModel().page.waitingChanges)
+    }
+
+    @Test
+    fun aClockSetBackHidesTheChangesForAMinuteAtMost() = runViewModelTest {
+        outbox.pending.value = PendingEdits(count = 1, oldestEditedAt = TestStart + 60.minutes)
+        val viewModel = openViewModel()
+
+        advanceTimeBy(1.minutes)
+        runCurrent()
+
+        assertEquals(1, viewModel.page.waitingChanges)
+    }
+
+    private val completed get() = watching.copy(status = MediaListStatus.COMPLETED)
+
+    private fun settingsOn(status: MediaListStatus) =
+        FakeLibrarySettings(LibrarySelection(MediaType.ANIME, mapOf(MediaType.ANIME to LibraryTab.Status(status))))
+
+    /** The Library as picked once in the bar, after its first row was completed and another joined the open tab. */
+    private fun TestScope.openWithAChangedRow(): LibraryViewModel {
+        val second = libraryRow(id = 4, MediaListStatus.CURRENT)
+        val another = libraryRow(id = 5, MediaListStatus.PLANNING)
+        settings = settingsOn(MediaListStatus.CURRENT)
+        repository.rows.value = listOf(watching, second, planned, another, manga)
+        val viewModel = openViewModel()
+        viewModel.onEvent(LibraryEvent.Shown(picks = 1))
+        runCurrent()
+        repository.rows.value =
+            listOf(completed, second, planned.copy(status = MediaListStatus.CURRENT), another, manga)
+        runCurrent()
+        assertEquals(listOf(1, 4), viewModel.page.shownIds)
+        return viewModel
+    }
+
+    private fun TestScope.openViewModel(): LibraryViewModel = LibraryViewModel(
+        session,
+        OpenLibraryPage(repository, settings, sync),
+        deviceSettings,
+        LibraryEdits(actions, outbox, testClock()),
+        sync,
+        testClock(),
+    ).also { runCurrent() }
 
     private val LibraryViewModel.page get() = assertIs<LibraryState.Viewer>(state.value)
 

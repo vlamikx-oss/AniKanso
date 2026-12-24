@@ -30,6 +30,7 @@ class Navigator internal constructor(
     internal val destinations: List<NavKey>,
     internal val backStacks: List<NavBackStack<NavKey>>,
     current: MutableIntState,
+    private val picks: List<MutableIntState> = destinations.map { mutableIntStateOf(0) },
 ) {
     internal var current by current
         private set
@@ -69,8 +70,15 @@ class Navigator internal constructor(
     fun switchTo(destination: NavKey) {
         val index = destinations.indexOf(destination)
         require(index >= 0) { "$destination isn't a destination of the navigation bar." }
+        picks[index].intValue++
         if (index == current) closeAllAboveDestination() else current = index
     }
+
+    /**
+     * How many times [switchTo] led to [destination]. A screen that shows a new visit differently from a return from a
+     * screen above it tells the two apart by this.
+     */
+    fun picksOf(destination: NavKey): Int = picks[destinations.indexOf(destination)].intValue
 
     /**
      * Opens the screen a deep link leads to on top of the current one, unless it is that one. A link to a destination
@@ -118,7 +126,8 @@ fun rememberNavigator(
         @Suppress("SpreadOperator") // The API takes varargs; the copy is a key or two, once.
         key(destination) { rememberNavBackStack(configuration, *keys.toTypedArray()) }
     }
-    return remember(current, backStacks) { Navigator(destinations, backStacks, current) }
+    val picks = destinations.map { key(it) { rememberSaveable { mutableIntStateOf(0) } } }
+    return remember(current, backStacks, picks) { Navigator(destinations, backStacks, current, picks) }
 }
 
 /**

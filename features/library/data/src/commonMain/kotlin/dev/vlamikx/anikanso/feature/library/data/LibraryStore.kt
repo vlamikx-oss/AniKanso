@@ -9,15 +9,24 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryRows
 import dev.vlamikx.anikanso.core.database.LibraryMediaEntity
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
+import dev.vlamikx.anikanso.core.database.PendingEditEntity
+import dev.vlamikx.anikanso.core.database.PendingField
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.zacsweers.metro.Inject
 import kotlin.time.Instant
 
-/** Writes what AniList gave of the Viewer's Library to all the tables it goes to. */
+/**
+ * Writes what AniList gave of the Viewer's Library to all the tables it goes to, under the Pending edits: what waits to
+ * be sent stays as the Viewer left it (ADR-0066).
+ */
 @Inject
 internal class LibraryStore(private val database: AppDatabase) {
 
     /**
      * Writes the [entries] and removes the [gone] ones, in one transaction with [sync], which stays as it was when null.
+     * An entry with a Pending edit isn't removed: sending the edit finds out that it is gone. One that was deleted here
+     * doesn't come back.
+     *
      * It writes nothing once the Viewer's data was wiped, or is someone else's: they logged out while AniList was
      * answering.
      */
@@ -32,8 +41,9 @@ internal class LibraryStore(private val database: AppDatabase) {
             val isTheirs = database.viewerDao().id() == viewerId
             if (isTheirs) {
                 database.catalogueDao().upsert(media = entries.map { it.media })
-                database.libraryWriteDao().upsert(rows)
-                database.libraryWriteDao().delete(gone)
+                val pending = database.libraryEditWriteDao().pending().groupBy { it.mediaId }
+                database.libraryWriteDao().upsert(rows.mapNotNull { it.under(pending[it.entry.mediaId].orEmpty()) })
+                database.libraryWriteDao().delete(gone - pending.keys)
                 sync?.let { database.libraryWriteDao().setSync(it) }
             }
             isTheirs
@@ -47,7 +57,7 @@ internal class LibraryStore(private val database: AppDatabase) {
  * a media that was removed and added again between two requests has two.
  */
 internal fun List<RemoteLibraryEntry>.onePerMedia(): List<RemoteLibraryEntry> =
-    groupBy { it.entry.mediaId }.values.map { same -> same.maxBy { it.entry.entryId } }
+    groupBy { it.entry.mediaId }.values.map { same -> same.maxWith(compareBy { it.entry.entryId }) }
 
 /** When the last changed of the [entries] did, by AniList's clock, or null when it knows that of none. */
 internal fun newestChange(entries: List<RemoteLibraryEntry>): Instant? =
@@ -55,11 +65,18 @@ internal fun newestChange(entries: List<RemoteLibraryEntry>): Instant? =
 
 private fun RemoteLibraryEntry.toRows() = LibraryEntryRows(
     entry = entry,
-    media = LibraryMediaEntity(entry.mediaId, synonyms, searchText()),
+    media = LibraryMediaEntity(entry.mediaId, synonyms, media.searchText(synonyms)),
     genres = media.genres.toSet(),
     customLists = customLists,
 )
 
-/** The titles and the synonyms, folded, one per line, so that no match runs from one into the next. */
-private fun RemoteLibraryEntry.searchText(): String =
-    (with(media.title) { listOfNotNull(romaji, english, native) } + synonyms).joinToString("\n", transform = ::fold)
+/** What to store of these rows with the Pending [edits] on top, or null when the Viewer deleted the entry here. */
+private fun LibraryEntryRows.under(edits: List<PendingEditEntity>): LibraryEntryRows? {
+    if (edits.any { it.field == PendingField.DELETED }) return null
+    val edited = EditableEntry(entry, customLists).withEdits(edits)
+    return copy(entry = edited.entry, customLists = edited.customLists)
+}
+
+/** The titles and the [synonyms], folded, one per line, so that no match runs from one into the next. */
+internal fun MediaCard.searchText(synonyms: List<String>): String =
+    (with(title) { listOfNotNull(romaji, english, native) } + synonyms).joinToString("\n", transform = ::fold)

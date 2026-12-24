@@ -15,8 +15,12 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
+import dev.vlamikx.anikanso.feature.library.api.IncrementResult
+import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
+import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
@@ -99,6 +103,26 @@ class SampleSyncTest {
     }
 
     @Test
+    fun `an episode logged in the sample stays through the next Sync`() = runTest {
+        val graph = createGraphFactory<SampleGraph.Factory>().create(
+            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
+            BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
+        )
+        graph.syncRunner.syncNow()
+        val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows
+            .first { row -> row.media.progressLimit(row.airedEpisodes)?.let { row.progress + 1 < it } ?: true }
+
+        assertEquals(IncrementResult.Progressed, graph.libraryEntryActions.incrementProgress(row.media.id))
+        graph.syncRunner.syncNow()
+
+        val page = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first())
+        // The last updated comes first, and the edit is newer than anything in the sample.
+        assertEquals(row.media.id to row.progress + 1, page.rows.first().run { media.id to progress })
+        assertEquals(1, graph.libraryOutbox.pending.first()?.count)
+        graph.database.close()
+    }
+
+    @Test
     fun `a changed Viewer option applies at once, and the next Sync keeps it`() = runTest {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
@@ -163,6 +187,10 @@ internal interface SampleGraph : AppGraphBase {
     val database: AppDatabase
 
     val libraryRepository: LibraryRepository
+
+    val libraryEntryActions: LibraryEntryActions
+
+    val libraryOutbox: LibraryOutbox
 
     val profileRepository: ProfileRepository
 

@@ -8,13 +8,17 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -74,6 +78,7 @@ class LibraryScreenTest {
         press(listOf(Key.Tab, Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
+        press(listOf(Key.Tab, Key.Enter))
         screenRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
         assertEquals(
@@ -82,6 +87,7 @@ class LibraryScreenTest {
                 LibraryEvent.TabPicked(planning),
                 LibraryEvent.TabPicked(list),
                 LibraryEvent.TitleClicked(mediaId = 1),
+                LibraryEvent.PlusOneClicked(mediaId = 1),
                 LibraryEvent.Refresh,
             ),
             events,
@@ -97,6 +103,42 @@ class LibraryScreenTest {
         repeat(14) { press(listOf(Key.DirectionDown)) }
 
         onNodeWithText("Title 15", substring = true).assertIsFocused().assertIsDisplayed()
+    }
+
+    @Test
+    fun plusOneIsOnTheRowsBeingWatchedAndEndsAtTheLastEpisode() = runComposeUiTest {
+        val rows = listOf(
+            item(1),
+            item(2).copy(status = MediaListStatus.REPEATING, progress = 5),
+            item(3).copy(progress = 12),
+            item(4).copy(status = MediaListStatus.PAUSED, progress = 7),
+        )
+        show(page.copy(content = loaded.copy(items = rows.toImmutableList())))
+
+        onNodeWithContentDescription("Watched episode 6").performClick()
+        onNodeWithContentDescription("Watched episode 13").assertIsNotEnabled()
+        onNodeWithContentDescription("Watched episode 8").assertDoesNotExist()
+
+        assertEquals(listOf<LibraryEvent>(LibraryEvent.PlusOneClicked(mediaId = 2)), events)
+    }
+
+    @Test
+    fun waitingChangesSyncNowOrLogIn() {
+        for ((lapsed, button, event) in listOf(
+            Triple(false, "Sync now", LibraryEvent.Refresh),
+            Triple(true, "Log in", LibraryEvent.LogInClicked),
+        )) {
+            events.clear()
+            runComposeUiTest {
+                // An empty type, so that the only other "Log in" is the banner's.
+                show(page.copy(lapsed = lapsed, waitingChanges = 2, content = LibraryContent.Empty))
+
+                onNodeWithContentDescription("2 changes waiting to sync").performClick()
+                onAllNodesWithText(button).onLast().performClick()
+
+                assertEquals(listOf<LibraryEvent>(event), events)
+            }
+        }
     }
 
     @Test
