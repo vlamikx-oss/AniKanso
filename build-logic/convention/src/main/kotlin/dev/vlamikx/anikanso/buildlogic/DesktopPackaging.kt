@@ -10,7 +10,6 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Exec
@@ -54,6 +53,9 @@ private const val PACKAGE_TIMESTAMP = 1_577_836_800L
 
 /** The app's name: the launcher entry's, the app folder's and its start script's in `bin/`. */
 private const val DESKTOP_APP_NAME = "AniKanso"
+
+/** Where the Compose plugin builds the app folder of the release, in the build folder. It holds nothing else. */
+private const val APP_FOLDER_DIR = "compose/binaries/main-release/app"
 
 /** The name of the `.deb` and `.rpm` package, which `apt` and `dnf` install and remove. */
 private const val LINUX_PACKAGE_NAME = "anikanso"
@@ -116,7 +118,7 @@ internal fun Project.configureDesktopPackaging(desktop: DesktopExtension, versio
     tasks.withType<AbstractCreateAotArchiveTask>().configureEach {
         timeout.set(TRAINING_TIMEOUT)
         // The cache remembers the timestamps, so they are set before the app starts. Actions added later run first.
-        doFirst(SetPackageTimestamps(aotArchiveFile))
+        doFirst(SetPackageTimestamps(layout.buildDirectory.dir(APP_FOLDER_DIR)))
         doFirst(StopWithoutDisplay)
     }
 
@@ -293,12 +295,12 @@ internal abstract class WriteJpackageStandIn : DefaultTask() {
     }
 }
 
-/** Gives every file of the app folder that will hold the AOT cache [cache] the [PACKAGE_TIMESTAMP]. */
-private class SetPackageTimestamps(private val cache: Provider<RegularFile>) : Action<Task> {
+/** Gives every file in [appFolder] the [PACKAGE_TIMESTAMP]. */
+private class SetPackageTimestamps(private val appFolder: Provider<Directory>) : Action<Task> {
     override fun execute(task: Task) {
-        // The cache is lib/app/app.aot in the app folder on Linux, and app/app.aot elsewhere.
-        val appFolder = generateSequence(cache.get().asFile) { it.parentFile }.first { it.name == DESKTOP_APP_NAME }
-        appFolder.walk().filter { it.isFile }.forEach { file ->
+        val folder = appFolder.get().asFile
+        check(folder.isDirectory) { "The app folder isn't at $folder, where the Compose plugin used to build it." }
+        folder.walk().filter { it.isFile }.forEach { file ->
             if (!file.setLastModified(PACKAGE_TIMESTAMP * MILLIS_PER_SECOND)) {
                 throw GradleException("The timestamp of $file can't be changed, which its AOT cache depends on.")
             }

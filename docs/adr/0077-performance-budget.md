@@ -187,8 +187,8 @@ AniList stores images at these sizes:
   no packages, so there `ciDesktopSmoke` starts the app folder alone.
 - **The display.** `scripts/ci/gradle-with-display.sh` runs Gradle under xvfb, in a D-Bus session of its own, so the
   training run never meets the user's keyring. Without a display, packaging stops with a message that names it.
-- **Timed alone.** `ciDesktopSmoke` runs after everything else in the same build, so a compiler next to it can't make
-  a release miss the budget.
+- **Timed alone.** In the same build, `ciDesktopSmoke` runs after the Android app and the packages are built, so a
+  compiler next to it can't make a release miss the budget.
 - **What it brings.** In an Ubuntu 26.04 container with four processors, Home is drawn in a median of 630 ms with the
   cache and 2,030 ms without it. The app folder is 256 MB, and the cache is 70 MB of it.
 - **Rejected:**

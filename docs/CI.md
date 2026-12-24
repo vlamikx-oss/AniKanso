@@ -26,7 +26,8 @@ rewriting the workflow files, nothing else.
   token store on a headless gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the
   packaged desktop app under `xvfb-run`, in a D-Bus session of its own: five times until Home is drawn, whose median
   time goes to the job summary and never fails the job, then once more to load Discover's first Chart from AniList
-  (ADR-0049, ADR-0077). `scripts/ci/install-keyring.sh` installs what the three need. It uploads the reports, test results and the desktop's logs (`reports`), the unsigned release APK with its R8 mapping
+  (ADR-0049, ADR-0077). `scripts/ci/install-keyring.sh` installs what the three need. It uploads the
+  reports, test results and the desktop's logs (`reports`), the unsigned release APK with its R8 mapping
   (`android-release-unsigned`) and the desktop app folder (`desktop-app-linux-x64`).
   The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).
 - `smoke`: the workflow `smoke.yml`, below.
@@ -151,7 +152,7 @@ scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Do
 scripts/ci/gradle-with-display.sh ciAssemble   # the same with no display: needs xvfb-run and dbus-run-session
 scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle skips the task lookup
 ./gradlew ciDesktopKeyring                # Linux only: needs dbus-run-session and gnome-keyring
-./gradlew ciDesktopSmoke                  # needs dbus-run-session; without xvfb-run it opens on your display
+./gradlew ciDesktopSmoke                  # after ciAssemble; needs dbus-run-session, and a display or xvfb-run
 ./gradlew ciSmoke                         # with an emulator running; asks the probe first
 scripts/ci/probe-anilist.sh; echo $?      # 0: AniList answers, 75: it doesn't, so a live test would be skipped
 SKIP_ON_OUTAGE=false scripts/ci/probe-anilist.sh   # as before a release: 1 when AniList isn't answering
@@ -182,7 +183,9 @@ Two scripts also write GitHub's files when GitHub runs them: `release-keystore.s
 
 - **Desktop packages:** `ciRelease` writes the Linux x64 `.deb`, `.rpm` and `.tar.gz` to `build/release/desktop/`
   (ADR-0045). Another system or architecture packages on its own runner: add a job that runs
-  `scripts/ci/gradle-with-display.sh :app:desktop:ciRelease` there. It runs `checkRelease` and
+  `./gradlew :app:desktop:ciRelease` there, on a display, which packaging needs: on Linux through
+  `scripts/ci/gradle-with-display.sh`. `ciRelease` starts the app from the three Linux packages at its end
+  (`checkDesktopPackages`), so leave that out on another system. It also runs `checkRelease` and
   `checkLiveSchema` first, so it needs the tag, the signing variables and an answer from AniList too.
   `publish-release.sh` publishes every file under `build/release/` and requires the six kinds it lists.
 - **Emulator:** the smoke job runs API 35 with Google APIs. Change `api-level` to test another version, or add a

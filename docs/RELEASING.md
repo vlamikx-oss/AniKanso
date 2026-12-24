@@ -76,7 +76,7 @@ request and ends once Home is drawn.
 - **The cache fits only the files it was made with.** The JVM refuses it when a JAR or its timestamp isn't the one of
   the training run, and the app then starts without it, only slower. So copy an app folder with its timestamps
   (`cp -a`).
-- **Every packaged file is dated 2020-01-01.** `jpackage` copies the app folder into the `.deb` and the `.rpm` with new
+- **The packaged JARs are dated 2020-01-01.** `jpackage` copies the app folder into the `.deb` and the `.rpm` with new
   timestamps. So packaging gives all files that one date before the training run, and has `dpkg-deb` and `rpmbuild` set
   it again, through `SOURCE_DATE_EPOCH`. The `.tar.gz` keeps the timestamps as they are.
 
