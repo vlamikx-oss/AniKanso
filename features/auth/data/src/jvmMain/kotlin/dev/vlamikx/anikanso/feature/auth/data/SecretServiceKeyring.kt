@@ -37,7 +37,11 @@ import java.util.concurrent.TimeoutException
  */
 @ContributesBinding(AppScope::class)
 @Inject
-internal class SecretServiceKeyring(buildInfo: BuildInfo, private val dispatchers: DispatcherProvider) : Keyring {
+internal class SecretServiceKeyring(
+    buildInfo: BuildInfo,
+    private val dispatchers: DispatcherProvider,
+    private val prompts: KeyringPromptGate,
+) : Keyring {
 
     // Users see the label in their keyring app. The attribute is what the item is found by, so it never changes.
     private val label = if (buildInfo.debug) "AniKanso debug – AniList login" else "AniKanso – AniList login"
@@ -116,20 +120,26 @@ internal class SecretServiceKeyring(buildInfo: BuildInfo, private val dispatcher
      * The collection at [path]. Where there is none yet, it is a new default one if this [mayCreate] one. Null when there is
      * none, or the user doesn't open it.
      */
-    private fun Service.open(path: DBusPath, mayAsk: Boolean, mayCreate: Boolean): Collection? {
+    private suspend fun Service.open(path: DBusPath, mayAsk: Boolean, mayCreate: Boolean): Collection? {
         if (path.isNothing) return if (mayCreate) createDefault() else null
         val collection = Collection(path)
         if (collection.isLocked.orThrow() && mayAsk) {
             val prompt = unlock(listOf(path)).orThrow().b
-            if (!prompt.isNothing) prompt.ask()
+            if (!prompt.isNothing) askWithPrompt(prompt)
         }
         return collection.takeUnless { it.isLocked.orThrow() }
     }
 
-    private fun Service.createDefault(): Collection? {
+    private suspend fun Service.createDefault(): Collection? {
         val created = createCollection(Collection.createProperties(DEFAULT_LABEL), DEFAULT_ALIAS).orThrow()
-        val path = created.a.takeUnless { it.isNothing } ?: created.b.ask() as? DBusPath
+        val path = created.a.takeUnless { it.isNothing } ?: askWithPrompt(created.b) as? DBusPath
         return path?.takeUnless { it.isNothing }?.let(::Collection)
+    }
+
+    /** Shows the [prompt] in front of the app's window. Null when the user doesn't go through with it. */
+    private suspend fun askWithPrompt(prompt: DBusPath): Any? {
+        prompts.awaitWindow()
+        return prompt.ask()
     }
 }
 
