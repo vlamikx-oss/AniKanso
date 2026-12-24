@@ -23,7 +23,9 @@ import dev.vlamikx.anikanso.core.network.toMediaCard
 import dev.vlamikx.anikanso.core.network.toPersonCard
 import dev.vlamikx.anikanso.feature.discover.data.graphql.CharacterSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.GenreCollectionQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaTagCollectionQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
 import dev.zacsweers.metro.Inject
@@ -70,19 +72,27 @@ internal class ApolloDiscoverRemoteDataSource(private val client: ApolloClient) 
             }
         }
 
+    override suspend fun genres(lane: Lane): Result<List<String>> =
+        fetch(GenreCollectionQuery(), lane) { data -> data.GenreCollection?.filterNotNull()?.ifEmpty { null } }
+
+    override suspend fun tags(lane: Lane): Result<List<StoredTag>> = fetch(MediaTagCollectionQuery(), lane) { data ->
+        data.MediaTagCollection?.mapNotNull { it?.toStoredTag() }?.ifEmpty { null }
+    }
+
     /**
-     * Sends [query] and makes a page of the answer. A partial answer may leave out the page, for which [toPage] gives
-     * null. That isn't the same as an empty one, which would replace what is already stored.
+     * Sends [query] and reads the answer. A partial answer may leave out what was asked for, for which [read] gives null.
+     * That isn't the same as an empty page, which would replace what is already stored.
      */
-    private suspend fun <D : Query.Data> fetch(
-        query: Query<D>,
-        lane: Lane,
-        toPage: (D) -> CataloguePage?,
-    ): Result<CataloguePage> = client.query(query).inLane(lane).executeForData().fold(
-        onSuccess = { data -> toPage(data)?.let { Result.success(it) } ?: Result.failure(AppError.Unknown()) },
-        onFailure = { Result.failure(it) },
-    )
+    private suspend fun <D : Query.Data, T : Any> fetch(query: Query<D>, lane: Lane, read: (D) -> T?): Result<T> =
+        client.query(query).inLane(lane).executeForData().fold(
+            onSuccess = { data -> read(data)?.let { Result.success(it) } ?: Result.failure(AppError.Unknown()) },
+            onFailure = { Result.failure(it) },
+        )
 }
+
+/** A tag that doesn't say whether it is adult counts as one, so that no Guest sees it. */
+private fun MediaTagCollectionQuery.MediaTagCollection.toStoredTag() =
+    StoredTag(name, category.orEmpty(), isAdult = isAdult != false)
 
 private fun ChartPageQuery.Data.toCataloguePage(): CataloguePage? =
     Page?.media?.map { it?.mediaCardFields }?.toMediaPage(Page.pageInfo?.hasNextPage)
@@ -143,7 +153,9 @@ private fun MediaSearch.query(page: Int, showAdult: Boolean) = MediaSearchQuery(
     startsAfter = Optional.presentIfNotNull(filters.fromYear?.let { lastDayOf(it - 1) }),
     startsBefore = Optional.presentIfNotNull(filters.toYear?.let { beforeAnyDayOf(it + 1) }),
     genres = filters.genres.toList().orAbsent(),
+    excludedGenres = filters.excludedGenres.toList().orAbsent(),
     tags = filters.tags.toList().orAbsent(),
+    excludedTags = filters.excludedTags.toList().orAbsent(),
     country = Optional.presentIfNotNull(filters.country?.code),
     isAdult = adultFilter(showAdult),
 )

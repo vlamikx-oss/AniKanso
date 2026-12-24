@@ -127,8 +127,10 @@ internal class SampleCatalogue(private val calendar: SampleCalendar) {
         nextAiringEpisode = null,
     )
 
-    private fun tags(title: SampleTitle, place: Int) =
-        title.genreNames.mapNotNull { TagOfGenre[it] } + Protagonists[place % Protagonists.size]
+    private fun tags(title: SampleTitle, place: Int): List<String> {
+        val tags = title.genreNames.mapNotNull { TagOfGenre[it] } + Protagonists[place % Protagonists.size]
+        return (if (title.isAdult) tags + AdultTag else tags).map { it.name }
+    }
 
     private fun score(place: Int) = LOWEST_SCORE + spread(place, step = 17, size = 41)
 
@@ -164,28 +166,6 @@ private const val AIRING_TREND = 300
 
 /** Where the ids of the manga start, with room for more anime before them. */
 private const val FIRST_MANGA = 1_000
-
-private val TagOfGenre = mapOf(
-    "Action" to "Swordplay",
-    "Adventure" to "Travel",
-    "Comedy" to "Slapstick",
-    "Drama" to "Tragedy",
-    "Fantasy" to "Magic",
-    "Horror" to "Ghost",
-    "Mahou Shoujo" to "Henshin",
-    "Mecha" to "Robots",
-    "Music" to "Band",
-    "Mystery" to "Detective",
-    "Psychological" to "Philosophy",
-    "Romance" to "Love Triangle",
-    "Sci-Fi" to "Space",
-    "Slice of Life" to "Iyashikei",
-    "Sports" to "School Club",
-    "Supernatural" to "Youkai",
-    "Thriller" to "Conspiracy",
-)
-
-private val Protagonists = listOf("Female Protagonist", "Male Protagonist", "Ensemble Cast")
 
 private val CoverColors = listOf(
     "#e4a15d",

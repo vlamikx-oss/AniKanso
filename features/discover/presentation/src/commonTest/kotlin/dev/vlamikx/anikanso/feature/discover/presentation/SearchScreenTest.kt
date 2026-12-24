@@ -22,12 +22,12 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -49,6 +49,8 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.compose.collectAsLazyPagingItems
 import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagOptions
+import dev.vlamikx.anikanso.core.designsystem.component.TagGroup
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.ListLayout
@@ -61,10 +63,12 @@ import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
+import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -326,16 +330,83 @@ class SearchScreenTest {
     }
 
     @Test
-    fun aPickedGenreIsTurnedOffInItsMenu() = runPagedUiTest {
-        show(state(SearchType.ANIME, filters = SearchFilters(genres = setOf("Drama"), tags = setOf("Drama", "Food"))))
+    fun thePickerAsksForItsGenresAndItsPicksApplyWhenItCloses() = runPagedUiTest {
+        show(state(SearchType.ANIME, filters = SearchFilters(genres = setOf("Drama"), fromYear = 2020)))
         events.clear()
 
-        onNodeWithContentDescription("Genres & tags: Drama, Drama, Food").performScrollTo().performClick()
-        onAllNodesWithText("Drama").onFirst().performClick()
-        closeMenu()
+        openPicker("Genres & tags: Drama")
+        assertEquals(listOf<SearchEvent>(SearchEvent.GenresAndTagsNeeded), events)
+        onNodeWithText("Drama").performClick()
+        onNodeWithText("Tags").performClick()
+        onNodeWithText("Food").performClick()
+        events.clear()
+        onNodeWithText("Done").performClick()
 
-        val filters = SearchFilters(tags = setOf("Drama", "Food"))
+        val filters = SearchFilters(tags = setOf("Food"), excludedGenres = setOf("Drama"), fromYear = 2020)
         assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(filters)), events)
+        onNodeWithText("Food").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPickerThatClosesAsItOpenedAppliesNothing() = runPagedUiTest {
+        show(state(SearchType.ANIME, filters = SearchFilters(genres = setOf("Drama"))))
+
+        openPicker("Genres & tags: Drama")
+        events.clear()
+        repeat(3) { onNodeWithText("Drama").performClick() }
+        onNodeWithText("Done").performClick()
+
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun theChipShowsWhatIsExcludedBehindAMinus() = runPagedUiTest {
+        val filters = SearchFilters(
+            genres = setOf("Drama"),
+            tags = setOf("Food"),
+            excludedGenres = setOf("Horror"),
+            excludedTags = setOf("Ghost"),
+        )
+        show(state(SearchType.ANIME, filters = filters))
+
+        onNodeWithContentDescription("Genres & tags: Drama, Food, −Horror, −Ghost").assertExists()
+    }
+
+    @Test
+    fun genresThatCannotLoadSayWhyAndRetry() = runPagedUiTest {
+        show(state(SearchType.ANIME).copy(genresAndTags = PickerContent.Failed(LoadFailure.Offline)))
+
+        openPicker("Genres & tags")
+        events.clear()
+        onNodeWithText("You’re offline").assertIsDisplayed()
+        onNodeWithText("Retry").performClick()
+        waitForIdle()
+
+        assertEquals(listOf<SearchEvent>(SearchEvent.GenresAndTagsNeeded), events)
+    }
+
+    /** Open it, exclude the second genre, close it, and be back where it was opened. */
+    @Test
+    fun theKeyboardAloneExcludesAGenre() = runPagedUiTest {
+        show(state(SearchType.ANIME, "title"), text = "title")
+
+        // Past the button that empties the field, the types, the sort and three filters.
+        press { repeat(11) { pressKey(Key.Tab) } }
+        onNodeWithContentDescription("Genres & tags").assertIsFocused()
+        press { pressKey(Key.Enter) }
+        waitForIdle()
+        events.clear()
+        // Done, the two tabs and the field are before the genres.
+        pressInPicker { repeat(6) { pressKey(Key.Tab) } }
+        onNodeWithText("Drama").assertIsFocused()
+        pressInPicker { repeat(2) { pressKey(Key.Enter) } }
+        // Escape reaches a dialog through the window, as it does a menu. This goes back to Done.
+        pressInPicker { withKeyDown(Key.ShiftLeft) { repeat(5) { pressKey(Key.Tab) } } }
+        pressInPicker { pressKey(Key.Enter) }
+
+        val filters = SearchFilters(excludedGenres = setOf("Drama"))
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(filters)), events)
+        onNodeWithContentDescription("Genres & tags").assertIsFocused()
     }
 
     @Test
@@ -401,8 +472,8 @@ class SearchScreenTest {
         press { pressKey(Key.DirectionRight) }
         press { pressKey(Key.Enter) }
         onNodeWithText("Manga").assertIsFocused()
-        // Past the other three types, the sort and the four filters that open.
-        press { repeat(9) { pressKey(Key.Tab) } }
+        // Past the other three types, the sort and the five filters.
+        press { repeat(10) { pressKey(Key.Tab) } }
         press { repeat(3) { pressKey(Key.DirectionDown) } }
         // There are two columns.
         onNodeWithText("Title 7").assertIsFocused()
@@ -466,6 +537,16 @@ class SearchScreenTest {
         waitForIdle()
     }
 
+    private fun ComposeUiTest.openPicker(chip: String) {
+        onNodeWithContentDescription(chip).performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.pressInPicker(keys: KeyInjectionScope.() -> Unit) {
+        onNode(isDialog()).performKeyInput(keys)
+        waitForIdle()
+    }
+
     /** As someone who clicks beside it. */
     private fun ComposeUiTest.closeMenu() {
         onAllNodes(isRoot()).onFirst().performMouseInput { click(bottomRight) }
@@ -473,7 +554,7 @@ class SearchScreenTest {
     }
 
     private fun state(type: SearchType, query: String = "", filters: SearchFilters = SearchFilters()) =
-        SearchState(type, newestYear = 2027, query, filters, look = look)
+        SearchState(type, newestYear = 2027, query, filters, look = look, genresAndTags = PickerContent.Loaded(Options))
 
     private fun ComposeUiTest.show(
         state: SearchState,
@@ -511,6 +592,11 @@ class SearchScreenTest {
     }
 
     private companion object {
+        val Options = GenreAndTagOptions(
+            genres = persistentListOf("Comedy", "Drama", "Horror"),
+            tags = persistentListOf(TagGroup("Theme · Arts", persistentListOf("Food"))),
+        )
+
         /** More than fit in the window. */
         const val PAGE = 40
     }

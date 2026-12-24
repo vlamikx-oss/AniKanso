@@ -23,6 +23,8 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
     private val chartAnswers = ArrayDeque<Result<CataloguePage>>()
     private val seasonAnswers = ArrayDeque<Result<CataloguePage>>()
     private val searchAnswers = ArrayDeque<Result<CataloguePage>>()
+    private val genreAnswers = ArrayDeque<Result<List<String>>>()
+    private val tagAnswers = ArrayDeque<Result<List<StoredTag>>>()
     private val recorded = mutableListOf<Call>()
 
     /** How long each answer takes. */
@@ -44,6 +46,16 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
     /** Queues [answer] for the next call of [searchMedia] or [searchPeople] that has none yet. */
     fun enqueueSearch(answer: Result<CataloguePage>) {
         searchAnswers += answer
+    }
+
+    /** Queues [answer] for the next call of [genres] that has none yet. */
+    fun enqueueGenres(answer: Result<List<String>>) {
+        genreAnswers += answer
+    }
+
+    /** Queues [answer] for the next call of [tags] that has none yet. */
+    fun enqueueTags(answer: Result<List<StoredTag>>) {
+        tagAnswers += answer
     }
 
     override suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
@@ -71,7 +83,17 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         return next(searchAnswers)
     }
 
-    private suspend fun next(answers: ArrayDeque<Result<CataloguePage>>): Result<CataloguePage> {
+    override suspend fun genres(lane: Lane): Result<List<String>> {
+        recorded += Call.Genres(lane, clock.now())
+        return next(genreAnswers)
+    }
+
+    override suspend fun tags(lane: Lane): Result<List<StoredTag>> {
+        recorded += Call.Tags(lane, clock.now())
+        return next(tagAnswers)
+    }
+
+    private suspend fun <T> next(answers: ArrayDeque<Result<T>>): Result<T> {
         val answer = checkNotNull(answers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
         delay(answerAfter)
         return answer
@@ -110,5 +132,9 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
             val lane: Lane,
             val at: Instant,
         ) : Call
+
+        data class Genres(val lane: Lane, val at: Instant) : Call
+
+        data class Tags(val lane: Lane, val at: Instant) : Call
     }
 }

@@ -38,12 +38,14 @@ import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.discover.data.ScriptedDiscoverRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
+import dev.vlamikx.anikanso.feature.discover.domain.TagCategory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,6 +57,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -346,6 +349,8 @@ class DiscoverRepositoryImplTest {
             SearchFilters(toYear = 2019) to "sort=POPULARITY|to=2019",
             SearchFilters(genres = setOf("Slice of Life", "Drama")) to "genre=Drama,Slice of Life|sort=POPULARITY",
             SearchFilters(tags = setOf("Food")) to "sort=POPULARITY|tag=Food",
+            SearchFilters(excludedGenres = setOf("Drama")) to "genre_not=Drama|sort=POPULARITY",
+            SearchFilters(excludedTags = setOf("Food")) to "sort=POPULARITY|tag_not=Food",
             SearchFilters(country = Country.TAIWAN) to "country=TW|sort=POPULARITY",
             SearchFilters(
                 formats = setOf(MediaFormat.TV),
@@ -478,6 +483,72 @@ class DiscoverRepositoryImplTest {
     }
 
     @Test
+    fun theGenresAndTagsAreFetchedOnceAndKeptForAWeek() = runRepositoryTest {
+        enqueueGenresAndTags()
+        remote.enqueueGenres(Result.success(listOf("Drama")))
+        remote.enqueueTags(Result.success(listOf(StoredTag("Food", "Theme-Arts", isAdult = false))))
+        val expected = GenresAndTags(
+            genres = listOf("Comedy", "Drama"),
+            tags = listOf(
+                TagCategory("Setting-Universe", listOf("Space")),
+                TagCategory("Theme-Arts", listOf("Drawing", "Food")),
+            ),
+        )
+
+        assertEquals(Cached.Content(expected, refreshing = false), settledGenresAndTags())
+        delay(7.days - 1.minutes)
+        assertEquals(Cached.Content(expected, refreshing = false), settledGenresAndTags())
+        val first = listOf<Call>(Call.Genres(Lane.Now, TestStart), Call.Tags(Lane.Now, TestStart))
+        assertEquals(first, remote.calls)
+
+        delay(1.minutes)
+        val newer = GenresAndTags(listOf("Drama"), listOf(TagCategory("Theme-Arts", listOf("Food"))))
+        assertEquals(Cached.Content(newer, refreshing = false), settledGenresAndTags())
+        val later = TestStart + 7.days
+        assertEquals(first + listOf(Call.Genres(Lane.Now, later), Call.Tags(Lane.Now, later)), remote.calls)
+        assertNotNull(database.snapshotDao().snapshot("genres-tags").first())
+    }
+
+    @Test
+    fun aFailureKeepsTheStoredGenresAndTags() = runRepositoryTest {
+        val error = AppError.NotAnswering()
+        enqueueGenresAndTags()
+        val stored = assertIs<Cached.Content<GenresAndTags>>(settledGenresAndTags()).value
+        delay(8.days)
+        // The genres alone aren't stored: the two are one snapshot.
+        remote.enqueueGenres(Result.success(listOf("Horror")))
+        remote.enqueueTags(Result.failure(error))
+
+        assertEquals(Cached.Content(stored, refreshing = false, error), settledGenresAndTags())
+    }
+
+    @Test
+    fun genresThatCannotBeFetchedAskForNoTags() = runRepositoryTest {
+        val error = AppError.Network()
+        remote.enqueueGenres(Result.failure(error))
+
+        assertEquals(Cached.Failed(error), settledGenresAndTags())
+        assertEquals(1, remote.calls.size)
+    }
+
+    @Test
+    fun adultGenresAndTagsAreOnlyForAViewerWithAdultContentOn() = runRepositoryTest {
+        enqueueGenresAndTags()
+        suspend fun shown() = assertIs<Cached.Content<GenresAndTags>>(settledGenresAndTags()).value.let { found ->
+            found.genres + found.tags.flatMap { it.tags }
+        }
+        val forAll = listOf("Comedy", "Drama", "Space", "Drawing", "Food")
+
+        assertEquals(forAll, shown())
+        database.viewerWriteDao().replace(viewer)
+        assertEquals(forAll, shown())
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+        assertEquals(listOf("Comedy", "Drama", "Hentai", "Omegaverse", "Space", "Drawing", "Food"), shown())
+        // From what is stored.
+        assertEquals(2, remote.calls.size)
+    }
+
+    @Test
     fun namesFollowTheViewersNameLanguage() = runRepositoryTest {
         assertEquals(StaffNameLanguage.ROMAJI_WESTERN, repository.staffNameLanguage.first())
 
@@ -499,11 +570,13 @@ class DiscoverRepositoryImplTest {
     }
 
     private fun runRepositoryTest(start: Instant = TestStart, test: suspend RepositoryTest.() -> Unit) = runTest {
-        val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+        val database = inMemoryAppDatabase(dispatchers)
         val clock = testClock(start)
         val remote = ScriptedDiscoverRemoteDataSource(clock)
         InMemorySettingsFile().withStore { settings ->
-            val repository = DiscoverRepositoryImpl(remote, database, settings, clock, TestTimeZoneProvider)
+            val repository =
+                DiscoverRepositoryImpl(remote, database, settings, clock, TestTimeZoneProvider, dispatchers)
             RepositoryTest(this, database, remote, settings, repository).test()
         }
         database.close()
@@ -521,6 +594,24 @@ class DiscoverRepositoryImplTest {
             row: LandingRow = LandingRow.TRENDING_ANIME,
             refresh: Boolean = false,
         ): Cached<RowTitles> = repository.row(row, refresh)
+            .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
+
+        /** Out of order, as AniList may give them, with an adult one of each. */
+        fun enqueueGenresAndTags() {
+            remote.enqueueGenres(Result.success(listOf("Drama", "Comedy", "Hentai")))
+            remote.enqueueTags(
+                Result.success(
+                    listOf(
+                        StoredTag("Food", "Theme-Arts", isAdult = false),
+                        StoredTag("Space", "Setting-Universe", isAdult = false),
+                        StoredTag("Drawing", "Theme-Arts", isAdult = false),
+                        StoredTag("Omegaverse", "Setting-Universe", isAdult = true),
+                    ),
+                ),
+            )
+        }
+
+        suspend fun settledGenresAndTags(): Cached<GenresAndTags> = repository.genresAndTags()
             .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
 
         /** What the settings file has for the type: the name and the words are in every installed app. */
