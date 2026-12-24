@@ -9,8 +9,10 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +20,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -134,6 +138,31 @@ class AppNavigationTest {
         awaitScreen("library-screen")
     }
 
+    @Test
+    fun `the field on Discover opens the search, which finds titles and people as someone types`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+
+        onNodeWithTag("discover-open-search").performClick()
+        awaitScreen("discover-search-screen")
+        onNodeWithTag("discover-search-field").assertIsFocused().performTextInput("last tick")
+        // Not by its title: the language of that depends on whether the Viewer has been loaded yet.
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("discover-search-result").fetchSemanticsNodes().size == 1
+        }
+        onNodeWithTag("discover-search-field").performTextReplacement("paper")
+        onNodeWithText("Studios").performClick()
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithText("Studio Paperlantern").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        goBack()
+        awaitScreen("discover-screen")
+    }
+
     /**
      * The graph of an app on the Offline sample. Its database is in memory and stays open: a screen's last query may
      * still run once the test is over, and fails on a closed one.
@@ -179,6 +208,7 @@ private val ScreenTags = listOf(
     "home-screen",
     "library-screen",
     "discover-screen",
+    "discover-search-screen",
     "profile-screen",
     "settings-screen",
     "login-screen",

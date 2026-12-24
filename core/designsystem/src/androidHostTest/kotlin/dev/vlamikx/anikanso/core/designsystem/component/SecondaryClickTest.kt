@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowChoreographer
+import java.time.Duration
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,6 +33,13 @@ import kotlin.test.assertEquals
  */
 @RunWith(RobolectricTestRunner::class)
 class SecondaryClickTest {
+
+    /**
+     * Frames wait for the clock, which [idle] moves. By default Robolectric runs the next frame at once and moves the
+     * clock itself, and an open menu asks for a frame after each one, to follow its anchor: idling took many minutes.
+     */
+    @BeforeTest
+    fun pauseFrames() = ShadowChoreographer.setPaused(true)
 
     @Test
     fun aRightClickDoesNotClickTheArea() {
@@ -51,10 +62,13 @@ class SecondaryClickTest {
         idle()
 
         assertEquals(emptyList(), clicks)
+        // The click arrived: it opened the menu, in a window of its own.
+        assertEquals(2, WindowInspector.getGlobalWindowViews().size)
     }
 }
 
-private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+/** Runs what happens within a second, which is longer than a long press or a double click takes. */
+private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
 
 /** Presses and releases the secondary button of a mouse at ([x], [y]), as Android reports a right click. */
 private fun View.rightClick(x: Float, y: Float) {

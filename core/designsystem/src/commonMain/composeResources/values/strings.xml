@@ -12,4 +12,6 @@
     <!-- AniList no longer accepts the login. The button beside it is "Log in". -->
     <string name="lapsed_banner">AniList logged you out. Log in to sync your changes</string>
     <string name="log_in">Log in</string>
+    <!-- The tooltip of the button that empties a search field. -->
+    <string name="clear">Clear</string>
 </resources>

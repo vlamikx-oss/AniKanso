@@ -8,14 +8,18 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 
 /** Gives a row the states that the test sends to its [rowFlow], and records what the ViewModel asked for. */
@@ -40,6 +44,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     var typeFailure: AppError? = null
 
     override val titleLanguage = MutableStateFlow(TitleLanguage.ENGLISH)
+    override val staffNameLanguage = MutableStateFlow(StaffNameLanguage.ROMAJI_WESTERN)
 
     override suspend fun setShownType(type: MediaType): Result<Unit> {
         typeFailure?.let { return Result.failure(it) }
@@ -57,4 +62,30 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     }
 
     fun rowFlow(row: LandingRow): MutableSharedFlow<Cached<RowTitles>> = rows.getValue(row)
+
+    /** The searches whose results were asked for, in order. */
+    val searches = mutableListOf<Pair<SearchType, String>>()
+
+    /** The one search that wasn't left for another yet. */
+    val openSearches = mutableListOf<Pair<SearchType, String>>()
+    val found = MutableStateFlow<PagingData<SearchResult>>(PagingData.empty())
+
+    /** Ends a refresh of the last search. */
+    var searchRefreshed: (failure: Throwable?) -> Unit = {}
+        private set
+
+    override fun search(
+        type: SearchType,
+        query: String,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<SearchResult>> {
+        val search = type to query
+        return found
+            .onStart {
+                searches += search
+                openSearches += search
+                searchRefreshed = onRefreshed
+            }
+            .onCompletion { openSearches -= search }
+    }
 }

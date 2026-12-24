@@ -33,3 +33,18 @@ appId: dev.vlamikx.anikanso
       index: 0
     timeout: 90000
 - takeScreenshot: discover-trending
+# The search: the field on Discover opens it, and it has the focus already. The result is told by AniList's own title.
+- tapOn:
+    id: discover-open-search
+- extendedWaitUntil:
+    visible:
+      id: discover-search-field
+    timeout: 90000
+- inputText: Cowboy Bebop
+- extendedWaitUntil:
+    visible:
+      id: discover-search-result
+      containsDescendants:
+        - text: Cowboy Bebop
+    timeout: 90000
+- takeScreenshot: search

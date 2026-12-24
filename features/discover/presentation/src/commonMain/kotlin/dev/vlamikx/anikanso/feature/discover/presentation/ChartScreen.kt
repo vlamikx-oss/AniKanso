@@ -6,22 +6,13 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -30,7 +21,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
-import dev.vlamikx.anikanso.core.designsystem.component.LoadMoreFailure
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
@@ -42,9 +32,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
-import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
-import dev.vlamikx.anikanso.core.ui.LoadingMessage
-import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.CatalogueCard
 import dev.vlamikx.anikanso.core.ui.media.CatalogueCardPlaceholder
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
@@ -89,14 +77,16 @@ internal fun ChartScreen(
             val look = state.look ?: return@RefreshBox
             val gridPadding = contentPadding + PaddingValues(AniKansoTheme.spacing.medium)
             when (val content = titles.loadState.toContent(titles.itemCount)) {
-                ChartContent.Loading -> LoadingTitles(look.layout, gridPadding)
-
-                // In a list, so that it can be pulled down too.
-                is ChartContent.Failed -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-                    item { LoadFailureMessage(content.failure, titles::refresh, Modifier.fillParentMaxSize()) }
+                PagedContent.Loading -> LoadingGrid(gridPadding, AniKansoTheme.sizes.minColumnWidth) {
+                    CatalogueCardPlaceholder(look.layout, Modifier.fillMaxWidth())
                 }
 
-                is ChartContent.Titles ->
+                is PagedContent.Failed -> FailedList(content.failure, titles::refresh, contentPadding)
+
+                // No Chart is ever empty, so AniList's answer was broken.
+                PagedContent.Empty -> FailedList(LoadFailure.Other, titles::refresh, contentPadding)
+
+                is PagedContent.Items ->
                     Titles(titles, look, ranked = state.chart.length != null, content.end, gridPadding)
             }
         }
@@ -124,35 +114,7 @@ private fun Titles(
                 )
             }
         }
-        when (end) {
-            ListEnd.Nothing -> Unit
-
-            ListEnd.LoadingMore -> item(span = { GridItemSpan(maxLineSpan) }) {
-                LoadingMessage(Modifier.heightIn(min = 96.dp))
-            }
-
-            ListEnd.LoadMoreFailed -> item(span = { GridItemSpan(maxLineSpan) }) {
-                LoadMoreFailure(onRetry = titles::retry)
-            }
-        }
-    }
-}
-
-/** Placeholders, or the time left while AniList asks the app to wait. */
-@Composable
-private fun LoadingTitles(layout: ListLayout, contentPadding: PaddingValues) {
-    val wait by LocalAniListCountdown.current.collectAsState(initial = null)
-    if (wait != null) {
-        LoadingMessage()
-    } else {
-        AdaptiveGrid(
-            // A screen reader hears that something is loading, once.
-            modifier = Modifier.fillMaxSize()
-                .clearAndSetSemantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-            contentPadding = contentPadding,
-        ) {
-            items(PLACEHOLDERS) { CatalogueCardPlaceholder(layout, Modifier.fillMaxWidth()) }
-        }
+        listEnd(end, onRetry = titles::retry)
     }
 }
 
@@ -166,9 +128,6 @@ private val Chart.title: StringResource
         Chart.TOP_100_ANIME -> Res.string.chart_top_100_anime
         Chart.TOP_100_MANGA -> Res.string.chart_top_100_manga
     }
-
-/** More than fit in most windows. */
-private const val PLACEHOLDERS = 30
 
 @FormFactorPreviews
 @Composable
