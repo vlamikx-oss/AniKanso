@@ -19,6 +19,9 @@ class LibraryScreenshotTest : ScreenshotTest() {
     fun compact() = capture("LibraryScreen_Compact") { LibraryCompactPreview() }
 
     @Test
+    fun sortMenu() = capture("LibraryScreen_SortMenu") { LibrarySortMenuPreview() }
+
+    @Test
     fun customList() = capture("LibraryScreen_CustomList") { LibraryCustomListPreview() }
 
     @Test

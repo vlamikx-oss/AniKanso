@@ -115,6 +115,8 @@ private fun ViewerLibrary(
                             onSyncNow = { onEvent(LibraryEvent.Refresh) },
                             onLogIn = { onEvent(LibraryEvent.LogInClicked) },
                         )
+                        SortMenu(state.sort, onPick = { onEvent(LibraryEvent.SortPicked(it)) })
+                        LayoutToggle(state.layout, onPick = { onEvent(LibraryEvent.LayoutPicked(it)) })
                     },
                 )
                 if (state.lapsed) {
@@ -174,8 +176,8 @@ private fun Content(state: LibraryState.Viewer, onEvent: (LibraryEvent) -> Unit,
         is LibraryContent.Loaded -> if (content.items.isEmpty()) {
             Message(content.selected.icon, stringResource(Res.string.empty_tab), contentPadding)
         } else {
-            // Each tab starts at its top.
-            key(state.type, content.selected) { Rows(content, state, onEvent, contentPadding) }
+            // Each tab starts at its top, and so does each sort.
+            key(state.type, content.selected, state.sort) { Rows(content, state, onEvent, contentPadding) }
         }
     }
 }
