@@ -18,13 +18,17 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.completed_title
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
@@ -323,6 +327,40 @@ class LibraryViewModelTest {
         runCurrent()
 
         assertEquals(listOf(1), actions.incremented)
+    }
+
+    @Test
+    fun aPlusOneThatCompletesAnEntrySaysSoAndOffersToRateIt() = runViewModelTest {
+        repository.rows.value = listOf(watching)
+        val viewModel = openViewModel()
+
+        viewModel.test {
+            awaitState()
+            for (scored in listOf(false, true)) {
+                actions.result = IncrementResult.Completed(scored)
+                viewModel.onEvent(LibraryEvent.PlusOneClicked(mediaId = 1))
+                val completed = assertIs<LibrarySideEffect.Completed>(awaitSideEffect())
+                assertEquals(LibrarySideEffect.Completed(mediaId = 1, title = "Title 1", scored), completed)
+
+                var rated = 0
+                val message = completed.toMessage(onRate = { rated++ })
+                assertEquals(MessageText.Plain(Res.string.completed_title, listOf("Title 1")), message.text)
+                message.action?.run()
+                assertEquals(if (scored) 0 else 1, rated)
+            }
+        }
+    }
+
+    @Test
+    fun editingARowOpensItsSheet() = runViewModelTest {
+        val viewModel = openViewModel()
+
+        viewModel.onEvent(LibraryEvent.EditClicked(mediaId = 1))
+
+        viewModel.test {
+            awaitState()
+            assertEquals(LibrarySideEffect.OpenEditEntry(mediaId = 1), awaitSideEffect())
+        }
     }
 
     @Test

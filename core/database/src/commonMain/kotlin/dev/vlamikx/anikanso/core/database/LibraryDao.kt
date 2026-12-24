@@ -97,14 +97,14 @@ interface LibraryDao {
     @Query("SELECT * FROM library_sync")
     fun sync(): Flow<LibrarySyncEntity?>
 
-    /** How many entries have a Pending edit, a deleted one too, and since when. */
+    /** How many entries have a Pending edit, a deleted one too, and since when, leaving out the ones of [except]. */
     @Query(
         """
         SELECT COUNT(DISTINCT mediaId) AS count, MIN(editedAt) AS oldestEditedAt, MAX(editedAt) AS lastEditedAt
-        FROM pending_edit
+        FROM pending_edit WHERE mediaId NOT IN (:except)
         """,
     )
-    fun pendingEdits(): Flow<PendingEditCount>
+    fun pendingEdits(except: Set<Int> = emptySet()): Flow<PendingEditCount>
 }
 
 /** A Library entry, the media it is of, and when each field of its Pending edit was changed. */

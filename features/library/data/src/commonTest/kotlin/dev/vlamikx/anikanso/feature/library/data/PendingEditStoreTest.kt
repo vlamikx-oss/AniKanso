@@ -134,6 +134,13 @@ class PendingEditStoreTest {
     }
 
     @Test
+    fun aRewatchPickedByMistakeSendsTheCountThatStays() = runMergeTest(aniLists.edited { rewatching(times = 2) }) {
+        edit { completed(times = 2) }
+
+        assertEquals("2" to "2", pending()[PendingField.REWATCHES])
+    }
+
+    @Test
     fun aRewatchThatAniListNeverHeardOfSendsItsCount() = runMergeTest(aniLists.edited { completed(times = 2) }) {
         edit { rewatching(times = 2) }
         edit { completed(times = 3) }

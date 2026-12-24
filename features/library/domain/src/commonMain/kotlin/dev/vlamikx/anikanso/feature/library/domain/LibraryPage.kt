@@ -46,3 +46,13 @@ data class LibraryRow(
     /** How many episodes of an airing anime have aired so far. Null when that's unknown. */
     val airedEpisodes: Int?,
 )
+
+/** The order of the status tabs and of every choice of a status, whatever order the Viewer gave the lists on AniList. */
+val StatusOrder: List<MediaListStatus> = listOf(
+    MediaListStatus.CURRENT,
+    MediaListStatus.REPEATING,
+    MediaListStatus.PLANNING,
+    MediaListStatus.COMPLETED,
+    MediaListStatus.PAUSED,
+    MediaListStatus.DROPPED,
+)

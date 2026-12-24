@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.library.testing
 
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 
@@ -12,13 +13,51 @@ class FakeLibraryEntryActions : LibraryEntryActions {
     /** What every +1 comes to. */
     var result: IncrementResult = IncrementResult.Progressed
 
+    /** Called with each title that is added, which a test can put into a Library of its own. */
+    var onAdd: (mediaId: Int, status: MediaListStatus) -> Unit = { _, _ -> }
+
     private val recorded = mutableListOf<Int>()
+    private val recordedAdds = mutableListOf<Pair<Int, MediaListStatus>>()
+    private val recordedRemovals = mutableListOf<Removal>()
 
     /** The media of every +1 so far, the oldest first. */
     val incremented: List<Int> get() = recorded.toList()
 
+    /** The media added so far, each with its status, the oldest first. */
+    val added: List<Pair<Int, MediaListStatus>> get() = recordedAdds.toList()
+
+    /** What happened to removed entries so far, the oldest first. */
+    val removals: List<Removal> get() = recordedRemovals.toList()
+
     override suspend fun incrementProgress(mediaId: Int): IncrementResult {
         recorded += mediaId
         return result
+    }
+
+    override suspend fun add(mediaId: Int, status: MediaListStatus): Boolean {
+        recordedAdds += mediaId to status
+        onAdd(mediaId, status)
+        return true
+    }
+
+    override suspend fun remove(mediaId: Int, undoable: Boolean) {
+        recordedRemovals += Removal.Removed(mediaId, undoable)
+    }
+
+    override suspend fun undoRemove(mediaId: Int) {
+        recordedRemovals += Removal.Undone(mediaId)
+    }
+
+    override fun settleRemove(mediaId: Int) {
+        recordedRemovals += Removal.Settled(mediaId)
+    }
+
+    /** One call about the removal of an entry. */
+    sealed interface Removal {
+        data class Removed(val mediaId: Int, val undoable: Boolean) : Removal
+
+        data class Undone(val mediaId: Int) : Removal
+
+        data class Settled(val mediaId: Int) : Removal
     }
 }

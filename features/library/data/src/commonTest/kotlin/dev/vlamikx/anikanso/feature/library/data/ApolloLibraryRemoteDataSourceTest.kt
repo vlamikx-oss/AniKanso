@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.library.data.graphql.DeleteLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
+import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryMediaQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryPageQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.SaveLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.fragment.LibraryEntryFields
@@ -168,6 +169,17 @@ class ApolloLibraryRemoteDataSourceTest {
             answerDelete(deleted)
             assertIs<AppError.Unknown>(remote.delete(entryId = 9).exceptionOrNull())
         }
+    }
+
+    @Test
+    fun aMediaIsGivenAsACardAndOneThatIsMissingIsAFailure() = runTest {
+        val query = LibraryMediaQuery(id = 1)
+        val card = checkNotNull(remoteEntry.media).mediaCardFields
+        client.enqueueTestResponse(query, LibraryMediaQuery.Data(LibraryMediaQuery.Media("Media", card)))
+        assertEquals(expectedEntry.media, remote.media(mediaId = 1).getOrThrow())
+
+        client.enqueueTestResponse(query, LibraryMediaQuery.Data(Media = null))
+        assertIs<AppError.Unknown>(remote.media(mediaId = 1).exceptionOrNull())
     }
 
     @Test

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
+import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.component.LabeledAction
 import dev.vlamikx.anikanso.core.designsystem.component.LapsedBanner
 import dev.vlamikx.anikanso.core.designsystem.component.LoginPage
@@ -51,6 +52,7 @@ import dev.vlamikx.anikanso.core.ui.media.StandardItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.browse_discover
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.edit_entry
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_anime
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_manga
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_tab
@@ -58,6 +60,7 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.gue
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.guest_title
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.library_title
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.load_failed
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
@@ -182,6 +185,7 @@ private fun Rows(
     onEvent: (LibraryEvent) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val editLabel = stringResource(Res.string.edit_entry)
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
         state = rememberLazyGridState(),
@@ -190,9 +194,12 @@ private fun Rows(
         items(content.items, key = { it.media.id }) { item ->
             val open = { onEvent(LibraryEvent.TitleClicked(item.media.id)) }
             val plusOne = { onEvent(LibraryEvent.PlusOneClicked(item.media.id)) }
+            val menu = persistentListOf(
+                ContextMenuItem(editLabel) { onEvent(LibraryEvent.EditClicked(item.media.id)) },
+            )
             when (state.layout) {
-                ListLayout.Standard -> StandardItem(item, state.now, open, onPlusOne = plusOne)
-                ListLayout.Compact -> CompactItem(item, open, onPlusOne = plusOne)
+                ListLayout.Standard -> StandardItem(item, state.now, open, onPlusOne = plusOne, contextMenu = menu)
+                ListLayout.Compact -> CompactItem(item, open, onPlusOne = plusOne, contextMenu = menu)
             }
         }
     }

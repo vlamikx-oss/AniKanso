@@ -3,9 +3,11 @@
 
 package dev.vlamikx.anikanso.feature.library.data
 
+import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.PendingField
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.sample.SampleData
@@ -46,6 +48,9 @@ internal class SampleLibraryRemoteDataSource(sample: SampleData, private val clo
         val rest = entries().drop((page - 1) * PER_PAGE)
         return Result.success(LibraryPage(rest.take(PER_PAGE), hasNext = rest.size > PER_PAGE))
     }
+
+    override suspend fun media(mediaId: Int, lane: Lane): Result<MediaCard> =
+        cards[mediaId]?.let { Result.success(it) } ?: Result.failure(AppError.NotFound())
 
     override suspend fun save(edit: EntrySave, lane: Lane): Result<RemoteLibraryEntry> {
         val mediaId = edit.entry.entry.mediaId

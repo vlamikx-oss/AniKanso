@@ -75,6 +75,8 @@ internal sealed interface LibraryEvent {
 
     data class TitleClicked(val mediaId: Int) : LibraryEvent
 
+    data class EditClicked(val mediaId: Int) : LibraryEvent
+
     /** One more episode or chapter. */
     data class PlusOneClicked(val mediaId: Int) : LibraryEvent
 
@@ -101,6 +103,11 @@ internal sealed interface LibraryEvent {
 internal sealed interface LibrarySideEffect {
 
     data class OpenMedia(val mediaId: Int) : LibrarySideEffect
+
+    data class OpenEditEntry(val mediaId: Int) : LibrarySideEffect
+
+    /** A +1 completed the entry of [title]. One that isn't [scored] can be now. */
+    data class Completed(val mediaId: Int, val title: String, val scored: Boolean) : LibrarySideEffect
 
     data object OpenLogin : LibrarySideEffect
 

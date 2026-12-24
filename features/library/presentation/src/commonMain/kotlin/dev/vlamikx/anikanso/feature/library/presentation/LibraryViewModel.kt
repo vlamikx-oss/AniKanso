@@ -9,10 +9,12 @@ import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
+import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
@@ -74,7 +76,9 @@ internal class LibraryViewModel(
 
             is LibraryEvent.TitleClicked -> emitSideEffect(LibrarySideEffect.OpenMedia(event.mediaId))
 
-            is LibraryEvent.PlusOneClicked -> viewModelScope.launch { edits.plusOne(event.mediaId) }
+            is LibraryEvent.EditClicked -> emitSideEffect(LibrarySideEffect.OpenEditEntry(event.mediaId))
+
+            is LibraryEvent.PlusOneClicked -> plusOne(event.mediaId)
 
             is LibraryEvent.Shown -> openPage.shown(event.picks)
 
@@ -90,6 +94,19 @@ internal class LibraryViewModel(
             LibraryEvent.BrowseDiscoverClicked -> emitSideEffect(LibrarySideEffect.OpenDiscover)
 
             LibraryEvent.MinutePassed -> updatePage { copy(now = clock.now()) }
+        }
+    }
+
+    private fun plusOne(mediaId: Int) {
+        // Its row may be gone from the tab once it is completed.
+        val content = (currentState as? LibraryState.Viewer)?.content as? LibraryContent.Loaded
+        val item = content?.items?.firstOrNull { it.media.id == mediaId }
+        viewModelScope.launch {
+            val result = edits.plusOne(mediaId)
+            if (result is IncrementResult.Completed && item != null) {
+                val title = item.media.title.shownIn(item.titleLanguage)
+                emitSideEffect(LibrarySideEffect.Completed(mediaId, title, result.scored))
+            }
         }
     }
 

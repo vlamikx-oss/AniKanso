@@ -51,6 +51,14 @@ fun LoadFailureMessage(
     }
 }
 
+/** This failure in a line under a title of the caller's own, or null when it has no words of its own. */
+@Composable
+fun LoadFailure.reason(): String? = when (this) {
+    LoadFailure.Offline -> stringResource(Res.string.load_failure_offline)
+    LoadFailure.NotAnswering -> stringResource(Res.string.load_failure_not_answering)
+    LoadFailure.Other -> null
+}
+
 @FormFactorPreviews
 @Composable
 internal fun OfflineMessagePreview() {

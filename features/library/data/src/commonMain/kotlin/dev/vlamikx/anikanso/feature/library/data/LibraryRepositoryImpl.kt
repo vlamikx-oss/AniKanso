@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
+import dev.vlamikx.anikanso.feature.library.domain.StatusOrder
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -121,16 +122,6 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
             is LibraryTab.CustomList -> library.entriesInCustomList(type, tab.name, showAdult)
         }
 }
-
-/** The order of the status tabs, whatever order the Viewer gave the lists on AniList. */
-private val StatusOrder = listOf(
-    MediaListStatus.CURRENT,
-    MediaListStatus.REPEATING,
-    MediaListStatus.PLANNING,
-    MediaListStatus.COMPLETED,
-    MediaListStatus.PAUSED,
-    MediaListStatus.DROPPED,
-)
 
 /** The entries of these media, in the same order. */
 private fun List<LibraryEntryWithMedia>.inOrderOf(mediaIds: List<Int>): List<LibraryEntryWithMedia> {

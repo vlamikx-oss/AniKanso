@@ -3,6 +3,8 @@
 
 package dev.vlamikx.anikanso.feature.library.api
 
+import dev.vlamikx.anikanso.core.model.MediaListStatus
+
 /**
  * Changes the Viewer's Library from any Feature. A change is on the device at once, as part of the entry's Pending edit,
  * so it works offline and with a lapsed Session.
@@ -11,6 +13,26 @@ interface LibraryEntryActions {
 
     /** Counts one more episode or chapter of the media [mediaId], by the Library's rules, and says what came of it. */
     suspend fun incrementProgress(mediaId: Int): IncrementResult
+
+    /**
+     * Adds the media [mediaId] with this [status], by the Library's rules, and gives whether it did. It doesn't when there
+     * is an entry already, when the device has no card of the media, or when nobody is logged in.
+     */
+    suspend fun add(mediaId: Int, status: MediaListStatus): Boolean
+
+    /**
+     * Removes the entry of the media [mediaId]. One that AniList never got leaves nothing behind.
+     *
+     * With [undoable], [undoRemove] can bring it back, and AniList isn't told before [settleRemove]. Call that once the
+     * Viewer is no longer offered the undo. If the app ends first, the entry stays removed.
+     */
+    suspend fun remove(mediaId: Int, undoable: Boolean = false)
+
+    /** Puts the entry back as it was before an undoable [remove], with what waited to be sent of it. */
+    suspend fun undoRemove(mediaId: Int)
+
+    /** Lets the Outbox send the removal. After that, or without an undoable [remove], [undoRemove] does nothing. */
+    fun settleRemove(mediaId: Int)
 }
 
 /** What [LibraryEntryActions.incrementProgress] did. */

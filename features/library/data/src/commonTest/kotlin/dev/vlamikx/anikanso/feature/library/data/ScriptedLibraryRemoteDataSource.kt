@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.library.data
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.PendingField
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
@@ -23,6 +24,7 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
     private val pageAnswers = ArrayDeque<Result<LibraryPage>>()
     private val saveAnswers = ArrayDeque<Result<RemoteLibraryEntry>>()
     private val deleteAnswers = ArrayDeque<Result<Unit>>()
+    private val mediaAnswers = ArrayDeque<Result<MediaCard>>()
     private val recorded = mutableListOf<Call>()
 
     /** The clock that AniList's times are from. */
@@ -59,6 +61,11 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         deleteAnswers += answer
     }
 
+    /** Queues [answer] for the next call of [media] that has none yet. */
+    fun enqueueMedia(answer: Result<MediaCard>) {
+        mediaAnswers += answer
+    }
+
     /** Forgets the answers that no call took. */
     fun dropAnswers() {
         chunkAnswers.clear()
@@ -66,6 +73,7 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         pageAnswers.clear()
         saveAnswers.clear()
         deleteAnswers.clear()
+        mediaAnswers.clear()
     }
 
     override suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane): Result<LibraryChunk> {
@@ -84,6 +92,12 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         recorded += Call.Page(viewerId, page, lane, clock.now())
         delay(answersAfter)
         return checkNotNull(pageAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+    }
+
+    override suspend fun media(mediaId: Int, lane: Lane): Result<MediaCard> {
+        recorded += Call.Media(mediaId, lane, clock.now())
+        delay(answersAfter)
+        return checkNotNull(mediaAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
     override suspend fun save(edit: EntrySave, lane: Lane): Result<RemoteLibraryEntry> {
@@ -117,6 +131,8 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         ) : Call
 
         data class Delete(val entryId: Int, val lane: Lane, val at: Instant) : Call
+
+        data class Media(val mediaId: Int, val lane: Lane, val at: Instant) : Call
     }
 
     companion object {

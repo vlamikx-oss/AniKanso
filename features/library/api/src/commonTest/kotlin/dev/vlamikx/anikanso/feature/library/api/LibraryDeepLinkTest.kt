@@ -12,12 +12,14 @@ class LibraryDeepLinkTest {
     private val codec = DeepLinkCodec(setOf(LibraryNavKeySerializers.provideSerializers()))
 
     @Test
-    fun theKeyEncodesToItsPublishedPath() {
+    fun eachKeyEncodesToItsPublishedPath() {
         assertEquals("/library", codec.encode(LibraryKey))
+        assertEquals("/entry/21", codec.encode(EditEntryKey(mediaId = 21)))
     }
 
     @Test
-    fun thePathDecodesToTheKey() {
+    fun eachPathDecodesToItsKey() {
         assertEquals(LibraryKey, codec.decode("/library"))
+        assertEquals(EditEntryKey(mediaId = 21), codec.decode("/entry/21"))
     }
 }

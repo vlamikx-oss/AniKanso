@@ -56,6 +56,7 @@ internal class SentEditStore(
     private val database: AppDatabase,
     private val store: LibraryStore,
     private val pendingEdits: PendingEditStore,
+    private val removals: UndoableRemovals,
     private val clock: Clock,
 ) {
     private val library = database.libraryWriteDao()
@@ -64,11 +65,13 @@ internal class SentEditStore(
     /** Whose Library is on the device, or null when it is nobody's. */
     suspend fun viewerId(): Int? = database.viewerDao().id()
 
-    /** The media with a Pending edit, the one that waits the longest first. */
-    suspend fun waiting(): List<Int> = dao.pending().map { it.mediaId }.distinct()
+    /** The media with a Pending edit, the one that waits the longest first. A removal that can be undone isn't there. */
+    suspend fun waiting(): List<Int> = dao.pending().map { it.mediaId }.distinct().filterNot { it in removals }
 
     /** What the Pending edit of the media [mediaId] is now, about to be sent, or null when there is none. */
     suspend fun next(mediaId: Int): OutgoingEdit? = database.withWriteTransaction {
+        // It may have been removed since the batch was read.
+        if (mediaId in removals) return@withWriteTransaction null
         val edits = dao.pending(mediaId)
         val deletion = edits.firstOrNull { it.field == PendingField.DELETED }
         val stored = dao.entry(mediaId)

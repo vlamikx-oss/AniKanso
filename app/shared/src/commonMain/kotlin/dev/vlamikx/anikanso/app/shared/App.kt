@@ -39,6 +39,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
+import dev.vlamikx.anikanso.core.navigation.BottomSheetSceneStrategy
 import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
 import dev.vlamikx.anikanso.core.navigation.rememberListDetailSceneStrategy
@@ -131,9 +132,11 @@ fun App(
                                 entryProvider = entryProvider,
                             ),
                             onBack = navigator::back,
+                            // An entry that is a sheet goes over whatever the other strategies make of the rest.
                             // Shows a list entry and a detail entry side by side when there is room for both, and
                             // one at a time when there isn't. The entries say which is which with their metadata.
                             sceneStrategies = listOf(
+                                BottomSheetSceneStrategy(AppSheet),
                                 rememberListDetailSceneStrategy(
                                     paneSeparator = PaneSeparator,
                                     availableWidth = maxWidth,

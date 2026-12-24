@@ -44,6 +44,7 @@ internal class StepTest(
     val database: AppDatabase,
     val pendingEdits: PendingEditStore,
     val actions: LibraryEntryActionsImpl,
+    val entries: EntryRepositoryImpl,
     val outbox: LibraryOutboxImpl,
 ) {
     val serverClock: FakeServerClock get() = remote.serverClock
@@ -112,10 +113,16 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
     try {
         database.viewerWriteDao().replace(viewer(id = 7))
         val pendingEdits = PendingEditStore(database, clock)
-        val actions = LibraryEntryActionsImpl(database, pendingEdits, clock, TestTimeZoneProvider)
-        val sender = OutboxSender(remote, SentEditStore(database, store, pendingEdits, clock), remote.serverClock)
-        val outbox = LibraryOutboxImpl(database, sender, SetAsideEdits(database, pendingEdits, clock), dispatchers)
-        StepTest(step, remote, database, pendingEdits, actions, outbox).test()
+        val edits = RuledEdits(database, pendingEdits)
+        val removals = UndoableRemovals()
+        val actions =
+            LibraryEntryActionsImpl(database, pendingEdits, edits, removals, clock, TestTimeZoneProvider)
+        val entries = EntryRepositoryImpl(database, remote, edits, dispatchers, clock, TestTimeZoneProvider)
+        val sent = SentEditStore(database, store, pendingEdits, removals, clock)
+        val sender = OutboxSender(remote, sent, remote.serverClock)
+        val outbox =
+            LibraryOutboxImpl(database, sender, SetAsideEdits(database, pendingEdits, clock), removals, dispatchers)
+        StepTest(step, remote, database, pendingEdits, actions, entries, outbox).test()
     } finally {
         database.close()
     }

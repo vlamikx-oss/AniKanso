@@ -10,7 +10,9 @@ import kotlin.time.Instant
 /** Where the Viewer's Pending edits wait until AniList has them (ADR-0066). */
 interface LibraryOutbox {
 
-    /** What waits, now and each time that changes. Null when nothing does. */
+    /**
+     * What waits, now and each time that changes. Null when nothing does. A removal counts once it can no longer be undone.
+     */
     val pending: Flow<PendingEdits?>
 
     /** What became of an edit that the Viewer should hear of. An event that nobody collects is lost. */

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -103,6 +104,19 @@ class LibraryScreenTest {
             ),
             events,
         )
+    }
+
+    @Test
+    fun theMenuOfARowOpensItsEntry() {
+        for (layout in ListLayout.entries) {
+            events.clear()
+            runComposeUiTest {
+                show(page.copy(layout = layout))
+                onNodeWithText("Title 1").performTouchInput { longClick() }
+                onNodeWithText("Edit entry").performClick()
+                assertEquals(listOf<LibraryEvent>(LibraryEvent.EditClicked(mediaId = 1)), events)
+            }
+        }
     }
 
     @Test
