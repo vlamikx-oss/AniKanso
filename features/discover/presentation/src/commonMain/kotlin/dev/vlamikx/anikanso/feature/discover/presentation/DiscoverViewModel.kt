@@ -101,8 +101,7 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
         onScreen.filter { it.type == type }.forEach { load(it, refresh = false) }
     }
 
-    private fun rowsOf(type: MediaType) =
-        LandingRow.of(type).map { ShownRow(it, contentOf(it)) }.toImmutableList()
+    private fun rowsOf(type: MediaType) = LandingRow.of(type).map { ShownRow(it, contentOf(it)) }.toImmutableList()
 
     /** A list with adult media in it is gone at once when they are turned off. The one without them takes its place. */
     private fun contentOf(row: LandingRow): RowContent =
