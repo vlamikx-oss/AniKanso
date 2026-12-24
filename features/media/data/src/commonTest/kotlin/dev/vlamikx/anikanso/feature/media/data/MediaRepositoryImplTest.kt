@@ -237,6 +237,49 @@ class MediaRepositoryImplTest {
         assertNotNull(detail())
     }
 
+    /** As after a Sync. Without the reason, the page would seem to load for good. */
+    @Test
+    fun aCardThatChangesAfterAFailureStillSaysWhyThereIsNoMore() = runMediaTest {
+        val offline = AppError.Network()
+        val newer = card.copy(weightedScore = 90)
+        for (stored in listOf(null, card)) {
+            stored?.let { database.catalogueDao().upsert(media = listOf(it)) }
+            remote.enqueueTop(Result.failure(offline))
+            repository.page(card.id).test {
+                awaitUntil(
+                    if (stored == null) {
+                        Cached.Failed(offline)
+                    } else {
+                        Cached.Content(shown(top = null), refreshing = false, failure = offline)
+                    },
+                )
+
+                database.catalogueDao().upsert(media = listOf(newer))
+
+                awaitUntil(Cached.Content(shown(top = null, newer), refreshing = false, failure = offline))
+                scope.advanceUntilIdle()
+                expectNoEvents()
+            }
+        }
+    }
+
+    @Test
+    fun turningAdultContentOnDoesNotRepeatARefresh() = runMediaTest {
+        logIn(showAdult = false)
+        visit(top)
+        remote.enqueueTop(Result.success(newTop))
+
+        repository.page(card.id, refresh = true).test {
+            awaitUntil(Cached.Content(shown(shownTop.copy(favourites = 4_000)), refreshing = false))
+
+            database.viewerWriteDao().setDisplayAdultContent(testViewer.id, shown = true)
+            scope.advanceUntilIdle()
+
+            expectNoEvents()
+        }
+        assertEquals(2, remote.calls.size)
+    }
+
     @Test
     fun aCardAloneHasNothingToStamp() = runMediaTest {
         database.catalogueDao().upsert(media = listOf(card))

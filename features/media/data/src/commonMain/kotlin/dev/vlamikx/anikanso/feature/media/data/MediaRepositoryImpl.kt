@@ -23,10 +23,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -42,7 +43,9 @@ internal class MediaRepositoryImpl(
     private val catalogue = database.catalogueDao()
 
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    override fun page(mediaId: Int, refresh: Boolean): Flow<Cached<MediaPage>> {
+    override fun page(mediaId: Int, refresh: Boolean): Flow<Cached<MediaPage>> = flow {
+        // A refresh is asked for once, and not again each time adult content is turned on or off.
+        var force = refresh
         val options = database.viewerDao().optionValues()
         val stored = options.map { it.displayAdultContent }.distinctUntilChanged().flatMapLatest { showAdult ->
             cached(
@@ -50,14 +53,16 @@ internal class MediaRepositoryImpl(
                 fetchedAt = { it.fetchedAt(now = clock.now()) },
                 ttl = CacheTtl.MediaDetails,
                 clock = clock,
-                force = refresh,
+                force = force.also { force = false },
                 fetch = { remote.top(mediaId).map { store(it) } },
-            )
+            ).keepWhyThereIsNoTop()
         }
         val titleLanguage = options.map { it.titleLanguage }.distinctUntilChanged()
-        return combine(stored, titleLanguage) { page, language -> page.mapValue { it.toPage(language) } }
-            .distinctUntilChanged()
-            .onStart { catalogue.stampOpened(mediaId, clock.now()) }
+        catalogue.stampOpened(mediaId, clock.now())
+        emitAll(
+            combine(stored, titleLanguage) { page, language -> page.mapValue { it.toPage(language) } }
+                .distinctUntilChanged(),
+        )
     }
 
     /** Null while there is no card. That it's hidden is something to show too, and no reason to ask AniList. */
@@ -84,6 +89,26 @@ private sealed interface StoredPage {
     data object Hidden : StoredPage
 
     data class Shown(val media: MediaCard, val top: MediaTop?, val topFetchedAt: Instant?) : StoredPage
+}
+
+/**
+ * Keeps the last failure with a card whose details couldn't be fetched. `cached` lets go of it when a list or a Sync
+ * stores the card anew, and nothing would say then that the details aren't on their way.
+ */
+private fun Flow<Cached<StoredPage>>.keepWhyThereIsNoTop(): Flow<Cached<StoredPage>> = flow {
+    var failure: Throwable? = null
+    collect { page ->
+        val isCardAlone = page is Cached.Content && page.value.let { it is StoredPage.Shown && it.top == null }
+        val shown = if (isCardAlone && !page.refreshing) page.copy(failure = page.failure ?: failure) else page
+        failure = shown.failureOrNull()
+        emit(shown)
+    }
+}
+
+private fun Cached<*>.failureOrNull(): Throwable? = when (this) {
+    Cached.Loading -> null
+    is Cached.Failed -> failure
+    is Cached.Content -> failure
 }
 
 /** A hidden page is never too old, and a card without its details always is. */

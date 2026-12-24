@@ -7,10 +7,10 @@ import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_count
-import dev.vlamikx.anikanso.core.resources.generated.resources.episode_count
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_decimal
+import dev.vlamikx.anikanso.core.ui.media.joinFacts
 import dev.vlamikx.anikanso.core.ui.media.label
+import dev.vlamikx.anikanso.core.ui.media.lengthInWords
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.count_millions
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.count_thousands
@@ -25,7 +25,6 @@ import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.statu
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.status_on_hiatus
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.status_publishing
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
@@ -34,26 +33,13 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
  * movie, its [duration] in minutes says more than their number.
  */
 @Composable
-internal fun MediaCard.facts(duration: Int?): String = listOfNotNull(
-    format?.let { stringResource(it.label) },
-    length(duration),
-    status?.let { stringResource(it.words(type)) },
-).joinToString(" · ")
-
-@Composable
-private fun MediaCard.length(duration: Int?): String? {
-    val episodes = episodes
-    val chapters = chapters
-    return when (type) {
-        MediaType.ANIME -> when {
-            episodes == null -> null
-            episodes == 1 && duration != null -> durationText(duration)
-            else -> pluralStringResource(SharedRes.plurals.episode_count, episodes, episodes)
-        }
-
-        MediaType.MANGA -> chapters?.let { pluralStringResource(SharedRes.plurals.chapter_count, it, it) }
-    }
-}
+internal fun MediaCard.facts(duration: Int?): String = joinFacts(
+    listOfNotNull(
+        format?.let { stringResource(it.label) },
+        if (episodes == 1 && duration != null) durationText(duration) else lengthInWords(),
+        status?.let { stringResource(it.words(type)) },
+    ),
+)
 
 /** Such as "1h 47m", "2h" or "24 min". */
 @Composable

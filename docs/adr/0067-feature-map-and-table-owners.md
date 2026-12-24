@@ -1,6 +1,6 @@
 # 0067. The Feature map: nine Features, one writer per Viewer table
 
-Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20 and 2026-12-22 (below)
+Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20, 2026-12-22 and 2026-12-24 (below)
 
 ## Context
 AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
@@ -78,3 +78,7 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
 - `ViewerOptionValues` is there as well: the Viewer options, or a Guest's, which every `data` Layer reads from the
   `viewer` row and every screen follows.
 - The picks of a title and of a name are there too, so every screen shows them the same way.
+
+## Amendment (2026-12-24): `MediaSource`
+- `core:model` also holds `MediaSource`, what an anime or manga is made from. `core:database` stores it in `media_detail`,
+  which `media` fills and shows.

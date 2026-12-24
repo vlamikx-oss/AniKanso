@@ -54,7 +54,7 @@ class MediaScreenTest {
         show(page)
 
         onNodeWithText("Lantern").assertIsDisplayed()
-        onNodeWithText("TV · 12 episodes · Airing").assertIsDisplayed()
+        onNodeWithText("TV\u00A0· 12 episodes\u00A0· Airing").assertIsDisplayed()
         val tiles = mapOf(
             "Ep 7 in 2d 4h" to "Episode 7 airs in 2d 4h",
             "84%" to "Average score: 84%",
@@ -90,15 +90,19 @@ class MediaScreenTest {
         val manga = testMedia.copy(type = MediaType.MANGA, format = MediaFormat.MANGA, episodes = null, chapters = 34)
         val movie = testMedia.copy(format = MediaFormat.MOVIE, episodes = 1, status = MediaStatus.FINISHED)
         val facts = listOf(
-            Triple(manga, null, "Manga · 34 chapters · Publishing"),
-            Triple(manga.copy(status = MediaStatus.NOT_YET_RELEASED), null, "Manga · 34 chapters · Not yet published"),
-            Triple(anime.copy(status = MediaStatus.NOT_YET_RELEASED), 24, "TV · Not yet aired"),
-            Triple(anime.copy(status = MediaStatus.HIATUS), 24, "TV · On hiatus"),
-            Triple(anime.copy(status = MediaStatus.CANCELLED), 24, "TV · Cancelled"),
-            Triple(movie, 107, "Movie · 1h 47m · Finished"),
-            Triple(movie, 120, "Movie · 2h · Finished"),
-            Triple(movie, 24, "Movie · 24 min · Finished"),
-            Triple(movie, null, "Movie · 1 episode · Finished"),
+            Triple(manga, null, "Manga\u00A0· 34 chapters\u00A0· Publishing"),
+            Triple(
+                manga.copy(status = MediaStatus.NOT_YET_RELEASED),
+                null,
+                "Manga\u00A0· 34 chapters\u00A0· Not yet published",
+            ),
+            Triple(anime.copy(status = MediaStatus.NOT_YET_RELEASED), 24, "TV\u00A0· Not yet aired"),
+            Triple(anime.copy(status = MediaStatus.HIATUS), 24, "TV\u00A0· On hiatus"),
+            Triple(anime.copy(status = MediaStatus.CANCELLED), 24, "TV\u00A0· Cancelled"),
+            Triple(movie, 107, "Movie\u00A0· 1h 47m\u00A0· Finished"),
+            Triple(movie, 120, "Movie\u00A0· 2h\u00A0· Finished"),
+            Triple(movie, 24, "Movie\u00A0· 24 min\u00A0· Finished"),
+            Triple(movie, null, "Movie\u00A0· 1 episode\u00A0· Finished"),
         )
         for ((media, duration, line) in facts) {
             runComposeUiTest {

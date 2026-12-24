@@ -35,7 +35,7 @@ internal data class SeasonalState(
 /** What the seasonal chart reports to its ViewModel. */
 internal sealed interface SeasonalEvent {
 
-    /** Open the anime or manga [mediaId]. */
+    /** Open the anime [mediaId]. */
     data class MediaClicked(val mediaId: Int) : SeasonalEvent
 
     /** Step to the Season before the shown one. */

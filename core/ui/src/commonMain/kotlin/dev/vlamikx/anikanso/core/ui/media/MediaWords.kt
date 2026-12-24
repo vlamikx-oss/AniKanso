@@ -5,11 +5,14 @@ package dev.vlamikx.anikanso.core.ui.media
 
 import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.progressTotal
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
+import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_count
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_days
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_hours
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_minutes
@@ -21,6 +24,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_read
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_rereading
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_rewatching
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_watching
+import dev.vlamikx.anikanso.core.resources.generated.resources.episode_count
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_manga
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_movie
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_music
@@ -37,6 +41,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_hi
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_not_yet_released
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_releasing
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -102,4 +107,14 @@ fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents 
         hours > 0 -> stringResource(Res.string.countdown_hours, hours, minutes)
         else -> stringResource(Res.string.countdown_minutes, minutes)
     }
+}
+
+/** The [facts] with dots between them. The space before a dot doesn't break, so that no line starts with one. */
+fun joinFacts(facts: List<String>): String = facts.joinToString("\u00A0· ")
+
+/** Such as "25 episodes" or "120 chapters". */
+@Composable
+fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
+    val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
+    pluralStringResource(words, total, total)
 }
