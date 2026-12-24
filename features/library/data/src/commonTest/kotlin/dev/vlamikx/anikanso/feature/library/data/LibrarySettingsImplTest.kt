@@ -7,6 +7,8 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.testing.InMemorySettingsFile
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -49,6 +51,17 @@ class LibrarySettingsImplTest {
             val tab = LibraryTab.Status(status)
             file.withStore { LibrarySettingsImpl(it).setTab(MediaType.ANIME, tab) }
             assertEquals(tab, reopened().tabs[MediaType.ANIME])
+        }
+    }
+
+    @Test
+    fun everySortIsKeptBothWays() = runTest {
+        for (key in LibrarySortKey.entries) {
+            for (reversed in listOf(true, false)) {
+                val sort = LibrarySort(key, reversed)
+                file.withStore { LibrarySettingsImpl(it).setSort(sort) }
+                assertEquals(sort, reopened().sort)
+            }
         }
     }
 

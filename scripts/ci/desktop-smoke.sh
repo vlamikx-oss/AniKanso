@@ -2,27 +2,40 @@
 # SPDX-FileCopyrightText: The AniKanso contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display, twice:
+# The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display:
 #
-# - with `--smoke-test`, the app must draw Home, print the line that says so and exit with code 0. It asks nobody for
-#   anything. This catches what only the package shows, such as a Java module missing from the runtime.
-# - with `--smoke-test=live`, it must then load Discover's first Chart from AniList too, through the same runtime.
+# - five times with `--smoke-test`: the app must draw Home, print how long that took and exit with code 0. It asks
+#   nobody for anything. This catches what only the package shows, such as a Java module missing from the runtime. The
+#   median time goes to the job summary, and with FAIL_OVER_BUDGET=true, one over the budget is [AF-RELEASE-10].
+# - then once with `--smoke-test=live`: it must load Discover's first Chart from AniList too, through the same runtime.
 #
-# Otherwise this fails with [AF-RELEASE-06]. `./gradlew ciDesktopSmoke` builds the app folder and runs it; why:
+# Every start requires the package's AOT cache, so one that the JVM refuses fails too, instead of only starting slower.
+# A failed start is [AF-RELEASE-06]. `./gradlew ciDesktopSmoke` builds the app folder and runs this; why:
 # docs/adr/0049-desktop-testing.md and docs/adr/0077-performance-budget.md.
 #
-#   scripts/ci/desktop-smoke.sh <app folder, with bin/<start script>> <work folder>
+#   scripts/ci/desktop-smoke.sh [--once] <app folder, with bin/<start script>> <work folder>
+#
+# --once starts the app a single time with `--smoke-test` and does nothing else, as desktop-packages.sh needs it.
 #
 # The display is xvfb-run's (apt install xvfb); without it, the display DISPLAY names. The app keeps its files in the
-# work folder, never in the user's own. Both starts share one D-Bus session, made for them by dbus-run-session
+# work folder, never in the user's own. The starts share one D-Bus session, made for them by dbus-run-session
 # (apt install dbus-daemon). SMOKE_TIMEOUT (default 120) is how many seconds each start gets.
 #
 # scripts/ci/probe-anilist.sh is asked before the live start: while AniList isn't answering, that one is skipped with a
 # warning, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the app never asks AniList, so nor does this.
 set -eu
 
+# How long Home may take to draw in a release: the median of the starts, in milliseconds (ADR-0077).
+budget=1500
+starts=5
+
+once=false
+if [ "${1:-}" = --once ]; then
+    once=true
+    shift
+fi
 if [ "$#" -ne 2 ] || [ ! -d "$1" ]; then
-    echo "usage: $0 <app folder, with bin/<start script>> <work folder>" >&2
+    echo "usage: $0 [--once] <app folder, with bin/<start script>> <work folder>" >&2
     exit 2
 fi
 
@@ -32,6 +45,7 @@ if [ "${SMOKE_ON_OWN_BUS:-}" != true ]; then
         echo "desktop-smoke: no dbus-run-session: install it (apt install dbus-daemon, dnf install dbus-daemon)." >&2
         exit 1
     fi
+    [ "$once" = false ] || set -- --once "$@"
     SMOKE_ON_OWN_BUS=true exec dbus-run-session -- "$0" "$@"
 fi
 app=$(cd "$1" && pwd)
@@ -82,6 +96,10 @@ launch() {
     export XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
 
     log="$work/$4"
+    # The start script passes its arguments to the app, so the JVM takes its option from here. With it, a cache that the
+    # JVM refuses, or that isn't there, ends the start.
+    JAVA_TOOL_OPTIONS="-XX:AOTMode=on"
+    export JAVA_TOOL_OPTIONS
     echo "desktop-smoke: starting $launcher $1"
     status=0
     if [ "$display" = xvfb ]; then
@@ -103,10 +121,38 @@ launch() {
     esac
     fail "the packaged desktop app $outcome, at $launcher $1 (its output: $log). Fix: read the app's output for the \
 error; for a missing java.* or jdk.* class, add the module that ./gradlew :app:desktop:suggestRuntimeModules lists to \
-RUNTIME_MODULES in DesktopPackaging.kt."
+RUNTIME_MODULES in DesktopPackaging.kt; for an AOT cache that can't be used, build the package again and find what \
+changed its files or their timestamps after the cache was made."
 }
 
-launch --smoke-test "$home_drawn" "draw Home" desktop-smoke.log
+if [ "$once" = true ]; then
+    launch --smoke-test "$home_drawn" "draw Home" desktop-smoke.log
+    exit 0
+fi
+
+rm -f "$work"/desktop-smoke-*.log
+times=
+start=1
+while [ "$start" -le "$starts" ]; do
+    log_name="desktop-smoke-$start.log"
+    launch --smoke-test "$home_drawn" "draw Home" "$log_name"
+    times="$times $(sed -n 's/^anikanso: smoke test: Home drawn in \([0-9]*\) ms$/\1/p' "$work/$log_name")"
+    start=$((start + 1))
+done
+# Unquoted, so that each time is a line.
+# shellcheck disable=SC2086
+median=$(printf '%s\n' $times | sort -n | sed -n "$((starts / 2 + 1))p")
+report="Home drawn in a median of $median ms over $starts starts (${times# } ms); a release may take $budget ms"
+echo "desktop-smoke: $report."
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    printf 'Desktop: %s.\n' "$report" >>"$GITHUB_STEP_SUMMARY"
+fi
+if [ "${FAIL_OVER_BUDGET:-false}" = true ] && [ "$median" -gt "$budget" ]; then
+    echo "[AF-RELEASE-10] the packaged desktop app draws Home in a median of $median ms, over $budget ms, at $launcher. \
+Fix: compare the job summaries of earlier runs to find the change that made the start slower, and make it faster; when \
+only this run is slow, run it again. Why: docs/adr/0077-performance-budget.md" >&2
+    exit 1
+fi
 
 if [ "${OFFLINE_SAMPLE:-false}" != true ]; then
     probe=0

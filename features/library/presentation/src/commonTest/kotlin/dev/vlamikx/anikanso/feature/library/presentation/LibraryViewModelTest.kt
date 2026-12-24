@@ -23,6 +23,8 @@ import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
@@ -256,6 +258,49 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun theLayoutPickedHereIsTheOneSettingsShows() = runViewModelTest {
+        val viewModel = openViewModel()
+
+        viewModel.onEvent(LibraryEvent.LayoutPicked(ListLayout.Compact))
+        runCurrent()
+
+        assertEquals(ListLayout.Compact, deviceSettings.listLayout.value)
+        assertEquals(ListLayout.Compact, viewModel.page.layout)
+    }
+
+    @Test
+    fun theSortIsReversedWhenPickedAgainAndKeptForEveryTabAndType() = runViewModelTest {
+        val best = libraryRow(id = 4, MediaListStatus.CURRENT).copy(scoreRaw = 90)
+        val bestManga = manga.copy(media = manga.media.copy(id = 6), scoreRaw = 90)
+        repository.rows.value = listOf(watching, best, planned, manga, bestManga)
+        val viewModel = openViewModel()
+        assertEquals(LibrarySort(LibrarySortKey.LAST_UPDATED), viewModel.page.sort)
+
+        viewModel.onEvent(LibraryEvent.SortPicked(LibrarySortKey.SCORE))
+        runCurrent()
+        assertEquals(LibrarySort(LibrarySortKey.SCORE), viewModel.page.sort)
+        assertEquals(listOf(4, 1), viewModel.page.shownIds)
+
+        viewModel.onEvent(LibraryEvent.SortPicked(LibrarySortKey.SCORE))
+        runCurrent()
+        val reversed = LibrarySort(LibrarySortKey.SCORE, reversed = true)
+        assertEquals(reversed, viewModel.page.sort)
+        assertEquals(listOf(1, 4), viewModel.page.shownIds)
+
+        viewModel.onEvent(LibraryEvent.TypePicked(MediaType.MANGA))
+        runCurrent()
+        assertEquals(reversed, viewModel.page.sort)
+        assertEquals(listOf(3, 6), viewModel.page.shownIds)
+        assertEquals(reversed, settings.selection.value.sort)
+        assertEquals(reversed, openViewModel().page.sort)
+
+        // Another one starts in its own direction again.
+        viewModel.onEvent(LibraryEvent.SortPicked(LibrarySortKey.TITLE))
+        runCurrent()
+        assertEquals(LibrarySort(LibrarySortKey.TITLE), viewModel.page.sort)
+    }
+
+    @Test
     fun theCountdownsFollowTheClock() = runViewModelTest {
         val viewModel = openViewModel()
         assertEquals(TestStart, viewModel.page.now)
@@ -345,6 +390,9 @@ class LibraryViewModelTest {
                 viewModel.onEvent(LibraryEvent.TypePicked(MediaType.ANIME))
             },
             "a pick in the bar" to { viewModel -> viewModel.onEvent(LibraryEvent.Shown(picks = 2)) },
+            "another sort" to { viewModel ->
+                viewModel.onEvent(LibraryEvent.SortPicked(LibrarySortKey.SCORE))
+            },
             "a finished Sync" to { _ ->
                 sync.status.value = SyncStatus(lastOutcome = SyncOutcome.Done, lastFinishedAt = TestStart)
             },

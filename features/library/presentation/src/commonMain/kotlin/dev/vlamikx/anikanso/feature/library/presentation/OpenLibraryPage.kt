@@ -9,6 +9,8 @@ import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySettings
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,11 +25,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 
 /**
- * The page of the Library that is open: the type and tab picked last, and rows that hold still until the next visit.
- * One belongs to one screen.
+ * The page of the Library that is open: the type, tab and sort picked last, and rows that hold still until the next
+ * visit. One belongs to one screen.
  */
 @Inject
 internal class OpenLibraryPage(
@@ -35,23 +37,23 @@ internal class OpenLibraryPage(
     private val settings: LibrarySettings,
     sync: Sync,
 ) {
-    /** The type and tabs picked here, starting from the stored ones. Null until those have been read. */
+    /** The type, tabs and sort picked here, starting from the stored ones. Null until those have been read. */
     private val selection = MutableStateFlow<LibrarySelection?>(null)
 
     /** How often the Library has been picked in the navigation bar or rail. */
     private val picks = MutableStateFlow(0)
 
     /**
-     * The open type and its page, null until a Sync has fetched the Library once. It reads the rows anew when another
-     * tab or type is picked, when the Library itself is, and when a Sync finishes.
+     * What is open. It reads the rows anew when another tab, type or sort is picked, when the Library itself is, and
+     * when a Sync finishes.
      */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    val pages: Flow<Pair<MediaType, LibraryPage?>> = combine(
+    val pages: Flow<OpenPage> = combine(
         selection.filterNotNull(),
         picks,
         sync.status.map { it.lastFinishedAt }.distinctUntilChanged(),
-    ) { selected, _, _ -> selected }.flatMapLatest { (type, tabs) ->
-        heldPage(type, tabs[type]).map { page -> type to page }
+    ) { selected, _, _ -> selected }.flatMapLatest { (type, tabs, sort) ->
+        heldPage(type, tabs[type], sort).map { page -> OpenPage(type, sort, page) }
     }
 
     /** Opens what was picked last, in this run of the app or an earlier one. */
@@ -79,20 +81,29 @@ internal class OpenLibraryPage(
         return settings.setTab(type, tab)
     }
 
+    /** Sorts every tab by [key], or reverses that sort, and gives whether it could be kept for the next run. */
+    suspend fun pick(key: LibrarySortKey): Result<Unit> {
+        val picked = select { copy(sort = sort.picked(key)) }
+        return settings.setSort(picked.sort)
+    }
+
     /** A pick made before the stored ones have been read changes those. */
-    private suspend fun select(change: LibrarySelection.() -> LibrarySelection) {
+    private suspend fun select(change: LibrarySelection.() -> LibrarySelection): LibrarySelection {
         selection.filterNotNull().first()
-        selection.update { it?.change() }
+        return checkNotNull(selection.updateAndGet { it?.change() })
     }
 
     /**
      * The page as it is now, whose rows then hold still: they follow their entries, and keep their places. So nothing
      * moves away from under a finger. While there is no tab, it waits for one.
      */
-    private fun heldPage(type: MediaType, tab: LibraryTab?): Flow<LibraryPage?> = flow {
-        val read = repository.page(type, tab)
+    private fun heldPage(type: MediaType, tab: LibraryTab?, sort: LibrarySort): Flow<LibraryPage?> = flow {
+        val read = repository.page(type, tab, sort)
             .onEach { page -> if (page?.selected == null) emit(page) }
             .first { page -> page?.selected != null } ?: return@flow
-        emitAll(repository.page(type, read.selected, held = read.rows.map { it.media.id }))
+        emitAll(repository.page(type, read.selected, sort, held = read.rows.map { it.media.id }))
     }
 }
+
+/** The open [type] in its [sort], and its [page], null until a Sync has fetched the Library once. */
+internal data class OpenPage(val type: MediaType, val sort: LibrarySort, val page: LibraryPage?)

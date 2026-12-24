@@ -34,7 +34,8 @@ private val log = Logger.withTag("DesktopShell")
  *
  * [appDirs] says where the app keeps its files, and [icon] is the window's, the same as the launcher's. With a
  * [smokeTest], the app prints [homeDrawnLine] once Home is drawn, does what the test asks for and exits:
- * `scripts/ci/desktop-smoke.sh` starts the packaged app that way (ADR-0049, ADR-0077).
+ * `scripts/ci/desktop-smoke.sh` starts the packaged app that way, and packaging does to train the AOT cache (ADR-0049,
+ * ADR-0077).
  */
 fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeTest: SmokeTest?): Nothing {
     configureLogging(buildInfo)
