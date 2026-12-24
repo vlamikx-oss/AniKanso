@@ -32,7 +32,7 @@ class VisitEffectTest {
         }
         setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                if (isThere) VisitEffect(onShown = { calls += "shown" }, onLeft = { calls += "left" })
+                if (isThere) VisitEffect(onShow = { calls += "shown" }, onLeave = { calls += "left" })
             }
         }
 

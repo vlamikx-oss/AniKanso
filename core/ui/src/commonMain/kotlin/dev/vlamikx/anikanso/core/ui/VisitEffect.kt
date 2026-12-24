@@ -10,16 +10,16 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 
 /**
  * Tells when the screen comes into view and when it goes out of it, to another screen or with the app. Turning or folding
- * the device builds the screen anew, so it is [onShown] again, but nobody left it.
+ * the device builds the screen anew, so [onShow] is called again, but not [onLeave].
  */
 @Composable
-fun VisitEffect(onShown: () -> Unit, onLeft: () -> Unit) {
-    val currentOnShown by rememberUpdatedState(onShown)
-    val currentOnLeft by rememberUpdatedState(onLeft)
+fun VisitEffect(onShow: () -> Unit, onLeave: () -> Unit) {
+    val currentOnShow by rememberUpdatedState(onShow)
+    val currentOnLeave by rememberUpdatedState(onLeave)
     val isRebuilt = screenIsRebuilt()
     LifecycleStartEffect(isRebuilt) {
-        currentOnShown()
-        onStopOrDispose { if (!isRebuilt()) currentOnLeft() }
+        currentOnShow()
+        onStopOrDispose { if (!isRebuilt()) currentOnLeave() }
     }
 }
 

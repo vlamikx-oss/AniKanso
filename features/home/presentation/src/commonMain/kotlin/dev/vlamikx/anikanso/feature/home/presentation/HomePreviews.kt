@@ -46,10 +46,13 @@ internal fun HomeHeldRowsPreview() = HomePreview(
     PreviewPage.copy(
         waitingChanges = 2,
         content = HomeContent.Loaded(
-            PreviewItems.mapIndexed { index, item ->
-                when (index) {
-                    1 -> item.copy(progress = 1224)
-                    3 -> item.copy(status = MediaListStatus.COMPLETED, progress = 25, showStatus = true)
+            PreviewItems.map { item ->
+                when (item.media.title.romaji) {
+                    "Clockwork Orchard" -> item.copy(progress = 1224)
+
+                    "Snow on the Signal Tower" ->
+                        item.copy(status = MediaListStatus.COMPLETED, progress = 25, showStatus = true)
+
                     else -> item
                 }
             }.toImmutableList(),
@@ -74,7 +77,12 @@ internal fun HomeEmptyPreview() = HomePreview(PreviewPage.copy(content = HomeCon
 internal fun HomeCaughtUpPreview() = HomePreview(
     PreviewPage.copy(
         content = HomeContent.CaughtUp(
-            NextEpisode("Harbour Lights", 6, PreviewNow + 30.minutes, inWeek = LocalDateTime(2026, 1, 15, 18, 30)),
+            NextEpisode(
+                title = "Harbour Lights",
+                episode = 6,
+                airingAt = PreviewNow + 30.minutes,
+                inWeek = LocalDateTime.parse("2026-01-15T18:30"),
+            ),
         ),
     ),
 )

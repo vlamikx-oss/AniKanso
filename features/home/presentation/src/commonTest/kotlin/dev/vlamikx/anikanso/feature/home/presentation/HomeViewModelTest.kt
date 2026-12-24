@@ -377,8 +377,7 @@ class HomeViewModelTest {
         session,
         HeldContinue(repository, testClock(), TestTimeZoneProvider),
         deviceSettings,
-        actions,
-        outbox,
+        HomeEdits(actions, outbox, testClock()),
         sync,
         testClock(),
     ).also { runCurrent() }

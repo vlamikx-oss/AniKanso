@@ -39,7 +39,7 @@ internal fun HomeRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The sheet that edits an entry opens over Home, which stays on screen.
-    VisitEffect(onShown = { viewModel.onEvent(HomeEvent.Shown) }, onLeft = { viewModel.onEvent(HomeEvent.Left) })
+    VisitEffect(onShow = { viewModel.onEvent(HomeEvent.Shown) }, onLeave = { viewModel.onEvent(HomeEvent.Left) })
     EveryMinuteOnScreen { viewModel.onEvent(HomeEvent.MinutePassed) }
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->

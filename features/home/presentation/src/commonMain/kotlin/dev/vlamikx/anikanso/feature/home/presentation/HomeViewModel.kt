@@ -17,9 +17,6 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.home.domain.HomeLibrary
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
-import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
-import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
-import dev.vlamikx.anikanso.feature.library.api.waitingChanges
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -49,8 +46,7 @@ internal class HomeViewModel(
     private val session: Session,
     private val held: HeldContinue,
     private val deviceSettings: DeviceSettings,
-    private val actions: LibraryEntryActions,
-    private val outbox: LibraryOutbox,
+    private val edits: HomeEdits,
     private val sync: Sync,
     private val clock: Clock,
 ) : ContractViewModel<HomeState, HomeEvent, HomeSideEffect>(initialState(session.state.value, clock.now())) {
@@ -109,7 +105,7 @@ internal class HomeViewModel(
         val content = (currentState as? HomeState.Viewer)?.content as? HomeContent.Loaded
         val item = content?.continued?.firstOrNull { it.media.id == mediaId } ?: return
         viewModelScope.launch {
-            val result = actions.incrementProgress(mediaId)
+            val result = edits.plusOne(mediaId)
             if (result is IncrementResult.Completed) {
                 val title = item.media.title.shownIn(item.titleLanguage)
                 emitSideEffect(HomeSideEffect.Completed(mediaId, title, result.scored))
@@ -118,7 +114,7 @@ internal class HomeViewModel(
     }
 
     private suspend fun followLibrary() = coroutineScope {
-        launch { outbox.waitingChanges(clock).collect { updatePage { copy(waitingChanges = it) } } }
+        launch { edits.waiting.collect { updatePage { copy(waitingChanges = it) } } }
         combine(
             held.rows,
             sync.status,

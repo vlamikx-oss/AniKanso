@@ -61,16 +61,6 @@ interface LibraryDao {
     )
     fun entriesInCustomList(type: MediaType, listName: String, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>>
 
-    /** The entries of these media, in no order, whatever their status and lists. */
-    @Transaction
-    @Query(
-        """
-        SELECT library_entry.* FROM library_entry JOIN media ON media.id = library_entry.mediaId
-        WHERE library_entry.mediaId IN (:mediaIds) AND (media.isAdult = 0 OR :showAdult)
-        """,
-    )
-    fun entriesOf(mediaIds: List<Int>, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>>
-
     /**
      * The entries of both types with one of these [statuses], and those of the [mediaIds] whatever their status, in no
      * order. It has the ones that only their Custom lists show too.

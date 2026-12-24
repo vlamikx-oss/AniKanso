@@ -30,7 +30,7 @@ internal class FakeHomeRepository : HomeRepository {
         all?.let {
             HomeLibrary(
                 isEmpty = all.isEmpty(),
-                entries = all.filter { it.status.isInProgress || it.media.id in held },
+                entries = all.filter { entry -> entry.status.isInProgress || entry.media.id in held },
                 titleLanguage = TitleLanguage.ENGLISH,
                 scoreFormat = ScoreFormat.POINT_5,
             )

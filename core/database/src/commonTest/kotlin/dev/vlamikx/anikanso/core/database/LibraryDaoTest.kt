@@ -118,7 +118,7 @@ class LibraryDaoTest {
                 dao.statusCounts(MediaType.ANIME, showAdult).first(),
             )
             assertEquals(list, dao.entriesInCustomList(MediaType.ANIME, "First", showAdult).first().ids())
-            assertEquals(list, dao.entriesOf(listOf(1, 2, 3, 9), showAdult).first().ids())
+            assertEquals(list, dao.entriesWithStatusOrOf(emptySet(), setOf(1, 2, 3, 9), showAdult).first().ids())
             assertEquals(
                 setOf(CustomListCount("First", list.size), CustomListCount("Second", list.size)),
                 dao.customListCounts(MediaType.ANIME, showAdult).first().toSet(),
