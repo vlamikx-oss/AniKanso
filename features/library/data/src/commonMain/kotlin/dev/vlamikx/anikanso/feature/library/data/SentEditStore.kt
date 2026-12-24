@@ -111,14 +111,11 @@ internal class SentEditStore(
     }
 
     /** AniList refused the [sent] deletion of [aniLists], which is back. One added again meanwhile stays as it is. */
-    suspend fun deletionRefused(
-        viewerId: Int,
-        sent: OutgoingEdit.Deletion,
-        aniLists: RemoteLibraryEntry,
-    ): Boolean = settle(viewerId, sent.mediaId) {
-        if (entry(sent.mediaId) == null) dao.deletePending(sent.mediaId)
-        store.write(viewerId, listOf(aniLists), sync = null)
-    }
+    suspend fun deletionRefused(viewerId: Int, sent: OutgoingEdit.Deletion, aniLists: RemoteLibraryEntry): Boolean =
+        settle(viewerId, sent.mediaId) {
+            if (entry(sent.mediaId) == null) dao.deletePending(sent.mediaId)
+            store.write(viewerId, listOf(aniLists), sync = null)
+        }
 
     private suspend fun settle(viewerId: Int, mediaId: Int, block: suspend () -> Unit): Boolean =
         database.withWriteTransaction {

@@ -75,7 +75,10 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
                 onFailure = { error ->
                     if (error is AppError.Validation.Other) {
                         error.logged("A change")
-                        end(store.refused(viewerId, edit, aniLists), OutboxEvent.Rejected(edit.mediaId, edit.media.title))
+                        end(
+                            store.refused(viewerId, edit, aniLists),
+                            OutboxEvent.Rejected(edit.mediaId, edit.media.title),
+                        )
                     } else {
                         passedOrStopped(error)
                     }

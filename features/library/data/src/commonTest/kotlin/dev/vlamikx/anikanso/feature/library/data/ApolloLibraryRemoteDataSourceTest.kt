@@ -236,7 +236,9 @@ class ApolloLibraryRemoteDataSourceTest {
     private val expectedEntry = libraryEntry(mediaId = 1, customLists = setOf("First"))
 
     private val save =
-        with(expectedEntry) { EntrySave(entry.entryId, EditableEntry(entry, customLists), setOf(PendingField.PROGRESS)) }
+        with(expectedEntry) {
+            EntrySave(entry.entryId, EditableEntry(entry, customLists), setOf(PendingField.PROGRESS))
+        }
 
     /** [expectedEntry] in AniList's own words. */
     private val remoteEntry = with(expectedEntry) {
