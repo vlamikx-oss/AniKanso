@@ -4,19 +4,42 @@
 package dev.vlamikx.anikanso.feature.settings.presentation
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 
 /** What the settings page shows. */
 @Immutable
 internal data class SettingsState(
-    /** Whether nobody is logged in: the login card is in the place of their account then. */
+    /** Whether nobody is logged in: the login card is in the place of their viewer then. */
     val guest: Boolean,
+    /** Null for a Guest, and until the Viewer has been read from the database, which is quick. */
+    val viewer: ViewerState? = null,
     /** Null until the settings file has been read, which is quick. */
     val choices: SettingsChoices? = null,
 )
+
+/** Who is logged in, and their Viewer options. */
+@Immutable
+internal data class ViewerState(
+    val name: String,
+    /** Null when AniList has none. */
+    val avatar: StoredImage?,
+    /** Whether the login is in a plain file, because this computer has no keyring. */
+    val keptWithoutKeyring: Boolean,
+    /** What AniList has, or will have once the changes on their way are saved. */
+    val options: ViewerOptionValues,
+    /** Why the options can't be changed now, or null when they can. */
+    val lock: OptionsLock? = null,
+)
+
+/** Why the Viewer options can't be changed. */
+internal enum class OptionsLock { Offline, LoggedOut }
 
 /** What the user picked for each Setting on the page, or its default. */
 @Immutable
@@ -27,10 +50,18 @@ internal data class SettingsChoices(
     val pureBlack: Boolean,
     val listLayout: ListLayout,
     val voiceActorLanguage: VoiceActorLanguage,
+    val blurAdultCovers: Boolean,
 )
 
 /** What the user can do on the settings page. */
 internal sealed interface SettingsEvent {
+
+    /** A pick of one of the Viewer options, or a second try after it failed. */
+    data class OptionPicked(val option: ViewerOption) : SettingsEvent
+
+    data class BlurAdultCoversSwitched(val on: Boolean) : SettingsEvent
+
+    data object MoreOnAniListClicked : SettingsEvent
 
     data class ThemePicked(val theme: ThemeSetting) : SettingsEvent
 
@@ -52,4 +83,13 @@ internal sealed interface SettingsSideEffect {
     data object GoBack : SettingsSideEffect
 
     data object OpenLogin : SettingsSideEffect
+
+    /** Opens a page in the browser. */
+    data class OpenPage(val url: String) : SettingsSideEffect
+
+    /** AniList didn't get [option], which shows as it was again. The user may try once more. */
+    data class ChangeFailed(val option: ViewerOption, val failure: LoadFailure) : SettingsSideEffect
+
+    /** The same, because AniList no longer accepts the login. */
+    data object ChangeNeedsLogin : SettingsSideEffect
 }

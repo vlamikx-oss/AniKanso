@@ -13,6 +13,10 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
+import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
@@ -95,6 +99,38 @@ class SampleSyncTest {
     }
 
     @Test
+    fun `a changed Viewer option applies at once, and the next Sync keeps it`() = runTest {
+        val graph = createGraphFactory<SampleGraph.Factory>().create(
+            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
+            BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
+        )
+        graph.syncRunner.syncNow()
+        suspend fun planned() = assertNotNull(
+            graph.libraryRepository.page(MediaType.ANIME, LibraryTab.Status(MediaListStatus.PLANNING)).first(),
+        )
+        suspend fun adults() = MediaListStatus.entries.sumOf { status ->
+            assertNotNull(graph.libraryRepository.page(MediaType.ANIME, LibraryTab.Status(status)).first())
+                .rows.count { it.media.isAdult }
+        }
+        assertTrue(adults() > 0)
+
+        graph.viewerOptions.update(ViewerOption.AdultContent(shown = false)).getOrThrow()
+        graph.viewerOptions.update(ViewerOption.Titles(TitleLanguage.NATIVE)).getOrThrow()
+        graph.viewerOptions.update(ViewerOption.Scores(ScoreFormat.POINT_3)).getOrThrow()
+
+        repeat(2) {
+            assertEquals(0, adults())
+            assertEquals(TitleLanguage.NATIVE, planned().titleLanguage)
+            assertEquals(ScoreFormat.POINT_3, planned().scoreFormat)
+            graph.syncRunner.syncNow()
+        }
+
+        graph.viewerOptions.update(ViewerOption.AdultContent(shown = true)).getOrThrow()
+        assertTrue(adults() > 0)
+        graph.database.close()
+    }
+
+    @Test
     fun `Profile shows the Stats of the sample Library after a Sync`() = runTest {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
@@ -129,6 +165,8 @@ internal interface SampleGraph : AppGraphBase {
     val libraryRepository: LibraryRepository
 
     val profileRepository: ProfileRepository
+
+    val viewerOptions: ViewerOptions
 
     @DependencyGraph.Factory
     fun interface Factory {

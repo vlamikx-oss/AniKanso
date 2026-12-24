@@ -10,6 +10,10 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
@@ -21,13 +25,46 @@ internal fun SettingsScreenPreview() {
     AniKansoPreview { PreviewScreen(SettingsState(guest = true, choices = DefaultChoices)) }
 }
 
-/** The page of someone who is logged in, on the desktop: there is no Wallpaper swatch, and vermilion is picked. */
+/**
+ * The page of someone who is logged in, on a desktop without a keyring: there is no Wallpaper swatch, and vermilion is
+ * picked.
+ */
 @FormFactorPreviews
 @Composable
 internal fun SettingsScreenLoggedInPreview() {
     AniKansoPreview {
-        SettingsScreen(SettingsState(guest = false, choices = DefaultChoices), onEvent = {}, wallpaper = null)
+        PreviewAccount(DefaultViewer.copy(keptWithoutKeyring = true))
     }
+}
+
+/** Offline, with adult content off, which leaves nothing to blur. */
+@FormFactorPreviews
+@Composable
+internal fun SettingsScreenOfflinePreview() {
+    AniKansoPreview {
+        PreviewAccount(
+            DefaultViewer.copy(
+                options = DefaultViewer.options.copy(displayAdultContent = false),
+                lock = OptionsLock.Offline,
+            ),
+        )
+    }
+}
+
+/** AniList no longer accepts the login. */
+@FormFactorPreviews
+@Composable
+internal fun SettingsScreenLapsedPreview() {
+    AniKansoPreview { PreviewAccount(DefaultViewer.copy(lock = OptionsLock.LoggedOut)) }
+}
+
+@Composable
+private fun PreviewAccount(viewer: ViewerState) {
+    SettingsScreen(
+        SettingsState(guest = false, viewer = viewer, choices = DefaultChoices),
+        onEvent = {},
+        wallpaper = null,
+    )
 }
 
 /** Pure black, which the light previews ignore. */
@@ -54,4 +91,18 @@ internal val DefaultChoices = SettingsChoices(
     pureBlack = false,
     listLayout = ListLayout.Standard,
     voiceActorLanguage = VoiceActorLanguage.JAPANESE,
+    blurAdultCovers = true,
+)
+
+/** Someone without an avatar, with adult content on and each other option at neither end of its choices. */
+internal val DefaultViewer = ViewerState(
+    name = "Kansou",
+    avatar = null,
+    keptWithoutKeyring = false,
+    options = ViewerOptionValues(
+        titleLanguage = TitleLanguage.ENGLISH,
+        staffNameLanguage = StaffNameLanguage.ROMAJI,
+        scoreFormat = ScoreFormat.POINT_10_DECIMAL,
+        displayAdultContent = true,
+    ),
 )

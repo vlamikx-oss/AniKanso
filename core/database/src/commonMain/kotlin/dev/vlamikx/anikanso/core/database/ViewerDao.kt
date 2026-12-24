@@ -7,6 +7,9 @@ import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,6 +42,20 @@ abstract class ViewerWriteDao {
         deleteOthers(viewer.id)
         upsert(viewer)
     }
+
+    // One Viewer option each, which the Viewer changed. The rest of the row stays, and so does another Viewer's.
+
+    @Query("UPDATE viewer SET titleLanguage = :language WHERE id = :id")
+    abstract suspend fun setTitleLanguage(id: Int, language: TitleLanguage)
+
+    @Query("UPDATE viewer SET staffNameLanguage = :language WHERE id = :id")
+    abstract suspend fun setStaffNameLanguage(id: Int, language: StaffNameLanguage)
+
+    @Query("UPDATE viewer SET scoreFormat = :format WHERE id = :id")
+    abstract suspend fun setScoreFormat(id: Int, format: ScoreFormat)
+
+    @Query("UPDATE viewer SET displayAdultContent = :shown WHERE id = :id")
+    abstract suspend fun setDisplayAdultContent(id: Int, shown: Boolean)
 
     @Query("DELETE FROM viewer WHERE id != :id")
     protected abstract suspend fun deleteOthers(id: Int)

@@ -10,8 +10,10 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.data.ScriptedViewerRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.auth.data.ScriptedViewerRemoteDataSource.Companion.EntryDeletedElsewhere
 import dev.vlamikx.anikanso.feature.auth.data.ScriptedViewerRemoteDataSource.Companion.RefusedToken
@@ -81,10 +83,30 @@ class ViewerSyncStepTest {
         assertNull(database.viewerDao().id())
     }
 
+    @Test
+    fun anAnswerFromBeforeAChangeDoesNotUndoIt() = runTest {
+        val remote = ScriptedViewerRemoteDataSource(testClock())
+        withDatabase { database ->
+            database.viewerWriteDao().replace(viewer(id = 7))
+            val saves = OptionSaves()
+            val options = ViewerOptionsImpl(remote, database, saves)
+            val changed = viewer(id = 7).copy(scoreFormat = ScoreFormat.POINT_3)
+            remote.enqueueUpdate(Result.success(7))
+            remote.enqueueViewer(Result.success(viewer(id = 7)))
+            remote.enqueueViewer(Result.success(changed))
+            remote.duringNextViewer { options.update(ViewerOption.Scores(ScoreFormat.POINT_3)).getOrThrow() }
+
+            assertEquals(SyncOutcome.Done, ViewerSyncStep(remote, database, saves).run(background))
+
+            assertEquals(changed, database.viewerDao().viewer().first())
+            assertEquals(2, remote.calls.count { it is Call.Viewer })
+        }
+    }
+
     private fun runStepTest(
         test: suspend (ViewerSyncStep, ScriptedViewerRemoteDataSource, AppDatabase) -> Unit,
     ): TestResult = runTest {
         val remote = ScriptedViewerRemoteDataSource(testClock())
-        withDatabase { database -> test(ViewerSyncStep(remote, database), remote, database) }
+        withDatabase { database -> test(ViewerSyncStep(remote, database, OptionSaves()), remote, database) }
     }
 }
