@@ -4,12 +4,37 @@
 # One page of a search. Media, characters, staff and studios have a query each, because an operation has one top-level
 # field. 50 is core:database's CATALOGUE_PAGE_SIZE. A filter that is left out doesn't filter; null isn't the same to
 # AniList.
-query MediaSearch($page: Int!, $search: String!, $type: MediaType!, $sort: [MediaSort!]!, $isAdult: Boolean) {
+query MediaSearch(
+  $page: Int!
+  $search: String
+  $type: MediaType!
+  $sort: [MediaSort!]!
+  $formats: [MediaFormat!]
+  $statuses: [MediaStatus!]
+  $startsAfter: FuzzyDateInt
+  $startsBefore: FuzzyDateInt
+  $genres: [String!]
+  $tags: [String!]
+  $country: CountryCode
+  $isAdult: Boolean
+) {
   Page(page: $page, perPage: 50) {
     pageInfo {
       hasNextPage
     }
-    media(search: $search, type: $type, sort: $sort, isAdult: $isAdult) {
+    media(
+      search: $search
+      type: $type
+      sort: $sort
+      format_in: $formats
+      status_in: $statuses
+      startDate_greater: $startsAfter
+      startDate_lesser: $startsBefore
+      genre_in: $genres
+      tag_in: $tags
+      countryOfOrigin: $country
+      isAdult: $isAdult
+    ) {
       ...MediaCardFields
     }
   }

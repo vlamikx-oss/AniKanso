@@ -7,7 +7,6 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaFormat
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
 
@@ -28,10 +27,9 @@ internal interface DiscoverRemoteDataSource {
     /** Page [page] of the anime of [season] in [SeasonFormats], the most popular first. The rest is as for [chart]. */
     suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane = Lane.Now): Result<CataloguePage>
 
-    /** Page [page] of the media of [type] that match [query], the best match first. The rest is as for [chart]. */
+    /** Page [page] of the media that [search] finds. The rest is as for [chart]. */
     suspend fun searchMedia(
-        type: MediaType,
-        query: String,
+        search: MediaSearch,
         page: Int,
         showAdult: Boolean,
         lane: Lane = Lane.Now,

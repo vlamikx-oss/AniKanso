@@ -10,7 +10,10 @@ import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.feature.discover.api.ChartKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
+import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.SearchKey
+import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -32,7 +35,16 @@ internal class DiscoverEntryInstaller(private val messages: AppMessages) : Entry
             ChartRoute(messages, key.chart, onBack = navigator::back)
         }
         entry<SearchKey> { key ->
-            SearchRoute(messages, key.type, onBack = navigator::back)
+            SearchRoute(messages, SearchStart(key.type), focusField = true, onBack = navigator::back)
+        }
+        // Someone who comes for a genre or a tag wants its titles, and no keyboard in front of them.
+        entry<GenreSearchKey> { key ->
+            val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(genres = setOf(key.genre)))
+            SearchRoute(messages, start, focusField = false, onBack = navigator::back)
+        }
+        entry<TagSearchKey> { key ->
+            val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(tags = setOf(key.tag)))
+            SearchRoute(messages, start, focusField = false, onBack = navigator::back)
         }
     }
 }

@@ -21,7 +21,9 @@ internal class SampleTitle(
     val length: Int? = 12,
     val volumes: Int? = null,
     val isAdult: Boolean = false,
-)
+) {
+    val genreNames: List<String> get() = genres.split(", ")
+}
 
 /** The anime of the current Season, all airing. The first ones air today (`SampleData`). */
 internal val AiringAnime = listOf(

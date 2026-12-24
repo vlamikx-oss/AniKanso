@@ -116,7 +116,7 @@ class AppMessageQueue(private val session: Session) : AppMessages {
                 { posted.message.replacesSameText && it.message.text == posted.message.text }
             val before = waiting.getAndUpdate { all -> all?.filterNot(replaced)?.plus(posted) } ?: return false
             before.filter(replaced).forEach { it.message.onDismiss() }
-            posted.message.owner?.invokeOnCompletion { dropUnless { it !== posted } }
+            posted.message.owner?.invokeOnCompletion { dropUnless { other -> other !== posted } }
             return true
         }
 

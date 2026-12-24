@@ -12,20 +12,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
-import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
-/** Connects the search, which opens on [type], to its ViewModel, and reloads, goes back or says what failed for it. */
+/**
+ * Connects the search, which opens on [start], to its ViewModel, and reloads, goes back or says what failed for it. With
+ * [focusField] someone can type at once.
+ */
 @Composable
-internal fun SearchRoute(messages: AppMessages, type: SearchType, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchRoute(
+    messages: AppMessages,
+    start: SearchStart,
+    focusField: Boolean,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Kept like the text of the field, for when Android ends the app in the background and starts it again.
-    var shownType by rememberSaveable { mutableStateOf(type) }
-    val viewModel = assistedMetroViewModel<SearchViewModel, SearchViewModel.Factory> { create(shownType) }
+    var shown by rememberSaveable(stateSaver = SearchStart.Saver) { mutableStateOf(start) }
+    val viewModel = assistedMetroViewModel<SearchViewModel, SearchViewModel.Factory> { create(shown) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SideEffect { shownType = state.type }
+    SideEffect { shown = SearchStart(state.type, state.query, state.filters, state.sort) }
 
     val results = viewModel.results.collectAsLazyPagingItems()
 
@@ -49,5 +57,6 @@ internal fun SearchRoute(messages: AppMessages, type: SearchType, onBack: () -> 
         state = state,
         onEvent = viewModel::onEvent,
         modifier = modifier,
+        focusField = focusField,
     )
 }

@@ -9,22 +9,36 @@ import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
+import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
+import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
+import dev.vlamikx.anikanso.feature.discover.domain.mediaType
 
 /**
  * What the search shows, apart from its results: those are Paging's, so the ViewModel gives them in a stream of their own
  * (ADR-0054).
  *
- * The results are those of [type] for [query], which follows the field when the typing stops. It is empty while there is
- * nothing to search for. [look] is null until it has been read from the device, which is quick. [refreshing] is while
- * someone waits for newer results.
+ * The results are those of [request]. [query] follows the field when the typing stops, and is empty while the field
+ * has too little to search for. The [filters] and the [sort] are for anime and manga: people have none, and the ones that
+ * are set stay for the way back. [look] is null until it has been read from the device, which is quick. [refreshing] is
+ * while someone waits for newer results. [newestYear] is the last one to filter by.
  */
 @Immutable
 internal data class SearchState(
     val type: SearchType,
+    val newestYear: Int,
     val query: String = "",
+    val filters: SearchFilters = SearchFilters(),
+    val sort: SearchSort = SearchSort.RELEVANCE,
     val look: SearchLook? = null,
     val refreshing: Boolean = false,
-)
+) {
+    /** What is searched for, or null while there is nothing to search for. */
+    val request: SearchRequest? get() = SearchRequest.of(type, query, filters, sort)
+
+    /** Whether a filter keeps something out of the results. */
+    val isFiltered: Boolean get() = type.mediaType != null && !filters.isEmpty
+}
 
 /** How the titles are drawn, and the languages that titles and people are named in. */
 @Immutable
@@ -44,6 +58,10 @@ internal sealed interface SearchEvent {
     data class Submitted(val text: String) : SearchEvent
 
     data class TypePicked(val type: SearchType) : SearchEvent
+
+    data class FiltersPicked(val filters: SearchFilters) : SearchEvent
+
+    data class SortPicked(val sort: SearchSort) : SearchEvent
 
     /** Fetch the results again from their start, however new they are. */
     data object Refresh : SearchEvent

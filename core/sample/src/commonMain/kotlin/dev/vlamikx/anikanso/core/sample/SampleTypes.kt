@@ -13,13 +13,15 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
-/** An invented anime or manga: its [card], and what Discover's Charts sort and filter by. */
+/** An invented anime or manga: its [card], and what Discover's Charts and search sort and filter by. */
 data class SampleMedia(
     val card: MediaCard,
     /** The Season an anime starts in. A manga has none. */
     val season: Season?,
     /** Where it comes from, as AniList's two-letter code: `JP`, or `KR` for a manhwa. */
     val country: String,
+    /** Some of AniList's tags that suit its genres. */
+    val tags: List<String>,
     /** In how many Libraries it is. */
     val popularity: Int,
     /** How much it is talked about now. */
