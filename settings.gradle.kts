@@ -11,7 +11,10 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
-        mavenCentral()
+        mavenCentral {
+            // Only on the plugin portal, below: not asked for here, where a CI run may be over the rate limit.
+            content { excludeGroup("com.mikepenz.aboutlibraries.plugin") }
+        }
         // Only the toolchain resolver, module-graph-assert, the CycloneDX plugin and the AboutLibraries plugin come from
         // the plugin portal. Everything else is on Maven Central or Google.
         gradlePluginPortal {

@@ -112,11 +112,20 @@ class LicencesScreenTest {
                 "a) b",
             ),
             paragraphsOf(
-                "   GNU GENERAL PUBLIC LICENSE\n     Version 3\n\n Copyright (C) 2007 <https://fsf.org/>\n" +
-                    " Everyone may\n \n\n  a) b\n",
+                """
+                   GNU GENERAL PUBLIC LICENSE
+                     Version 3
+
+                Copyright (C) 2007 <https://fsf.org/>
+                Everyone may
+                
+
+                  a) b
+                """,
             ),
         )
         assertEquals(emptyList(), paragraphsOf(""))
+        assertEquals(listOf("a", "b"), paragraphsOf(listOf("a", " ", "", "b").joinToString("\n")))
     }
 
     private fun ComposeUiTest.show(state: LicencesState = LicencesState(PreviewLibraries)) = setContent {

@@ -11,7 +11,10 @@ dependencyResolutionManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
-        mavenCentral()
+        mavenCentral {
+            // Only on the plugin portal, below: not asked for here, where a CI run may be over the rate limit.
+            content { excludeGroup("com.mikepenz.aboutlibraries.plugin") }
+        }
         // module-graph-assert, the CycloneDX plugin and the AboutLibraries plugin are published only there.
         gradlePluginPortal {
             content {
