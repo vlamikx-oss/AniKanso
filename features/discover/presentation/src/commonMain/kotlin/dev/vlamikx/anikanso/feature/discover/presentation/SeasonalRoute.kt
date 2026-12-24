@@ -32,7 +32,12 @@ import kotlinx.coroutines.launch
  * failed for it.
  */
 @Composable
-internal fun SeasonalRoute(season: Season, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SeasonalRoute(
+    season: Season,
+    onBack: () -> Unit,
+    onOpenMedia: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Kept for when Android ends the app in the background and starts it again.
     var shown by rememberSaveable(stateSaver = SeasonalChartSaver) { mutableStateOf(SeasonalChart(season)) }
     val viewModel = assistedMetroViewModel<SeasonalViewModel, SeasonalViewModel.Factory> { create(shown) }
@@ -48,6 +53,8 @@ internal fun SeasonalRoute(season: Season, onBack: () -> Unit, modifier: Modifie
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is SeasonalSideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+
             SeasonalSideEffect.ReloadTitles -> titles.refresh()
 
             // Launched, so that a snackbar that is showing doesn't hold back the side effects after it.

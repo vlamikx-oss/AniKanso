@@ -4,6 +4,8 @@
 plugins {
     id("anikanso.room")
     id("anikanso.metro")
+    // What Media details keeps as JSON: tags, studios and links.
+    id("anikanso.serialization")
 }
 
 kotlin {

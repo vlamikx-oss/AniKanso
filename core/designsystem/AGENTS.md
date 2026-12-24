@@ -22,6 +22,7 @@ needs in a stable composable here, so an API change touches one module; a Featur
 - `component/`: `AdaptiveNavigationScaffold` (bar or rail by width) with `NavigationLabel`s, `ScreenScaffold`,
   `ClickableSurface` (hover, focus, context menu), `Tooltip`, `WrappingRow`, `LabeledValues`, `AdaptiveGrid` (columns
   by width), `ReorderableAdaptiveGrid` (its tiles move, ADR-0068), `CenteredPane` (one column, at most 840 dp).
+- `BannerButton`, `BannerFade` and `StatusBarTint` go on a banner that reaches the top of the window.
 - `CoverImage` draws every picture from AniList: covers, banners, portraits and avatars. It picks the stored size, shows
   the colour while there is no picture, and blurs adult titles (ADR-0077). Never call Coil's `AsyncImage` in a Feature.
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.

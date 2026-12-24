@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether an anime or a manga is out yet, after its format and length, such as "TV · 12 episodes · Airing". -->
+    <string name="status_airing">Airing</string>
+    <string name="status_publishing">Publishing</string>
+    <string name="status_finished">Finished</string>
+    <string name="status_not_yet_aired">Not yet aired</string>
+    <string name="status_not_yet_published">Not yet published</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_on_hiatus">On hiatus</string>
+    <!-- How long the only episode takes, as of a movie: hours and minutes, whole hours, or minutes. -->
+    <string name="duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="duration_hours">%1$dh</string>
+    <string name="duration_minutes">%1$d min</string>
+    <!-- When the next episode airs, such as "Ep 7 in 2d 4h". -->
+    <string name="next_episode">Ep %1$d in %2$s</string>
+    <!-- What a number beside an icon is, such as "Mean score: 85%" and "Popularity: 125k". -->
+    <string name="mean_score">Mean score: %1$s</string>
+    <string name="popularity">Popularity: %1$s</string>
+    <string name="favourites">Favourites: %1$s</string>
+    <!-- A large number in short, such as "3.6k" for 3,649 and "1.2M" for 1,234,567. -->
+    <string name="count_thousands">%1$sk</string>
+    <string name="count_millions">%1$sM</string>
+    <!-- The menu at the top. -->
+    <string name="more_options">More options</string>
+    <string name="open_on_anilist">Open on AniList</string>
+    <string name="share">Share</string>
+    <string name="copy_link">Copy link</string>
+    <string name="link_copied">Link copied</string>
+    <!-- What a tap on a blurred cover does, for a screen reader. -->
+    <string name="show_cover">Show cover</string>
+    <!-- In place of an adult title. A Guest can log in, and a Viewer can change the setting. -->
+    <string name="adult_hidden">Adult content is hidden</string>
+    <string name="adult_hidden_line">Turn it on in Settings</string>
+    <string name="settings">Settings</string>
+    <!-- AniList has no such title, or no longer has it. -->
+    <string name="not_on_anilist">Couldn’t find this on AniList</string>
+</resources>

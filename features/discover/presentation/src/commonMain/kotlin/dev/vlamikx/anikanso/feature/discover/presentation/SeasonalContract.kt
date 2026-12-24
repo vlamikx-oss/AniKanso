@@ -35,6 +35,9 @@ internal data class SeasonalState(
 /** What the seasonal chart reports to its ViewModel. */
 internal sealed interface SeasonalEvent {
 
+    /** Open the anime or manga [mediaId]. */
+    data class MediaClicked(val mediaId: Int) : SeasonalEvent
+
     /** Step to the Season before the shown one. */
     data object PreviousClicked : SeasonalEvent
 
@@ -56,6 +59,8 @@ internal sealed interface SeasonalEvent {
 }
 
 internal sealed interface SeasonalSideEffect {
+
+    data class OpenMedia(val mediaId: Int) : SeasonalSideEffect
 
     /** The list has to load again: only the one who shows Paging's items can tell it to. */
     data object ReloadTitles : SeasonalSideEffect

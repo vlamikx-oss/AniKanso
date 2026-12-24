@@ -26,7 +26,13 @@ import kotlinx.coroutines.launch
  * [focusField] someone can type at once.
  */
 @Composable
-internal fun SearchRoute(start: SearchStart, focusField: Boolean, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchRoute(
+    start: SearchStart,
+    focusField: Boolean,
+    onBack: () -> Unit,
+    onOpenMedia: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Kept like the text of the field, for when Android ends the app in the background and starts it again.
     var shown by rememberSaveable(stateSaver = SearchStart.Saver) { mutableStateOf(start) }
     val viewModel = assistedMetroViewModel<SearchViewModel, SearchViewModel.Factory> { create(shown) }
@@ -39,6 +45,8 @@ internal fun SearchRoute(start: SearchStart, focusField: Boolean, onBack: () -> 
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is SearchSideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+
             SearchSideEffect.ReloadResults -> results.refresh()
 
             // Launched, so that a snackbar that is showing doesn't hold back the side effects after it.

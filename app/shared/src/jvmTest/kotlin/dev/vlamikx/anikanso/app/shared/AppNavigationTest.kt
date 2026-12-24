@@ -195,6 +195,27 @@ class AppNavigationTest {
         }
 
     @Test
+    fun `a poster on Discover opens its details, and back returns to the row`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("discover-chart-card").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        onAllNodesWithTag("discover-chart-card").onFirst().performClick()
+        awaitScreen("media-screen")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithContentDescription("Popularity", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        goBack()
+        awaitScreen("discover-screen")
+    }
+
+    @Test
     fun `a link to a genre opens the search with it, and one to a tag with that`() = runComposeUiTest {
         val graph = sampleGraph()
         val links = Channel<NavKey>(Channel.BUFFERED)

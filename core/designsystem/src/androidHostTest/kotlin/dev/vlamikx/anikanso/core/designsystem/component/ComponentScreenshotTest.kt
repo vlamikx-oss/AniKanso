@@ -27,6 +27,9 @@ class ComponentScreenshotTest : ScreenshotTest() {
     fun adaptiveGrid() = captureFormFactors("AdaptiveGrid") { AdaptiveGridPreview() }
 
     @Test
+    fun onBanner() = captureFormFactors("OnBanner") { OnBannerPreview() }
+
+    @Test
     fun coverTheme() = captureFormFactors("CoverTheme") { CoverThemePreview() }
 
     @Test

@@ -12,6 +12,8 @@ kotlin {
             implementation(project(":features:auth:api"))
             // "Browse Discover" switches to it.
             implementation(project(":features:discover:api"))
+            // A tap on a title opens its details.
+            implementation(project(":features:media:api"))
             // The list layout.
             implementation(project(":features:settings:api"))
             // The "Retry" button.

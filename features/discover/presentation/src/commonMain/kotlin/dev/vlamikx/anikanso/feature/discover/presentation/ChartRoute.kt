@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 internal fun ChartRoute(
     chart: Chart,
     onBack: () -> Unit,
+    onOpenMedia: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ChartViewModel = assistedMetroViewModel<ChartViewModel, ChartViewModel.Factory> { create(chart) },
 ) {
@@ -33,6 +34,8 @@ internal fun ChartRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is ChartSideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+
             ChartSideEffect.ReloadTitles -> titles.refresh()
 
             // Launched, so that a snackbar that is showing doesn't hold back the side effects after it.

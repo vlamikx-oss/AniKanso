@@ -4,7 +4,7 @@ The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its
 
 - Entities and DAOs live here, next to `AppDatabase`, because `@Database` has to list them. Only `data`, `core/*` and
   the Composition root import Room (`[AF-ARCH-13]`).
-- Write media and people through `CatalogueDao.upsert`. A query that gives out media filters
+- Write media and people through `CatalogueDao.upsert`, and what Media details alone shows through `upsertDetail`. A query that gives out media filters
   `isAdult = 0 OR :showAdult`.
 - Titles, names, scores and `showAdult` follow `ViewerDao.optionValues()`, which has a Guest's too.
 - A single row that goes stale is read through `cached`, with its TTL from `CacheTtl` (ADR-0065).

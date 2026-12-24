@@ -96,7 +96,7 @@ val MediaListStatus.icon: AppIcons
 
 /** The two largest units of a wait, such as "2d 4h" or "3h 20m", or "47m". The last minute counts as one. */
 @Composable
-internal fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents { days, hours, minutes, _, _ ->
+fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents { days, hours, minutes, _, _ ->
     when {
         days > 0 -> stringResource(Res.string.countdown_days, days, hours)
         hours > 0 -> stringResource(Res.string.countdown_hours, hours, minutes)

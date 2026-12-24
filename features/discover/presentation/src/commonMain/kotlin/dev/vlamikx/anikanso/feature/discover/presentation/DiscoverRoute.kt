@@ -25,6 +25,7 @@ internal fun DiscoverRoute(
     onOpenChart: (Chart) -> Unit,
     onOpenSeason: (Season) -> Unit,
     onOpenSearch: (SearchType) -> Unit,
+    onOpenMedia: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DiscoverViewModel = metroViewModel(),
 ) {
@@ -34,6 +35,8 @@ internal fun DiscoverRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is DiscoverSideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+
             // Launched, so that a snackbar that is showing doesn't hold back the side effects after it.
             is DiscoverSideEffect.RefreshFailed -> scope.launch {
                 if (snackbars.offerRetry(sideEffect.failure)) viewModel.onEvent(DiscoverEvent.Refresh)

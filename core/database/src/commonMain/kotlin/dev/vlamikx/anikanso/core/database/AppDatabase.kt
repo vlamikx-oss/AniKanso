@@ -21,6 +21,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 @Database(
     entities = [
         MediaEntity::class,
+        MediaDetailEntity::class,
         PersonEntity::class,
         PagedListItemEntity::class,
         RemoteKeyEntity::class,
@@ -35,7 +36,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
     ],
     version = SCHEMA_VERSION,
 )
-@ColumnTypeConverters(Converters::class)
+@ColumnTypeConverters(Converters::class, DetailConverters::class)
 // A DAO may return a Paging `PagingSource`.
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)

@@ -321,6 +321,13 @@ class DiscoverViewModelTest {
     }
 
     @Test
+    fun aPosterOpensItsDetails() = runDiscoverTest {
+        viewModel.onEvent(DiscoverEvent.MediaClicked(7))
+
+        assertEquals(DiscoverSideEffect.OpenMedia(7), viewModel.sideEffects.first())
+    }
+
+    @Test
     fun seeAllOpensTheChart() = runDiscoverTest {
         viewModel.onEvent(DiscoverEvent.SeeAllClicked(LandingRow.POPULAR_MANHWA))
 

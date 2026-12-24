@@ -57,12 +57,12 @@ internal fun MediaCover(media: MediaCard, modifier: Modifier = Modifier) {
 }
 
 /** The cover of this media, as [CoverImage] draws it. */
-internal fun MediaCard.cover(): StoredImage =
-    StoredImage.cover(cover.medium, cover.large, cover.extraLarge, coverColor(cover.color), isAdult)
+fun MediaCard.cover(): StoredImage =
+    StoredImage.cover(cover.medium, cover.large, cover.extraLarge, coverColor(), isAdult)
 
-/** AniList's `#rrggbb` as a colour, or null when it's missing or something else. */
-private fun coverColor(hex: String?): Color? {
-    val rgb = hex?.removePrefix("#")?.takeIf { it.length == RGB_DIGITS }?.toIntOrNull(radix = 16) ?: return null
+/** The main colour of this media's cover, from AniList's `#rrggbb`, or null when it's missing or something else. */
+fun MediaCard.coverColor(): Color? {
+    val rgb = cover.color?.removePrefix("#")?.takeIf { it.length == RGB_DIGITS }?.toIntOrNull(radix = 16) ?: return null
     return Color(OPAQUE or rgb)
 }
 

@@ -114,6 +114,16 @@ class SearchScreenTest {
     }
 
     @Test
+    fun aTitleOpens() = runPagedUiTest {
+        show(state(SearchType.ANIME, "title"))
+        events.clear()
+
+        onNodeWithText("Title 1").performClick()
+
+        assertEquals(listOf<SearchEvent>(SearchEvent.MediaClicked(1)), events)
+    }
+
+    @Test
     fun titlesHaveNoRank() = runPagedUiTest {
         show(state(SearchType.ANIME, "title"))
 

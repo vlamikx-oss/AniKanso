@@ -51,6 +51,9 @@ internal data class SearchLook(
 /** What the search reports to its ViewModel. */
 internal sealed interface SearchEvent {
 
+    /** Open the anime or manga [mediaId]. */
+    data class MediaClicked(val mediaId: Int) : SearchEvent
+
     /** The field has [text] now. */
     data class TextChanged(val text: String) : SearchEvent
 
@@ -70,6 +73,8 @@ internal sealed interface SearchEvent {
 }
 
 internal sealed interface SearchSideEffect {
+
+    data class OpenMedia(val mediaId: Int) : SearchSideEffect
 
     /** The list has to load again: only the one who shows Paging's items can tell it to. */
     data object ReloadResults : SearchSideEffect

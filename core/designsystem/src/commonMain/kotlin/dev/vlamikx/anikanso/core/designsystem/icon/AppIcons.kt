@@ -113,6 +113,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_sentime
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_sentiment_satisfied_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_settings
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_settings_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_share
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_share_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_smart_display
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_smart_display_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_sort
@@ -249,6 +251,9 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     HideToken(Res.drawable.symbol_visibility_off, Res.drawable.symbol_visibility_off_fill),
     Copy(Res.drawable.symbol_content_copy, Res.drawable.symbol_content_copy_fill),
     OpenInBrowser(Res.drawable.symbol_open_in_new, Res.drawable.symbol_open_in_new_fill),
+
+    /** Hands a link to another app. */
+    Share(Res.drawable.symbol_share, Res.drawable.symbol_share_fill),
     StandardLayout(Res.drawable.symbol_view_agenda, Res.drawable.symbol_view_agenda_fill),
     CompactLayout(Res.drawable.symbol_view_list, Res.drawable.symbol_view_list_fill),
 
