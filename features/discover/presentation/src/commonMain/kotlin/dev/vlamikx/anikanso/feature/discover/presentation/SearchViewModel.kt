@@ -4,8 +4,6 @@
 package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.lifecycle.viewModelScope
-import androidx.paging.LoadState
-import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
@@ -82,7 +80,7 @@ internal class SearchViewModel(
         val requests = state.map { it.request }.distinctUntilChanged()
         val found = combine(requests, repository.showAdult, ::Pair).transformLatest { (request, showAdult) ->
             if (request == null || (adultOnScreen && !showAdult)) {
-                emit(NothingYet)
+                emit(nothingYet())
                 adultOnScreen = false
             }
             if (request != null) {
@@ -172,12 +170,3 @@ private val Spaces = Regex("\\s+")
 private fun String.isTooShort(): Boolean = length < 2
 
 private val TypingPause = 400.milliseconds
-
-/** Loading, so that the next search doesn't start out as one that found nothing. */
-private val NothingYet = PagingData.empty<SearchResult>(
-    LoadStates(
-        refresh = LoadState.Loading,
-        prepend = LoadState.NotLoading(endOfPaginationReached = false),
-        append = LoadState.NotLoading(endOfPaginationReached = false),
-    ),
-)

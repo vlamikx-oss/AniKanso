@@ -47,6 +47,8 @@
     <string name="sort_score">Score</string>
     <string name="sort_trending">Trending</string>
     <string name="sort_newest">Newest</string>
+    <!-- The first to start comes first. -->
+    <string name="sort_start_date">Start date</string>
     <string name="sort_title">Title A–Z</string>
     <!-- The years that titles started in: the headings of two lists of years, then what is picked in them. -->
     <string name="year_from">From</string>
@@ -61,4 +63,22 @@
     <string name="country_south_korea">South Korea</string>
     <string name="country_china">China</string>
     <string name="country_taiwan">Taiwan</string>
+    <!-- A quarter of the year that anime are filed by, and a whole season such as "Fall 2026": its name and its year. -->
+    <string name="season_winter">Winter</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_fall">Fall</string>
+    <string name="season_of_year">%1$s %2$d</string>
+    <!-- The arrows beside the season that shows, and the button that says which one does, such as "Season: Fall 2026". -->
+    <string name="previous_season">Previous season</string>
+    <string name="next_season">Next season</string>
+    <string name="shown_season">Season: %1$s</string>
+    <!-- The dialog that button opens: its title, the names of its list of seasons beside one of years, and its buttons. -->
+    <string name="pick_season">Pick a season</string>
+    <string name="filter_season">Season</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <!-- In place of the anime of a season, such as "Winter 2028". The line is there while some formats are left out. -->
+    <string name="no_anime_for_season">No anime for %1$s</string>
+    <string name="no_anime_for_season_line">There may be some in the formats that are off.</string>
 </resources>

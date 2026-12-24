@@ -9,7 +9,6 @@ import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.sample.SampleData
@@ -32,9 +31,9 @@ internal class SampleDiscoverRemoteDataSource(private val sample: SampleData) : 
         return Result.success(titles.page(page, showAdult))
     }
 
-    override suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
-        val titles = sample.media.filter { it.season == season && it.card.format in SeasonFormats }
-        return Result.success(titles.sortedWith(MostPopular).page(page, showAdult))
+    override suspend fun season(list: SeasonList, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
+        val titles = sample.media.filter { it.season == list.season && it.card.format in list.formats }
+        return Result.success(titles.sortedWith(list.order.comparator()).page(page, showAdult))
     }
 
     override suspend fun searchMedia(
@@ -87,6 +86,7 @@ private fun MediaOrder.comparator(): Comparator<SampleMedia> = when (this) {
     MediaOrder.SCORE -> BestScored
     MediaOrder.TRENDING -> MostTrending
     MediaOrder.NEWEST -> Newest
+    MediaOrder.START_DATE -> Newest.reversed()
     MediaOrder.TITLE_ROMAJI -> byTitle(TitleLanguage.ROMAJI)
     MediaOrder.TITLE_ENGLISH -> byTitle(TitleLanguage.ENGLISH)
     MediaOrder.TITLE_NATIVE -> byTitle(TitleLanguage.NATIVE)

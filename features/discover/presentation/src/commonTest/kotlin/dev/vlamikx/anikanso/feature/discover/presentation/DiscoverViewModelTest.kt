@@ -8,10 +8,13 @@ import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.ui.LoadFailure
@@ -25,12 +28,19 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class) // `runCurrent`.
 class DiscoverViewModelTest {
 
     private val repository = FakeDiscoverRepository()
-    private val viewModel by lazy { DiscoverViewModel(repository) }
+
+    /** 18:00 UTC on the last day of the year. In the test's time zone the next one has begun. */
+    private val clock = object : Clock {
+        override fun now(): Instant = Instant.parse("2026-12-31T18:00:00Z")
+    }
+    private val viewModel by lazy { DiscoverViewModel(repository, clock, TestTimeZoneProvider) }
 
     @Test
     fun aRowLoadsOnceItIsOnScreen() = runViewModelTest {
@@ -315,9 +325,22 @@ class DiscoverViewModelTest {
 
     @Test
     fun seeAllOpensTheChart() = runViewModelTest {
-        viewModel.onEvent(DiscoverEvent.SeeAllClicked(Chart.POPULAR_MANHWA))
+        viewModel.onEvent(DiscoverEvent.SeeAllClicked(LandingRow.POPULAR_MANHWA))
 
         assertEquals(DiscoverSideEffect.OpenChart(Chart.POPULAR_MANHWA), viewModel.sideEffects.first())
+    }
+
+    @Test
+    fun seeAllOnARowOfASeasonOpensTheSeasonItShows() = runViewModelTest {
+        val seasons = mapOf(
+            LandingRow.POPULAR_THIS_SEASON to Season(MediaSeason.WINTER, 2027),
+            LandingRow.UPCOMING_NEXT_SEASON to Season(MediaSeason.SPRING, 2027),
+        )
+        for ((row, season) in seasons) {
+            viewModel.onEvent(DiscoverEvent.SeeAllClicked(row))
+
+            assertEquals(DiscoverSideEffect.OpenSeason(season), viewModel.sideEffects.first())
+        }
     }
 
     @Test

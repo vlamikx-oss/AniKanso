@@ -14,7 +14,6 @@ import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSort
@@ -39,8 +38,8 @@ internal class ApolloDiscoverRemoteDataSource(private val client: ApolloClient) 
     override suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> =
         fetch(chart.query(page, showAdult), lane) { it.toCataloguePage() }
 
-    override suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> =
-        fetch(season.query(page, showAdult), lane) { it.toCataloguePage() }
+    override suspend fun season(list: SeasonList, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> =
+        fetch(list.query(page, showAdult), lane) { it.toCataloguePage() }
 
     override suspend fun searchMedia(
         search: MediaSearch,
@@ -111,14 +110,14 @@ private fun Chart.query(page: Int, showAdult: Boolean) = ChartPageQuery(
     isAdult = adultFilter(showAdult),
 )
 
-private fun Season.query(page: Int, showAdult: Boolean) = ChartPageQuery(
+private fun SeasonList.query(page: Int, showAdult: Boolean) = ChartPageQuery(
     page = page,
     type = ApiMediaType.ANIME,
-    sort = listOf(MediaSort.POPULARITY_DESC),
+    sort = listOf(order.toApi()),
     // The names of `core:model`'s enums are AniList's own.
-    season = Optional.present(ApiMediaSeason.valueOf(season.name)),
-    seasonYear = Optional.present(year),
-    formats = Optional.present(SeasonFormats.map { ApiMediaFormat.valueOf(it.name) }),
+    season = Optional.present(ApiMediaSeason.valueOf(season.season.name)),
+    seasonYear = Optional.present(season.year),
+    formats = Optional.present(formats.map { ApiMediaFormat.valueOf(it.name) }),
     isAdult = adultFilter(showAdult),
 )
 
@@ -126,18 +125,7 @@ private fun MediaSearch.query(page: Int, showAdult: Boolean) = MediaSearchQuery(
     page = page,
     search = Optional.presentIfNotNull(query.ifEmpty { null }),
     type = type.toApi(),
-    sort = listOf(
-        when (order) {
-            MediaOrder.RELEVANCE -> MediaSort.SEARCH_MATCH
-            MediaOrder.POPULARITY -> MediaSort.POPULARITY_DESC
-            MediaOrder.SCORE -> MediaSort.SCORE_DESC
-            MediaOrder.TRENDING -> MediaSort.TRENDING_DESC
-            MediaOrder.NEWEST -> MediaSort.START_DATE_DESC
-            MediaOrder.TITLE_ROMAJI -> MediaSort.TITLE_ROMAJI
-            MediaOrder.TITLE_ENGLISH -> MediaSort.TITLE_ENGLISH
-            MediaOrder.TITLE_NATIVE -> MediaSort.TITLE_NATIVE
-        },
-    ),
+    sort = listOf(order.toApi()),
     formats = filters.formats.map { ApiMediaFormat.valueOf(it.name) }.orAbsent(),
     statuses = filters.statuses.map { ApiMediaStatus.valueOf(it.name) }.orAbsent(),
     startsAfter = Optional.presentIfNotNull(filters.fromYear?.let { lastDayOf(it - 1) }),
@@ -147,6 +135,18 @@ private fun MediaSearch.query(page: Int, showAdult: Boolean) = MediaSearchQuery(
     country = Optional.presentIfNotNull(filters.country?.code),
     isAdult = adultFilter(showAdult),
 )
+
+private fun MediaOrder.toApi(): MediaSort = when (this) {
+    MediaOrder.RELEVANCE -> MediaSort.SEARCH_MATCH
+    MediaOrder.POPULARITY -> MediaSort.POPULARITY_DESC
+    MediaOrder.SCORE -> MediaSort.SCORE_DESC
+    MediaOrder.TRENDING -> MediaSort.TRENDING_DESC
+    MediaOrder.NEWEST -> MediaSort.START_DATE_DESC
+    MediaOrder.START_DATE -> MediaSort.START_DATE
+    MediaOrder.TITLE_ROMAJI -> MediaSort.TITLE_ROMAJI
+    MediaOrder.TITLE_ENGLISH -> MediaSort.TITLE_ENGLISH
+    MediaOrder.TITLE_NATIVE -> MediaSort.TITLE_NATIVE
+}
 
 private fun <T> List<T>.orAbsent(): Optional<List<T>?> = Optional.presentIfNotNull(ifEmpty { null })
 

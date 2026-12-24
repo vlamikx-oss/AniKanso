@@ -59,9 +59,6 @@ internal fun ChartScreen(
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
 ) {
-    // With no titles the screen itself says that it loads, or why it can't, so there is no refresh to follow.
-    val refresh = { if (titles.itemCount > 0) onEvent(ChartEvent.Refresh) else titles.refresh() }
-    KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.CHART_SCREEN),
         topBar = {
@@ -72,23 +69,53 @@ internal fun ChartScreen(
         },
         snackbarHost = snackbarHost,
     ) { contentPadding ->
-        RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
-            // Drawn in the wrong layout first, the list would jump.
-            val look = state.look ?: return@RefreshBox
-            val gridPadding = contentPadding + PaddingValues(AniKansoTheme.spacing.medium)
-            when (val content = titles.loadState.toContent(titles.itemCount)) {
-                PagedContent.Loading -> LoadingGrid(gridPadding, AniKansoTheme.sizes.minColumnWidth) {
-                    CatalogueCardPlaceholder(look.layout, Modifier.fillMaxWidth())
-                }
+        ChartContent(
+            titles = titles,
+            look = state.look,
+            refreshing = state.refreshing,
+            onRefresh = { onEvent(ChartEvent.Refresh) },
+            contentPadding = contentPadding,
+            gridMargin = PaddingValues(AniKansoTheme.spacing.medium),
+            ranked = state.chart.length != null,
+            // No Chart is ever empty, so AniList's answer was broken.
+            whenEmpty = { FailedList(LoadFailure.Other, titles::refresh, contentPadding) },
+        )
+    }
+}
 
-                is PagedContent.Failed -> FailedList(content.failure, titles::refresh, contentPadding)
-
-                // No Chart is ever empty, so AniList's answer was broken.
-                PagedContent.Empty -> FailedList(LoadFailure.Other, titles::refresh, contentPadding)
-
-                is PagedContent.Items ->
-                    Titles(titles, look, ranked = state.chart.length != null, content.end, gridPadding)
+/**
+ * The titles of a Chart, or why there are none, for which [whenEmpty] is there when AniList has none. Pulling down or
+ * Ctrl+R calls [onRefresh] while there are titles, and loads them where there are none. [gridMargin] is around them,
+ * inside [contentPadding]. With [ranked] they are numbered.
+ */
+@Composable
+internal fun ChartContent(
+    titles: LazyPagingItems<RankedTitle>,
+    look: ChartLook?,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    contentPadding: PaddingValues,
+    gridMargin: PaddingValues,
+    ranked: Boolean = false,
+    whenEmpty: @Composable () -> Unit,
+) {
+    // With no titles the screen itself says that it loads, or why it can't, so there is no refresh to follow.
+    val refresh = { if (titles.itemCount > 0) onRefresh() else titles.refresh() }
+    KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
+    RefreshBox(refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
+        // Drawn in the wrong layout first, the list would jump.
+        if (look == null) return@RefreshBox
+        val gridPadding = contentPadding + gridMargin
+        when (val content = titles.loadState.toContent(titles.itemCount)) {
+            PagedContent.Loading -> LoadingGrid(gridPadding, AniKansoTheme.sizes.minColumnWidth) {
+                CatalogueCardPlaceholder(look.layout, Modifier.fillMaxWidth())
             }
+
+            is PagedContent.Failed -> FailedList(content.failure, titles::refresh, contentPadding)
+
+            PagedContent.Empty -> whenEmpty()
+
+            is PagedContent.Items -> Titles(titles, look, ranked, content.end, gridPadding)
         }
     }
 }

@@ -13,15 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.offerRetry
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 
-/** Connects Discover's landing to its ViewModel, opens Charts and the search, and says in a snackbar when a refresh failed. */
+/** Connects Discover's landing to its ViewModel, opens Charts, Seasons and the search, and says in a snackbar when a refresh failed. */
 @Composable
 internal fun DiscoverRoute(
     onOpenChart: (Chart) -> Unit,
+    onOpenSeason: (Season) -> Unit,
     onOpenSearch: (SearchType) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DiscoverViewModel = metroViewModel(),
@@ -38,6 +40,8 @@ internal fun DiscoverRoute(
             }
 
             is DiscoverSideEffect.OpenChart -> onOpenChart(sideEffect.chart)
+
+            is DiscoverSideEffect.OpenSeason -> onOpenSeason(sideEffect.season)
 
             is DiscoverSideEffect.OpenSearch -> onOpenSearch(sideEffect.type)
         }

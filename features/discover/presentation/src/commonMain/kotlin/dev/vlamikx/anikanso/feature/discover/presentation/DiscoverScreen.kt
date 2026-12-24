@@ -95,8 +95,7 @@ internal fun DiscoverScreen(
                     LandingRowItem(
                         shown = shown,
                         onRetry = { onEvent(DiscoverEvent.Retry(shown.row)) },
-                        // The screen of a whole Season isn't there yet.
-                        onSeeAll = shown.row.chart?.let { chart -> { onEvent(DiscoverEvent.SeeAllClicked(chart)) } },
+                        onSeeAll = { onEvent(DiscoverEvent.SeeAllClicked(shown.row)) },
                     )
                 }
             }
@@ -169,10 +168,11 @@ internal fun DiscoverFailedPreview() {
     DiscoverPreview(RowContent.Failed(LoadFailure.Other))
 }
 
+/** With two rows: on a phone the snackbar would lie on half the button of a third, which can be scrolled from under it. */
 @FormFactorPreviews
 @Composable
 internal fun DiscoverRefreshFailedPreview() {
-    DiscoverPreview(RowContent.Loaded(PreviewMedia, TitleLanguage.ROMAJI)) {
+    DiscoverPreview(RowContent.Loaded(PreviewMedia, TitleLanguage.ROMAJI), rows = 2) {
         Snackbar(
             modifier = Modifier.padding(12.dp),
             action = {
@@ -189,11 +189,12 @@ internal fun DiscoverRefreshFailedPreview() {
 private fun DiscoverPreview(
     content: RowContent,
     type: MediaType = MediaType.ANIME,
+    rows: Int = LandingRow.entries.size,
     snackbarHost: @Composable () -> Unit = {},
 ) {
     AniKansoPreview {
         DiscoverScreen(
-            state = DiscoverState(type, LandingRow.of(type).map { ShownRow(it, content) }.toImmutableList()),
+            state = DiscoverState(type, LandingRow.of(type).take(rows).map { ShownRow(it, content) }.toImmutableList()),
             onEvent = {},
             snackbarHost = snackbarHost,
         )

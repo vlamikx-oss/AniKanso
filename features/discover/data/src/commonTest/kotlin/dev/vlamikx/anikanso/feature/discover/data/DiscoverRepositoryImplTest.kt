@@ -44,6 +44,9 @@ import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonFormats
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonSort
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -198,12 +201,147 @@ class DiscoverRepositoryImplTest {
 
         assertEquals(
             listOf(Season(MediaSeason.WINTER, 2027), Season(MediaSeason.SPRING, 2027)),
-            remote.calls.map { assertIs<Call.SeasonPage>(it).season },
+            remote.calls.map { assertIs<Call.SeasonPage>(it).list.season },
         )
-        // The seasonal chart opens on the same list, so its formats and sort are in the label.
         val rest = "|format=MOVIE,ONA,OVA,SPECIAL,TV,TV_SHORT|sort=POPULARITY|adult=0"
         assertNotNull(database.remoteKeyDao().remoteKey("season:2027:WINTER$rest"))
         assertNotNull(database.remoteKeyDao().remoteKey("season:2027:SPRING$rest"))
+    }
+
+    @Test
+    fun aSeasonAsItOpensIsTheListOfItsRow() = runRepositoryTest {
+        val rows = mapOf(
+            LandingRow.POPULAR_THIS_SEASON to thisSeason,
+            LandingRow.UPCOMING_NEXT_SEASON to thisSeason.next(),
+        )
+        for ((row, season) in rows) {
+            remote.enqueueSeason(Result.success(page(1..50)))
+            settledRow(row)
+
+            scope.showPaged(repository.season(SeasonalChart(season))) {
+                runUntilIdle()
+                assertEquals((1..40).toList(), items.map { it.media.id })
+            }
+        }
+        assertEquals(rows.size, remote.calls.size)
+    }
+
+    @Test
+    fun aSeasonGoesOnToItsEndFiftyAtATime() = runRepositoryTest {
+        remote.enqueueSeason(Result.success(page(1..50)))
+        remote.enqueueSeason(Result.success(page(51..70).copy(hasNextPage = false)))
+
+        scope.showPaged(repository.season(SeasonalChart(thisSeason))) {
+            repeat(4) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+
+            assertEquals(70, items.last().media.id)
+            assertEquals(true, loadStates.append.endOfPaginationReached)
+        }
+        val list = SeasonList(thisSeason, SeasonFormats, MediaOrder.POPULARITY)
+        assertEquals(
+            listOf<Call>(
+                Call.SeasonPage(list, page = 1, false, Lane.Now, TestStart),
+                Call.SeasonPage(list, page = 2, false, Lane.Now, TestStart),
+            ),
+            remote.calls,
+        )
+    }
+
+    /** The labels name stored rows, so they never change. */
+    @Test
+    fun everySeasonFormatAndSortIsAnotherList() = runRepositoryTest {
+        val all = "format=MOVIE,ONA,OVA,SPECIAL,TV,TV_SHORT"
+        val chart = SeasonalChart(Season(MediaSeason.SPRING, 1998))
+        val labels = mapOf(
+            chart to "season:1998:SPRING|$all|sort=POPULARITY",
+            chart.copy(season = Season(MediaSeason.SPRING, 1999)) to "season:1999:SPRING|$all|sort=POPULARITY",
+            chart.copy(season = Season(MediaSeason.FALL, 1998)) to "season:1998:FALL|$all|sort=POPULARITY",
+            // In whichever order they were turned on.
+            chart.copy(formats = setOf(MediaFormat.OVA, MediaFormat.TV)) to
+                "season:1998:SPRING|format=OVA,TV|sort=POPULARITY",
+            chart.copy(sort = SeasonSort.SCORE) to "season:1998:SPRING|$all|sort=SCORE",
+            chart.copy(sort = SeasonSort.START_DATE) to "season:1998:SPRING|$all|sort=START_DATE",
+            chart.copy(sort = SeasonSort.TITLE) to "season:1998:SPRING|$all|sort=TITLE_ROMAJI",
+        )
+        for ((picked, label) in labels) {
+            remote.enqueueSeason(Result.success(page(1..5).copy(hasNextPage = false)))
+
+            scope.showPaged(repository.season(picked)) {
+                runUntilIdle()
+                assertEquals(5, items.size)
+            }
+
+            val list = assertIs<Call.SeasonPage>(remote.calls.last()).list
+            assertEquals(picked.formats, list.formats.toSet(), label)
+            assertNotNull(database.remoteKeyDao().remoteKey("$label|adult=0"), label)
+        }
+        assertEquals(labels.size, remote.calls.size)
+        val onlyTwo = assertIs<Call.SeasonPage>(remote.calls[3]).list
+        assertEquals(listOf(MediaFormat.TV, MediaFormat.OVA), onlyTwo.formats)
+    }
+
+    @Test
+    fun aSeasonIsFreshForTwelveHours() = runRepositoryTest {
+        repeat(2) { remote.enqueueSeason(Result.success(page(1..10).copy(hasNextPage = false))) }
+        suspend fun open() = scope.showPaged(repository.season(SeasonalChart(thisSeason, sort = SeasonSort.SCORE))) {
+            runUntilIdle()
+            assertEquals(10, items.size)
+        }
+        open()
+
+        delay(12.hours - 1.minutes)
+        open()
+        assertEquals(1, remote.calls.size)
+
+        delay(1.minutes)
+        open()
+        assertEquals(2, remote.calls.size)
+    }
+
+    @Test
+    fun aSeasonFromAToZFollowsTheTitleLanguage() = runRepositoryTest {
+        for (language in TitleLanguage.entries) {
+            database.sessionDataDao().wipe()
+            database.viewerWriteDao().replace(viewer.copy(titleLanguage = language))
+            remote.enqueueSeason(Result.success(page(1..5).copy(hasNextPage = false)))
+
+            scope.showPaged(repository.season(SeasonalChart(thisSeason, sort = SeasonSort.TITLE))) { runUntilIdle() }
+
+            val list = assertIs<Call.SeasonPage>(remote.calls.last()).list
+            assertEquals("TITLE_$language".removeSuffix("_STYLISED"), list.order.name)
+        }
+    }
+
+    /** The states the screen tells "No anime for" from. */
+    @Test
+    fun aSeasonWithoutAnimeIsAListThatEnded() = runRepositoryTest {
+        remote.enqueueSeason(Result.success(CataloguePage(emptyList(), hasNextPage = false)))
+
+        scope.showPaged(repository.season(SeasonalChart(Season(MediaSeason.WINTER, 1940)))) {
+            runUntilIdle()
+
+            assertEquals(emptyList(), items)
+            assertIs<LoadState.NotLoading>(loadStates.refresh)
+            assertEquals(true, loadStates.append.endOfPaginationReached)
+        }
+    }
+
+    @Test
+    fun aViewerWhoShowsAdultContentHasSeasonsOfTheirOwn() = runRepositoryTest {
+        val adult = CataloguePage(listOf(CatalogueItem.Media(card(1).copy(isAdult = true))), hasNextPage = false)
+        remote.enqueueSeason(Result.success(adult))
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+
+        scope.showPaged(repository.season(SeasonalChart(thisSeason))) {
+            runUntilIdle()
+            assertEquals(1, items.size)
+        }
+
+        assertEquals(true, assertIs<Call.SeasonPage>(remote.calls.single()).showAdult)
     }
 
     @Test
@@ -556,6 +694,9 @@ class DiscoverRepositoryImplTest {
 
     private fun page(ids: IntRange) = CataloguePage(ids.map { CatalogueItem.Media(card(it)) }, hasNextPage = true)
 }
+
+/** The one that [TestStart] is in. */
+private val thisSeason = Season(MediaSeason.WINTER, 2026)
 
 /** More steps than a list takes to be replaced on the test's dispatcher. */
 private const val STEPS_TO_SETTLE = 1_000

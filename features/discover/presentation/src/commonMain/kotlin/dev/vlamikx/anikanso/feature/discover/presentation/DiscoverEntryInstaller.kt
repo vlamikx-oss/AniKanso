@@ -5,19 +5,21 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.feature.discover.api.ChartKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.SearchKey
+import dev.vlamikx.anikanso.feature.discover.api.SeasonalKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 
-/** Adds Discover's landing, the screen of one Chart and the search. Each takes the whole window, however wide. */
+/** Adds Discover's landing, the screens of one Chart and of the Seasons, and the search. Each takes the whole window, however wide. */
 @ContributesIntoSet(AppScope::class)
 @Inject
 internal class DiscoverEntryInstaller : EntryInstaller {
@@ -26,11 +28,15 @@ internal class DiscoverEntryInstaller : EntryInstaller {
         entry<DiscoverKey> {
             DiscoverRoute(
                 onOpenChart = { chart -> navigator.navigate(ChartKey(chart)) },
+                onOpenSeason = { season -> navigator.navigate(SeasonalKey(season.season, season.year)) },
                 onOpenSearch = { type -> navigator.navigate(SearchKey(type)) },
             )
         }
         entry<ChartKey> { key ->
             ChartRoute(key.chart, onBack = navigator::back)
+        }
+        entry<SeasonalKey> { key ->
+            SeasonalRoute(Season(key.season, key.year), onBack = navigator::back)
         }
         entry<SearchKey> { key ->
             SearchRoute(SearchStart(key.type), focusField = true, onBack = navigator::back)

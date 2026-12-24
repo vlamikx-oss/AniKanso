@@ -35,6 +35,7 @@ import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
 import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonFormats
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -124,9 +125,29 @@ class ApolloDiscoverRemoteDataSourceTest {
         client.registerTestResponse(query, page)
 
         val answer = ApolloDiscoverRemoteDataSource(client)
-            .season(Season(ModelSeason.WINTER, 2027), page = 1, showAdult = false)
+            .season(
+                SeasonList(Season(ModelSeason.WINTER, 2027), SeasonFormats, MediaOrder.POPULARITY),
+                page = 1,
+                showAdult = false,
+            )
 
         assertEquals(true, answer.isSuccess)
+    }
+
+    @Test
+    fun aSeasonIsAskedForInTheFormatsAndTheOrderItIsShownIn() = runTest {
+        val client = ApolloClient.Builder().networkTransport(MapTestNetworkTransport()).build()
+        val remote = ApolloDiscoverRemoteDataSource(client)
+        val query = query(MediaType.ANIME, listOf(MediaSort.START_DATE)).copy(
+            season = Optional.present(MediaSeason.FALL),
+            seasonYear = Optional.present(1998),
+            formats = Optional.present(listOf(MediaFormat.TV, MediaFormat.OVA)),
+        )
+        client.registerTestResponse(query, page)
+        val formats = listOf(ModelFormat.TV, ModelFormat.OVA)
+        val list = SeasonList(Season(ModelSeason.FALL, 1998), formats, MediaOrder.START_DATE)
+
+        assertEquals(true, remote.season(list, page = 1, showAdult = false).isSuccess)
     }
 
     /** The transport answers only the query it knows, by its variables: none is null, and an adult filter is false. */
@@ -198,6 +219,7 @@ class ApolloDiscoverRemoteDataSourceTest {
             MediaOrder.SCORE to MediaSort.SCORE_DESC,
             MediaOrder.TRENDING to MediaSort.TRENDING_DESC,
             MediaOrder.NEWEST to MediaSort.START_DATE_DESC,
+            MediaOrder.START_DATE to MediaSort.START_DATE,
             MediaOrder.TITLE_ROMAJI to MediaSort.TITLE_ROMAJI,
             MediaOrder.TITLE_ENGLISH to MediaSort.TITLE_ENGLISH,
             MediaOrder.TITLE_NATIVE to MediaSort.TITLE_NATIVE,

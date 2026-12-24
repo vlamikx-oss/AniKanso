@@ -7,7 +7,6 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.Season
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -51,8 +50,8 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         return next(chartAnswers)
     }
 
-    override suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
-        recorded += Call.SeasonPage(season, page, showAdult, lane, clock.now())
+    override suspend fun season(list: SeasonList, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
+        recorded += Call.SeasonPage(list, page, showAdult, lane, clock.now())
         return next(seasonAnswers)
     }
 
@@ -88,7 +87,7 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         ) : Call
 
         data class SeasonPage(
-            val season: Season,
+            val list: SeasonList,
             val page: Int,
             val showAdult: Boolean,
             val lane: Lane,

@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -64,6 +65,32 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     }
 
     fun rowFlow(row: LandingRow): MutableSharedFlow<Cached<RowTitles>> = rows.getValue(row)
+
+    /** The seasonal charts whose titles were asked for, in order. */
+    val seasons = mutableListOf<SeasonalChart>()
+
+    /** The one seasonal chart that wasn't left for another yet. */
+    val openSeasons = mutableListOf<SeasonalChart>()
+    val season = MutableStateFlow<PagingData<RankedTitle>>(PagingData.empty())
+
+    /** Whether a seasonal chart gives what is in [season]. Otherwise it is still reading it. */
+    var seasonsAnswer = true
+
+    /** Ends a refresh of the last seasonal chart. */
+    var seasonRefreshed: (failure: Throwable?) -> Unit = {}
+        private set
+
+    override fun season(
+        chart: SeasonalChart,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<RankedTitle>> = season
+        .onStart {
+            seasons += chart
+            openSeasons += chart
+            seasonRefreshed = onRefreshed
+            if (!seasonsAnswer) awaitCancellation()
+        }
+        .onCompletion { openSeasons -= chart }
 
     /** The searches whose results were asked for, in order. */
     val searches = mutableListOf<SearchRequest>()
