@@ -11,11 +11,14 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -79,11 +82,15 @@ class SmokeTestTest {
     private fun answering(vararg states: Cached<RowTitles>) = object : DiscoverRepository {
         override val shownType: Flow<MediaType> = emptyFlow()
         override val titleLanguage: Flow<TitleLanguage> = emptyFlow()
+        override val staffNameLanguage: Flow<StaffNameLanguage> = emptyFlow()
 
         override suspend fun setShownType(type: MediaType) = Result.success(Unit)
 
         override fun row(row: LandingRow, refresh: Boolean) = flowOf(*states)
 
         override fun chart(chart: Chart, onRefreshed: (Throwable?) -> Unit) = emptyFlow<PagingData<RankedTitle>>()
+
+        override fun search(type: SearchType, query: String, onRefreshed: (Throwable?) -> Unit) =
+            emptyFlow<PagingData<SearchResult>>()
     }
 }

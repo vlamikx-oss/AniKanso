@@ -70,9 +70,11 @@ internal fun SettingsScreen(
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
     wallpaper: Color? = ColorSource.Wallpaper.swatchColor(),
+    snackbarHost: @Composable () -> Unit = {},
 ) {
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.SCREEN),
+        snackbarHost = snackbarHost,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.settings_title)) },
@@ -94,6 +96,7 @@ internal fun SettingsScreen(
                     )
                 }
                 if (state.choices != null) {
+                    state.viewer?.let { AccountSection(it, state.choices.blurAdultCovers, onEvent) }
                     AppearanceSection(state.choices, wallpaper, onEvent)
                     GeneralSection(state.choices, onEvent)
                 }

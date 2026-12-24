@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
@@ -46,6 +47,9 @@ internal sealed interface DiscoverEvent {
     /** The switch was set to [type]. */
     data class TypePicked(val type: MediaType) : DiscoverEvent
 
+    /** Open the search, on the shown type. */
+    data object SearchClicked : DiscoverEvent
+
     /** The [rows] on screen now. A row loads once it is among them. */
     data class RowsOnScreen(val rows: Set<LandingRow>) : DiscoverEvent
 
@@ -65,4 +69,6 @@ internal sealed interface DiscoverSideEffect {
     data class RefreshFailed(val failure: LoadFailure) : DiscoverSideEffect
 
     data class OpenChart(val chart: Chart) : DiscoverSideEffect
+
+    data class OpenSearch(val type: SearchType) : DiscoverSideEffect
 }

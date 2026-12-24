@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Changes the one Viewer option that is given. AniList leaves those that aren't as they are.
+mutation UpdateViewerOption(
+  $titleLanguage: UserTitleLanguage
+  $staffNameLanguage: UserStaffNameLanguage
+  $scoreFormat: ScoreFormat
+  $displayAdultContent: Boolean
+) {
+  UpdateUser(
+    titleLanguage: $titleLanguage
+    staffNameLanguage: $staffNameLanguage
+    scoreFormat: $scoreFormat
+    displayAdultContent: $displayAdultContent
+  ) {
+    id
+  }
+}

@@ -4,10 +4,12 @@
 package dev.vlamikx.anikanso.app.shared
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import co.touchlab.kermit.Logger
@@ -48,6 +50,8 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
         Window(onCloseRequest = ::exitApplication, state = windowState, title = WINDOW_TITLE, icon = icon) {
             floatingBounds = rememberFloatingBounds(windowState)
             AppMenuBar(shortcuts)
+            val isFocused = LocalWindowInfo.current.isWindowFocused
+            SideEffect { if (isFocused) graph.keyringPrompts.onWindowFocused() }
             val scope = rememberCoroutineScope()
             val onDrawn: () -> Unit = remember {
                 {

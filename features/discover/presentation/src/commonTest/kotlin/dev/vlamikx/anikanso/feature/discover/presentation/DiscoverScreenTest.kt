@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -76,6 +77,16 @@ class DiscoverScreenTest {
         assertEquals(DiscoverEvent.TypePicked(MediaType.MANGA), events.last())
     }
 
+    /** The smoke test taps it by this tag. */
+    @Test
+    fun theFieldAtTheTopOpensTheSearch() = runComposeUiTest {
+        show(posters)
+
+        onNodeWithTag("discover-open-search").assertTextEquals("Search anime, manga, characters, staff").performClick()
+
+        assertEquals(DiscoverEvent.SearchClicked, events.last())
+    }
+
     @Test
     fun theHeaderAndTheLastTileOpenTheChart() = runComposeUiTest {
         show(posters)
@@ -113,7 +124,7 @@ class DiscoverScreenTest {
         events.clear()
 
         onRoot().performKeyInput {
-            // Past the switch and the header's "See all".
+            // Past the search, the switch and the header's "See all".
             repeat(TABS_TO_THE_ROW) { pressKey(Key.Tab) }
             pressKey(Key.Enter)
             withKeyDown(Key.CtrlLeft) { pressKey(Key.R) }
@@ -162,7 +173,7 @@ class DiscoverScreenTest {
     }
 
     private companion object {
-        /** The two halves of the switch, the header's button, and then the row's first item. */
-        const val TABS_TO_THE_ROW = 4
+        /** The search, the two halves of the switch, the header's button, and then the row's first item. */
+        const val TABS_TO_THE_ROW = 5
     }
 }

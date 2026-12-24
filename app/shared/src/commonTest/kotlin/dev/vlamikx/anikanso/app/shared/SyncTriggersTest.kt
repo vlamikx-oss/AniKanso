@@ -6,7 +6,6 @@ package dev.vlamikx.anikanso.app.shared
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import dev.vlamikx.anikanso.core.common.Connectivity
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.common.SyncContext
 import dev.vlamikx.anikanso.core.common.SyncOutcome
@@ -14,6 +13,7 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStep
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
@@ -21,7 +21,6 @@ import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
@@ -384,10 +383,6 @@ class SyncTriggersTest {
             toForeground()
             delay(1.seconds + AMoment)
         }
-    }
-
-    private class FakeConnectivity : Connectivity {
-        override val online = MutableStateFlow(true)
     }
 
     /** Ends with the next of [answers], or Done when there is none. */

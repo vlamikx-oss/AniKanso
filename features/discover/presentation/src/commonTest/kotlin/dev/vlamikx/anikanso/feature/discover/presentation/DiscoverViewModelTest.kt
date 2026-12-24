@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
@@ -266,6 +267,18 @@ class DiscoverViewModelTest {
         viewModel.onEvent(DiscoverEvent.SeeAllClicked(Chart.POPULAR_MANHWA))
 
         assertEquals(DiscoverSideEffect.OpenChart(Chart.POPULAR_MANHWA), viewModel.sideEffects.first())
+    }
+
+    @Test
+    fun theSearchOpensOnTheShownType() = runViewModelTest {
+        // Before the type has been read.
+        viewModel.onEvent(DiscoverEvent.SearchClicked)
+        assertEquals(DiscoverSideEffect.OpenSearch(SearchType.ANIME), viewModel.sideEffects.first())
+
+        repository.shownType.value = MediaType.MANGA
+        runCurrent()
+        viewModel.onEvent(DiscoverEvent.SearchClicked)
+        assertEquals(DiscoverSideEffect.OpenSearch(SearchType.MANGA), viewModel.sideEffects.first())
     }
 
     /** The ViewModel with its row on screen, showing [row]. */

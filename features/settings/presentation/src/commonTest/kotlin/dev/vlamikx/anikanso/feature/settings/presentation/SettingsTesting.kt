@@ -6,8 +6,18 @@ package dev.vlamikx.anikanso.feature.settings.presentation
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewer
+import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewerRepository
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Gives out [viewer], which a test changes as a Sync or a saved change would. */
+internal class FakeSettingsViewerRepository(viewer: SettingsViewer? = null) : SettingsViewerRepository {
+
+    val viewer = MutableStateFlow(viewer)
+
+    override fun viewer() = viewer
+}
 
 /** Keeps how the app looks in memory. While [failure] is set, every setter fails with it and changes nothing. */
 internal class FakeSettingsRepository(var failure: AppError? = null) : SettingsRepository {
