@@ -285,6 +285,7 @@ private const val MAX_FRAMES = 60
 private val ScreenTags = listOf(
     "home-screen",
     "library-screen",
+    "media-screen",
     "discover-screen",
     "discover-search-screen",
     "discover-seasonal-screen",
