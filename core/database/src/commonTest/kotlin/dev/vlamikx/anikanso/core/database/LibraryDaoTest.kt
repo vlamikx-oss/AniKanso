@@ -128,6 +128,32 @@ class LibraryDaoTest {
     }
 
     @Test
+    fun entriesOfSomeStatusesComeWithTheOnesAskedForByMedia() = runLibraryTest { database ->
+        val dao = database.libraryDao()
+        assertEquals(false, dao.hasEntries(showAdult = true))
+        val anime = fullMedia.copy(id = 1, type = MediaType.ANIME, isAdult = false)
+        val adult = anime.copy(id = 2, isAdult = true)
+        database.catalogueDao().upsert(media = listOf(adult))
+        database.libraryWriteDao().upsert(listOf(libraryRows(adult.id)))
+        assertEquals(false, dao.hasEntries(showAdult = false))
+        assertEquals(true, dao.hasEntries(showAdult = true))
+
+        val media = listOf(anime, anime.copy(id = 3, type = MediaType.MANGA), anime.copy(id = 4), anime.copy(id = 5))
+        database.catalogueDao().upsert(media = media)
+        database.libraryWriteDao().upsert(
+            media.map { card ->
+                val status = if (card.id < 4) MediaListStatus.REPEATING else MediaListStatus.COMPLETED
+                libraryRows(card.id).let { it.copy(entry = it.entry.copy(status = status)) }
+            },
+        )
+
+        val rereading = setOf(MediaListStatus.REPEATING)
+        assertEquals(setOf(1, 3), dao.entriesWithStatusOrOf(rereading, emptySet(), showAdult = false).first().ids())
+        assertEquals(setOf(1, 3, 5), dao.entriesWithStatusOrOf(rereading, setOf(1, 2, 5), false).first().ids())
+        assertEquals(setOf(1, 2, 3), dao.entriesWithStatusOrOf(rereading, emptySet(), showAdult = true).first().ids())
+    }
+
+    @Test
     fun anEntryHasOnePendingEditHoweverManyFieldsItChanged() = runLibraryTest { database ->
         val dao = database.libraryDao()
         assertEquals(

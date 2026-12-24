@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.SyncOutcome
+import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -18,6 +19,8 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
+import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
+import dev.vlamikx.anikanso.feature.home.domain.HomeRules
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
@@ -113,6 +116,29 @@ class SampleSyncTest {
         }
         assertEquals(2, anime.tabs.count { it.tab is LibraryTab.CustomList })
         assertTrue(anime.rows.any { it.airedEpisodes != null })
+        graph.database.close()
+    }
+
+    @Test
+    fun `Home continues what the sample Viewer is watching after a Sync`() = runTest {
+        val graph = createGraphFactory<SampleGraph.Factory>().create(
+            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
+            BuildInfo(
+                debug = false,
+                offlineSample = true,
+                aniListClientId = "1",
+                versionName = "0.1.0",
+                versionCode = 1000,
+            ),
+        )
+        assertNull(graph.homeRepository.library().first())
+        graph.syncRunner.syncNow()
+
+        val library = assertNotNull(graph.homeRepository.library().first())
+        val continued = HomeRules(graph.clock, graph.timeZoneProvider).continued(library)
+
+        assertTrue(continued.count { it.media.type == MediaType.ANIME && it.status == MediaListStatus.CURRENT } > 10)
+        assertTrue(continued.any { it.media.type == MediaType.MANGA })
         graph.database.close()
     }
 
@@ -220,6 +246,10 @@ private suspend fun AppDatabase.customLists(): List<String> = useReaderConnectio
 internal interface SampleGraph : AppGraphBase {
 
     val database: AppDatabase
+
+    val timeZoneProvider: TimeZoneProvider
+
+    val homeRepository: HomeRepository
 
     val libraryRepository: LibraryRepository
 

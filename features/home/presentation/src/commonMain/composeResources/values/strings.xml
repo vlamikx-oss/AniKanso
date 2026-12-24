@@ -6,4 +6,22 @@
     <string name="guest_line">Log in to see what airs today and continue your anime and manga.</string>
     <!-- Opens Discover, one of the app’s destinations. -->
     <string name="browse_discover">Browse Discover</string>
+    <!-- The header over the anime and manga that the user can go on with now. -->
+    <string name="continue_title">Continue</string>
+    <!-- Before the Library was ever loaded. Below it is the button "Retry". -->
+    <string name="load_failed">Couldn’t load your Library</string>
+    <string name="empty_library">Your Library is empty</string>
+    <!-- Every episode aired so far is watched. Below it is the next line, when an episode is known. -->
+    <string name="caught_up">You’re all caught up</string>
+    <!-- A title, the number of its episode ("Ep" is short for episode), and when it airs: "Thu 18:30" or "14d 23h". -->
+    <string name="next_episode">Next: %1$s Ep %2$d · %3$s</string>
+    <!-- A day of the week and a time. -->
+    <string name="day_and_time">%1$s %2$s</string>
+    <string name="monday">Mon</string>
+    <string name="tuesday">Tue</string>
+    <string name="wednesday">Wed</string>
+    <string name="thursday">Thu</string>
+    <string name="friday">Fri</string>
+    <string name="saturday">Sat</string>
+    <string name="sunday">Sun</string>
 </resources>

@@ -4,7 +4,13 @@
 package dev.vlamikx.anikanso.feature.library.api
 
 import dev.vlamikx.anikanso.core.model.MediaTitle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.transformLatest
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** Where the Viewer's Pending edits wait until AniList has them (ADR-0066). */
@@ -39,6 +45,27 @@ interface LibraryOutbox {
  * and the last one at [lastEditedAt].
  */
 data class PendingEdits(val count: Int, val oldestEditedAt: Instant, val lastEditedAt: Instant = oldestEditedAt)
+
+/**
+ * How many changes to show as waiting, or 0 until the oldest has waited for a minute by the [clock]: most are sent before
+ * that. Every screen that shows it goes by this.
+ */
+@OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
+fun LibraryOutbox.waitingChanges(clock: Clock): Flow<Int> = pending.transformLatest { pending ->
+    if (pending == null) {
+        emit(0)
+    } else {
+        val left = pending.oldestEditedAt + QuietWait - clock.now()
+        if (left > Duration.ZERO) {
+            emit(0)
+            // Never longer, even if the device's clock was set back since the edit.
+            delay(minOf(left, QuietWait))
+        }
+        emit(pending.count)
+    }
+}
+
+private val QuietWait = 1.minutes
 
 /** How [LibraryOutbox.flush] ended. What it didn't send still waits. */
 enum class FlushOutcome {

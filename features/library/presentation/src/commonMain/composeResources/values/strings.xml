@@ -51,13 +51,8 @@
     <string name="deletion_lost">%1$s was changed on another device, so it was kept</string>
     <string name="remove_anyway">Remove anyway</string>
     <string name="edit_rejected">Couldn’t save %1$s</string>
-    <!-- In the menu of a row, and what opens the sheet with the status, the score and more. -->
-    <string name="edit_entry">Edit entry</string>
-    <!-- Snackbars. The argument is a title. -->
-    <string name="completed_title">Completed %1$s</string>
+    <!-- A snackbar. The argument is a title. -->
     <string name="removed_title">Removed %1$s</string>
-    <!-- The button of “Completed …”: give the title a score. -->
-    <string name="rate">Rate</string>
     <!-- The button of “Removed …”. -->
     <string name="undo">Undo</string>
     <!-- The sheet that edits an entry. -->

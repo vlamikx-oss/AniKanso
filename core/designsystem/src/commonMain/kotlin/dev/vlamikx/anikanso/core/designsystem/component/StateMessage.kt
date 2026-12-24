@@ -4,10 +4,15 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +89,33 @@ fun StateMessage(
     }
 }
 
+/**
+ * A screen's whole content while it has none: its [StateMessage], which scrolls as the content does, so that pulling it
+ * down in a [RefreshBox] refreshes too. [contentPadding] is what the screen's scaffold gives.
+ */
+@Composable
+fun StatePage(
+    icon: AppIcons,
+    title: String,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    action: LabeledAction? = null,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val windowHeight = maxHeight
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            StateMessage(
+                icon = icon,
+                title = title,
+                modifier = Modifier.heightIn(min = windowHeight).padding(contentPadding),
+                line = line,
+                action = action,
+            )
+        }
+    }
+}
+
 private val StateIconSize = 40.dp
 private val StateTitleGap = 12.dp
 
@@ -97,6 +129,16 @@ internal fun StateMessagePreview() {
                 title = PREVIEW_EMPTY_TITLE,
                 action = LabeledAction("Browse Discover", onClick = {}),
             )
+        }
+    }
+}
+
+@FormFactorPreviews
+@Composable
+internal fun StatePagePreview() {
+    AniKansoPreview {
+        Surface {
+            StatePage(AppIcons.CaughtUp, "You’re all caught up", PaddingValues(), line = "Next: Harbour Lights Ep 6")
         }
     }
 }

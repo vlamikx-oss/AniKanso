@@ -71,6 +71,35 @@ interface LibraryDao {
     )
     fun entriesOf(mediaIds: List<Int>, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>>
 
+    /**
+     * The entries of both types with one of these [statuses], and those of the [mediaIds] whatever their status, in no
+     * order. It has the ones that only their Custom lists show too.
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT library_entry.* FROM library_entry JOIN media ON media.id = library_entry.mediaId
+        WHERE (library_entry.status IN (:statuses) OR library_entry.mediaId IN (:mediaIds))
+            AND (media.isAdult = 0 OR :showAdult)
+        """,
+    )
+    fun entriesWithStatusOrOf(
+        statuses: Set<MediaListStatus>,
+        mediaIds: Set<Int>,
+        showAdult: Boolean,
+    ): Flow<List<LibraryEntryWithMedia>>
+
+    /** Whether there is any entry, of either type. */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM library_entry JOIN media ON media.id = library_entry.mediaId
+            WHERE media.isAdult = 0 OR :showAdult
+        )
+        """,
+    )
+    suspend fun hasEntries(showAdult: Boolean): Boolean
+
     /** How many entries [entriesWithStatus] has for each status. One without any is missing. */
     @Query(
         """

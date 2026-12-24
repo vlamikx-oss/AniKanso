@@ -4,6 +4,11 @@
 package dev.vlamikx.anikanso.feature.home.presentation
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.datetime.LocalDateTime
+import kotlin.time.Instant
 
 /** What Home shows, which depends on who is using the app. */
 @Immutable
@@ -12,9 +17,49 @@ internal sealed interface HomeState {
     /** Nobody is logged in: the login card. */
     data object Guest : HomeState
 
-    /** The Viewer's page, also while their Session is lapsed. It has only its title so far. */
-    data object Viewer : HomeState
+    /** The Viewer's page, also while their Session is [lapsed]. */
+    data class Viewer(
+        /** The time, to the minute, which the countdowns count from. */
+        val now: Instant,
+        val lapsed: Boolean = false,
+        val layout: ListLayout = ListLayout.Standard,
+        val content: HomeContent = HomeContent.Loading,
+        /** While someone waits for the Sync they asked for. */
+        val refreshing: Boolean = false,
+        /** How many changes AniList doesn't have, once one has waited a minute. */
+        val waitingChanges: Int = 0,
+    ) : HomeState
 }
+
+/** What is under the top bar for a Viewer. */
+@Immutable
+internal sealed interface HomeContent {
+
+    /** The Library has never been fetched, and that is being done or about to be. Or it hasn't been read yet. */
+    data object Loading : HomeContent
+
+    /** The Library has never been fetched, and trying to failed. Without [canRetry] only a new login helps. */
+    data class Failed(val canRetry: Boolean) : HomeContent
+
+    /** The Library has nothing. */
+    data object Empty : HomeContent
+
+    /** The Library has nothing to continue now. The [next] episode is null when none is known. */
+    data class CaughtUp(val next: NextEpisode?) : HomeContent
+
+    /** The titles of Continue. A failed Sync doesn't take it away. */
+    data class Loaded(val continued: ImmutableList<LibraryItem>) : HomeContent
+}
+
+/** The [episode] of the anime called [title] that the Viewer waits for. */
+@Immutable
+internal data class NextEpisode(
+    val title: String,
+    val episode: Int,
+    val airingAt: Instant,
+    /** The same in the Viewer's time zone, or null when that is a week away or more. */
+    val inWeek: LocalDateTime?,
+)
 
 /** What the user can do on Home. */
 internal sealed interface HomeEvent {
@@ -22,6 +67,25 @@ internal sealed interface HomeEvent {
     data object LogInClicked : HomeEvent
 
     data object BrowseDiscoverClicked : HomeEvent
+
+    data class TitleClicked(val mediaId: Int) : HomeEvent
+
+    data class EditClicked(val mediaId: Int) : HomeEvent
+
+    /** One more episode or chapter. */
+    data class PlusOneClicked(val mediaId: Int) : HomeEvent
+
+    /** Sync now, with an indicator over what is shown. */
+    data object Refresh : HomeEvent
+
+    /** Sync now, after the Library couldn't be loaded. */
+    data object Retry : HomeEvent
+
+    /** Home came on screen: at the start, from another screen, or with the app's window. */
+    data object Shown : HomeEvent
+
+    /** Home came on screen, or has been there for another minute. */
+    data object MinutePassed : HomeEvent
 }
 
 internal sealed interface HomeSideEffect {
@@ -29,4 +93,11 @@ internal sealed interface HomeSideEffect {
     data object OpenLogin : HomeSideEffect
 
     data object OpenDiscover : HomeSideEffect
+
+    data class OpenMedia(val mediaId: Int) : HomeSideEffect
+
+    data class OpenEditEntry(val mediaId: Int) : HomeSideEffect
+
+    /** A +1 completed the entry of [title]. One that isn't [scored] can be now. */
+    data class Completed(val mediaId: Int, val title: String, val scored: Boolean) : HomeSideEffect
 }

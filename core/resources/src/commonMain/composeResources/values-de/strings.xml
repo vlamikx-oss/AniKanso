@@ -85,4 +85,7 @@
     <string name="sync_failed_not_answering">Synchronisieren fehlgeschlagen. AniList antwortet nicht</string>
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>
+    <string name="edit_entry">Eintrag bearbeiten</string>
+    <string name="completed_title">%1$s abgeschlossen</string>
+    <string name="rate">Bewerten</string>
 </resources>
