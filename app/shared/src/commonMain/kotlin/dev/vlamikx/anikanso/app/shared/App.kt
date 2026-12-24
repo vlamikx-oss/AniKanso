@@ -95,10 +95,7 @@ fun App(
 
     AniKansoTheme(look.themeMode, look.colorSource, look.pureBlack) {
         ProvideToScreens(graph) {
-            val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
-            val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
-            StartOverAtLogout(graph.session, navigator)
-            LaunchedEffect(navigator, newLinks) { newLinks.collect(navigator::openLink) }
+            val navigator = rememberAppNavigator(graph, openedLink, newLinks)
             val entryProvider = remember(graph, navigator) {
                 entryProvider<NavKey> {
                     graph.entryInstallers.forEach { installer -> with(installer) { install(navigator) } }
@@ -161,6 +158,16 @@ fun App(
             }
         }
     }
+}
+
+/** The app's navigator, which also follows [newLinks] and the logout. */
+@Composable
+private fun rememberAppNavigator(graph: AppGraphBase, openedLink: NavKey?, newLinks: Flow<NavKey>): Navigator {
+    val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
+    val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
+    StartOverAtLogout(graph.session, navigator)
+    LaunchedEffect(navigator, newLinks) { newLinks.collect(navigator::openLink) }
+    return navigator
 }
 
 /**
