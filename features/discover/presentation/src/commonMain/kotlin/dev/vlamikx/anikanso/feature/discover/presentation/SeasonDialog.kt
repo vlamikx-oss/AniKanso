@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -87,12 +88,22 @@ private fun SeasonPicker(shown: Season, newestYear: Int, onPick: (Season) -> Uni
         tonalElevation = AlertDialogDefaults.TonalElevation,
     ) {
         Column(
-            modifier = Modifier.padding(AniKansoTheme.spacing.large),
+            modifier = Modifier.padding(vertical = AniKansoTheme.spacing.large),
             verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
         ) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            // The buttons stay in sight in a low window.
-            Row(Modifier.weight(1f, fill = false).movesFocus(AllArrows)) {
+            Text(
+                text = title,
+                modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.large).semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            // The buttons stay in sight in a low window. The rows have a padding of their own, which lines them up with the
+            // title and leaves room for the longest season at 200% font size.
+            Row(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(horizontal = AniKansoTheme.spacing.small)
+                    .movesFocus(AllArrows),
+            ) {
                 Seasons(season, onPick = {
                     season = it
                 }, pickedSeason, Modifier.weight(1f, fill = false).widthIn(max = SeasonsWidth))
@@ -109,7 +120,7 @@ private fun SeasonPicker(shown: Season, newestYear: Int, onPick: (Season) -> Uni
                 )
             }
             FlowRow(
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier.align(Alignment.End).padding(horizontal = AniKansoTheme.spacing.large),
                 horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small, Alignment.End),
             ) {
                 DialogButton(stringResource(Res.string.cancel), onDismiss, Modifier.focusRequester(firstButton))
@@ -150,7 +161,6 @@ private fun DialogButton(label: String, onClick: () -> Unit, modifier: Modifier 
     TextButton(onClick = onClick, modifier = modifier.pointerHoverIcon(PointerIcon.Hand)) { Text(label) }
 }
 
-/** Fits the longest name at 200% font size. */
 private val SeasonsWidth = 180.dp
 
 /** A dialog is a window of its own, which the app's keyboard handling doesn't reach. */
@@ -173,7 +183,8 @@ private val MediaSeason.word: StringResource
 @Composable
 internal fun SeasonPickerPreview() {
     AniKansoPreview {
-        Box(Modifier.padding(AniKansoTheme.spacing.large)) {
+        // As wide as a dialog is on a phone.
+        Box(Modifier.padding(AniKansoTheme.spacing.large).width(320.dp)) {
             SeasonPicker(Season(MediaSeason.FALL, year = 2026), newestYear = 2027, onPick = {}, onDismiss = {})
         }
     }
