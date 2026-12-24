@@ -16,7 +16,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/$identity.XXXXXX")
 
 (cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$work"
+    (cd "$repo" && tar -cf - --null -T -) | tar -xf - -C "$work"
 [ ! -f "$repo/local.properties" ] || cp "$repo/local.properties" "$work/"
 
 cd "$work"

@@ -1,6 +1,6 @@
 # 0069. The session: the token in the Android Keystore or the desktop keyring, and no session scope
 
-Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20, 2026-12-22 and 2026-12-23 (below)
+Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20, 2026-12-22 and 2026-12-23 (twice, below)
 
 ## Context
 AniKanso logs in to AniList with the implicit grant. It uses two API clients: Android's redirects to `anikanso://auth`,
@@ -122,3 +122,31 @@ Three of its choices don't fit as written:
   nothing.
 - **`androidx.browser`** is in `gradle/app.versions.toml` (ADR-0029).
 - **The desktop** has the login screen, but it opens no page yet: nothing could take the token AniList shows there.
+
+## Amendment (2026-12-23): the login on the desktop, and the token in the keyring
+This replaces "the 0600 file holds the token too until the keyring arrives" and "the desktop opens no page yet".
+- **The login has a screen of its own**, `TokenLoginScreen`, with the page's two steps. `LoginKey` shows it on the
+  desktop and Android's login on Android. The pasted text may be the token or the whole address of AniList's page. It is
+  never logged, saved with the screen or taken off the clipboard.
+- **One item** in the default keyring, "AniKanso – AniList login", has the attribute `application` with the app's bus
+  name. A debug run has its own, "AniKanso debug – AniList login" under `dev.vlamikx.anikanso.debug`.
+- **The start reads the file first**, which draws the first frame, and the keyring after it. Requests for the token wait
+  for the keyring. A Session whose keyring stays locked then lapses.
+- **What counts as no keyring:** no session bus, or nothing on it that answers as the Secret Service. The token goes in
+  the file, and `Session.keptWithoutKeyring` says so, for Settings to show. A keyring that is too slow to answer, or
+  fails after it was found, counts as locked, so the token never lands in the file because of a passing error. A computer
+  whose keyring service has no keyring yet is asked to create one at a login, never at a start.
+- **KDE's wallet.** KDE has no file that lets the bus start its wallet as the Secret Service. If nothing answers, the app
+  starts it by KDE's own name, `org.kde.secretservicecompat`, and asks again. Otherwise a login before the wallet runs
+  would put the token in the file.
+- **A locked keyring.** Opening the login asks to unlock it again, and no new login is needed if it opens. A login that
+  ends with it still locked stores nothing. A prompt after the start holds up no request: they go on without a token.
+- **Prompts wait for the app's window.** The start reads the keyring before the window is there, and KDE's window manager
+  leaves a prompt that opened first behind it, without a sign. So a prompt opens once the window has had the focus, or
+  after 10 seconds without it. An open keyring needs no prompt and is read at once.
+- **Real keyring tests.** `ciDesktopKeyring` runs the store against a headless gnome-keyring on a bus of its own: open,
+  started only by the name of KDE's wallet, locked, missing and without a bus. `ciCheck` uses a fake, since it also runs
+  on Windows.
+- **Versions.** `secret-service` and dbus-java are in `gradle/app.versions.toml` (ADR-0029), in one Renovate group
+  instead of each on its own.
+- **`jdk.security.auth`** is in the desktop app's Java runtime. dbus-java logs in to the bus with it.

@@ -4,10 +4,12 @@
 package dev.vlamikx.anikanso.app.shared
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import co.touchlab.kermit.Logger
@@ -20,7 +22,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
-import kotlin.system.exitProcess
 
 private const val WINDOW_TITLE = "AniKanso"
 
@@ -49,6 +50,8 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
         Window(onCloseRequest = ::exitApplication, state = windowState, title = WINDOW_TITLE, icon = icon) {
             floatingBounds = rememberFloatingBounds(windowState)
             AppMenuBar(shortcuts)
+            val isFocused = LocalWindowInfo.current.isWindowFocused
+            SideEffect { if (isFocused) graph.keyringPrompts.onWindowFocused() }
             val scope = rememberCoroutineScope()
             val onDrawn: () -> Unit = remember {
                 {
@@ -70,8 +73,8 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
         runBlocking { graph.settingsStore.saveWindowPlacement(windowState, floatingBounds?.value) }
             .onFailure { log.w(it) { "The window's placement couldn't be kept for the next launch." } }
     }
-    // What `application` does by itself otherwise: Swing's threads would keep the process running.
-    exitProcess(exitCode)
+    // Swing's threads keep the process running, so something has to end it. Letting `application` do it can hang.
+    endProcess(exitCode)
 }
 
 /** The bounds of every screen, in the units of a window's position. */

@@ -73,6 +73,7 @@ gradlePlugin {
         convention("anikanso.android.application", "AndroidApplicationConventionPlugin")
         convention("anikanso.baselineprofile", "BaselineProfileConventionPlugin")
         convention("anikanso.desktop.application", "DesktopApplicationConventionPlugin")
+        convention("anikanso.desktop.keyring", "DesktopKeyringConventionPlugin")
         convention("anikanso.quality", "QualityConventionPlugin")
         convention("anikanso.architecture.tests", "ArchitectureTestsConventionPlugin")
     }

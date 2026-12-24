@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -19,7 +20,10 @@ internal class SettingsEntryInstaller : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
         entry<SettingsKey> {
-            SettingsRoute(onBack = navigator::back)
+            SettingsRoute(
+                onBack = navigator::back,
+                onLogIn = { navigator.navigate(LoginKey) },
+            )
         }
     }
 }

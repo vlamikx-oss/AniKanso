@@ -52,6 +52,8 @@ jobs:
       - run: scripts/ci/release-keystore.sh
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+      # The desktop smoke test in `ciRelease` runs in a D-Bus session.
+      - run: scripts/ci/install-keyring.sh
       # Checks the tag against version.properties, then writes build/release/android/ and build/release/desktop/. The
       # desktop packages need fakeroot and rpm, which the runner has, and bundle the runtime of the JDK above (S15).
       - run: ./gradlew ciRelease

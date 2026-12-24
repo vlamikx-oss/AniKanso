@@ -101,9 +101,16 @@ fun LoginPage(
     }
 }
 
-/** Asks a Viewer whose Session lapsed to log in again. It is quiet: the Library below it still works. */
+/**
+ * Asks a Viewer whose Session lapsed to log in again. It is quiet: the Library below it still works. [line] says what the
+ * login is needed for.
+ */
 @Composable
-fun LapsedBanner(onLogIn: () -> Unit, modifier: Modifier = Modifier) {
+fun LapsedBanner(
+    onLogIn: () -> Unit,
+    modifier: Modifier = Modifier,
+    line: String = stringResource(Res.string.lapsed_banner),
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -119,7 +126,7 @@ fun LapsedBanner(onLogIn: () -> Unit, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(Res.string.lapsed_banner),
+                text = line,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
             )

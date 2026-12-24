@@ -15,18 +15,29 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.network.graphql.fragment.CharacterCardFields
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
+import dev.vlamikx.anikanso.core.network.graphql.fragment.StaffCardFields
+import dev.vlamikx.anikanso.core.network.graphql.fragment.StudioCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSort
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
+import dev.vlamikx.anikanso.feature.discover.data.graphql.CharacterSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import dev.vlamikx.anikanso.core.model.MediaSeason as ModelSeason
+import dev.vlamikx.anikanso.core.model.MediaType as ModelType
 
 /** What the Feature makes of AniList's answers, which Apollo's test transport gives (ADR-0078). */
 // Apollo's test transport is experimental. Every opt-in is allowed where an API needs it (ADR-0014).
@@ -113,6 +124,72 @@ class ApolloDiscoverRemoteDataSourceTest {
         assertEquals(true, answer.isSuccess)
     }
 
+    /** The transport answers only the query it knows, by its variables: none is null, and an adult filter is false. */
+    @Test
+    fun aSearchForMediaAsksForTheBestMatchesOfItsType() = runTest {
+        val client = ApolloClient.Builder().networkTransport(MapTestNetworkTransport()).build()
+        val remote = ApolloDiscoverRemoteDataSource(client)
+        val found = MediaSearchQuery.Data(
+            MediaSearchQuery.Page(
+                pageInfo = MediaSearchQuery.PageInfo(hasNextPage = true),
+                media = listOf(MediaSearchQuery.Medium("Media", fields(id = 1)), null),
+            ),
+        )
+        val query = MediaSearchQuery(
+            page = 2,
+            search = "cowboy bebop",
+            type = MediaType.MANGA,
+            sort = listOf(MediaSort.SEARCH_MATCH),
+            isAdult = Optional.present(false),
+        )
+        client.registerTestResponse(query, found)
+        client.registerTestResponse(query.copy(page = 3, isAdult = Optional.absent()), found)
+
+        val answer = remote.searchMedia(ModelType.MANGA, "cowboy bebop", page = 2, showAdult = false)
+
+        assertEquals(CataloguePage(listOf(CatalogueItem.Media(card(1))), hasNextPage = true), answer.getOrThrow())
+        assertEquals(true, remote.searchMedia(ModelType.MANGA, "cowboy bebop", 3, showAdult = true).isSuccess)
+    }
+
+    @Test
+    fun aSearchForPeopleAsksForTheirKind() = runTest {
+        val client = ApolloClient.Builder().networkTransport(MapTestNetworkTransport()).build()
+        val remote = ApolloDiscoverRemoteDataSource(client)
+        val character = CharacterSearchQuery.Character(
+            "Character",
+            CharacterCardFields(id = 1, name = null, image = null),
+        )
+        client.registerTestResponse(
+            CharacterSearchQuery(page = 2, search = "kana"),
+            CharacterSearchQuery.Data(
+                CharacterSearchQuery.Page(CharacterSearchQuery.PageInfo(hasNextPage = true), listOf(character, null)),
+            ),
+        )
+        val staff = StaffSearchQuery.Staff("Staff", StaffCardFields(id = 1, name = null, image = null))
+        client.registerTestResponse(
+            StaffSearchQuery(page = 1, search = "kana"),
+            StaffSearchQuery.Data(StaffSearchQuery.Page(StaffSearchQuery.PageInfo(hasNextPage = false), listOf(staff))),
+        )
+        val studio = StudioSearchQuery.Studio("Studio", StudioCardFields(id = 1, name = "Kana Works"))
+        client.registerTestResponse(
+            StudioSearchQuery(page = 1, search = "kana"),
+            StudioSearchQuery.Data(StudioSearchQuery.Page(pageInfo = null, listOf(studio))),
+        )
+
+        assertEquals(
+            peoplePage(PersonCard(PersonKind.CHARACTER, 1, PersonName()), hasNextPage = true),
+            remote.searchPeople(PersonKind.CHARACTER, "kana", page = 2).getOrThrow(),
+        )
+        assertEquals(
+            peoplePage(PersonCard(PersonKind.STAFF, 1, PersonName()), hasNextPage = false),
+            remote.searchPeople(PersonKind.STAFF, "kana", page = 1).getOrThrow(),
+        )
+        assertEquals(
+            peoplePage(PersonCard(PersonKind.STUDIO, 1, PersonName(full = "Kana Works")), hasNextPage = false),
+            remote.searchPeople(PersonKind.STUDIO, "kana", page = 1).getOrThrow(),
+        )
+    }
+
     @Test
     fun anAnswerWithoutThePageIsAFailureAndNotAnEmptyChart() = runTest {
         val client = ApolloClient.Builder().networkTransport(QueueTestNetworkTransport()).build()
@@ -139,6 +216,9 @@ class ApolloDiscoverRemoteDataSourceTest {
 
     private fun query(type: MediaType, sort: List<MediaSort>) =
         ChartPageQuery(page = 1, type = type, sort = sort, isAdult = Optional.present(false))
+
+    private fun peoplePage(person: PersonCard, hasNextPage: Boolean) =
+        CataloguePage(listOf(CatalogueItem.Person(person)), hasNextPage)
 
     /** What AniList says of [card]. */
     private fun fields(id: Int) = MediaCardFields(

@@ -4,3 +4,18 @@
 plugins {
     id("anikanso.feature.presentation")
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // Who is using the app, and the login.
+            implementation(project(":features:auth:api"))
+            // The "Retry" button.
+            implementation(project(":core:resources"))
+        }
+        commonTest.dependencies {
+            implementation(project(":features:auth:testing"))
+            implementation(project(":features:settings:testing"))
+        }
+    }
+}

@@ -14,7 +14,8 @@
 #   scripts/ci/desktop-smoke.sh <app folder, with bin/<start script>> <work folder>
 #
 # The display is xvfb-run's (apt install xvfb); without it, the display DISPLAY names. The app keeps its files in the
-# work folder, never in the user's own. SMOKE_TIMEOUT (default 120) is how many seconds each start gets.
+# work folder, never in the user's own. Both starts share one D-Bus session, made for them by dbus-run-session
+# (apt install dbus-daemon). SMOKE_TIMEOUT (default 120) is how many seconds each start gets.
 #
 # scripts/ci/probe-anilist.sh is asked before the live start: while AniList isn't answering, that one is skipped with a
 # warning, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the app never asks AniList, so nor does this.
@@ -23,6 +24,15 @@ set -eu
 if [ "$#" -ne 2 ] || [ ! -d "$1" ]; then
     echo "usage: $0 <app folder, with bin/<start script>> <work folder>" >&2
     exit 2
+fi
+
+# A session bus of its own, so that the app never meets the user's (ADR-0071). It ends with this script.
+if [ "${SMOKE_ON_OWN_BUS:-}" != true ]; then
+    if ! command -v dbus-run-session >/dev/null 2>&1; then
+        echo "desktop-smoke: no dbus-run-session: install it (apt install dbus-daemon, dnf install dbus-daemon)." >&2
+        exit 1
+    fi
+    SMOKE_ON_OWN_BUS=true exec dbus-run-session -- "$0" "$@"
 fi
 app=$(cd "$1" && pwd)
 work=$2

@@ -18,6 +18,6 @@ import dev.zacsweers.metro.Inject
 internal class LoginEntryInstaller : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
-        entry<LoginKey> { LoginRoute(onClose = navigator::back) }
+        entry<LoginKey> { PlatformLoginRoute(onClose = navigator::back) }
     }
 }

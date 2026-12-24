@@ -87,7 +87,8 @@ printf '[Desktop Entry]\nType=Application\nName=AniKanso\nExec=%s/AniKanso/bin/A
 Anything else fails with `[AF-RELEASE-06]` and the app's output: most often a Java module missing from the bundled
 runtime, which only the packaged app shows. Run
 `./gradlew :app:desktop:suggestRuntimeModules` after adding a library, and add what it lists to `RUNTIME_MODULES` in
-`DesktopPackaging.kt`. Without `xvfb-run`, the window opens on your display for a moment.
+`DesktopPackaging.kt`. It needs `dbus-run-session`, for a D-Bus session of its own.
+Without `xvfb-run`, the window opens on your display for a moment.
 
 ## Baseline profile
 
@@ -145,7 +146,8 @@ pinned (ADR-0005).
 R8 shrinks and renames the release, using the libraries' own keep rules and none of ours (ADR-0038). A rule that is
 missing only shows when the minified app runs, so `ciSmoke` runs a Guest's way through it, on live AniList (ADR-0060).
 The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Home with a
-Guest's login card. It then switches to Discover and waits for the first card of its first row. Each Feature on the way adds its own step.
+Guest's login card. It then switches to Discover, waits for the first card of its first row, and searches for "Cowboy
+Bebop". Each Feature on the way adds its own step.
 
 A step finds screens and controls by their Compose test tags, which are resource IDs on Android: `id: discover-screen`
 is `TestTags.SCREEN` of `features/discover/presentation`. Name a tag `<feature>-<element>`, in kebab case, and keep it
@@ -172,7 +174,8 @@ isn't answering, it warns, runs no flow and passes, so an outage doesn't fail a 
 published when it fails. Once AniList answers, choose "Re-run failed jobs" on the run's page.
 
 To narrow a failure down on your own machine, `./gradlew ciSmoke -Panikanso.sample.offline=true` runs the flow on the
-bundled sample, which skips the network: a failure there is outside the network code; a pass leaves the API or a rule
+bundled sample, which skips the network. It gets as far as the results of the search, since the sample has invented
+titles alone. An earlier failure there is outside the network code; otherwise what is left is the API or a rule
 for its parsing, which the screenshots tell apart. A copy installed with an earlier smoke key, as after a `clean`, is
 reinstalled; a copy signed with any other key has to be removed first: `adb uninstall dev.vlamikx.anikanso`.
 

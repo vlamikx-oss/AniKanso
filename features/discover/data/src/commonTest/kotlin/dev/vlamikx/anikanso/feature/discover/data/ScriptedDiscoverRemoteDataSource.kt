@@ -6,8 +6,12 @@ package dev.vlamikx.anikanso.feature.discover.data
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
+import kotlinx.coroutines.delay
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -19,7 +23,11 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
 
     private val chartAnswers = ArrayDeque<Result<CataloguePage>>()
     private val seasonAnswers = ArrayDeque<Result<CataloguePage>>()
+    private val searchAnswers = ArrayDeque<Result<CataloguePage>>()
     private val recorded = mutableListOf<Call>()
+
+    /** How long each answer takes. */
+    var answerAfter: Duration = Duration.ZERO
 
     /** Every call so far, the oldest first. */
     val calls: List<Call> get() = recorded.toList()
@@ -34,6 +42,11 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         seasonAnswers += answer
     }
 
+    /** Queues [answer] for the next call of [searchMedia] or [searchPeople] that has none yet. */
+    fun enqueueSearch(answer: Result<CataloguePage>) {
+        searchAnswers += answer
+    }
+
     override suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
         recorded += Call.ChartPage(chart, page, showAdult, lane, clock.now())
         return next(chartAnswers)
@@ -44,8 +57,27 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         return next(seasonAnswers)
     }
 
-    private fun next(answers: ArrayDeque<Result<CataloguePage>>): Result<CataloguePage> =
-        checkNotNull(answers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+    override suspend fun searchMedia(
+        type: MediaType,
+        query: String,
+        page: Int,
+        showAdult: Boolean,
+        lane: Lane,
+    ): Result<CataloguePage> {
+        recorded += Call.MediaSearchPage(type, query, page, showAdult, lane, clock.now())
+        return next(searchAnswers)
+    }
+
+    override suspend fun searchPeople(kind: PersonKind, query: String, page: Int, lane: Lane): Result<CataloguePage> {
+        recorded += Call.PeopleSearchPage(kind, query, page, lane, clock.now())
+        return next(searchAnswers)
+    }
+
+    private suspend fun next(answers: ArrayDeque<Result<CataloguePage>>): Result<CataloguePage> {
+        val answer = checkNotNull(answers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+        delay(answerAfter)
+        return answer
+    }
 
     /** One call: which method, with what, and when by the test clock. */
     sealed interface Call {
@@ -61,6 +93,23 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
             val season: Season,
             val page: Int,
             val showAdult: Boolean,
+            val lane: Lane,
+            val at: Instant,
+        ) : Call
+
+        data class MediaSearchPage(
+            val type: MediaType,
+            val query: String,
+            val page: Int,
+            val showAdult: Boolean,
+            val lane: Lane,
+            val at: Instant,
+        ) : Call
+
+        data class PeopleSearchPage(
+            val kind: PersonKind,
+            val query: String,
+            val page: Int,
             val lane: Lane,
             val at: Instant,
         ) : Call
