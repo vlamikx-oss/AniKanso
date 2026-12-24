@@ -10,12 +10,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -47,8 +45,6 @@ import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.core.ui.refreshMessage
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.discover_title
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
@@ -57,11 +53,9 @@ import kotlin.time.Duration.Companion.seconds
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
- * Discover's landing: the switch between anime and manga, and the rows of the one it is set to. Pulling down or Ctrl+R
- * fetches the rows on screen again.
+ * Discover's landing: the field that opens the search, the switch between anime and manga, and the rows of the one it is
+ * set to. Pulling down or Ctrl+R fetches the rows on screen again.
  */
-// `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DiscoverScreen(
     state: DiscoverState,
@@ -72,7 +66,7 @@ internal fun DiscoverScreen(
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(DiscoverEvent.Refresh) }
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.SCREEN),
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.discover_title)) }) },
+        topBar = { OpenSearchField(onClick = { onEvent(DiscoverEvent.SearchClicked) }) },
         snackbarHost = snackbarHost,
     ) { contentPadding ->
         RefreshBox(

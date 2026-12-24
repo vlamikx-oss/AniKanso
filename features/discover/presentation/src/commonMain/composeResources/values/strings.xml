@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="discover_title">Discover</string>
     <!-- A row of titles that people are most active about at the moment. -->
     <string name="row_trending">Trending now</string>
     <!-- The anime of the current season of the year, and of the one after it. -->
@@ -19,4 +18,14 @@
     <string name="chart_popular_manhwa">Popular manhwa</string>
     <string name="chart_top_100_anime">Top 100 anime</string>
     <string name="chart_top_100_manga">Top 100 manga</string>
+    <!-- In the search field while it is empty. -->
+    <string name="search_placeholder">Search anime, manga, characters, staff</string>
+    <!-- What a search looks for, beside "Anime" and "Manga". Staff are the people who made them. -->
+    <string name="type_characters">Characters</string>
+    <string name="type_staff">Staff</string>
+    <string name="type_studios">Studios</string>
+    <!-- In place of the results, before there is anything to search for. -->
+    <string name="search_hint">Find anime, manga, characters, staff and studios</string>
+    <string name="search_hint_line">Type at least two letters.</string>
+    <string name="no_results">No results</string>
 </resources>
