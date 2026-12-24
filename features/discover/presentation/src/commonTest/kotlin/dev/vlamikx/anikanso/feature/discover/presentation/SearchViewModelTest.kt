@@ -149,6 +149,38 @@ class SearchViewModelTest {
         assertEquals(emptyList(), repository.searches)
     }
 
+    /** The option may change before the next search has read it, so that one can't know what is still on screen. */
+    @Test
+    fun turningAdultContentOffTakesAwayWhatAnEarlierSearchFound() = runTestedViewModel {
+        repository.showAdult.value = true
+        showsAfterTheNextSearch(expected = emptyList()) { repository.showAdult.value = false }
+    }
+
+    /** An empty list between two searches would flicker while someone types. */
+    @Test
+    fun whatAnEarlierSearchFoundOtherwiseStaysUntilTheNextOneAnswers() = runTestedViewModel {
+        showsAfterTheNextSearch(expected = listOf(earlier)) {}
+    }
+
+    /** The results on screen while the next search still reads its own, once [change] was made along with it. */
+    private suspend fun TestScope.showsAfterTheNextSearch(expected: List<SearchResult>, change: () -> Unit) {
+        repository.found.value = PagingData.from(listOf(earlier))
+        viewModel.onEvent(SearchEvent.Submitted("title"))
+
+        showPaged(viewModel.results) {
+            runUntilIdle()
+            assertEquals(listOf(earlier), items)
+
+            repository.searchesAnswer = false
+            viewModel.onEvent(SearchEvent.Submitted("another"))
+            change()
+            runUntilIdle()
+
+            assertEquals("another", viewModel.state.value.query)
+            assertEquals(expected, items)
+        }
+    }
+
     @Test
     fun theResultsAreWhatTheRepositoryFinds() = runTestedViewModel {
         val found = listOf(SearchResult.Media(0, media(7)), SearchResult.Media(1, media(7)))
@@ -441,7 +473,9 @@ class SearchViewModelTest {
         advanceTimeBy(400.milliseconds)
         runCurrent()
     }
+
     private companion object {
+        val earlier = SearchResult.Media(0, media(7))
         val Tv = SearchFilters(formats = setOf(MediaFormat.TV))
     }
 }

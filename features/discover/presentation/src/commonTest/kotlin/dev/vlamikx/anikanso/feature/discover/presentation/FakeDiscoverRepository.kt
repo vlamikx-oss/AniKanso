@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     override val shownType = MutableStateFlow(MediaType.ANIME)
     var typeFailure: AppError? = null
 
+    override val showAdult = MutableStateFlow(false)
     override val titleLanguage = MutableStateFlow(TitleLanguage.ENGLISH)
     override val staffNameLanguage = MutableStateFlow(StaffNameLanguage.ROMAJI_WESTERN)
 
@@ -70,6 +72,9 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     val openSearches = mutableListOf<SearchRequest>()
     val found = MutableStateFlow<PagingData<SearchResult>>(PagingData.empty())
 
+    /** Whether a search gives what is [found]. Otherwise it is still reading it. */
+    var searchesAnswer = true
+
     /** Ends a refresh of the last search. */
     var searchRefreshed: (failure: Throwable?) -> Unit = {}
         private set
@@ -82,6 +87,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
             searches += request
             openSearches += request
             searchRefreshed = onRefreshed
+            if (!searchesAnswer) awaitCancellation()
         }
         .onCompletion { openSearches -= request }
 }
