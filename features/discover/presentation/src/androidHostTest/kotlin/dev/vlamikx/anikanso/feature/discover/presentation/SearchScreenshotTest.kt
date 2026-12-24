@@ -19,6 +19,15 @@ class SearchScreenshotTest : ScreenshotTest() {
     fun media() = capture("SearchScreen_Media") { SearchMediaPreview() }
 
     @Test
+    fun filtered() = capture("SearchScreen_Filtered") { SearchFilteredPreview() }
+
+    @Test
+    fun filteredEmpty() = capture("SearchScreen_FilteredEmpty") { SearchFilteredEmptyPreview() }
+
+    @Test
+    fun years() = capture("SearchYearLists") { YearListsPreview() }
+
+    @Test
     fun people() = capture("SearchScreen_People") { SearchPeoplePreview() }
 
     @Test

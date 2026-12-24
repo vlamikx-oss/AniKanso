@@ -136,7 +136,7 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
 }
 
 /** Before the type has been read, it is as if nobody had ever picked one. */
-private fun MediaType?.toSearchType(): SearchType = when (this) {
+internal fun MediaType?.toSearchType(): SearchType = when (this) {
     MediaType.ANIME, null -> SearchType.ANIME
     MediaType.MANGA -> SearchType.MANGA
 }

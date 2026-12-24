@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.discover.api
 
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import kotlin.test.Test
@@ -60,5 +61,22 @@ class DiscoverDeepLinkTest {
             assertEquals(SearchKey(type), codec.decode(path))
         }
         assertNull(codec.decode("/search/USERS"))
+    }
+
+    @Test
+    fun aGenreAndATagHaveTheirPublishedPaths() {
+        val paths = mapOf(
+            "/search-genre/ANIME/Sci-Fi" to GenreSearchKey(MediaType.ANIME, "Sci-Fi"),
+            "/search-genre/MANGA/Slice%20of%20Life" to GenreSearchKey(MediaType.MANGA, "Slice of Life"),
+            "/search-tag/ANIME/Boys%27%20Love" to TagSearchKey(MediaType.ANIME, "Boys' Love"),
+            "/search-tag/MANGA/Hip-hop%2FRap%20Music" to TagSearchKey(MediaType.MANGA, "Hip-hop/Rap Music"),
+        )
+
+        for ((path, key) in paths) {
+            assertEquals(path, codec.encode(key))
+            assertEquals(key, codec.decode(path))
+        }
+        assertNull(codec.decode("/search-genre/STAFF/Drama"))
+        assertNull(codec.decode("/search-tag/ANIME"))
     }
 }

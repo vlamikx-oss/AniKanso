@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_days
@@ -30,6 +31,11 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.format_ova
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_special
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_tv
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_tv_short
+import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_cancelled
+import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_finished
+import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_hiatus
+import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_not_yet_released
+import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_releasing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
@@ -48,6 +54,16 @@ val MediaFormat.label: StringResource
         MediaFormat.MANGA -> Res.string.format_manga
         MediaFormat.NOVEL -> Res.string.format_novel
         MediaFormat.ONE_SHOT -> Res.string.format_one_shot
+    }
+
+/** The word for whether a media is out yet, such as "Releasing". */
+val MediaStatus.label: StringResource
+    get() = when (this) {
+        MediaStatus.FINISHED -> Res.string.release_status_finished
+        MediaStatus.RELEASING -> Res.string.release_status_releasing
+        MediaStatus.NOT_YET_RELEASED -> Res.string.release_status_not_yet_released
+        MediaStatus.CANCELLED -> Res.string.release_status_cancelled
+        MediaStatus.HIATUS -> Res.string.release_status_hiatus
     }
 
 /** The word for a Library entry's status: a manga is read where an anime is watched. */

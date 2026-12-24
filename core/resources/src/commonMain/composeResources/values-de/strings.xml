@@ -22,6 +22,11 @@
     <string name="format_manga">Manga</string>
     <string name="format_novel">Roman</string>
     <string name="format_one_shot">One-Shot</string>
+    <string name="release_status_finished">Beendet</string>
+    <string name="release_status_releasing">Laufend</string>
+    <string name="release_status_not_yet_released">Noch nicht erschienen</string>
+    <string name="release_status_cancelled">Eingestellt</string>
+    <string name="release_status_hiatus">Pausiert</string>
     <plurals name="episode_count">
         <item quantity="one">%1$d Folge</item>
         <item quantity="other">%1$d Folgen</item>

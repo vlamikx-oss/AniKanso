@@ -59,7 +59,7 @@ class SampleDataTest {
         val titles = sample.media.map { it.card.title.romaji }
 
         assertEquals(titles.distinct(), titles)
-        assertTrue(sample.media.all { it.card.genres.isNotEmpty() })
+        assertTrue(sample.media.all { it.card.genres.isNotEmpty() && it.tags.size > it.card.genres.size })
     }
 
     @Test
