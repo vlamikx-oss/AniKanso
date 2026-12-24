@@ -33,10 +33,12 @@ internal class LibraryFullFetch(
      */
     suspend fun run(viewerId: Int, lane: Lane): Result<Unit> {
         val startedAt = clock.now()
+        val askedAt = store.moment
         val listed = listedEntries(viewerId, lane).getOrElse { return Result.failure(it) }
         val last = database.libraryDao().sync().first()
         // Until the check below is done too, a full fetch stays as due as it was, and a delta walk goes as far back.
-        store.write(viewerId, listed, last ?: LibrarySyncEntity(markerOf(listed, startedAt), startedAt))
+        val sync = last ?: LibrarySyncEntity(markerOf(listed, startedAt), startedAt)
+        store.write(viewerId, listed, sync, askedAt = askedAt)
             .onFailure { return Result.failure(it) }
 
         val unlisted = database.libraryWriteDao().mediaIds() - listed.map { it.entry.mediaId }.toSet()
@@ -45,7 +47,8 @@ internal class LibraryFullFetch(
         }
         val found = answers.flatMap { it.entries }.onePerMedia()
         val gone = unlisted - answers.flatMap { it.mediaIds }.toSet()
-        return store.write(viewerId, found, LibrarySyncEntity(markerOf(listed + found, startedAt), startedAt), gone)
+        val finished = LibrarySyncEntity(markerOf(listed + found, startedAt), startedAt)
+        return store.write(viewerId, found, finished, gone, askedAt)
     }
 
     /**

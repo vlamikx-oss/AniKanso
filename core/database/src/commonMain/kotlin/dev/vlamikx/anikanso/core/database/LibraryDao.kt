@@ -98,7 +98,12 @@ interface LibraryDao {
     fun sync(): Flow<LibrarySyncEntity?>
 
     /** How many entries have a Pending edit, a deleted one too, and since when. */
-    @Query("SELECT COUNT(DISTINCT mediaId) AS count, MIN(editedAt) AS oldestEditedAt FROM pending_edit")
+    @Query(
+        """
+        SELECT COUNT(DISTINCT mediaId) AS count, MIN(editedAt) AS oldestEditedAt, MAX(editedAt) AS lastEditedAt
+        FROM pending_edit
+        """,
+    )
     fun pendingEdits(): Flow<PendingEditCount>
 }
 
@@ -121,8 +126,11 @@ data class StatusCount(val status: MediaListStatus, val count: Int)
 /** The [count] of entries in the Custom list [listName]. */
 data class CustomListCount(val listName: String, val count: Int)
 
-/** The [count] of entries with a Pending edit, and when the field that waits the longest was edited, if any does. */
-data class PendingEditCount(val count: Int, val oldestEditedAt: Instant?)
+/**
+ * The [count] of entries with a Pending edit, and when the fields that wait the longest and the shortest were edited, if
+ * any does.
+ */
+data class PendingEditCount(val count: Int, val oldestEditedAt: Instant?, val lastEditedAt: Instant?)
 
 /** Everything the Library's tables hold about one [entry]. Its media's card goes to [CatalogueDao.upsert]. */
 data class LibraryEntryRows(

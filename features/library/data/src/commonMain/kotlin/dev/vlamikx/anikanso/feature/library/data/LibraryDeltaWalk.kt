@@ -34,13 +34,15 @@ internal class LibraryDeltaWalk(private val remote: LibraryRemoteDataSource, pri
     suspend fun run(viewerId: Int, last: LibrarySyncEntity, lane: Lane): Result<End> {
         var newest = last.newestUpdatedAt
         for (number in 1..MAX_PAGES) {
+            val askedAt = store.moment
             val page = remote.page(viewerId, number, lane).getOrElse { return Result.failure(it) }
             val changed = page.entries.takeWhile { !it.isOlderThan(last.newestUpdatedAt) }
             newest = listOfNotNull(newest, newestChange(changed)).maxOrNull()
 
             // On the deepest page, having no next one doesn't tell that there are no more entries.
             val isLast = changed.size < page.entries.size || (!page.hasNext && number < MAX_PAGES)
-            store.write(viewerId, changed.onePerMedia(), last.copy(newestUpdatedAt = newest).takeIf { isLast })
+            val sync = last.copy(newestUpdatedAt = newest).takeIf { isLast }
+            store.write(viewerId, changed.onePerMedia(), sync, askedAt = askedAt)
                 .onFailure { return Result.failure(it) }
             if (isLast) return Result.success(End.CaughtUp)
         }

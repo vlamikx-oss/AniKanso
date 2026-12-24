@@ -27,8 +27,8 @@ private val log = Logger.withTag("DesktopShell")
 
 /**
  * Runs the desktop app: sets up logging, creates the dependency graph, starts the automatic Syncs and the background
- * work, and opens the window, with the app's menu bar, where the user left it the last time (ADR-0050). Keeps where the
- * window is once it is closed, and exits the process. A smoke test keeps nothing.
+ * work, and opens the window, with the app's menu bar, where the user left it the last time (ADR-0050). Once the window
+ * is closed, keeps where it was, sends the Viewer's edits and exits the process. A smoke test does neither.
  *
  * [appDirs] says where the app keeps its files, and [icon] is the window's, the same as the launcher's. With a
  * [smokeTest], the app prints [homeDrawnLine] once Home is drawn, does what the test asks for and exits:
@@ -68,6 +68,7 @@ fun runDesktopApp(appDirs: AppDirs, buildInfo: BuildInfo, icon: Painter?, smokeT
     if (smokeTest == null) {
         runBlocking { graph.settingsStore.saveWindowPlacement(windowState, floatingBounds?.value) }
             .onFailure { log.w(it) { "The window's placement couldn't be kept for the next launch." } }
+        runBlocking { graph.libraryOutbox.sendBeforeExit() }
     }
     // Swing's threads keep the process running, so something has to end it. Letting `application` do it can hang.
     endProcess(exitCode)

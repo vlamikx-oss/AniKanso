@@ -54,6 +54,7 @@ kotlin {
             // `InMemorySettingsFile`, for the window placement kept across launches, and the test clock.
             implementation(project(":core:testing"))
             implementation(project(":features:auth:testing"))
+            implementation(project(":features:library:testing"))
             implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
@@ -66,6 +67,7 @@ kotlin {
             dependencies {
                 implementation(project(":core:testing"))
                 implementation(project(":features:auth:testing"))
+                implementation(project(":features:library:testing"))
                 implementation(appLibs.androidx.work.testing)
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.robolectric)

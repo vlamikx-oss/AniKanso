@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.library.data
 
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
+import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 
@@ -29,6 +30,12 @@ internal interface LibraryRemoteDataSource {
      * is 1, and AniList gives none after [MAX_PAGES].
      */
     suspend fun page(viewerId: Int, page: Int, lane: Lane = Lane.Now): Result<LibraryPage>
+
+    /** Sends the edit, and gives the entry as AniList has it after that. */
+    suspend fun save(edit: EntrySave, lane: Lane = Lane.Now): Result<RemoteLibraryEntry>
+
+    /** Deletes the entry [entryId], which is not the media's id. */
+    suspend fun delete(entryId: Int, lane: Lane = Lane.Now): Result<Unit>
 
     companion object {
         /** AniList's page: how many entries one request gives, and so how many media one can ask about. */
@@ -58,3 +65,9 @@ internal data class LibraryPage(val entries: List<RemoteLibraryEntry>, val hasNe
  * with a status it doesn't know: they aren't gone.
  */
 internal data class FoundEntries(val entries: List<RemoteLibraryEntry>, val mediaIds: Set<Int>)
+
+/**
+ * The [fields] of the [entry] to change on AniList, which leaves the others as they are. Without an [entryId] AniList
+ * goes by the media, and adds an entry of it when there is none.
+ */
+internal data class EntrySave(val entryId: Int?, val entry: EditableEntry, val fields: Set<PendingField>)

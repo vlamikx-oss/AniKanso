@@ -17,6 +17,9 @@ import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
+import dev.vlamikx.anikanso.feature.library.api.PendingEdits
+import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -230,6 +233,56 @@ class SyncTriggersTest {
         assertEquals(2, syncs)
     }
 
+    // The Viewer's edits
+
+    @Test
+    fun quickEditsAreSentTogether3SecondsAfterTheLast() = onEachPlatform {
+        start()
+        delay(1.minutes)
+
+        repeat(5) {
+            edit()
+            delay(2.seconds)
+        }
+        assertEquals(0, outbox.flushes.size, "2 seconds after the last")
+        delay(1.seconds + AMoment)
+
+        assertEquals(listOf(false), outbox.flushes)
+        delay(1.hours)
+        assertEquals(1, outbox.flushes.size)
+    }
+
+    @Test
+    fun anEditThatCouldNotBeSentWaitsForAnotherTrigger() = onEachPlatform {
+        outbox.outcome = FlushOutcome.Offline
+        start()
+        delay(1.minutes)
+        connectivity.online.value = false
+        edit()
+        delay(1.hours)
+        assertEquals(1, outbox.flushes.size)
+
+        connectivity.online.value = true
+        delay(AMoment)
+
+        assertEquals(listOf(false, false), outbox.flushes)
+        assertEquals(1, syncs, "the last Sync had finished")
+    }
+
+    @Test
+    fun androidSendsOnLeavingTheApp() = triggersTest {
+        startOnAndroid()
+        delay(1.minutes)
+        assertEquals(0, outbox.flushes.size, "it hasn't been open yet")
+        toForeground()
+        delay(1.minutes)
+        edit()
+
+        toBackgroundAndBack()
+
+        assertEquals(1, outbox.flushes.size)
+    }
+
     // Who for
 
     @Test
@@ -283,6 +336,8 @@ class SyncTriggersTest {
     private class PlatformSetup(private val setup: Setup, private val platform: Setup.() -> Unit) {
         val step get() = setup.step
         val connectivity get() = setup.connectivity
+        val outbox get() = setup.outbox
+        fun edit() = setup.edit()
         val syncs get() = setup.syncs
         fun start() = setup.platform()
     }
@@ -294,11 +349,19 @@ class SyncTriggersTest {
         val clock = SuspendableClock(scope.testClock())
         val step = OneSecondStep()
         val connectivity = FakeConnectivity()
+        val outbox = FakeLibraryOutbox()
         val runner = SyncRunner(setOf(step), session, clock, dispatchers)
-        private val triggers = SyncTriggers({ runner }, { connectivity }, clock, dispatchers)
+        private val triggers = SyncTriggers({ runner }, { connectivity }, { outbox }, clock, dispatchers)
 
         /** How many Syncs have started. */
         val syncs: Int get() = step.contexts.size
+
+        /** The Viewer changes something in the Library. */
+        fun edit() {
+            val now = clock.now()
+            val oldest = outbox.pending.value?.oldestEditedAt ?: now
+            outbox.pending.value = PendingEdits(count = 1, oldest, lastEditedAt = now)
+        }
 
         // `createUnsafe`, because no test has a main thread for it to check.
         override val lifecycle = LifecycleRegistry.createUnsafe(this)

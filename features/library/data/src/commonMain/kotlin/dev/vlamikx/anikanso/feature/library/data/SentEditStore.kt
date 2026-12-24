@@ -1,0 +1,188 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.library.data
+
+import androidx.room3.withWriteTransaction
+import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.PendingEditEntity
+import dev.vlamikx.anikanso.core.database.PendingField
+import dev.vlamikx.anikanso.core.database.toCard
+import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
+
+/** One entry's Pending edit as it is being sent. */
+internal sealed interface OutgoingEdit {
+    val mediaId: Int
+
+    /** AniList's id of the entry, as far as this device knows. */
+    val entryId: Int?
+
+    /** The [entry] was changed, or added. It is as it was on the device when this was read, with its [edits]. */
+    class Change(val entry: EditableEntry, val edits: List<PendingEditEntity>, val media: MediaCard) : OutgoingEdit {
+        override val mediaId: Int get() = entry.entry.mediaId
+        override val entryId: Int? get() = entry.entry.entryId
+        val fields: Set<PendingField> get() = edits.map { it.field }.toSet()
+    }
+
+    /** The entry was deleted. */
+    class Deletion(override val mediaId: Int, override val entryId: Int?) : OutgoingEdit
+}
+
+/**
+ * Reads what the Outbox sends next, and stores what AniList answered (ADR-0066). The Viewer may edit an entry while its
+ * edit is on the way. Such a field stays pending, and everything else becomes what AniList has.
+ *
+ * Whatever stores an answer gives false, and stores nothing, once the Viewer's data was wiped or is someone else's.
+ */
+@Inject
+internal class SentEditStore(
+    private val database: AppDatabase,
+    private val store: LibraryStore,
+    private val pendingEdits: PendingEditStore,
+    private val clock: Clock,
+) {
+    private val library = database.libraryWriteDao()
+    private val dao = database.libraryEditWriteDao()
+
+    /** Whose Library is on the device, or null when it is nobody's. */
+    suspend fun viewerId(): Int? = database.viewerDao().id()
+
+    /** The media with a Pending edit, the one that waits the longest first. */
+    suspend fun waiting(): List<Int> = dao.pendingMediaIds()
+
+    /** What the Pending edit of the media [mediaId] is now, or null when there is none. */
+    suspend fun next(mediaId: Int): OutgoingEdit? = database.withWriteTransaction {
+        val edits = dao.pending(mediaId)
+        val deletion = edits.firstOrNull { it.field == PendingField.DELETED }
+        val stored = dao.entry(mediaId)
+        when {
+            deletion != null -> OutgoingEdit.Deletion(mediaId, deletion.base?.let(DeletedEntry::fromJson)?.entryId)
+
+            edits.isEmpty() || stored == null -> null
+
+            else -> OutgoingEdit.Change(
+                EditableEntry(stored.entry, dao.customLists(mediaId).toSet()),
+                edits,
+                stored.media.toCard(),
+            )
+        }
+    }
+
+    /** AniList took the [sent] change, and has [aniLists] now. */
+    suspend fun changed(viewerId: Int, sent: OutgoingEdit.Change, aniLists: RemoteLibraryEntry): Boolean =
+        settle(viewerId, sent.mediaId) {
+            replaceSent(sent, aniLists) { field -> sent.edits.firstOrNull { it.field == field }?.value }
+            store.write(viewerId, listOf(aniLists), sync = null)
+        }
+
+    /**
+     * AniList refused the [sent] change, so the entry is again as AniList has it, which is [aniLists]. That is null when
+     * it has none, or one that the app can't read, and then the entry goes back to what it was before the edit.
+     */
+    suspend fun refused(viewerId: Int, sent: OutgoingEdit.Change, aniLists: RemoteLibraryEntry?): Boolean =
+        settle(viewerId, sent.mediaId) {
+            if (aniLists != null) {
+                replaceSent(sent, aniLists) { null }
+                store.write(viewerId, listOf(aniLists), sync = null)
+            } else {
+                // One that was deleted meanwhile has only its deletion waiting, if anything.
+                val current = entry(sent.mediaId) ?: return@settle
+                val before = current.withoutEdits(dao.pending(sent.mediaId))
+                dao.deletePending(sent.mediaId)
+                if (sent.entryId == null) {
+                    library.delete(listOf(sent.mediaId))
+                } else {
+                    dao.update(before.entry, before.customLists)
+                }
+            }
+        }
+
+    /** AniList no longer has the entry of the [sent] deletion. One that was added again meanwhile is a new one there. */
+    suspend fun deleted(viewerId: Int, sent: OutgoingEdit.Deletion): Boolean = settle(viewerId, sent.mediaId) {
+        val addedAgain = dao.entry(sent.mediaId)?.let { it.media.toCard() to EditableEntry(it.entry, lists(sent)) }
+        dao.deletePending(sent.mediaId)
+        if (addedAgain != null) {
+            val (media, entry) = addedAgain
+            library.delete(listOf(sent.mediaId))
+            pendingEdits.add(entry, media)
+        }
+    }
+
+    /** AniList refused the [sent] deletion of [aniLists], which is back. One added again meanwhile stays as it is. */
+    suspend fun deletionRefused(
+        viewerId: Int,
+        sent: OutgoingEdit.Deletion,
+        aniLists: RemoteLibraryEntry,
+    ): Boolean = settle(viewerId, sent.mediaId) {
+        if (entry(sent.mediaId) == null) dao.deletePending(sent.mediaId)
+        store.write(viewerId, listOf(aniLists), sync = null)
+    }
+
+    private suspend fun settle(viewerId: Int, mediaId: Int, block: suspend () -> Unit): Boolean =
+        database.withWriteTransaction {
+            val isTheirs = database.viewerDao().id() == viewerId
+            if (isTheirs) {
+                block()
+                store.answered(mediaId)
+            }
+            isTheirs
+        }
+
+    /**
+     * Leaves pending only what was edited after [sent] was read. [taken] gives the value that AniList took of a field,
+     * and null when it took none: the next edit of that field goes from there.
+     */
+    private suspend fun replaceSent(
+        sent: OutgoingEdit.Change,
+        aniLists: RemoteLibraryEntry,
+        taken: (PendingField) -> String?,
+    ) {
+        val current = entry(sent.mediaId)
+        val waiting = dao.pending(sent.mediaId).associateBy { it.field }
+        val there = EditableEntry(aniLists.entry, aniLists.customLists)
+        val edits = if (current == null) {
+            // Deleted meanwhile. An entry that AniList didn't have then left no Pending edit, and now it has it.
+            val editedAt = waiting[PendingField.DELETED]?.editedAt ?: clock.now()
+            val base = DeletedEntry.of(there).toJson()
+            listOf(PendingEditEntity(sent.mediaId, PendingField.DELETED, base, value = "true", editedAt))
+        } else {
+            EntryFields.filter { it.read(current) != it.read(sent.entry) }.map { field ->
+                val edit = waiting[field.key]
+                PendingEditEntity(
+                    mediaId = sent.mediaId,
+                    field = field.key,
+                    base = taken(field.key) ?: edit?.base ?: field.read(there),
+                    value = field.read(current),
+                    // A field that is back at its old base has no row, and AniList has the new value now.
+                    editedAt = edit?.editedAt ?: clock.now(),
+                )
+            }.filterNot { it.isSettledFor(current, there, wasPending = it.field in waiting) }
+        }
+        dao.deletePending(sent.mediaId)
+        dao.upsertPending(edits)
+    }
+
+    private suspend fun entry(mediaId: Int): EditableEntry? =
+        dao.entry(mediaId)?.let { EditableEntry(it.entry, dao.customLists(mediaId).toSet()) }
+
+    private suspend fun lists(sent: OutgoingEdit) = dao.customLists(sent.mediaId).toSet()
+}
+
+/**
+ * Whether there is nothing to send of this edit of the [current] entry. AniList has [there], and counts a finished
+ * Rewatch by itself, so its count is sent only when the Viewer typed another one.
+ */
+private fun PendingEditEntity.isSettledFor(
+    current: EditableEntry,
+    there: EditableEntry,
+    wasPending: Boolean,
+): Boolean {
+    val aniListCounts = field == PendingField.REWATCHES && current.finishesRewatchFrom(there.entry.status)
+    return if (aniListCounts) {
+        !wasPending || current.entry.rewatches == there.entry.rewatches + 1
+    } else {
+        value == base
+    }
+}

@@ -34,6 +34,10 @@ abstract class LibraryEditWriteDao {
     @Query("SELECT * FROM pending_edit")
     abstract suspend fun pending(): List<PendingEditEntity>
 
+    /** The media with a Pending edit, the one that waits the longest first. */
+    @Query("SELECT mediaId FROM pending_edit GROUP BY mediaId ORDER BY MIN(editedAt), mediaId")
+    abstract suspend fun pendingMediaIds(): List<Int>
+
     /** The fields of the Pending edit of the media [mediaId]. */
     @Query("SELECT * FROM pending_edit WHERE mediaId = :mediaId")
     abstract suspend fun pending(mediaId: Int): List<PendingEditEntity>

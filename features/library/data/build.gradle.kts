@@ -14,5 +14,8 @@ kotlin {
             // The Pending edits are stored as JSON.
             implementation(libs.kotlinx.serialization.json)
         }
+        commonTest.dependencies {
+            implementation(project(":features:library:testing"))
+        }
     }
 }
