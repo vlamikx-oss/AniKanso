@@ -3,6 +3,8 @@
 
 plugins {
     id("anikanso.kmp.compose")
+    // The background jobs are Android code.
+    id("anikanso.android.hosttest")
     id("anikanso.metro")
 }
 
@@ -57,6 +59,17 @@ kotlin {
         androidMain.dependencies {
             // Tells when the app comes to the foreground, whichever Activity does.
             implementation(libs.lifecycle.process)
+            // `api`, because the `Application` gives WorkManager its `Configuration`.
+            api(appLibs.androidx.work.runtime)
+        }
+        named("androidHostTest") {
+            dependencies {
+                implementation(project(":core:testing"))
+                implementation(project(":features:auth:testing"))
+                implementation(appLibs.androidx.work.testing)
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.robolectric)
+            }
         }
         jvmMain.dependencies {
             // `api`, because the desktop entry point passes `AppDirs` and `BuildInfo` in.

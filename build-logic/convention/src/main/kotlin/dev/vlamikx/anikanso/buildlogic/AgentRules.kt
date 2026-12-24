@@ -345,6 +345,14 @@ internal enum class AgentRule(
         "`checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't",
         "0031-apollo-default-engines.md",
     ),
+    RELEASE_09(
+        "AF-RELEASE-09",
+        "`PRIVACY.md`'s Permissions section names every permission of the release app in backticks, those of a " +
+            "library too: Android's by the short name, any other in full.",
+        "add a row for it to the table, with what the app needs it for",
+        "`checkPermissions` in `:app:android`, on the release variant's merged manifest",
+        "0018-no-telemetry.md",
+    ),
     CI_01(
         "AF-CI-01",
         "A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or " +
