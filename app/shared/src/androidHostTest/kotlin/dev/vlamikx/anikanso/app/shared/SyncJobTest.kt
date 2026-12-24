@@ -176,7 +176,13 @@ class SyncJobTest {
 
     @Test
     fun `the app's graph has the job and makes its worker`() {
-        val graph = createAppGraph(context, offlineSample = true, aniListClientId = "1")
+        val graph = createAppGraph(
+            context,
+            offlineSample = true,
+            aniListClientId = "1",
+            versionName = "0.1.0",
+            versionCode = 1000,
+        )
         val made = TestListenableWorkerBuilder<SyncWorker>(context)
             .setWorkerFactory(graph.workConfiguration.workerFactory)
             .build()
@@ -205,8 +211,13 @@ class SyncJobTest {
     private fun work(): WorkInfo? =
         WorkManager.getInstance(context).getWorkInfosForUniqueWork(SYNC_WORK).get().singleOrNull()
 
-    private fun buildInfo(offlineSample: Boolean) =
-        BuildInfo(debug = true, offlineSample = offlineSample, aniListClientId = "1")
+    private fun buildInfo(offlineSample: Boolean) = BuildInfo(
+        debug = true,
+        offlineSample = offlineSample,
+        aniListClientId = "1",
+        versionName = "0.1.0",
+        versionCode = 1000,
+    )
 
     private class FakeStep : SyncStep {
         override val order = 10

@@ -21,6 +21,8 @@ class AniKansoApplication :
             context = this,
             offlineSample = BuildConfig.OFFLINE_SAMPLE,
             aniListClientId = BuildConfig.ANILIST_CLIENT_ID,
+            versionName = BuildConfig.VERSION_NAME,
+            versionCode = BuildConfig.VERSION_CODE,
         )
     }
 

@@ -77,7 +77,13 @@ class LoginRepositoryImplTest {
             withTokenStore(file, DatabaseViewer(database), keyring = keyring) { store ->
                 store.awaitState()
                 val remote = ScriptedViewerRemoteDataSource(testClock())
-                val buildInfo = BuildInfo(debug = false, offlineSample = false, aniListClientId = "59839")
+                val buildInfo = BuildInfo(
+                    debug = false,
+                    offlineSample = false,
+                    aniListClientId = "59839",
+                    versionName = "0.1.0",
+                    versionCode = 1000,
+                )
                 Setup(LoginRepositoryImpl(buildInfo, remote, store, database, testClock()), remote, database, store)
                     .test()
             }

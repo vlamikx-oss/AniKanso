@@ -194,7 +194,13 @@ class OutboxJobTest {
 
     @Test
     fun `the app's graph has the job and makes its worker`() {
-        val graph = createAppGraph(context, offlineSample = true, aniListClientId = "1")
+        val graph = createAppGraph(
+            context,
+            offlineSample = true,
+            aniListClientId = "1",
+            versionName = "0.1.0",
+            versionCode = 1000,
+        )
         val made = TestListenableWorkerBuilder<OutboxWorker>(context)
             .setWorkerFactory(graph.workConfiguration.workerFactory)
             .build()
@@ -224,7 +230,13 @@ class OutboxJobTest {
 
     private fun job(offlineSample: Boolean) = OutboxJob(
         context,
-        BuildInfo(debug = true, offlineSample = offlineSample, aniListClientId = "1"),
+        BuildInfo(
+            debug = true,
+            offlineSample = offlineSample,
+            aniListClientId = "1",
+            versionName = "0.1.0",
+            versionCode = 1000,
+        ),
         { outbox },
         dispatchers,
     )

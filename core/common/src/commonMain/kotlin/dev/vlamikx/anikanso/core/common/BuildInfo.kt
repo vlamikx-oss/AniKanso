@@ -23,4 +23,8 @@ data class BuildInfo(
      * Gradle properties `anikanso.anilist.*ClientId` hold one for each.
      */
     val aniListClientId: String,
+    /** The version as people read it, such as `1.2.0`. The root `version.properties` has both numbers (ADR-0022). */
+    val versionName: String,
+    /** The same version as the number Android compares. */
+    val versionCode: Int,
 )

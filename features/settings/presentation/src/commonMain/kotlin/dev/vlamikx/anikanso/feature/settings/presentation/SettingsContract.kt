@@ -18,6 +18,8 @@ import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 internal data class SettingsState(
     /** Whether nobody is logged in: the login card is in the place of their viewer then. */
     val guest: Boolean,
+    /** The version of the app, as About shows and copies it. */
+    val version: String,
     /** Null for a Guest, and until the Viewer has been read from the database, which is quick. */
     val viewer: ViewerState? = null,
     /** Null until the settings file has been read, which is quick. */
@@ -73,10 +75,17 @@ internal sealed interface SettingsEvent {
 
     data class VoiceActorLanguagePicked(val language: VoiceActorLanguage) : SettingsEvent
 
+    data object VersionClicked : SettingsEvent
+
+    data class AboutLinkClicked(val link: AboutLink) : SettingsEvent
+
     data object LogInClicked : SettingsEvent
 
     data object BackClicked : SettingsEvent
 }
+
+/** The pages that About opens. */
+internal enum class AboutLink { SourceCode, PrivacyPolicy, ReportProblem }
 
 internal sealed interface SettingsSideEffect {
 
@@ -86,6 +95,9 @@ internal sealed interface SettingsSideEffect {
 
     /** Opens a page in the browser. */
     data class OpenPage(val url: String) : SettingsSideEffect
+
+    /** Puts [version] on the clipboard, and says so where the system doesn't. */
+    data class CopyVersion(val version: String) : SettingsSideEffect
 
     /** AniList didn't get [option], which shows as it was again. The user may try once more. */
     data class ChangeFailed(val option: ViewerOption, val failure: LoadFailure) : SettingsSideEffect

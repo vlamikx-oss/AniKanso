@@ -3,8 +3,12 @@
 
 package dev.vlamikx.anikanso.feature.settings.presentation
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -22,7 +26,7 @@ import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 @FormFactorPreviews
 @Composable
 internal fun SettingsScreenPreview() {
-    AniKansoPreview { PreviewScreen(SettingsState(guest = true, choices = DefaultChoices)) }
+    AniKansoPreview { PreviewScreen(SettingsState(guest = true, version = PREVIEW_VERSION, choices = DefaultChoices)) }
 }
 
 /**
@@ -61,7 +65,7 @@ internal fun SettingsScreenLapsedPreview() {
 @Composable
 private fun PreviewAccount(viewer: ViewerState) {
     SettingsScreen(
-        SettingsState(guest = false, viewer = viewer, choices = DefaultChoices),
+        SettingsState(guest = false, version = PREVIEW_VERSION, viewer = viewer, choices = DefaultChoices),
         onEvent = {},
         wallpaper = null,
     )
@@ -73,8 +77,23 @@ private fun PreviewAccount(viewer: ViewerState) {
 internal fun SettingsScreenPureBlackPreview() {
     AniKansoTheme(colorSource = ColorSource.Teal, pureBlack = true) {
         PreviewScreen(
-            SettingsState(guest = true, choices = DefaultChoices.copy(color = ColorSetting.Teal, pureBlack = true)),
+            SettingsState(
+                guest = true,
+                version = PREVIEW_VERSION,
+                choices = DefaultChoices.copy(color = ColorSetting.Teal, pureBlack = true),
+            ),
         )
+    }
+}
+
+/** The end of the page alone, since most windows show it only once scrolled. */
+@FormFactorPreviews
+@Composable
+internal fun AboutSectionPreview() {
+    AniKansoPreview {
+        Surface(Modifier.fillMaxSize()) {
+            CenteredPane(maxWidth = SettingsMaxWidth) { AboutSection(PREVIEW_VERSION, onEvent = {}) }
+        }
     }
 }
 
@@ -83,6 +102,8 @@ internal fun SettingsScreenPureBlackPreview() {
 private fun PreviewScreen(state: SettingsState) {
     SettingsScreen(state, onEvent = {}, wallpaper = MaterialTheme.colorScheme.tertiary)
 }
+
+internal const val PREVIEW_VERSION = "1.2.0 (1002000)"
 
 /** Every Setting at its default, on Android. The tests start from it too. */
 internal val DefaultChoices = SettingsChoices(
