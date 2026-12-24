@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -92,14 +93,16 @@ private fun SeasonPicker(shown: Season, newestYear: Int, onPick: (Season) -> Uni
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             // The buttons stay in sight in a low window.
             Row(Modifier.weight(1f, fill = false).movesFocus(AllArrows)) {
-                SeasonList(season, onPick = { season = it }, pickedSeason, Modifier.weight(1f))
+                Seasons(season, onPick = {
+                    season = it
+                }, pickedSeason, Modifier.weight(1f, fill = false).widthIn(max = SeasonsWidth))
                 YearList(
                     name = stringResource(Res.string.filter_year),
                     years = remember(newestYear) { (newestYear downTo OLDEST_SEASON_YEAR).toList() },
                     picked = year,
                     onPick = { picked -> picked?.let { year = it } },
                     // Tab leaves the years, which are too many to walk through. The arrow keys do that.
-                    rowModifier = Modifier.focusProperties {
+                    rowFocus = {
                         next = firstButton
                         previous = pickedSeason
                     },
@@ -118,7 +121,7 @@ private fun SeasonPicker(shown: Season, newestYear: Int, onPick: (Season) -> Uni
 
 /** The four seasons, as the years beside them. [focus] is on the [picked] one. */
 @Composable
-private fun SeasonList(
+private fun Seasons(
     picked: MediaSeason,
     onPick: (MediaSeason) -> Unit,
     focus: FocusRequester,
@@ -147,6 +150,9 @@ private fun DialogButton(label: String, onClick: () -> Unit, modifier: Modifier 
     TextButton(onClick = onClick, modifier = modifier.pointerHoverIcon(PointerIcon.Hand)) { Text(label) }
 }
 
+/** Fits the longest name at 200% font size. */
+private val SeasonsWidth = 180.dp
+
 /** A dialog is a window of its own, which the app's keyboard handling doesn't reach. */
 private val AllArrows =
     LeftAndRight + mapOf(Key.DirectionUp to FocusDirection.Up, Key.DirectionDown to FocusDirection.Down)
@@ -168,7 +174,7 @@ private val MediaSeason.word: StringResource
 internal fun SeasonPickerPreview() {
     AniKansoPreview {
         Box(Modifier.padding(AniKansoTheme.spacing.large)) {
-            SeasonPicker(Season(MediaSeason.FALL, 2026), newestYear = 2027, onPick = {}, onDismiss = {})
+            SeasonPicker(Season(MediaSeason.FALL, year = 2026), newestYear = 2027, onPick = {}, onDismiss = {})
         }
     }
 }

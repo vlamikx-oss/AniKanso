@@ -3,6 +3,9 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -30,6 +33,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -98,6 +102,25 @@ class SeasonalScreenTest {
 
         onNodeWithContentDescription("Previous season").assertIsEnabled()
         onNodeWithContentDescription("Next season").assertIsNotEnabled()
+    }
+
+    @Test
+    fun theKeyboardKeepsItsPlaceAtTheOldestAndTheNewestSeason() {
+        val ends = mapOf(
+            Season(MediaSeason.SPRING, 1940) to ("Previous season" to "Season: Winter 1940"),
+            Season(MediaSeason.SUMMER, 2027) to ("Next season" to "Season: Fall 2027"),
+        )
+        for ((season, end) in ends) {
+            val (arrow, label) = end
+            runPagedUiTest {
+                show(SeasonalChart(season))
+                onNodeWithContentDescription(arrow).requestFocus()
+                press { pressKey(Key.Enter) }
+
+                onNodeWithContentDescription(arrow).assertIsNotEnabled()
+                onNodeWithContentDescription(label).assertIsFocused()
+            }
+        }
     }
 
     @Test
@@ -245,7 +268,7 @@ class SeasonalScreenTest {
         onNodeWithText("Cancel").assertIsFocused()
         pressInDialog { pressKey(Key.Tab) }
         pressInDialog { pressKey(Key.Enter) }
-        onNodeWithContentDescription("Season: Fall 2026").assertIsFocused()
+        onNodeWithContentDescription("Season: Summer 2026").assertIsFocused()
         press { repeat(2) { pressKey(Key.Tab) } }
         press { pressKey(Key.Spacebar) }
         // Past the other formats and the sort.
@@ -295,11 +318,22 @@ class SeasonalScreenTest {
 
     private fun ComposeUiTest.show(chart: SeasonalChart) {
         val titles = Pager(PagingConfig(pageSize = PAGE)) { Titles() }.flow
-        val state = SeasonalState(chart, newestYear = 2027, ChartLook(ListLayout.Compact, TitleLanguage.ROMAJI))
+        var state by mutableStateOf(
+            SeasonalState(chart, newestYear = 2027, ChartLook(ListLayout.Compact, TitleLanguage.ROMAJI)),
+        )
+        val onEvent = { event: SeasonalEvent ->
+            events += event
+            val season = when (event) {
+                SeasonalEvent.PreviousClicked -> state.previous
+                SeasonalEvent.NextClicked -> state.next
+                else -> null
+            }
+            if (season != null) state = state.copy(chart = state.chart.copy(season = season))
+        }
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 KeyboardShortcutRoot(actions = emptyMap()) {
-                    SeasonalScreen(titles.collectAsLazyPagingItems(), state, onEvent = { events += it })
+                    SeasonalScreen(titles.collectAsLazyPagingItems(), state, onEvent)
                 }
             }
         }

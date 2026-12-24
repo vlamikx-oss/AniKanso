@@ -27,7 +27,6 @@ import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
 import dev.zacsweers.metro.Inject
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat as ApiMediaFormat
-import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason as ApiMediaSeason
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus as ApiMediaStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType as ApiMediaType
 
@@ -110,17 +109,6 @@ private fun Chart.query(page: Int, showAdult: Boolean) = ChartPageQuery(
     isAdult = adultFilter(showAdult),
 )
 
-private fun SeasonList.query(page: Int, showAdult: Boolean) = ChartPageQuery(
-    page = page,
-    type = ApiMediaType.ANIME,
-    sort = listOf(order.toApi()),
-    // The names of `core:model`'s enums are AniList's own.
-    season = Optional.present(ApiMediaSeason.valueOf(season.season.name)),
-    seasonYear = Optional.present(season.year),
-    formats = Optional.present(formats.map { ApiMediaFormat.valueOf(it.name) }),
-    isAdult = adultFilter(showAdult),
-)
-
 private fun MediaSearch.query(page: Int, showAdult: Boolean) = MediaSearchQuery(
     page = page,
     search = Optional.presentIfNotNull(query.ifEmpty { null }),
@@ -136,7 +124,7 @@ private fun MediaSearch.query(page: Int, showAdult: Boolean) = MediaSearchQuery(
     isAdult = adultFilter(showAdult),
 )
 
-private fun MediaOrder.toApi(): MediaSort = when (this) {
+internal fun MediaOrder.toApi(): MediaSort = when (this) {
     MediaOrder.RELEVANCE -> MediaSort.SEARCH_MATCH
     MediaOrder.POPULARITY -> MediaSort.POPULARITY_DESC
     MediaOrder.SCORE -> MediaSort.SCORE_DESC
@@ -159,5 +147,5 @@ private const val DATE_YEAR = 10_000
 private const val LAST_DAY = 1231
 
 /** AniList gives every media when the filter is left out, and the adult ones alone when it is true. */
-private fun adultFilter(showAdult: Boolean): Optional<Boolean?> =
+internal fun adultFilter(showAdult: Boolean): Optional<Boolean?> =
     if (showAdult) Optional.absent() else Optional.present(false)

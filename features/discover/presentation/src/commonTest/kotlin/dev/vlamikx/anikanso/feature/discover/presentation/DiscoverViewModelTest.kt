@@ -14,9 +14,11 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
+import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
@@ -28,7 +30,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class) // `runCurrent`.
@@ -36,14 +37,10 @@ class DiscoverViewModelTest {
 
     private val repository = FakeDiscoverRepository()
 
-    /** 18:00 UTC on the last day of the year. In the test's time zone the next one has begun. */
-    private val clock = object : Clock {
-        override fun now(): Instant = Instant.parse("2026-12-31T18:00:00Z")
-    }
-    private val viewModel by lazy { DiscoverViewModel(repository, clock, TestTimeZoneProvider) }
+    private lateinit var viewModel: DiscoverViewModel
 
     @Test
-    fun aRowLoadsOnceItIsOnScreen() = runViewModelTest {
+    fun aRowLoadsOnceItIsOnScreen() = runDiscoverTest {
         viewModel.test {
             assertEquals(DiscoverState(), awaitState())
             assertEquals(showing(RowContent.Loading), awaitState())
@@ -59,7 +56,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aRowThatComesBackOnScreenIsCheckedAgain() = runViewModelTest {
+    fun aRowThatComesBackOnScreenIsCheckedAgain() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = false))
 
         viewModel.onEvent(TrendingOnScreen)
@@ -73,7 +70,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aRowSaysWhyItFailedAndRetries() = runViewModelTest {
+    fun aRowSaysWhyItFailedAndRetries() = runDiscoverTest {
         openWith(Cached.Failed(AppError.Network()))
         assertEquals(showing(RowContent.Failed(LoadFailure.Offline)), viewModel.state.value)
 
@@ -89,7 +86,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aChartWithNothingInItFailed() = runViewModelTest {
+    fun aChartWithNothingInItFailed() = runDiscoverTest {
         openWith(Cached.Content(titles(), refreshing = false))
 
         assertEquals(showing(RowContent.Failed(LoadFailure.Other)), viewModel.state.value)
@@ -101,7 +98,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aBackgroundRefreshThatFailsIsSilent() = runViewModelTest {
+    fun aBackgroundRefreshThatFailsIsSilent() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = true))
 
         viewModel.test {
@@ -112,7 +109,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aRefreshShowsUntilTheRowIsNew() = runViewModelTest {
+    fun aRefreshShowsUntilTheRowIsNew() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = false))
 
         viewModel.test {
@@ -130,7 +127,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aRefreshThatFailsKeepsThePostersAndSaysWhy() = runViewModelTest {
+    fun aRefreshThatFailsKeepsThePostersAndSaysWhy() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = false))
 
         viewModel.test {
@@ -149,7 +146,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aRefreshJoinsTheRequestThatIsRunning() = runViewModelTest {
+    fun aRefreshJoinsTheRequestThatIsRunning() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = true))
 
         viewModel.onEvent(DiscoverEvent.Refresh)
@@ -164,7 +161,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aRefreshBeforeTheRowHasReadRoomStillFetches() = runViewModelTest {
+    fun aRefreshBeforeTheRowHasReadRoomStillFetches() = runDiscoverTest {
         viewModel.onEvent(TrendingOnScreen)
         runCurrent()
 
@@ -175,7 +172,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aRefreshThatFindsNothingStoredLeavesTheReasonToTheRow() = runViewModelTest {
+    fun aRefreshThatFindsNothingStoredLeavesTheReasonToTheRow() = runDiscoverTest {
         openWith(Cached.Failed(AppError.Network()))
 
         viewModel.test {
@@ -192,7 +189,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun theSwitchShowsTheRowsOfTheOtherTypeAndOnlyThoseLoad() = runViewModelTest {
+    fun theSwitchShowsTheRowsOfTheOtherTypeAndOnlyThoseLoad() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = false))
         assertEquals(LandingRow.of(MediaType.ANIME), viewModel.state.value.rows.map { it.row })
 
@@ -216,7 +213,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun theOtherTypesRowsAreThereAtOnceWhenTheSwitchGoesBack() = runViewModelTest {
+    fun theOtherTypesRowsAreThereAtOnceWhenTheSwitchGoesBack() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = false))
 
         viewModel.onEvent(DiscoverEvent.TypePicked(MediaType.MANGA))
@@ -228,7 +225,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aSwitchLetsGoOfTheRefreshThatWasRunning() = runViewModelTest {
+    fun aSwitchLetsGoOfTheRefreshThatWasRunning() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = true))
         viewModel.onEvent(DiscoverEvent.Refresh)
 
@@ -246,7 +243,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun theOtherTypesRowsAreGoneOnceAdultContentIsOff() = runViewModelTest {
+    fun theOtherTypesRowsAreGoneOnceAdultContentIsOff() = runDiscoverTest {
         repository.showAdult.value = true
         openWith(Cached.Content(withAdult(first), refreshing = false))
         assertEquals(showing(loaded(first)), viewModel.state.value)
@@ -269,7 +266,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun theShownRowsAreGoneOnceAdultContentIsOff() = runViewModelTest {
+    fun theShownRowsAreGoneOnceAdultContentIsOff() = runDiscoverTest {
         repository.showAdult.value = true
         openWith(Cached.Content(withAdult(first), refreshing = false))
 
@@ -285,7 +282,7 @@ class DiscoverViewModelTest {
 
     /** The rows and the option are read apart, so either may be the first to say that adult content is off. */
     @Test
-    fun rowsWithoutAdultMediaStayWhenAdultContentGoesOff() = runViewModelTest {
+    fun rowsWithoutAdultMediaStayWhenAdultContentGoesOff() = runDiscoverTest {
         repository.showAdult.value = true
         openWith(Cached.Content(titles(first), refreshing = false))
 
@@ -298,7 +295,7 @@ class DiscoverViewModelTest {
 
     /** A list that is followed fetches when it is emptied, as at a logout. */
     @Test
-    fun theHiddenRowsStopFollowingTheirLists() = runViewModelTest {
+    fun theHiddenRowsStopFollowingTheirLists() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = false))
         assertEquals(1, repository.trending.subscriptionCount.value)
 
@@ -313,7 +310,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun aTypeThatCannotBeKeptIsNotShown() = runViewModelTest {
+    fun aTypeThatCannotBeKeptIsNotShown() = runDiscoverTest {
         openWith(Cached.Content(titles(first), refreshing = false))
         repository.typeFailure = AppError.Unknown()
 
@@ -324,14 +321,14 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun seeAllOpensTheChart() = runViewModelTest {
+    fun seeAllOpensTheChart() = runDiscoverTest {
         viewModel.onEvent(DiscoverEvent.SeeAllClicked(LandingRow.POPULAR_MANHWA))
 
         assertEquals(DiscoverSideEffect.OpenChart(Chart.POPULAR_MANHWA), viewModel.sideEffects.first())
     }
 
     @Test
-    fun seeAllOnARowOfASeasonOpensTheSeasonItShows() = runViewModelTest {
+    fun seeAllOnARowOfASeasonOpensTheSeasonItShows() = runDiscoverTest(NewYearsEve) {
         val seasons = mapOf(
             LandingRow.POPULAR_THIS_SEASON to Season(MediaSeason.WINTER, 2027),
             LandingRow.UPCOMING_NEXT_SEASON to Season(MediaSeason.SPRING, 2027),
@@ -344,7 +341,7 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun theSearchOpensOnTheShownType() = runViewModelTest {
+    fun theSearchOpensOnTheShownType() = runDiscoverTest {
         // Before the type has been read.
         viewModel.onEvent(DiscoverEvent.SearchClicked)
         assertEquals(DiscoverSideEffect.OpenSearch(SearchType.ANIME), viewModel.sideEffects.first())
@@ -356,6 +353,11 @@ class DiscoverViewModelTest {
     }
 
     /** The ViewModel with its row on screen, showing [row]. */
+    private fun runDiscoverTest(now: Instant = TestStart, test: suspend TestScope.() -> Unit) = runViewModelTest {
+        viewModel = DiscoverViewModel(repository, testClock(now), TestTimeZoneProvider)
+        test()
+    }
+
     private suspend fun TestScope.openWith(row: Cached<RowTitles>) {
         repository.trending.emit(row)
         viewModel.onEvent(TrendingOnScreen)
@@ -378,6 +380,8 @@ class DiscoverViewModelTest {
     private fun withAdult(vararg media: MediaCard) = titles(*media).copy(withAdult = true)
 
     private companion object {
+        /** In the test's time zone the next year has begun. */
+        val NewYearsEve = Instant.parse("2026-12-31T18:00:00Z")
         val TrendingOnScreen = DiscoverEvent.RowsOnScreen(setOf(LandingRow.TRENDING_ANIME))
         val first = media(1)
         val second = media(2)

@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusProperties
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -44,6 +46,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.feature.discover.domain.OLDEST_SEASON_YEAR
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_year
@@ -76,17 +79,17 @@ internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?,
 
 @Composable
 private fun YearLists(first: Int?, last: Int?, newest: Int, onPick: (first: Int?, last: Int?) -> Unit) {
-    val years = remember(newest) { listOf(null) + (newest downTo OLDEST_YEAR) }
+    val years = remember(newest) { listOf(null) + (newest downTo OLDEST_SEASON_YEAR) }
     Row(
         // A menu has up and down only.
         modifier = Modifier.movesFocus(LeftAndRight),
     ) {
-        YearList(stringResource(Res.string.year_from), years, first) { picked ->
-            onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_YEAR))
-        }
-        YearList(stringResource(Res.string.year_to), years, last) { picked ->
+        YearList(stringResource(Res.string.year_from), years, first, onPick = { picked ->
+            onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_SEASON_YEAR))
+        })
+        YearList(stringResource(Res.string.year_to), years, last, onPick = { picked ->
             onPick(first?.coerceAtMost(picked ?: newest), picked)
-        }
+        })
     }
 }
 
@@ -114,14 +117,17 @@ internal fun Modifier.movesFocus(arrows: Map<Key, FocusDirection>): Modifier {
 
 internal val LeftAndRight = mapOf(Key.DirectionLeft to FocusDirection.Left, Key.DirectionRight to FocusDirection.Right)
 
-/** The [years] in a list called [name], where null stands for any. It opens where the [picked] one is. */
+/**
+ * The [years] in a list called [name], where null stands for any. It opens where the [picked] one is.
+ * [rowFocus] says where the focus goes from each.
+ */
 @Composable
 internal fun YearList(
     name: String,
     years: List<Int?>,
     picked: Int?,
-    rowModifier: Modifier = Modifier,
     onPick: (Int?) -> Unit,
+    rowFocus: FocusProperties.() -> Unit = {},
 ) {
     // A little above it, so that it shows that there are newer ones.
     val opened = rememberLazyListState((years.indexOf(picked) - 1).coerceAtLeast(0))
@@ -138,7 +144,7 @@ internal fun YearList(
                     text = year?.toString() ?: stringResource(Res.string.any),
                     picked = year == picked,
                     onClick = { onPick(year) },
-                    modifier = rowModifier,
+                    modifier = Modifier.focusProperties(rowFocus),
                 )
             }
         }
@@ -175,9 +181,6 @@ internal fun ChoiceRow(text: String, picked: Boolean, onClick: () -> Unit, modif
         }
     }
 }
-
-/** Hardly anything is older, and "Any" as the first year has that too. */
-private const val OLDEST_YEAR = 1940
 
 private val YearListWidth = 136.dp
 

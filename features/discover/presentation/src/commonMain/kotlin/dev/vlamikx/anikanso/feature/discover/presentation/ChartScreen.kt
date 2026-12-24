@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.paging.LoadState
@@ -71,41 +72,48 @@ internal fun ChartScreen(
     ) { contentPadding ->
         ChartContent(
             titles = titles,
-            look = state.look,
-            refreshing = state.refreshing,
+            grid = ChartGrid(
+                look = state.look,
+                refreshing = state.refreshing,
+                margin = PaddingValues(AniKansoTheme.spacing.medium),
+                ranked = state.chart.length != null,
+            ),
             onRefresh = { onEvent(ChartEvent.Refresh) },
             contentPadding = contentPadding,
-            gridMargin = PaddingValues(AniKansoTheme.spacing.medium),
-            ranked = state.chart.length != null,
             // No Chart is ever empty, so AniList's answer was broken.
             whenEmpty = { FailedList(LoadFailure.Other, titles::refresh, contentPadding) },
         )
     }
 }
 
+/** How a grid of titles shows. The [margin] is around them, inside the window's insets. [ranked] ones are numbered. */
+@Immutable
+internal class ChartGrid(
+    val look: ChartLook?,
+    val refreshing: Boolean,
+    val margin: PaddingValues,
+    val ranked: Boolean = false,
+)
+
 /**
  * The titles of a Chart, or why there are none, for which [whenEmpty] is there when AniList has none. Pulling down or
- * Ctrl+R calls [onRefresh] while there are titles, and loads them where there are none. [gridMargin] is around them,
- * inside [contentPadding]. With [ranked] they are numbered.
+ * Ctrl+R calls [onRefresh] while there are titles, and loads them where there are none.
  */
 @Composable
 internal fun ChartContent(
     titles: LazyPagingItems<RankedTitle>,
-    look: ChartLook?,
-    refreshing: Boolean,
+    grid: ChartGrid,
     onRefresh: () -> Unit,
     contentPadding: PaddingValues,
-    gridMargin: PaddingValues,
-    ranked: Boolean = false,
     whenEmpty: @Composable () -> Unit,
 ) {
     // With no titles the screen itself says that it loads, or why it can't, so there is no refresh to follow.
     val refresh = { if (titles.itemCount > 0) onRefresh() else titles.refresh() }
     KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
-    RefreshBox(refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
+    RefreshBox(grid.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
         // Drawn in the wrong layout first, the list would jump.
-        if (look == null) return@RefreshBox
-        val gridPadding = contentPadding + gridMargin
+        val look = grid.look ?: return@RefreshBox
+        val gridPadding = contentPadding + grid.margin
         when (val content = titles.loadState.toContent(titles.itemCount)) {
             PagedContent.Loading -> LoadingGrid(gridPadding, AniKansoTheme.sizes.minColumnWidth) {
                 CatalogueCardPlaceholder(look.layout, Modifier.fillMaxWidth())
@@ -115,7 +123,7 @@ internal fun ChartContent(
 
             PagedContent.Empty -> whenEmpty()
 
-            is PagedContent.Items -> Titles(titles, look, ranked, content.end, gridPadding)
+            is PagedContent.Items -> Titles(titles, look, grid.ranked, content.end, gridPadding)
         }
     }
 }

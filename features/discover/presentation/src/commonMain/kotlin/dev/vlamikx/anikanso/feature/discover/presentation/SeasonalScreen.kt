@@ -25,10 +25,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -60,6 +63,7 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.media.label
+import dev.vlamikx.anikanso.feature.discover.domain.OLDEST_SEASON_YEAR
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonFormats
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonSort
@@ -116,20 +120,23 @@ internal fun SeasonalScreen(
                     end = contentPadding.calculateEndPadding(direction),
                 ) + PaddingValues(horizontal = spacing.medium),
             )
-            // Another chart starts at its top.
-            key(state.chart) {
+            // Another chart starts at its top. By its text, which is the same after Android ended the app: a hash of enums
+            // isn't, and where the list was scrolled to is kept under it.
+            key(state.chart.toString()) {
                 ChartContent(
                     titles = titles,
-                    look = state.look,
-                    refreshing = state.refreshing,
+                    grid = ChartGrid(
+                        look = state.look,
+                        refreshing = state.refreshing,
+                        margin = PaddingValues(
+                            start = spacing.medium,
+                            top = spacing.small,
+                            end = spacing.medium,
+                            bottom = spacing.medium,
+                        ),
+                    ),
                     onRefresh = { onEvent(SeasonalEvent.Refresh) },
                     contentPadding = contentPadding,
-                    gridMargin = PaddingValues(
-                        start = spacing.medium,
-                        top = spacing.small,
-                        end = spacing.medium,
-                        bottom = spacing.medium,
-                    ),
                     whenEmpty = { NoAnime(state.chart, contentPadding) },
                 )
             }
@@ -152,18 +159,26 @@ internal fun SeasonalScreen(
 @Composable
 private fun SeasonBar(state: SeasonalState, onEvent: (SeasonalEvent) -> Unit, onPick: () -> Unit) {
     val shown = state.chart.season.text
+    val label = remember { FocusRequester() }
     Row(verticalAlignment = Alignment.CenterVertically) {
         StepButton(
             icon = AppIcons.Previous,
             hint = stringResource(Res.string.previous_season),
             enabled = state.previous != null,
-            onClick = { onEvent(SeasonalEvent.PreviousClicked) },
+            onClick = {
+                // The arrow is disabled at the oldest Season, and would take the keyboard's place with it.
+                if (state.previous == Season(MediaSeason.entries.first(), OLDEST_SEASON_YEAR)) label.requestFocus()
+                onEvent(SeasonalEvent.PreviousClicked)
+            },
         )
         ControlHint(stringResource(Res.string.shown_season, shown), Modifier.weight(1f, fill = false)) { hint ->
             FilledTonalButton(
                 onClick = onPick,
                 // The arrows keep the focus, so a screen reader is told where they led.
-                modifier = hint.pointerHoverIcon(PointerIcon.Hand).semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = hint
+                    .focusRequester(label)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 contentPadding = PaddingValues(
                     start = AniKansoTheme.spacing.medium,
                     end = AniKansoTheme.spacing.small,
@@ -183,7 +198,10 @@ private fun SeasonBar(state: SeasonalState, onEvent: (SeasonalEvent) -> Unit, on
             icon = AppIcons.Next,
             hint = stringResource(Res.string.next_season),
             enabled = state.next != null,
-            onClick = { onEvent(SeasonalEvent.NextClicked) },
+            onClick = {
+                if (state.next == Season(MediaSeason.entries.last(), state.newestYear)) label.requestFocus()
+                onEvent(SeasonalEvent.NextClicked)
+            },
         )
     }
 }
@@ -280,7 +298,7 @@ internal fun SeasonalOneFormatPreview() {
 internal fun SeasonalEmptyPreview() {
     SeasonalPreview(
         ListLayout.Standard,
-        SeasonalChart(Season(MediaSeason.FALL, 2027)),
+        SeasonalChart(Season(MediaSeason.FALL, year = 2027)),
         titles = 0,
         append = LoadState.NotLoading(endOfPaginationReached = true),
     )
@@ -291,7 +309,7 @@ internal fun SeasonalEmptyPreview() {
 internal fun SeasonalOneFormatEmptyPreview() {
     SeasonalPreview(
         ListLayout.Standard,
-        SeasonalChart(Season(MediaSeason.WINTER, 1950), formats = setOf(MediaFormat.OVA)),
+        SeasonalChart(Season(MediaSeason.WINTER, year = 1950), formats = setOf(MediaFormat.OVA)),
         titles = 0,
         append = LoadState.NotLoading(endOfPaginationReached = true),
     )
@@ -314,6 +332,6 @@ private fun SeasonalPreview(
     }
 }
 
-private val PreviewChart = SeasonalChart(Season(MediaSeason.FALL, 2026))
+private val PreviewChart = SeasonalChart(Season(MediaSeason.FALL, year = 2026))
 
 private val Idle = LoadState.NotLoading(endOfPaginationReached = false)

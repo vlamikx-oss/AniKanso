@@ -43,6 +43,9 @@ internal fun SeasonalRoute(season: Season, onBack: () -> Unit, modifier: Modifie
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    // "Retry" is for the chart that failed.
+    SideEffect(state.chart) { snackbars.currentSnackbarData?.dismiss() }
+
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
             SeasonalSideEffect.ReloadTitles -> titles.refresh()
