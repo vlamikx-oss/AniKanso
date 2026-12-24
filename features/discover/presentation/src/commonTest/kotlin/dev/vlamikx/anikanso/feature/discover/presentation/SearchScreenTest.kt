@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
@@ -64,6 +65,7 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
@@ -71,11 +73,14 @@ import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** The search, on results that Paging loads. On the JVM it runs with the desktop renderer, offscreen. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class) // Compose's tests, and `setMain`.
@@ -374,7 +379,7 @@ class SearchScreenTest {
 
     @Test
     fun genresThatCannotLoadSayWhyAndRetry() = runPagedUiTest {
-        show(state(SearchType.ANIME).copy(genresAndTags = PickerContent.Failed(LoadFailure.Offline)))
+        show(state(SearchType.ANIME).copy(genresAndTags = GenresAndTagsState.Failed(LoadFailure.Offline)))
 
         openPicker("Genres & tags")
         events.clear()
@@ -383,6 +388,16 @@ class SearchScreenTest {
         waitForIdle()
 
         assertEquals(listOf<SearchEvent>(SearchEvent.GenresAndTagsNeeded), events)
+    }
+
+    @Test
+    fun genresThatWaitForAniListSayForHowLong() = runPagedUiTest {
+        val waiting = state(SearchType.ANIME).copy(genresAndTags = GenresAndTagsState.Loading)
+        show(waiting, wait = 42.seconds)
+
+        openPicker("Genres & tags")
+
+        onNodeWithText("AniList asked us to wait · 0:42").assertIsDisplayed()
     }
 
     /** Open it, exclude the second genre, close it, and be back where it was opened. */
@@ -553,28 +568,38 @@ class SearchScreenTest {
         waitForIdle()
     }
 
-    private fun state(type: SearchType, query: String = "", filters: SearchFilters = SearchFilters()) =
-        SearchState(type, newestYear = 2027, query, filters, look = look, genresAndTags = PickerContent.Loaded(Options))
+    private fun state(type: SearchType, query: String = "", filters: SearchFilters = SearchFilters()) = SearchState(
+        type,
+        newestYear = 2027,
+        query,
+        filters,
+        look = look,
+        genresAndTags = GenresAndTagsState.Loaded(Options),
+    )
 
     private fun ComposeUiTest.show(
         state: SearchState,
         text: String = "",
         focusField: Boolean = true,
         width: Dp = Dp.Unspecified,
+        wait: Duration? = null,
     ) {
         val results = Pager(PagingConfig(pageSize = PAGE)) { Results() }.flow
         val field = TextFieldState(text)
+        val countdown = flowOf(wait)
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
-                KeyboardShortcutRoot(actions = emptyMap()) {
-                    SearchScreen(
-                        results.collectAsLazyPagingItems(),
-                        state,
-                        onEvent = { events += it },
-                        modifier = Modifier.width(width),
-                        text = field,
-                        focusField = focusField,
-                    )
+                CompositionLocalProvider(LocalAniListCountdown provides countdown) {
+                    KeyboardShortcutRoot(actions = emptyMap()) {
+                        SearchScreen(
+                            results.collectAsLazyPagingItems(),
+                            state,
+                            onEvent = { events += it },
+                            modifier = Modifier.width(width),
+                            text = field,
+                            focusField = focusField,
+                        )
+                    }
                 }
             }
         }

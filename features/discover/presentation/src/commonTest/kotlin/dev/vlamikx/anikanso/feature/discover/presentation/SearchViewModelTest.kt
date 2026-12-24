@@ -412,7 +412,7 @@ class SearchViewModelTest {
             // Only the first dash is between two categories.
             tags = persistentListOf(TagGroup("Theme · Sci-Fi-Mecha", persistentListOf("Real Robot"))),
         )
-        assertEquals(PickerContent.Loaded(options), viewModel.state.value.genresAndTags)
+        assertEquals(GenresAndTagsState.Loaded(options), viewModel.state.value.genresAndTags)
     }
 
     @Test
@@ -420,14 +420,14 @@ class SearchViewModelTest {
         viewModel.onEvent(SearchEvent.GenresAndTagsNeeded)
         repository.genresAndTags.emit(Cached.Failed(AppError.Network()))
         runCurrent()
-        assertEquals(PickerContent.Failed(LoadFailure.Offline), viewModel.state.value.genresAndTags)
+        assertEquals(GenresAndTagsState.Failed(LoadFailure.Offline), viewModel.state.value.genresAndTags)
 
         viewModel.onEvent(SearchEvent.GenresAndTagsNeeded)
         repository.genresAndTags.emit(Cached.Loading)
         runCurrent()
 
         assertEquals(2, repository.genreLoads)
-        assertEquals(PickerContent.Loading, viewModel.state.value.genresAndTags)
+        assertEquals(GenresAndTagsState.Loading, viewModel.state.value.genresAndTags)
     }
 
     @Test

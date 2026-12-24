@@ -196,7 +196,7 @@ private fun SearchGenrePicker(state: SearchState, onEvent: (SearchEvent) -> Unit
     val content = state.genresAndTags
     val filters = state.filters
     GenreAndTagPicker(
-        options = (content as? PickerContent.Loaded)?.options,
+        options = (content as? GenresAndTagsState.Loaded)?.options,
         genres = Picks(filters.genres, filters.excludedGenres),
         tags = Picks(filters.tags, filters.excludedTags),
         onClose = { genres, tags ->
@@ -210,7 +210,7 @@ private fun SearchGenrePicker(state: SearchState, onEvent: (SearchEvent) -> Unit
             )
         },
         instead = when {
-            content is PickerContent.Failed -> (
+            content is GenresAndTagsState.Failed -> (
                 {
                     LoadFailureMessage(content.failure, onRetry = { onEvent(SearchEvent.GenresAndTagsNeeded) })
                 }

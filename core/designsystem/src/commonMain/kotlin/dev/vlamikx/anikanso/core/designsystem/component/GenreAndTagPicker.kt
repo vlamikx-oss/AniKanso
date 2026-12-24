@@ -67,8 +67,10 @@ fun GenreAndTagPicker(
     val state = rememberGenreAndTagPickerState(genres, tags)
     val close = { onClose(state.genres, state.tags) }
     if (isWideEnoughForDialog()) {
+        // In a low window there would be no room left for the field. There the system moves the dialog instead.
+        val aboveKeyboard = if (isHighEnoughForField()) Modifier.imePadding() else Modifier
         BasicAlertDialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            PickerDialog(state, options, hasTags, onDone = close, instead = instead)
+            PickerDialog(state, options, hasTags, onDone = close, modifier = aboveKeyboard, instead = instead)
         }
     } else {
         ModalBottomSheet(
@@ -110,6 +112,11 @@ private fun rememberGenreAndTagPickerState(genres: Picks, tags: Picks): GenreAnd
 @Composable
 private fun isWideEnoughForDialog(): Boolean = currentWindowAdaptiveInfoV2().windowSizeClass
     .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+
+/** Whether a field can stay while the names scroll. A phone on its side has no room for that. */
+@Composable
+internal fun isHighEnoughForField(): Boolean = currentWindowAdaptiveInfoV2().windowSizeClass
+    .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
 /** The dialog itself, as tall whatever the names are filtered by. */
 @Composable

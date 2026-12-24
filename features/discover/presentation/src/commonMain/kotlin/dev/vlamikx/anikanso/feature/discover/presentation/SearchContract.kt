@@ -34,7 +34,7 @@ internal data class SearchState(
     val sort: SearchSort = SearchSort.RELEVANCE,
     val look: SearchLook? = null,
     val refreshing: Boolean = false,
-    val genresAndTags: PickerContent = PickerContent.Loading,
+    val genresAndTags: GenresAndTagsState = GenresAndTagsState.Loading,
 ) {
     /** What is searched for, or null while there is nothing to search for. */
     val request: SearchRequest? get() = SearchRequest.of(type, query, filters, sort)
@@ -53,14 +53,14 @@ internal data class SearchLook(
 
 /** What there is to pick from in the picker of genres and tags. */
 @Immutable
-internal sealed interface PickerContent {
+internal sealed interface GenresAndTagsState {
     /** Nothing is stored yet, and it's being fetched, or nobody has opened the picker. */
-    data object Loading : PickerContent
+    data object Loading : GenresAndTagsState
 
     /** Nothing is stored, and it couldn't be fetched. */
-    data class Failed(val failure: LoadFailure) : PickerContent
+    data class Failed(val failure: LoadFailure) : GenresAndTagsState
 
-    data class Loaded(val options: GenreAndTagOptions) : PickerContent
+    data class Loaded(val options: GenreAndTagOptions) : GenresAndTagsState
 }
 
 /** What the search reports to its ViewModel. */

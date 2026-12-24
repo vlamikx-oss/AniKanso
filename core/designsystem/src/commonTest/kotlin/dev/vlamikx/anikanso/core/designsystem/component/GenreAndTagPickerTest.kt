@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -15,13 +16,18 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
@@ -87,6 +93,8 @@ class GenreAndTagPickerTest {
 
         onNodeWithText("Clear").assertDoesNotExist()
         onNodeWithText("Action").assertIsNotSelected()
+        // A tap leaves the field alone, which would open the on-screen keyboard.
+        onNodeWithContentDescription("Filter genres").assertIsNotFocused()
         onNodeWithText("Done").performClick()
         assertEquals(listOf(Picks() to Picks()), closed)
     }
@@ -161,7 +169,11 @@ class GenreAndTagPickerTest {
             }
         }
 
-        onNodeWithText("Clear").performClick()
+        // With the keyboard, which keeps its place in the picker though the button goes away.
+        onNodeWithText("Clear").requestFocus()
+        onNodeWithText("Clear").performKeyInput { pressKey(Key.Enter) }
+        onNodeWithText("Clear").assertDoesNotExist()
+        onNodeWithText("Done").assertIsFocused()
         onNodeWithText("Done").performClick()
 
         assertEquals(listOf(Picks() to Picks()), closed)

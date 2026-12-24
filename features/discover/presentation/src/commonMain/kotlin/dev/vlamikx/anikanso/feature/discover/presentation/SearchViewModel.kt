@@ -140,7 +140,7 @@ internal class SearchViewModel(
 
     /** Once they are there, or on the way, only the database changes them. A failure is tried again. */
     private fun loadGenresAndTags() {
-        if (genresAndTags != null && currentState.genresAndTags !is PickerContent.Failed) return
+        if (genresAndTags != null && currentState.genresAndTags !is GenresAndTagsState.Failed) return
         genresAndTags?.cancel()
         genresAndTags = viewModelScope.launch {
             repository.genresAndTags().collect { found -> updateState { copy(genresAndTags = found.toContent()) } }
@@ -166,10 +166,10 @@ internal class SearchViewModel(
     }
 }
 
-private fun Cached<GenresAndTags>.toContent(): PickerContent = when (this) {
-    Cached.Loading -> PickerContent.Loading
-    is Cached.Failed -> PickerContent.Failed(LoadFailure.of(failure))
-    is Cached.Content -> PickerContent.Loaded(value.toOptions())
+private fun Cached<GenresAndTags>.toContent(): GenresAndTagsState = when (this) {
+    Cached.Loading -> GenresAndTagsState.Loading
+    is Cached.Failed -> GenresAndTagsState.Failed(LoadFailure.of(failure))
+    is Cached.Content -> GenresAndTagsState.Loaded(value.toOptions())
 }
 
 private fun GenresAndTags.toOptions() = GenreAndTagOptions(
