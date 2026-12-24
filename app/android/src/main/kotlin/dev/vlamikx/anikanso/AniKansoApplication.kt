@@ -4,12 +4,16 @@
 package dev.vlamikx.anikanso
 
 import android.app.Application
+import androidx.work.Configuration
 import dev.vlamikx.anikanso.app.shared.AppGraph
 import dev.vlamikx.anikanso.app.shared.createAppGraph
 import dev.vlamikx.anikanso.app.shared.startBackgroundWork
+import dev.vlamikx.anikanso.app.shared.workConfiguration
 import dev.vlamikx.anikanso.core.designsystem.adaptive.enableDeviceTraits
 
-class AniKansoApplication : Application() {
+class AniKansoApplication :
+    Application(),
+    Configuration.Provider {
 
     /** The dependency graph, created once for the whole process. */
     val graph: AppGraph by lazy {
@@ -21,6 +25,9 @@ class AniKansoApplication : Application() {
             versionCode = BuildConfig.VERSION_CODE,
         )
     }
+
+    /** What WorkManager starts with, the first time anything asks for it. */
+    override val workManagerConfiguration: Configuration get() = workConfiguration(graph)
 
     override fun onCreate() {
         super.onCreate()

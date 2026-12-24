@@ -1,7 +1,7 @@
 # 0018. No crash reporting or telemetry
 
-Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket and on 2026-12-20
-and 2026-12-23 (below)
+Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket, on 2026-12-20 and on
+2026-12-23 (below)
 
 ## Context
 FOSS-first, with F-Droid anti-feature and privacy concerns.
@@ -49,3 +49,7 @@ A third service receives requests: AnimeThemes.moe's API, for an anime's Theme s
 Report a problem opens GitHub's bug form with the version, platform and device in the link. So GitHub gets those three
 when the person opens the form, not only when they submit it. The report is public only once they submit it, and they
 can edit all three first.
+
+## Amendment (2026-12-23): the permission check
+The check is `[AF-RELEASE-09]`, `checkPermissions` in `:app:android`. The Permissions section names each permission in
+backticks: Android's by the short name, such as `INTERNET`, any other in full.

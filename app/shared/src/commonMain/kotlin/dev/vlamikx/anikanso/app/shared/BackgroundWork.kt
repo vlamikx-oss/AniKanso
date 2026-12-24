@@ -25,7 +25,7 @@ interface BackgroundJob {
     /** Called at each start of the app with a Viewer logged in, and at each login. It may be running already. */
     fun start()
 
-    /** Called at a logout. */
+    /** Called when the Viewer becomes a Guest, as at a logout. */
     fun stop()
 }
 

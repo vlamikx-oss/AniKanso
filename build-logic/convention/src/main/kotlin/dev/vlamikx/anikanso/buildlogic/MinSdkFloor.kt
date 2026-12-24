@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.buildlogic
 
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.xml.sax.InputSource
 import java.io.StringReader
@@ -12,23 +13,25 @@ import javax.xml.parsers.DocumentBuilderFactory
 internal data class DependencyMinSdk(val coordinates: String, val minSdk: Int)
 
 /**
+ * Parses an Android manifest. It needs no DTD or external entity, and a library's manifest is not ours to trust.
+ */
+internal fun parseManifest(manifest: String): Document = DocumentBuilderFactory.newInstance().apply {
+    isNamespaceAware = true
+    setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+}.newDocumentBuilder().parse(InputSource(StringReader(manifest)))
+
+/**
  * The `android:minSdkVersion` of a library manifest's `<uses-sdk>`, or null when it declares none, which Android reads
  * as API 1.
  */
 internal fun minSdkOfManifest(manifest: String): Int? {
-    val factory = DocumentBuilderFactory.newInstance().apply {
-        isNamespaceAware = true
-        // A manifest needs no DTD or external entity, and a library's manifest is not ours to trust.
-        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-    }
-    val document = factory.newDocumentBuilder().parse(InputSource(StringReader(manifest)))
-    val usesSdk = document.getElementsByTagName("uses-sdk").item(0) as? Element ?: return null
+    val usesSdk = parseManifest(manifest).getElementsByTagName("uses-sdk").item(0) as? Element ?: return null
     return usesSdk.getAttributeNS(ANDROID_NAMESPACE, "minSdkVersion").toIntOrNull()
 }
 
 private const val CATALOG = "gradle/libs.versions.toml"
 
-private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
+internal const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 
 /**
  * The `[AF-BUILD-01]` message when [catalogMinSdk] is below what a dependency needs, or null when it isn't

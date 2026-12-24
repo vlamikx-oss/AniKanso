@@ -3,9 +3,9 @@
 
 plugins {
     id("anikanso.kmp.compose")
-    id("anikanso.metro")
-    // What a bug report says of an Android device is Android code.
+    // The background jobs are Android code, and so is what a bug report says of an Android device.
     id("anikanso.android.hosttest")
+    id("anikanso.metro")
 }
 
 kotlin {
@@ -59,6 +59,17 @@ kotlin {
         androidMain.dependencies {
             // Tells when the app comes to the foreground, whichever Activity does.
             implementation(libs.lifecycle.process)
+            // `api`, because the `Application` gives WorkManager its `Configuration`.
+            api(appLibs.androidx.work.runtime)
+        }
+        named("androidHostTest") {
+            dependencies {
+                implementation(project(":core:testing"))
+                implementation(project(":features:auth:testing"))
+                implementation(appLibs.androidx.work.testing)
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.robolectric)
+            }
         }
         jvmMain.dependencies {
             // `api`, because the desktop entry point passes `AppDirs` and `BuildInfo` in.

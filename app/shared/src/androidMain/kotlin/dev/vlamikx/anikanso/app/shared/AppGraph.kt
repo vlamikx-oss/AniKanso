@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.app.shared
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.work.Configuration
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -15,6 +16,12 @@ import dev.zacsweers.metro.createGraphFactory
 /** The Android dependency graph. */
 @DependencyGraph(AppScope::class)
 interface AppGraph : AppGraphBase {
+
+    /** The work that [BackgroundWork] starts and stops, which the host tests check. */
+    val backgroundJobs: Set<BackgroundJob>
+
+    /** How WorkManager starts. */
+    val workConfiguration: Configuration
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -57,3 +64,6 @@ fun startBackgroundWork(graph: AppGraph) {
 
 /** Gives [uri], AniList's redirect at the end of a login, to the login that waits for it, if one does. */
 fun loginRedirected(graph: AppGraph, uri: String) = graph.loginRedirects.arrived(uri)
+
+/** What WorkManager starts with, for the `Application` to give it. */
+fun workConfiguration(graph: AppGraph): Configuration = graph.workConfiguration
