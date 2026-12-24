@@ -251,7 +251,7 @@ class LibraryDeltaWalkTest {
     fun aMediaThatComesTwiceKeepsItsNewerEntry() = runStepTest {
         fetchAll(older)
         val removed = libraryEntry(mediaId = 2, updatedAt = TestStart + 1.seconds)
-        val again = removed.copy(entry = removed.entry.copy(entryId = removed.entry.entryId + 1))
+        val again = removed.copy(entry = removed.entry.copy(entryId = 1 + ENTRY_IDS + removed.entry.mediaId))
         answerPage(again, removed, older)
 
         assertEquals(SyncOutcome.Done, step.run(background))
@@ -271,9 +271,6 @@ class LibraryDeltaWalkTest {
         assertEquals(setOf(1), database.storedIds(ANIME))
         assertEquals(before, database.sync())
     }
-
-    private suspend fun StepTest.storedEntry(mediaId: Int) =
-        database.libraryDao().entries(ANIME, showAdult = false).first().single { it.media.id == mediaId }.entry
 
     private fun RemoteLibraryEntry.withProgress(progress: Int) = copy(entry = entry.copy(progress = progress))
 

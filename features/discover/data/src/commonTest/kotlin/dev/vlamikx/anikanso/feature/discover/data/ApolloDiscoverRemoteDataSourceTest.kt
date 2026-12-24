@@ -26,17 +26,22 @@ import dev.vlamikx.anikanso.core.network.graphql.fragment.StudioCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSort
+import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
 import dev.vlamikx.anikanso.feature.discover.data.graphql.CharacterSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
+import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import dev.vlamikx.anikanso.core.model.MediaFormat as ModelFormat
 import dev.vlamikx.anikanso.core.model.MediaSeason as ModelSeason
+import dev.vlamikx.anikanso.core.model.MediaStatus as ModelStatus
 import dev.vlamikx.anikanso.core.model.MediaType as ModelType
 
 /** What the Feature makes of AniList's answers, which Apollo's test transport gives (ADR-0078). */
@@ -137,7 +142,7 @@ class ApolloDiscoverRemoteDataSourceTest {
         )
         val query = MediaSearchQuery(
             page = 2,
-            search = "cowboy bebop",
+            search = Optional.present("cowboy bebop"),
             type = MediaType.MANGA,
             sort = listOf(MediaSort.SEARCH_MATCH),
             isAdult = Optional.present(false),
@@ -145,10 +150,70 @@ class ApolloDiscoverRemoteDataSourceTest {
         client.registerTestResponse(query, found)
         client.registerTestResponse(query.copy(page = 3, isAdult = Optional.absent()), found)
 
-        val answer = remote.searchMedia(ModelType.MANGA, "cowboy bebop", page = 2, showAdult = false)
+        val search = MediaSearch(ModelType.MANGA, "cowboy bebop", SearchFilters(), MediaOrder.RELEVANCE)
+        val answer = remote.searchMedia(search, page = 2, showAdult = false)
 
         assertEquals(CataloguePage(listOf(CatalogueItem.Media(card(1))), hasNextPage = true), answer.getOrThrow())
-        assertEquals(true, remote.searchMedia(ModelType.MANGA, "cowboy bebop", 3, showAdult = true).isSuccess)
+        assertEquals(true, remote.searchMedia(search, page = 3, showAdult = true).isSuccess)
+    }
+
+    /** The transport answers only the query it knows, so a filter that isn't set isn't sent, not even as null. */
+    @Test
+    fun eachFilterIsAnArgumentOfItsOwn() = runTest {
+        val all = MediaSearchQuery(
+            page = 1,
+            type = MediaType.ANIME,
+            sort = listOf(MediaSort.POPULARITY_DESC),
+            isAdult = Optional.present(false),
+        )
+        val filters = mapOf(
+            SearchFilters() to all,
+            SearchFilters(formats = setOf(ModelFormat.TV, ModelFormat.MOVIE)) to
+                all.copy(formats = Optional.present(listOf(MediaFormat.TV, MediaFormat.MOVIE))),
+            SearchFilters(statuses = setOf(ModelStatus.NOT_YET_RELEASED, ModelStatus.HIATUS)) to
+                all.copy(statuses = Optional.present(listOf(MediaStatus.NOT_YET_RELEASED, MediaStatus.HIATUS))),
+            SearchFilters(fromYear = 2010) to all.copy(startsAfter = Optional.present(20091231)),
+            SearchFilters(toYear = 2019) to all.copy(startsBefore = Optional.present(20200000)),
+            SearchFilters(fromYear = 2015, toYear = 2015) to
+                all.copy(startsAfter = Optional.present(20141231), startsBefore = Optional.present(20160000)),
+            SearchFilters(genres = setOf("Drama", "Slice of Life")) to
+                all.copy(genres = Optional.present(listOf("Drama", "Slice of Life"))),
+            SearchFilters(tags = setOf("Food")) to all.copy(tags = Optional.present(listOf("Food"))),
+            SearchFilters(country = Country.JAPAN) to all.copy(country = Optional.present("JP")),
+            SearchFilters(country = Country.SOUTH_KOREA) to all.copy(country = Optional.present("KR")),
+            SearchFilters(country = Country.CHINA) to all.copy(country = Optional.present("CN")),
+            SearchFilters(country = Country.TAIWAN) to all.copy(country = Optional.present("TW")),
+        )
+
+        for ((filter, query) in filters) {
+            assertSends(query, MediaSearch(ModelType.ANIME, query = "", filter, MediaOrder.POPULARITY))
+        }
+    }
+
+    @Test
+    fun eachOrderIsOneSort() = runTest {
+        val sorts = mapOf(
+            MediaOrder.RELEVANCE to MediaSort.SEARCH_MATCH,
+            MediaOrder.POPULARITY to MediaSort.POPULARITY_DESC,
+            MediaOrder.SCORE to MediaSort.SCORE_DESC,
+            MediaOrder.TRENDING to MediaSort.TRENDING_DESC,
+            MediaOrder.NEWEST to MediaSort.START_DATE_DESC,
+            MediaOrder.TITLE_ROMAJI to MediaSort.TITLE_ROMAJI,
+            MediaOrder.TITLE_ENGLISH to MediaSort.TITLE_ENGLISH,
+            MediaOrder.TITLE_NATIVE to MediaSort.TITLE_NATIVE,
+        )
+
+        assertEquals(MediaOrder.entries.toSet(), sorts.keys)
+        for ((order, sort) in sorts) {
+            val query = MediaSearchQuery(
+                page = 1,
+                search = Optional.present("bebop"),
+                type = MediaType.ANIME,
+                sort = listOf(sort),
+                isAdult = Optional.present(false),
+            )
+            assertSends(query, MediaSearch(ModelType.ANIME, "bebop", SearchFilters(), order))
+        }
     }
 
     @Test
@@ -208,6 +273,15 @@ class ApolloDiscoverRemoteDataSourceTest {
         val answer = ApolloDiscoverRemoteDataSource(client).chart(Chart.TRENDING_ANIME, page = 1, showAdult = false)
 
         assertIs<AppError.Network>(answer.exceptionOrNull())
+    }
+
+    private suspend fun assertSends(query: MediaSearchQuery, search: MediaSearch) {
+        val client = ApolloClient.Builder().networkTransport(MapTestNetworkTransport()).build()
+        client.registerTestResponse(query, MediaSearchQuery.Data(MediaSearchQuery.Page(null, emptyList())))
+
+        val answer = ApolloDiscoverRemoteDataSource(client).searchMedia(search, page = 1, showAdult = false)
+
+        assertEquals(true, answer.isSuccess, "$search")
     }
 
     private fun trending(page: Int, isAdult: Optional<Boolean?>) =

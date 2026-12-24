@@ -40,6 +40,9 @@ class LibraryScreenshotTest : ScreenshotTest() {
     fun lapsed() = capture("LibraryScreen_Lapsed") { LibraryLapsedPreview() }
 
     @Test
+    fun changedRows() = capture("LibraryScreen_ChangedRows") { LibraryChangedRowsPreview() }
+
+    @Test
     fun guest() = capture("LibraryScreen_Guest") { LibraryGuestPreview() }
 
     private fun capture(name: String, preview: @Composable () -> Unit) =

@@ -11,13 +11,13 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -91,7 +91,7 @@ class SmokeTestTest {
 
         override fun chart(chart: Chart, onRefreshed: (Throwable?) -> Unit) = emptyFlow<PagingData<RankedTitle>>()
 
-        override fun search(type: SearchType, query: String, onRefreshed: (Throwable?) -> Unit) =
+        override fun search(request: SearchRequest, onRefreshed: (Throwable?) -> Unit) =
             emptyFlow<PagingData<SearchResult>>()
     }
 }

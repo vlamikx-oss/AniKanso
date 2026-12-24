@@ -75,6 +75,7 @@ class SessionDataDaoTest {
         viewerWriteDao().replace(testViewer)
         libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
+        libraryEditWriteDao().upsertPending(listOf(testPendingEdit))
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
         addCatalogueSnapshot()
     }
@@ -87,6 +88,15 @@ class SessionDataDaoTest {
     private val adultMedia = fullMedia.copy(id = 22, isAdult = true)
 }
 
+/** An edit of the progress of [fullMedia]'s entry. */
+internal val testPendingEdit = PendingEditEntity(
+    mediaId = fullMedia.id,
+    field = PendingField.PROGRESS,
+    base = "3",
+    value = "4",
+    editedAt = TestStart,
+)
+
 /** The lists that were fetched with or without adult content. */
 private val PagedLists = setOf("paged_list_item", "remote_keys")
 
@@ -98,6 +108,7 @@ private val Wiped = PagedLists + setOf(
     "library_media_genre",
     "custom_list_membership",
     "library_sync",
+    "pending_edit",
 )
 
 /** The Catalogue's tables. Logout deletes only the adult media in them, and the Viewer's Stats. */

@@ -7,7 +7,6 @@ import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import kotlinx.coroutines.flow.Flow
@@ -48,13 +47,9 @@ interface DiscoverRepository {
     fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit = {}): Flow<PagingData<RankedTitle>>
 
     /**
-     * What AniList finds of [type] for [query], the best match first, a page at a time. The same search again shows what
-     * it found from the device, and asks AniList again when that is old. How the words are spaced and their case make no
-     * other search. A Guest finds no adult media. [onRefreshed] is as for [chart].
+     * What AniList finds for [request], a page at a time. The same search again shows what it found from the device, and
+     * asks AniList again when that is old. How the words are spaced and their case make no other search. A Guest finds no
+     * adult media. [onRefreshed] is as for [chart].
      */
-    fun search(
-        type: SearchType,
-        query: String,
-        onRefreshed: (failure: Throwable?) -> Unit = {},
-    ): Flow<PagingData<SearchResult>>
+    fun search(request: SearchRequest, onRefreshed: (failure: Throwable?) -> Unit = {}): Flow<PagingData<SearchResult>>
 }

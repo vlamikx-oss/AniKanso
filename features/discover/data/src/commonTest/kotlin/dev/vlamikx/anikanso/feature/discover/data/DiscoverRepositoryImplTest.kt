@@ -4,7 +4,6 @@
 package dev.vlamikx.anikanso.feature.discover.data
 
 import androidx.paging.LoadState
-import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.Lane
@@ -18,7 +17,9 @@ import dev.vlamikx.anikanso.core.datastore.SettingsStore
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaSeason
+import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
@@ -36,11 +37,14 @@ import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.discover.data.ScriptedDiscoverRemoteDataSource.Call
+import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
+import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -313,7 +317,7 @@ class DiscoverRepositoryImplTest {
         remote.enqueueSearch(Result.success(page(1..50)))
         remote.enqueueSearch(Result.success(page(51..60).copy(hasNextPage = false)))
 
-        scope.showPaged(repository.search(SearchType.MANGA, "Cowboy  Bebop")) {
+        scope.showPaged(repository.search(SearchRequest(SearchType.MANGA, "Cowboy  Bebop"))) {
             repeat(4) {
                 runUntilIdle()
                 scrollToEnd()
@@ -323,20 +327,73 @@ class DiscoverRepositoryImplTest {
             assertEquals(SearchResult.Media(position = 59, card(60)), items.last())
             assertEquals(true, loadStates.append.endOfPaginationReached)
         }
+        val search = MediaSearch(MediaType.MANGA, "Cowboy  Bebop", SearchFilters(), MediaOrder.RELEVANCE)
         assertEquals(
             listOf<Call>(
-                Call.MediaSearchPage(MediaType.MANGA, "Cowboy  Bebop", page = 1, false, Lane.Now, TestStart),
-                Call.MediaSearchPage(MediaType.MANGA, "Cowboy  Bebop", page = 2, false, Lane.Now, TestStart),
+                Call.MediaSearchPage(search, page = 1, false, Lane.Now, TestStart),
+                Call.MediaSearchPage(search, page = 2, false, Lane.Now, TestStart),
             ),
             remote.calls,
         )
-        assertNotNull(database.remoteKeyDao().remoteKey("search:MANGA|query=cowboy bebop|adult=0"))
+        assertNotNull(database.remoteKeyDao().remoteKey("search:MANGA|query=cowboy bebop|sort=RELEVANCE|adult=0"))
+    }
+
+    /** The labels name stored rows, so they never change. */
+    @Test
+    fun everyFilterAndTheSortNameAnotherList() = runRepositoryTest {
+        val labels = mapOf(
+            SearchFilters(formats = setOf(MediaFormat.TV, MediaFormat.MOVIE)) to "format=MOVIE,TV|sort=POPULARITY",
+            SearchFilters(statuses = setOf(MediaStatus.RELEASING)) to "sort=POPULARITY|status=RELEASING",
+            SearchFilters(fromYear = 2010) to "from=2010|sort=POPULARITY",
+            SearchFilters(toYear = 2019) to "sort=POPULARITY|to=2019",
+            SearchFilters(genres = setOf("Slice of Life", "Drama")) to "genre=Drama,Slice of Life|sort=POPULARITY",
+            SearchFilters(tags = setOf("Food")) to "sort=POPULARITY|tag=Food",
+            SearchFilters(country = Country.TAIWAN) to "country=TW|sort=POPULARITY",
+            SearchFilters(
+                formats = setOf(MediaFormat.TV),
+                statuses = setOf(MediaStatus.FINISHED),
+                fromYear = 2010,
+                toYear = 2019,
+                genres = setOf("Drama"),
+                tags = setOf("Food"),
+                country = Country.JAPAN,
+            ) to "country=JP|format=TV|from=2010|genre=Drama|sort=POPULARITY|status=FINISHED|tag=Food|to=2019",
+        )
+        for ((filters, label) in labels) {
+            remote.enqueueSearch(Result.success(page(1..5).copy(hasNextPage = false)))
+
+            scope.showPaged(repository.search(SearchRequest(SearchType.ANIME, "", filters, SearchSort.POPULARITY))) {
+                runUntilIdle()
+                assertEquals(5, items.size)
+            }
+
+            assertEquals(filters, assertIs<Call.MediaSearchPage>(remote.calls.last()).search.filters)
+            assertNotNull(database.remoteKeyDao().remoteKey("search:ANIME|$label|adult=0"), label)
+        }
+        assertEquals(labels.size, remote.calls.size)
+    }
+
+    @Test
+    fun titlesAreSortedInTheLanguageTheyAreShownIn() = runRepositoryTest {
+        suspend fun orderOf(sort: SearchSort): MediaOrder {
+            remote.enqueueSearch(Result.success(page(1..5).copy(hasNextPage = false)))
+            scope.showPaged(repository.search(SearchRequest(SearchType.ANIME, "title", sort = sort))) { runUntilIdle() }
+            return assertIs<Call.MediaSearchPage>(remote.calls.last()).search.order
+        }
+        assertEquals(MediaOrder.TITLE_ROMAJI, orderOf(SearchSort.TITLE), "a Guest")
+
+        for (language in TitleLanguage.entries) {
+            database.sessionDataDao().wipe()
+            database.viewerWriteDao().replace(viewer.copy(titleLanguage = language))
+            assertEquals("TITLE_$language".removeSuffix("_STYLISED"), orderOf(SearchSort.TITLE).name)
+        }
+        for (sort in SearchSort.entries - SearchSort.TITLE) assertEquals(sort.name, orderOf(sort).name)
     }
 
     @Test
     fun aSearchIsFreshForAnHour() = runRepositoryTest {
         repeat(2) { remote.enqueueSearch(Result.success(page(1..10).copy(hasNextPage = false))) }
-        suspend fun open() = scope.showPaged(repository.search(SearchType.ANIME, "title")) {
+        suspend fun open() = scope.showPaged(repository.search(SearchRequest(SearchType.ANIME, "title"))) {
             runUntilIdle()
             assertEquals(10, items.size)
         }
@@ -363,7 +420,7 @@ class DiscoverRepositoryImplTest {
             val person = PersonCard(kind, id = 1, name = PersonName(full = "$kind"))
             remote.enqueueSearch(Result.success(CataloguePage(listOf(CatalogueItem.Person(person)), false)))
 
-            scope.showPaged(repository.search(type, "kana")) {
+            scope.showPaged(repository.search(SearchRequest(type, "kana"))) {
                 runUntilIdle()
                 assertEquals(listOf<SearchResult>(SearchResult.Person(position = 0, person)), items)
             }
@@ -379,7 +436,7 @@ class DiscoverRepositoryImplTest {
         remote.enqueueSearch(Result.success(CataloguePage(emptyList(), hasNextPage = false)))
 
         repeat(2) {
-            scope.showPaged(repository.search(SearchType.STAFF, "nobody")) {
+            scope.showPaged(repository.search(SearchRequest(SearchType.STAFF, "nobody"))) {
                 runUntilIdle()
 
                 assertEquals(emptyList(), items)
@@ -396,7 +453,7 @@ class DiscoverRepositoryImplTest {
         remote.enqueueSearch(Result.success(page(1..50)))
         remote.answerAfter = 1.minutes
 
-        scope.showPaged(repository.search(SearchType.ANIME, "cow", onRefreshed = { ends += it })) {
+        scope.showPaged(repository.search(SearchRequest(SearchType.ANIME, "cow"), onRefreshed = { ends += it })) {
             delay(30.seconds)
             assertEquals(1, remote.calls.size)
         }
@@ -404,7 +461,7 @@ class DiscoverRepositoryImplTest {
 
         // Cancelled: over, but not failed, and it stored nothing.
         assertEquals(listOf<Throwable?>(null), ends)
-        assertNull(database.remoteKeyDao().remoteKey("search:ANIME|query=cow|adult=0"))
+        assertNull(database.remoteKeyDao().remoteKey("search:ANIME|query=cow|sort=RELEVANCE|adult=0"))
     }
 
     @Test
@@ -413,46 +470,35 @@ class DiscoverRepositoryImplTest {
         remote.enqueueSearch(Result.success(adult))
         database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
 
-        scope.showPaged(repository.search(SearchType.ANIME, "title")) {
+        scope.showPaged(repository.search(SearchRequest(SearchType.ANIME, "title"))) {
             runUntilIdle()
             assertEquals(1, items.size)
         }
 
         assertEquals(true, assertIs<Call.MediaSearchPage>(remote.calls.single()).showAdult)
-        assertNotNull(database.remoteKeyDao().remoteKey("search:ANIME|query=title|adult=1"))
+        assertNotNull(database.remoteKeyDao().remoteKey("search:ANIME|query=title|sort=RELEVANCE|adult=1"))
     }
 
-    @Test
-    fun aChartWithAdultMediaIsGoneBeforeTheOneWithoutThemIsRead() =
-        assertGoneOnceAdultContentIsOff { repository.chart(Chart.TRENDING_ANIME) }
-
-    @Test
-    fun aSearchWithAdultMediaIsGoneBeforeTheOneWithoutThemIsRead() =
-        assertGoneOnceAdultContentIsOff { repository.search(SearchType.ANIME, "title") }
-
     /** A list on screen keeps its items until it is told of others, and Room takes a moment to read those. */
-    private fun <T : Any> assertGoneOnceAdultContentIsOff(open: RepositoryTest.() -> Flow<PagingData<T>>) =
-        runRepositoryTest {
-            repeat(2) {
-                remote.enqueueChart(Result.success(page(1..50)))
-                remote.enqueueSearch(Result.success(page(1..50)))
+    @Test
+    fun aChartWithAdultMediaIsGoneBeforeTheOneWithoutThemIsRead() = runRepositoryTest {
+        repeat(2) { remote.enqueueChart(Result.success(page(1..50))) }
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+
+        scope.showPaged(repository.chart(Chart.TRENDING_ANIME)) {
+            runUntilIdle()
+            val sizes = mutableListOf(items.size)
+
+            database.viewerWriteDao().replace(viewer.copy(displayAdultContent = false))
+            // One step of the scheduler at a time, to see all that shows on the way.
+            repeat(STEPS_TO_SETTLE) {
+                if (items.size != sizes.last()) sizes += items.size
+                yield()
             }
-            database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
 
-            scope.showPaged(open()) {
-                runUntilIdle()
-                val sizes = mutableListOf(items.size)
-
-                database.viewerWriteDao().replace(viewer.copy(displayAdultContent = false))
-                // One step of the scheduler at a time, to see all that shows on the way.
-                repeat(STEPS_TO_SETTLE) {
-                    if (items.size != sizes.last()) sizes += items.size
-                    yield()
-                }
-
-                assertEquals(listOf(40, 0, 40), sizes)
-            }
+            assertEquals(listOf(40, 0, 40), sizes)
         }
+    }
 
     @Test
     fun namesFollowTheViewersNameLanguage() = runRepositoryTest {

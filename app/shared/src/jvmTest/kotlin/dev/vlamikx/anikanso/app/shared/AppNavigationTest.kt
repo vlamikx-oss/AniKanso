@@ -10,7 +10,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,7 +32,10 @@ import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
+import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
+import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -161,6 +166,27 @@ class AppNavigationTest {
 
         goBack()
         awaitScreen("discover-screen")
+    }
+
+    @Test
+    fun `a link to a genre opens the search with it, and one to a tag with that`() = runComposeUiTest {
+        val graph = sampleGraph()
+        val links = Channel<NavKey>(Channel.BUFFERED)
+        setContent { App(graph, newLinks = links.receiveAsFlow()) }
+        awaitScreen("home-screen")
+
+        links.trySend(GenreSearchKey(MediaType.MANGA, "Slice of Life"))
+        awaitScreen("discover-search-screen")
+        onNodeWithTag("discover-search-field").assertIsNotFocused()
+        onNodeWithContentDescription("Genres & tags: Slice of Life").assertExists()
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("discover-search-result").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        links.trySend(TagSearchKey(MediaType.ANIME, "Food"))
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithContentDescription("Genres & tags: Food").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     /**

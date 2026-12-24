@@ -6,7 +6,6 @@ package dev.vlamikx.anikanso.feature.discover.data
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
 import kotlinx.coroutines.delay
@@ -58,13 +57,12 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
     }
 
     override suspend fun searchMedia(
-        type: MediaType,
-        query: String,
+        search: MediaSearch,
         page: Int,
         showAdult: Boolean,
         lane: Lane,
     ): Result<CataloguePage> {
-        recorded += Call.MediaSearchPage(type, query, page, showAdult, lane, clock.now())
+        recorded += Call.MediaSearchPage(search, page, showAdult, lane, clock.now())
         return next(searchAnswers)
     }
 
@@ -98,8 +96,7 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         ) : Call
 
         data class MediaSearchPage(
-            val type: MediaType,
-            val query: String,
+            val search: MediaSearch,
             val page: Int,
             val showAdult: Boolean,
             val lane: Lane,

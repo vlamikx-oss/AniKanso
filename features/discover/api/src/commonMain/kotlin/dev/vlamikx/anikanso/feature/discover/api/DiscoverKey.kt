@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.discover.api
 
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -34,6 +35,19 @@ data class ChartKey(val chart: Chart) : NavKey
 @SerialName("search")
 data class SearchKey(val type: SearchType) : NavKey
 
+/**
+ * The search on the [type] of media that has [genre], which is AniList's English name for it. Deep link:
+ * `/search-genre/{type}/{genre}`, such as `/search-genre/ANIME/Slice%20of%20Life`.
+ */
+@Serializable
+@SerialName("search-genre")
+data class GenreSearchKey(val type: MediaType, val genre: String) : NavKey
+
+/** The same for a [tag]. Deep link: `/search-tag/{type}/{tag}`, such as `/search-tag/MANGA/Food`. */
+@Serializable
+@SerialName("search-tag")
+data class TagSearchKey(val type: MediaType, val tag: String) : NavKey
+
 /** Registers the Feature's keys. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -45,6 +59,8 @@ object DiscoverNavKeySerializers {
             subclass(DiscoverKey::class, DiscoverKey.serializer())
             subclass(ChartKey::class, ChartKey.serializer())
             subclass(SearchKey::class, SearchKey.serializer())
+            subclass(GenreSearchKey::class, GenreSearchKey.serializer())
+            subclass(TagSearchKey::class, TagSearchKey.serializer())
         }
     }
 }

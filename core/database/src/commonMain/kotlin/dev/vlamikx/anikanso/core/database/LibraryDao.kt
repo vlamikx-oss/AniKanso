@@ -13,6 +13,7 @@ import androidx.room3.Upsert
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 /**
  * The Viewer's Library, for every `data` Layer. Every query that gives out entries joins `media` and takes `showAdult`,
@@ -60,6 +61,16 @@ interface LibraryDao {
     )
     fun entriesInCustomList(type: MediaType, listName: String, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>>
 
+    /** The entries of these media, in no order, whatever their status and lists. */
+    @Transaction
+    @Query(
+        """
+        SELECT library_entry.* FROM library_entry JOIN media ON media.id = library_entry.mediaId
+        WHERE library_entry.mediaId IN (:mediaIds) AND (media.isAdult = 0 OR :showAdult)
+        """,
+    )
+    fun entriesOf(mediaIds: List<Int>, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>>
+
     /** How many entries [entriesWithStatus] has for each status. One without any is missing. */
     @Query(
         """
@@ -85,12 +96,28 @@ interface LibraryDao {
     /** How far the Library is in step with AniList, or null until it was fetched once. */
     @Query("SELECT * FROM library_sync")
     fun sync(): Flow<LibrarySyncEntity?>
+
+    /** How many entries have a Pending edit, a deleted one too, and since when. */
+    @Query(
+        """
+        SELECT COUNT(DISTINCT mediaId) AS count, MIN(editedAt) AS oldestEditedAt, MAX(editedAt) AS lastEditedAt
+        FROM pending_edit
+        """,
+    )
+    fun pendingEdits(): Flow<PendingEditCount>
 }
 
-/** A Library entry and the media it is of. */
+/** A Library entry, the media it is of, and when each field of its Pending edit was changed. */
 data class LibraryEntryWithMedia(
     @Embedded val entry: LibraryEntryEntity,
     @Relation(parentColumns = ["mediaId"], entityColumns = ["id"]) val media: MediaEntity,
+    @Relation(
+        entity = PendingEditEntity::class,
+        parentColumns = ["mediaId"],
+        entityColumns = ["mediaId"],
+        projection = ["editedAt"],
+    )
+    val editedAt: List<Instant>,
 )
 
 /** The [count] of entries with a [status]. */
@@ -98,6 +125,12 @@ data class StatusCount(val status: MediaListStatus, val count: Int)
 
 /** The [count] of entries in the Custom list [listName]. */
 data class CustomListCount(val listName: String, val count: Int)
+
+/**
+ * The [count] of entries with a Pending edit, and when the fields that wait the longest and the shortest were edited, if
+ * any does.
+ */
+data class PendingEditCount(val count: Int, val oldestEditedAt: Instant?, val lastEditedAt: Instant?)
 
 /** Everything the Library's tables hold about one [entry]. Its media's card goes to [CatalogueDao.upsert]. */
 data class LibraryEntryRows(

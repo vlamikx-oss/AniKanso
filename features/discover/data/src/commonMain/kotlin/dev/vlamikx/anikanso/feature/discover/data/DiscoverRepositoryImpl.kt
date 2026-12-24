@@ -34,6 +34,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -99,29 +100,46 @@ internal class DiscoverRepositoryImpl(
         }.map { titles -> titles.map { RankedTitle(rank = it.position + 1, media = it.media.toCard()) } }
 
     override fun search(
-        type: SearchType,
-        query: String,
+        request: SearchRequest,
         onRefreshed: (failure: Throwable?) -> Unit,
-    ): Flow<PagingData<SearchResult>> = pagesByAdult { showAdult ->
-        val label = pagedListLabel("search:$type", showAdult, query)
-        fun media(mediaType: MediaType) =
-            searchList(label) { page -> remote.searchMedia(mediaType, query, page, showAdult) }
-                .pages(onRefreshed) { database.pagedListDao().media(label, showAdult) }
-                .map { found -> found.map<_, SearchResult> { SearchResult.Media(it.position, it.media.toCard()) } }
-
-        // AniList marks no person as adult. The label says the option all the same, as every label does.
-        fun people(kind: PersonKind) = searchList(label) { page -> remote.searchPeople(kind, query, page) }
-            .pages(onRefreshed) { database.pagedListDao().people(label) }
-            .map { found -> found.map<_, SearchResult> { SearchResult.Person(it.position, it.person.toCard()) } }
-
-        when (type) {
-            SearchType.ANIME -> media(MediaType.ANIME)
-            SearchType.MANGA -> media(MediaType.MANGA)
-            SearchType.CHARACTERS -> people(PersonKind.CHARACTER)
-            SearchType.STAFF -> people(PersonKind.STAFF)
-            SearchType.STUDIOS -> people(PersonKind.STUDIO)
-        }
+    ): Flow<PagingData<SearchResult>> = when (request.type) {
+        SearchType.ANIME -> searchMedia(MediaType.ANIME, request, onRefreshed)
+        SearchType.MANGA -> searchMedia(MediaType.MANGA, request, onRefreshed)
+        SearchType.CHARACTERS -> searchPeople(PersonKind.CHARACTER, request, onRefreshed)
+        SearchType.STAFF -> searchPeople(PersonKind.STAFF, request, onRefreshed)
+        SearchType.STUDIOS -> searchPeople(PersonKind.STUDIO, request, onRefreshed)
     }
+
+    /** Another title language is another order from A to Z, and so another list. */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private fun searchMedia(
+        type: MediaType,
+        request: SearchRequest,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<SearchResult>> = options
+        .map { it.displayAdultContent to request.sort.order(it.titleLanguage) }
+        .distinctUntilChanged()
+        .flatMapLatest { (showAdult, order) ->
+            val search = MediaSearch(type, request.query, request.filters, order)
+            val label = search.label(showAdult)
+            searchList(label) { page -> remote.searchMedia(search, page, showAdult) }
+                .pages(onRefreshed) { database.pagedListDao().media(label, showAdult) }
+        }
+        .map { found -> found.map { SearchResult.Media(it.position, it.media.toCard()) } }
+
+    /** AniList marks no person as adult. The label says the option all the same, as every label does. */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private fun searchPeople(
+        kind: PersonKind,
+        request: SearchRequest,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<SearchResult>> = showAdult
+        .flatMapLatest { showAdult ->
+            val label = pagedListLabel("search:${request.type}", showAdult, request.query)
+            searchList(label) { page -> remote.searchPeople(kind, request.query, page) }
+                .pages(onRefreshed) { database.pagedListDao().people(label) }
+        }
+        .map { found -> found.map { SearchResult.Person(it.position, it.person.toCard()) } }
 
     /**
      * The [pages] of the list with or without adult media, whichever is shown. A screen keeps the items it has until
@@ -211,6 +229,23 @@ private fun Season.label(showAdult: Boolean): String = pagedListLabel(
     base = "season:$year:$season",
     showAdult = showAdult,
     filters = mapOf("format" to SeasonFormats.map { it.name }, "sort" to listOf("POPULARITY")),
+)
+
+/** The filters and the order are in the label, so a search with others is another list. */
+private fun MediaSearch.label(showAdult: Boolean): String = pagedListLabel(
+    base = "search:$type",
+    showAdult = showAdult,
+    query = query,
+    filters = mapOf(
+        "format" to filters.formats.map { it.name },
+        "status" to filters.statuses.map { it.name },
+        "from" to listOfNotNull(filters.fromYear?.toString()),
+        "to" to listOfNotNull(filters.toYear?.toString()),
+        "genre" to filters.genres,
+        "tag" to filters.tags,
+        "country" to listOfNotNull(filters.country?.code),
+        "sort" to listOf(order.name),
+    ),
 )
 
 private val ShownType = Setting(

@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.datastore.SettingsStore
 import dev.vlamikx.anikanso.feature.auth.api.KeyringPrompts
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
+import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -18,6 +19,9 @@ interface AppGraph : AppGraphBase {
 
     /** The settings file, where the desktop shell keeps the window's placement (ADR-0057). */
     val settingsStore: SettingsStore
+
+    /** Holds the Viewer's edits that wait to be sent, which the desktop shell sends before it exits. */
+    val libraryOutbox: LibraryOutbox
 
     /** Loads the Chart that the live smoke test asks AniList for. */
     val discoverRepository: DiscoverRepository
