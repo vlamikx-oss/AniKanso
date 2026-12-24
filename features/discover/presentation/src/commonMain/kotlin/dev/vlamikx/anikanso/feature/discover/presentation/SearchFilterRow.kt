@@ -211,7 +211,7 @@ internal fun SearchFilteredPreview() {
         query = "",
         PreviewMedia.mapIndexed { index, media -> SearchResult.Media(index, media) },
         filters = PreviewFilters,
-        // As from the link to a genre, and without a cursor that blinks.
+        // As from the link to a genre.
         focusField = false,
     )
 }
