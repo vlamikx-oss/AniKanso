@@ -25,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** What the app's own client sends for the Library, and what it reads from AniList's JSON. */
 class LibraryOnTheWireTest {
@@ -83,8 +84,8 @@ class LibraryOnTheWireTest {
         engine.enqueue(ScriptedAnswer(body = """{"data":{"SaveMediaListEntry":$SAVED_ENTRY}}"""), times = 3)
 
         val saved = remote.save(EntrySave(entryId = 9, entry, setOf(PendingField.PROGRESS))).getOrThrow()
-        remote.save(EntrySave(entryId = null, entry, setOf(PendingField.STATUS))).getOrThrow()
-        remote.save(EntrySave(entryId = 9, entry, PendingField.entries.toSet())).getOrThrow()
+        assertTrue(remote.save(EntrySave(entryId = null, entry, setOf(PendingField.STATUS))).isSuccess)
+        assertTrue(remote.save(EntrySave(entryId = 9, entry, PendingField.entries.toSet())).isSuccess)
 
         assertEquals(9 to 3, saved.entry.run { entryId to progress })
         assertContains(engine.requests[0].body, """"variables":{"id":9,"progress":3}""")

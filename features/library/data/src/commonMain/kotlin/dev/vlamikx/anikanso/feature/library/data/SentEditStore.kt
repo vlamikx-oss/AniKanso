@@ -50,7 +50,7 @@ internal class SentEditStore(
     suspend fun viewerId(): Int? = database.viewerDao().id()
 
     /** The media with a Pending edit, the one that waits the longest first. */
-    suspend fun waiting(): List<Int> = dao.pendingMediaIds()
+    suspend fun waiting(): List<Int> = dao.pending().map { it.mediaId }.distinct()
 
     /** What the Pending edit of the media [mediaId] is now, about to be sent, or null when there is none. */
     suspend fun next(mediaId: Int): OutgoingEdit? = database.withWriteTransaction {

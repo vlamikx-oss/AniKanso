@@ -226,7 +226,7 @@ class LibraryOutboxImplTest {
                 assertEquals(outcome to emptyList(), eventsOf { flush() })
 
                 assertEquals(2, saves().size)
-                assertEquals(listOf(2, 3), database.libraryEditWriteDao().pendingMediaIds())
+                assertEquals(listOf(2, 3), waitingMedia())
                 assertEquals(4, storedEntry(2).progress)
             }
         }
@@ -318,7 +318,7 @@ class LibraryOutboxImplTest {
         assertEquals(FlushOutcome.SomeLeft to emptyList(), eventsOf { flush() })
 
         assertEquals(listOf(2, 3), saves().map { it.mediaId })
-        assertEquals(listOf(1, 2), database.libraryEditWriteDao().pendingMediaIds())
+        assertEquals(listOf(1, 2), waitingMedia())
     }
 
     @Test
@@ -332,7 +332,7 @@ class LibraryOutboxImplTest {
 
         assertEquals(FlushOutcome.SomeLeft, flush())
 
-        assertEquals(listOf(1), database.libraryEditWriteDao().pendingMediaIds())
+        assertEquals(listOf(1), waitingMedia())
     }
 
     @Test
@@ -543,6 +543,10 @@ class LibraryOutboxImplTest {
         assertEquals(4, storedEntry(1).progress)
         assertEquals(setOf(1), database.storedIds(MediaType.ANIME))
     }
+
+    /** The media with a Pending edit, the one that waits the longest first. */
+    private suspend fun StepTest.waitingMedia(): List<Int> =
+        database.libraryEditWriteDao().pending().map { it.mediaId }.distinct()
 
     /** What was sent after the first fetch. */
     private fun StepTest.sent(): List<Call> = remote.calls.filterNot { it is Call.Chunk }
