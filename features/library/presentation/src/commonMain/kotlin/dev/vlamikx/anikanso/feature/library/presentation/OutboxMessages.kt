@@ -86,7 +86,7 @@ private fun OutboxEvent.toMessage(language: TitleLanguage, bringBack: (SetAside)
 @Composable
 internal fun ConflictMessagesPreview() = EventsPreview(
     OutboxEvent.NewerKept(listOf(PreviewTitle), NothingAside),
-    OutboxEvent.NewerKept(List(3) { PreviewTitle }, NothingAside),
+    OutboxEvent.NewerKept(listOf(PreviewTitle, PreviewTitle, PreviewTitle), NothingAside),
 )
 
 @FormFactorPreviews

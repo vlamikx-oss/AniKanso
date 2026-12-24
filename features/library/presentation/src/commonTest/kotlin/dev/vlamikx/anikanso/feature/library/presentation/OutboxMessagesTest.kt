@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.rem
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.removed_elsewhere
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.use_mine
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -29,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /** What the Viewer is told about the Outbox, and what each button does (ADR-0066). */
+@OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
 class OutboxMessagesTest {
 
     private val outbox = FakeLibraryOutbox()

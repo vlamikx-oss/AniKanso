@@ -51,13 +51,13 @@ sealed interface MessageText {
 }
 
 suspend fun MessageText.load(): String = when (this) {
-    is MessageText.Plain -> getString(resource, *arguments.toTypedArray())
+    is MessageText.Plain -> getString(resource, *Array(arguments.size) { arguments[it] })
     is MessageText.Counted -> getPluralString(resource, count, count)
 }
 
 @Composable
 internal fun MessageText.words(): String = when (this) {
-    is MessageText.Plain -> stringResource(resource, *arguments.toTypedArray())
+    is MessageText.Plain -> stringResource(resource, *Array(arguments.size) { arguments[it] })
     is MessageText.Counted -> pluralStringResource(resource, count, count)
 }
 

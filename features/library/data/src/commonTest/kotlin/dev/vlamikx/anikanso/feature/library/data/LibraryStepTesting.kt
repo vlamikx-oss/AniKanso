@@ -45,8 +45,9 @@ internal class StepTest(
     val pendingEdits: PendingEditStore,
     val actions: LibraryEntryActionsImpl,
     val outbox: LibraryOutboxImpl,
-    val serverClock: FakeServerClock,
 ) {
+    val serverClock: FakeServerClock get() = remote.serverClock
+
     fun answerChunk(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
         remote.enqueueChunk(Result.success(LibraryChunk(entries.toList(), hasNext)))
 
@@ -112,10 +113,9 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
         database.viewerWriteDao().replace(viewer(id = 7))
         val pendingEdits = PendingEditStore(database, clock)
         val actions = LibraryEntryActionsImpl(database, pendingEdits, clock, TestTimeZoneProvider)
-        val serverClock = FakeServerClock()
-        val sender = OutboxSender(remote, SentEditStore(database, store, pendingEdits, clock), serverClock)
+        val sender = OutboxSender(remote, SentEditStore(database, store, pendingEdits, clock), remote.serverClock)
         val outbox = LibraryOutboxImpl(database, sender, SetAsideEdits(database, pendingEdits, clock), dispatchers)
-        StepTest(step, remote, database, pendingEdits, actions, outbox, serverClock).test()
+        StepTest(step, remote, database, pendingEdits, actions, outbox).test()
     } finally {
         database.close()
     }

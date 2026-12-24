@@ -24,7 +24,6 @@ import androidx.compose.ui.layout.WindowInsetsRulers
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
@@ -115,7 +114,7 @@ class AppMessageQueue(private val session: Session) : AppMessages {
         fun add(posted: Posted): Boolean {
             val replaced: (Posted) -> Boolean =
                 { posted.message.replacesSameText && it.message.text == posted.message.text }
-            val before = waiting.getAndUpdate { it?.filterNot(replaced)?.plus(posted) } ?: return false
+            val before = waiting.getAndUpdate { all -> all?.filterNot(replaced)?.plus(posted) } ?: return false
             before.filter(replaced).forEach { it.message.onDismiss() }
             posted.message.owner?.invokeOnCompletion { dropUnless { it !== posted } }
             return true

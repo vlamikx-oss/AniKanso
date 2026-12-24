@@ -51,9 +51,9 @@ private const val LARGE_FONT = 1.5f
 
 /** Every one of [messages] under each other, for a preview. In the app they show one at a time. */
 @Composable
-fun MessagesPreview(messages: List<AppMessage>) {
+fun MessagesPreview(messages: List<AppMessage>, modifier: Modifier = Modifier) {
     AniKansoPreview {
-        Surface(Modifier.fillMaxSize()) {
+        Surface(modifier.fillMaxSize()) {
             Column {
                 messages.forEach { message ->
                     MessageSnackbar(

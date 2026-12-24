@@ -86,7 +86,7 @@ internal class SentEditStore(
                 edits,
                 stored.media.toCard(),
                 tries,
-            ).also { pendingEdits.sending(mediaId, edits.associate { it.field to it.value }) }
+            ).also { pendingEdits.sending(mediaId, edits.associate { edit -> edit.field to edit.value }) }
         }
     }
 
@@ -144,7 +144,8 @@ internal class SentEditStore(
 
     /** AniList no longer has the entry of the [sent] deletion. One that was added again meanwhile is a new one there. */
     suspend fun deleted(viewerId: Int, sent: OutgoingEdit.Deletion): Boolean = settle(viewerId, sent.mediaId) {
-        val addedAgain = dao.entry(sent.mediaId)?.let { it.media.toCard() to EditableEntry(it.entry, lists(sent)) }
+        val lists = dao.customLists(sent.mediaId).toSet()
+        val addedAgain = dao.entry(sent.mediaId)?.let { it.media.toCard() to EditableEntry(it.entry, lists) }
         dao.deletePending(sent.mediaId)
         if (addedAgain != null) {
             val (media, entry) = addedAgain
@@ -207,8 +208,6 @@ internal class SentEditStore(
 
     private suspend fun entry(mediaId: Int): EditableEntry? =
         dao.entry(mediaId)?.let { EditableEntry(it.entry, dao.customLists(mediaId).toSet()) }
-
-    private suspend fun lists(sent: OutgoingEdit) = dao.customLists(sent.mediaId).toSet()
 }
 
 /**
