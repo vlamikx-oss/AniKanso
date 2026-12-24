@@ -30,8 +30,9 @@ import org.jetbrains.compose.resources.ResourcesExtension
  *
  * AboutLibraries reads them from what each target runs on, at build time and without the network. The list and the
  * app's own licence become Compose resources of that target, `files/libraries.json` and `files/app-licence.txt`, and
- * are never committed. The texts of the libraries' licences are, in the module's `aboutlibraries/licenses/`, and
- * `checkLicences` fails when one is missing (`[AF-BUILD-03]`).
+ * are never committed. The texts of the libraries' licences are, in the module's `aboutlibraries/licenses/`, and so are
+ * the copyright notices that go into them, in `aboutlibraries/notices.json`. `checkLicences` fails when one
+ * is missing (`[AF-BUILD-03]`).
  */
 class LicencesConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -65,6 +66,7 @@ class LicencesConventionPlugin : Plugin<Project> {
             val assemble = tasks.register<AssembleLicencesTask>("assemble${suffix}Licences") {
                 // `map` keeps the dependency on the task, which `flatMap` would lose: it isn't the file's own producer.
                 libraries.set(export.map { definitions.get() })
+                notices.set(layout.projectDirectory.file("$CONFIG_FOLDER/$NOTICES_FILE"))
                 appLicence.set(isolated.rootProject.projectDirectory.file(APP_LICENCE))
                 outputDirectory.set(layout.buildDirectory.dir("generated/licences/$platform/composeResources"))
             }
@@ -75,11 +77,16 @@ class LicencesConventionPlugin : Plugin<Project> {
 }
 
 /** Puts a platform's list of libraries and the app's own licence where Compose resources takes them from. */
-@DisableCachingByDefault(because = "It copies two files.")
+@DisableCachingByDefault(because = "It writes two small files.")
 abstract class AssembleLicencesTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val libraries: RegularFileProperty
+
+    /** The libraries' own copyright notices, which go into their licences. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val notices: RegularFileProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -91,12 +98,16 @@ abstract class AssembleLicencesTask : DefaultTask() {
     @TaskAction
     fun assemble() {
         val files = outputDirectory.get().dir("files")
-        libraries.get().asFile.copyTo(files.file("libraries.json").asFile, overwrite = true)
+        val list = withNotices(libraries.get().asFile.readText(), copyrightNotices(notices.get().asFile.readText()))
+        files.file("libraries.json").asFile.apply { parentFile.mkdirs() }.writeText(list)
         appLicence.get().asFile.copyTo(files.file("app-licence.txt").asFile, overwrite = true)
     }
 }
 
 /** AboutLibraries' configuration folder, in the module: its `licenses/` holds one file per licence. */
 internal const val CONFIG_FOLDER = "aboutlibraries"
+
+/** The libraries' own copyright notices, in the same folder. */
+internal const val NOTICES_FILE = "notices.json"
 
 private const val APP_LICENCE = "LICENSES/GPL-3.0-or-later.txt"
