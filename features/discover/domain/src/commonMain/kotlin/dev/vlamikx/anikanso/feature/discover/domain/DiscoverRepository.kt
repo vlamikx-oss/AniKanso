@@ -20,6 +20,9 @@ interface DiscoverRepository {
     /** Keeps [type] as the [shownType]. A failure is an `AppError`, and the type stays what it was. */
     suspend fun setShownType(type: MediaType): Result<Unit>
 
+    /** Whether adult media are shown: the Viewer's adult content option, and never for a Guest. */
+    val showAdult: Flow<Boolean>
+
     /** The language to show titles in: the Viewer's, or a Guest's. */
     val titleLanguage: Flow<TitleLanguage>
 
