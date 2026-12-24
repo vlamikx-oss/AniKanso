@@ -141,6 +141,9 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
   would put the token in the file.
 - **A locked keyring.** Opening the login asks to unlock it again, and no new login is needed if it opens. A login that
   ends with it still locked stores nothing. A prompt after the start holds up no request: they go on without a token.
+- **Prompts wait for the app's window.** The start reads the keyring before the window is there, and KDE's window manager
+  leaves a prompt that opened first behind it, without a sign. So a prompt opens once the window has had the focus, or
+  after 10 seconds without it. An open keyring needs no prompt and is read at once.
 - **Real keyring tests.** `ciDesktopKeyring` runs the store against a headless gnome-keyring on a bus of its own: open,
   started only by the name of KDE's wallet, locked, missing and without a bus. `ciCheck` uses a fake, since it also runs
   on Windows.

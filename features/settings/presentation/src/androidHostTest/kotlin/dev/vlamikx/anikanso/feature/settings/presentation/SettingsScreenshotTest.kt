@@ -17,6 +17,12 @@ class SettingsScreenshotTest : ScreenshotTest() {
     @Test
     fun loggedIn() = captureFormFactors("SettingsScreen_LoggedIn") { SettingsScreenLoggedInPreview() }
 
+    @Test
+    fun offline() = captureFormFactors("SettingsScreen_Offline") { SettingsScreenOfflinePreview() }
+
+    @Test
+    fun lapsed() = captureFormFactors("SettingsScreen_Lapsed") { SettingsScreenLapsedPreview() }
+
     /** Light ignores Pure black, so only the dark windows show it. */
     @Test
     fun pureBlack() = captureFormFactors("SettingsScreen_PureBlack", FormFactorMatrix.filter { it.dark }) {

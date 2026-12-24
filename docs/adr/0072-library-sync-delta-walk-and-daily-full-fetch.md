@@ -1,6 +1,6 @@
 # 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
 
-Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, 2026-12-22 and 2026-12-23 (below)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, 2026-12-22 and twice on 2026-12-23 (below)
 
 ## Context
 The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
@@ -151,3 +151,16 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
   itself keeps off the network, as it does in the background from Android 15 on, counts as offline. So coming back to the
   app retries a Sync that failed there, whatever the 15-minute rule says. The desktop follows its own requests
   (ADR-0071).
+
+## Amendment (2026-12-23): how the 6-hour job runs
+- **The first run comes 6 hours after the job is scheduled.** WorkManager would otherwise run it at once, next to the
+  Sync that the login, or the start of the app, brings.
+- **Every start of the app with a Viewer logged in schedules it too,** keeping the one that is there. So it comes back
+  when it was lost, and an update from a version without it gets it.
+- **Only a temporary failure returns `retry()`.** A refused token, a rejected step and a lapsed Session return
+  `success()`: trying again sooner would change nothing. The retries back off from 5 minutes, doubling.
+  WorkManager's default of 30 seconds is shorter than the pause that the throttle makes after a failure, from 2 to 30
+  minutes (ADR-0073), so a retry would only keep the device awake until the pause ends.
+- **A run that finds a Guest cancels the job.** Logging out does so already, unless the app dies halfway through it.
+- **The Offline sample has no job,** and cancels one that a live build left on the device.
+- **`work-testing` runs on Robolectric** (ADR-0078), so host tests drive the job and its worker.

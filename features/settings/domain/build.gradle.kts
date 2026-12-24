@@ -4,3 +4,12 @@
 plugins {
     id("anikanso.feature.domain")
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // `api`, because the account holds the Viewer options.
+            api(project(":core:model"))
+        }
+    }
+}

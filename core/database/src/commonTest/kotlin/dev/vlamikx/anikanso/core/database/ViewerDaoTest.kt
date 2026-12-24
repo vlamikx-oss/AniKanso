@@ -65,6 +65,33 @@ class ViewerDaoTest {
         )
     }
 
+    @Test
+    fun anOptionChangesAloneAndOnlyForItsViewer() = runViewerTest { database ->
+        val viewers = database.viewerWriteDao()
+        val changes = listOf<Pair<suspend (id: Int) -> Unit, ViewerEntity>>(
+            Pair({
+                viewers.setTitleLanguage(it, TitleLanguage.ENGLISH)
+            }, testViewer.copy(titleLanguage = TitleLanguage.ENGLISH)),
+            Pair(
+                { viewers.setStaffNameLanguage(it, StaffNameLanguage.ROMAJI) },
+                testViewer.copy(staffNameLanguage = StaffNameLanguage.ROMAJI),
+            ),
+            Pair({
+                viewers.setScoreFormat(it, ScoreFormat.POINT_3)
+            }, testViewer.copy(scoreFormat = ScoreFormat.POINT_3)),
+            Pair({ viewers.setDisplayAdultContent(it, false) }, testViewer.copy(displayAdultContent = false)),
+        )
+        for ((change, changed) in changes) {
+            viewers.replace(testViewer)
+
+            change(testViewer.id + 1)
+            assertEquals(testViewer, database.viewerDao().viewer().first())
+
+            change(testViewer.id)
+            assertEquals(changed, database.viewerDao().viewer().first())
+        }
+    }
+
     private fun runViewerTest(test: suspend (AppDatabase) -> Unit) = runTest {
         val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
         test(database)

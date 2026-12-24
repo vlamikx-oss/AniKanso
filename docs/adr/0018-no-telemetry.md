@@ -1,7 +1,7 @@
 # 0018. No crash reporting or telemetry
 
-Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket and on 2026-12-20
-(below)
+Status: accepted (2026-11-03), amended 2026-12-19 by the Privacy policy and release texts ticket, on 2026-12-20 and on
+2026-12-23 (below)
 
 ## Context
 FOSS-first, with F-Droid anti-feature and privacy concerns.
@@ -44,3 +44,7 @@ A third service receives requests: AnimeThemes.moe's API, for an anime's Theme s
 - **What it gets:** the AniList id of the anime whose details are open. It gets no token and no account data.
 - **No `idMal`:** the app sends no MyAnimeList id and contacts no MyAnimeList service.
 - **Disclosure:** `PRIVACY.md` names AnimeThemes.moe under what leaves the device, and About credits it.
+
+## Amendment (2026-12-23): the permission check
+The check is `[AF-RELEASE-09]`, `checkPermissions` in `:app:android`. The Permissions section names each permission in
+backticks: Android's by the short name, such as `INTERNET`, any other in full.
