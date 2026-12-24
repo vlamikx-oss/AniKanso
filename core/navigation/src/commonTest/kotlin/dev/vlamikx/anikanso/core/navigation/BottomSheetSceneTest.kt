@@ -47,15 +47,12 @@ class BottomSheetSceneTest {
     private var dismiss: () -> Unit = {}
     private val hidden = CompletableDeferred<Unit>()
 
-    private val frame = object : SheetFrame {
-        @Composable
-        override fun Sheet(closing: SheetClosing, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-            SideEffect {
-                dismiss = onDismiss
-                closing.with { hidden.await() }
-            }
-            Box(Modifier.testTag("frame")) { content() }
+    private val frame = SheetFrame { closing, onDismiss, content ->
+        SideEffect {
+            dismiss = onDismiss
+            closing.with { hidden.await() }
         }
+        Box(Modifier.testTag("frame")) { content() }
     }
 
     @Test

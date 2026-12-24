@@ -3,7 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.library.presentation
 
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -113,7 +113,10 @@ class EditEntryScreenTest {
     private fun ComposeUiTest.show(state: EditEntryState) {
         setContent {
             val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-            LaunchedEffect(dispatcher) { dispatcher?.addInput(escape) }
+            DisposableEffect(dispatcher) {
+                dispatcher?.addInput(escape)
+                onDispose { dispatcher?.removeInput(escape) }
+            }
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 ModalSheet(onDismiss = { closed++ }) { EditEntryScreen(state, onEvent = { events += it }) }
             }

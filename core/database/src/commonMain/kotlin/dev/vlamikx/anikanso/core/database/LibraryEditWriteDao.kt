@@ -22,14 +22,6 @@ abstract class LibraryEditWriteDao {
     @Query("SELECT listName FROM custom_list_membership WHERE mediaId = :mediaId")
     abstract suspend fun customLists(mediaId: Int): List<String>
 
-    /** What the search reads of the media [mediaId], or null when it isn't in the Library. */
-    @Query("SELECT * FROM library_media WHERE mediaId = :mediaId")
-    abstract suspend fun searched(mediaId: Int): LibraryMediaEntity?
-
-    /** The genres of the media [mediaId], if it is in the Library. */
-    @Query("SELECT genre FROM library_media_genre WHERE mediaId = :mediaId")
-    abstract suspend fun genres(mediaId: Int): List<String>
-
     /** Stores what an edit changed of an entry: its row and its Custom lists. What the search reads stays. */
     @Transaction
     open suspend fun update(entry: LibraryEntryEntity, customLists: Set<String>) {

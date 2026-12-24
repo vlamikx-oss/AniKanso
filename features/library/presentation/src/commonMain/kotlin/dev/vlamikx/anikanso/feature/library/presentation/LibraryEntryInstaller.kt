@@ -28,11 +28,13 @@ internal class LibraryEntryInstaller(private val messages: AppMessages) : EntryI
             LibraryRoute(
                 messages = messages,
                 picks = navigator.picksOf(LibraryKey),
-                onLogIn = { navigator.navigate(LoginKey) },
-                // The app has no screen with the details of an anime or manga to open yet.
-                onOpenMedia = {},
-                onEditEntry = { navigator.navigate(EditEntryKey(it)) },
-                onBrowseDiscover = { navigator.switchTo(DiscoverKey) },
+                open = LibraryLinks(
+                    login = { navigator.navigate(LoginKey) },
+                    // The app has no screen with the details of an anime or manga to open yet.
+                    media = {},
+                    editEntry = { mediaId -> navigator.navigate(EditEntryKey(mediaId)) },
+                    discover = { navigator.switchTo(DiscoverKey) },
+                ),
             )
         }
         entry<EditEntryKey>(metadata = BottomSheet.metadata()) { key ->

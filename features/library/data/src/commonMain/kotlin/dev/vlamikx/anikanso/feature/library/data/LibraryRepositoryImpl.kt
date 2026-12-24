@@ -8,7 +8,6 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryWithMedia
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
-import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues

@@ -5,7 +5,7 @@ package dev.vlamikx.anikanso.app.shared
 
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -295,7 +295,10 @@ class AppNavigationTest {
     @Composable
     private fun AppWithEscape(graph: SampleGraph, links: Channel<NavKey>, modifier: Modifier = Modifier) {
         val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-        LaunchedEffect(dispatcher) { dispatcher?.addInput(escape) }
+        DisposableEffect(dispatcher) {
+            dispatcher?.addInput(escape)
+            onDispose { dispatcher?.removeInput(escape) }
+        }
         App(graph, modifier, newLinks = links.receiveAsFlow())
     }
 

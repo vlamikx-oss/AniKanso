@@ -142,8 +142,8 @@ class LibraryEntryActionsImplTest {
         actions.undoRemove(1)
         assertEquals(entry.edited { copy(progress = 7, notes = "Mine") }.entry, storedEntry(1))
         assertEquals(listOf("First"), database.libraryEditWriteDao().customLists(1))
-        assertEquals(entry.media.genres.toSet(), database.libraryEditWriteDao().genres(1).toSet())
-        assertEquals(entry.synonyms, database.libraryEditWriteDao().searched(1)?.synonyms)
+        assertEquals(entry.media.genres.toSet(), database.libraryDao().genres(1).toSet())
+        assertEquals(entry.synonyms, database.libraryDao().searched(1)?.synonyms)
         assertEquals(edits.toSet(), database.libraryEditWriteDao().pending().toSet())
     }
 

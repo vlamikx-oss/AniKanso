@@ -97,6 +97,14 @@ interface LibraryDao {
     @Query("SELECT * FROM library_sync")
     fun sync(): Flow<LibrarySyncEntity?>
 
+    /** What the search reads of the media [mediaId], or null when it isn't in the Library. */
+    @Query("SELECT * FROM library_media WHERE mediaId = :mediaId")
+    suspend fun searched(mediaId: Int): LibraryMediaEntity?
+
+    /** The genres of the media [mediaId], if it is in the Library. */
+    @Query("SELECT genre FROM library_media_genre WHERE mediaId = :mediaId")
+    suspend fun genres(mediaId: Int): List<String>
+
     /** How many entries have a Pending edit, a deleted one too, and since when, leaving out the ones of [except]. */
     @Query(
         """

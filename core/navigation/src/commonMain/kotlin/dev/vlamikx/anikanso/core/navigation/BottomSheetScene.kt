@@ -62,7 +62,7 @@ class BottomSheetSceneStrategy<T : Any>(private val frame: SheetFrame) : SceneSt
 private class BottomSheetScene<T : Any>(
     private val sheet: NavEntry<T>,
     private val below: List<NavEntry<T>>,
-    private val frame: SheetFrame,
+    frame: SheetFrame,
     private val onBack: () -> Unit,
 ) : OverlayScene<T> {
 

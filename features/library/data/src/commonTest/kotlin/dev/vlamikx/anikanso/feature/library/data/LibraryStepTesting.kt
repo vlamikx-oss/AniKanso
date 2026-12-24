@@ -37,17 +37,25 @@ internal val background =
 /** A Sync that a person asked for. */
 internal val person = background.copy(startedByPerson = true, full = true)
 
+/** What changes the stored entries. */
+internal class Editing(
+    val pendingEdits: PendingEditStore,
+    val actions: LibraryEntryActionsImpl,
+    val entries: EntryRepositoryImpl,
+)
+
 /** The Library step on a real database that has the Viewer 7, with AniList's answers scripted. */
 internal class StepTest(
     val step: LibrarySyncStep,
     val remote: ScriptedLibraryRemoteDataSource,
     val database: AppDatabase,
-    val pendingEdits: PendingEditStore,
-    val actions: LibraryEntryActionsImpl,
-    val entries: EntryRepositoryImpl,
+    private val editing: Editing,
     val outbox: LibraryOutboxImpl,
 ) {
     val serverClock: FakeServerClock get() = remote.serverClock
+    val pendingEdits get() = editing.pendingEdits
+    val actions get() = editing.actions
+    val entries get() = editing.entries
 
     fun answerChunk(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
         remote.enqueueChunk(Result.success(LibraryChunk(entries.toList(), hasNext)))
@@ -122,7 +130,7 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
         val sender = OutboxSender(remote, sent, remote.serverClock)
         val outbox =
             LibraryOutboxImpl(database, sender, SetAsideEdits(database, pendingEdits, clock), removals, dispatchers)
-        StepTest(step, remote, database, pendingEdits, actions, entries, outbox).test()
+        StepTest(step, remote, database, Editing(pendingEdits, actions, entries), outbox).test()
     } finally {
         database.close()
     }

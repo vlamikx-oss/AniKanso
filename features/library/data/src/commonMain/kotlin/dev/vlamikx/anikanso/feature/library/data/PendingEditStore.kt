@@ -122,8 +122,16 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         val viewerId = database.viewerDao().id() ?: return@withWriteTransaction null
         val current = entry(mediaId) ?: return@withWriteTransaction null
         val edits = dao.pending(mediaId)
-        val searched = dao.searched(mediaId) ?: LibraryMediaEntity(mediaId, synonyms = emptyList(), searchText = "")
-        val rows = LibraryEntryRows(current.entry, searched, dao.genres(mediaId).toSet(), current.customLists)
+        val searched =
+            database.libraryDao().searched(mediaId)
+                ?: LibraryMediaEntity(mediaId, synonyms = emptyList(), searchText = "")
+        val rows =
+            LibraryEntryRows(
+                current.entry,
+                searched,
+                database.libraryDao().genres(mediaId).toSet(),
+                current.customLists,
+            )
         dao.deletePending(mediaId)
         val hasId = current.entry.entryId != null
         if (hasId || mediaId in unanswered.value) {

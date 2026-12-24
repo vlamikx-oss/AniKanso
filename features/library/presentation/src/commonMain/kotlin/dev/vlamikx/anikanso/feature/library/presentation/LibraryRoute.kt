@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -25,18 +26,24 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.minutes
 
+/** What the Library leads to. */
+@Immutable
+internal class LibraryLinks(
+    val login: () -> Unit,
+    val media: (mediaId: Int) -> Unit,
+    val editEntry: (mediaId: Int) -> Unit,
+    val discover: () -> Unit,
+)
+
 /**
  * Connects the Library to its ViewModel, and does what its side effects ask for. [picks] is how many times the Library
- * has been picked in the navigation bar or rail.
+ * has been picked in the navigation bar or rail, and [open] is where it leads.
  */
 @Composable
 internal fun LibraryRoute(
     messages: AppMessages,
     picks: Int,
-    onLogIn: () -> Unit,
-    onOpenMedia: (mediaId: Int) -> Unit,
-    onEditEntry: (mediaId: Int) -> Unit,
-    onBrowseDiscover: () -> Unit,
+    open: LibraryLinks,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = metroViewModel(),
 ) {
@@ -47,16 +54,16 @@ internal fun LibraryRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
-            is LibrarySideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+            is LibrarySideEffect.OpenMedia -> open.media(sideEffect.mediaId)
 
-            is LibrarySideEffect.OpenEditEntry -> onEditEntry(sideEffect.mediaId)
+            is LibrarySideEffect.OpenEditEntry -> open.editEntry(sideEffect.mediaId)
 
             is LibrarySideEffect.Completed ->
-                messages.post(sideEffect.toMessage(onRate = { onEditEntry(sideEffect.mediaId) }))
+                messages.post(sideEffect.toMessage(onRate = { open.editEntry(sideEffect.mediaId) }))
 
-            LibrarySideEffect.OpenLogin -> onLogIn()
+            LibrarySideEffect.OpenLogin -> open.login()
 
-            LibrarySideEffect.OpenDiscover -> onBrowseDiscover()
+            LibrarySideEffect.OpenDiscover -> open.discover()
         }
     }
 
