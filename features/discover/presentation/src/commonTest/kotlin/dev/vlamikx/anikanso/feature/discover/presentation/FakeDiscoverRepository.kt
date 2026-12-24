@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +72,9 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     val openSearches = mutableListOf<Pair<SearchType, String>>()
     val found = MutableStateFlow<PagingData<SearchResult>>(PagingData.empty())
 
+    /** Whether a search gives what is [found]. Otherwise it is still reading it. */
+    var searchesAnswer = true
+
     /** Ends a refresh of the last search. */
     var searchRefreshed: (failure: Throwable?) -> Unit = {}
         private set
@@ -86,6 +90,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
                 searches += search
                 openSearches += search
                 searchRefreshed = onRefreshed
+                if (!searchesAnswer) awaitCancellation()
             }
             .onCompletion { openSearches -= search }
     }

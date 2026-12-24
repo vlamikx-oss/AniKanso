@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import androidx.paging.LoadState
 import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.ListLayout
@@ -129,6 +130,29 @@ class SearchViewModelTest {
 
         assertEquals(SearchType.STUDIOS, viewModel.state.value.type)
         assertEquals(emptyList(), repository.searches)
+    }
+
+    /** Adult content may be turned off before the next search has read anything, and it wouldn't know of these. */
+    @Test
+    fun whatTheSearchBeforeFoundIsGoneBeforeTheNextOneAnswers() = runViewModelTest {
+        repository.found.value = PagingData.from(listOf(SearchResult.Media(0, media(7))))
+        viewModel.onEvent(SearchEvent.Submitted("title"))
+
+        showPaged(viewModel.results) {
+            runUntilIdle()
+            assertEquals(1, items.size)
+
+            repository.searchesAnswer = false
+            viewModel.onEvent(SearchEvent.Submitted("another"))
+            runUntilIdle()
+            assertEquals(emptyList(), items)
+            assertEquals(LoadState.Loading, loadStates.refresh)
+
+            repository.searchesAnswer = true
+            viewModel.onEvent(SearchEvent.TypePicked(SearchType.MANGA))
+            runUntilIdle()
+            assertEquals(1, items.size)
+        }
     }
 
     @Test

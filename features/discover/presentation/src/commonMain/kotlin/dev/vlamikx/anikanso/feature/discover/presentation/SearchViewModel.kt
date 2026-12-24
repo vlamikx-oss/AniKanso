@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -47,12 +48,19 @@ internal class SearchViewModel(
     /** Waits for the typing to stop. */
     private var pause: Job? = null
 
-    /** What was found. A newer search ends the one before it, along with the request it may wait for. */
+    /**
+     * What was found. A newer search ends the one before it, along with the request it may wait for, and first takes away
+     * what that one found: a screen keeps the items it has until it is told of others.
+     */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     val results: Flow<PagingData<SearchResult>> = state.map { it.type to it.query }
         .distinctUntilChanged()
         .flatMapLatest { (type, query) ->
-            if (query.isEmpty()) flowOf(NothingYet) else repository.search(type, query, ::onRefreshed)
+            if (query.isEmpty()) {
+                flowOf(NothingYet)
+            } else {
+                repository.search(type, query, ::onRefreshed).onStart { emit(NothingYet) }
+            }
         }
         .cachedIn(viewModelScope)
 
