@@ -14,10 +14,12 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.FakeSync
+import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
@@ -34,6 +36,7 @@ import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -54,6 +57,8 @@ class LibraryViewModelTest {
     private val actions = FakeLibraryEntryActions()
     private val outbox = FakeLibraryOutbox()
     private val sync = FakeSync()
+    private val posted = mutableListOf<AppMessage>()
+    private var removal: EntryRemoval? = null
 
     private val watching = libraryRow(id = 1, MediaListStatus.CURRENT)
     private val planned = libraryRow(id = 2, MediaListStatus.PLANNING)
@@ -440,6 +445,33 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun undoingARemovalBringsTheRowBackEvenAfterTheRowsWereReadAnew() {
+        val second = libraryRow(id = 4, MediaListStatus.CURRENT)
+        // Whether a Sync finishes before the undo, and the order after it.
+        for ((syncs, shown) in listOf(false to listOf(1, 4), true to listOf(4, 1))) {
+            sync.status.value = SyncStatus()
+            posted.clear()
+            removal = null
+            runViewModelTest {
+                repository.rows.value = listOf(watching, second)
+                val viewModel = openViewModel()
+
+                removal().remove(mediaId = 1, title = "Title 1")
+                repository.rows.value = listOf(second)
+                runCurrent()
+                if (syncs) sync.status.value = SyncStatus(lastOutcome = SyncOutcome.Done, lastFinishedAt = TestStart)
+                runCurrent()
+                assertEquals(listOf(4), viewModel.page.shownIds)
+
+                repository.rows.value = listOf(second, watching)
+                checkNotNull(posted.single().action).run()
+                runCurrent()
+                assertEquals(shown, viewModel.page.shownIds)
+            }
+        }
+    }
+
+    @Test
     fun whatIsNoNewVisitLeavesTheRows() = runViewModelTest {
         val viewModel = openWithAChangedRow()
 
@@ -533,9 +565,16 @@ class LibraryViewModelTest {
         return viewModel
     }
 
+    /** The one of this test's scope. */
+    private fun TestScope.removal(): EntryRemoval = removal ?: EntryRemoval(
+        actions,
+        { posted += it },
+        TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+    ).also { removal = it }
+
     private fun TestScope.openViewModel(): LibraryViewModel = LibraryViewModel(
         session,
-        OpenLibraryPage(repository, settings, sync),
+        OpenLibraryPage(repository, settings, sync, removal()),
         deviceSettings,
         LibraryEdits(actions, outbox, testClock()),
         sync,
