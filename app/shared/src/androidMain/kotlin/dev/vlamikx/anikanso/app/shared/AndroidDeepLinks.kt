@@ -3,10 +3,11 @@
 
 package dev.vlamikx.anikanso.app.shared
 
-import android.app.Activity
 import android.content.Intent
+import android.os.Bundle
 import android.view.View
 import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,13 +19,17 @@ import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.transform
 
 /**
- * The deep links [activity] receives, such as `anikanso://app/character/42` (ADR-0033). [scheme] and [host] are the ones
- * the manifest's intent filter declares. Create one in each `onCreate`, and pass it to [App].
+ * The deep links [activity] receives, such as `anikanso://app/character/42` (ADR-0033). [scheme] and [host] are the
+ * ones the manifest's intent filter declares. Create one in each `onCreate`, after `super.onCreate`, and pass it to [App].
+ *
+ * The system may recreate the activity before the app has read its settings and drawn anything. There is no back stack
+ * to save by then, so saved state doesn't mean that the link was opened.
  */
 class AndroidDeepLinks(
-    private val activity: Activity,
+    activity: ComponentActivity,
     graph: AppGraphBase,
     private val scheme: String,
     private val host: String,
@@ -33,21 +38,33 @@ class AndroidDeepLinks(
     private val codec = DeepLinkCodec(graph.navKeySerializers)
     private val arrived = Channel<NavKey>(Channel.CONFLATED)
 
-    /**
-     * The link in the activity's intent, also when the activity is recreated. A restored back stack ignores it, and the
-     * saved state alone doesn't tell whether there is one: an activity recreated before the app first drew saved none.
-     */
+    /** The link that arrived last, until the app has opened it. It is saved with the activity. */
+    private var waiting: NavKey? = null
+
+    /** The link that started the activity, also when it is recreated: a back stack that is restored ignores it. */
     internal val openedLink: NavKey? = read(activity.intent)
 
-    internal val newLinks: Flow<NavKey> = arrived.receiveAsFlow()
+    /** The links to open on the back stack there is. */
+    internal val newLinks: Flow<NavKey> = arrived.receiveAsFlow().transform { link ->
+        emit(link)
+        waiting = null
+    }
 
-    /**
-     * Call from `onNewIntent`, which a `singleTop` activity gets for a link that arrives while it runs. The activity
-     * keeps the link's intent, for when it is recreated before the app could open the link.
-     */
+    init {
+        val saved = activity.savedStateRegistry
+        saved.consumeRestoredStateForKey(WAITING_LINK)?.getString(WAITING_LINK)?.let(codec::decode)?.let(::open)
+        saved.registerSavedStateProvider(WAITING_LINK) {
+            Bundle().apply { waiting?.let { putString(WAITING_LINK, codec.encode(it)) } }
+        }
+    }
+
+    /** Call from `onNewIntent`, which a `singleTop` activity gets for a link that arrives while it exists. */
     fun arrived(intent: Intent) {
-        val link = read(intent) ?: return
-        activity.intent = intent
+        read(intent)?.let(::open)
+    }
+
+    private fun open(link: NavKey) {
+        waiting = link
         arrived.trySend(link)
     }
 
@@ -65,6 +82,9 @@ class AndroidDeepLinks(
         return uri.encodedPath?.let(codec::decode)
     }
 }
+
+/** Where the activity's saved state has the path of the link that waits to be opened. */
+private const val WAITING_LINK = "dev.vlamikx.anikanso.waitingLink"
 
 /**
  * The whole app on Android, opened on the screens [deepLinks] link to. Its test tags are resource IDs too, which is how

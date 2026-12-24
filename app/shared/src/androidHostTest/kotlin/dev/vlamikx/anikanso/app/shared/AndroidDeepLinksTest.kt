@@ -102,11 +102,26 @@ class AndroidDeepLinksTest {
 
     @Test
     fun `a link that arrives before the first frame survives a recreation too`() {
-        val activity = open(link("/settings")).newIntent(link("/library")).recreated()
+        val activity = open(link("/library")).newIntent(link("/settings")).recreated()
 
         app.start()
 
-        assertEquals(listOf<NavKey>(LibraryKey, HomeKey), activity.wayBack())
+        assertEquals(listOf<NavKey>(SettingsKey, LibraryKey, HomeKey), activity.wayBack())
+    }
+
+    /** The system then restores the activity, with its back stacks, and gives it the link as a new intent. */
+    @Test
+    fun `a link that starts the app's process again survives an early recreation and opens once`() {
+        app.start()
+        var activity = open(link("/library"))
+        app.stop()
+        activity = activity.afterProcessDeath().newIntent(link("/settings")).recreated().afterProcessDeath()
+
+        app.start()
+        assertEquals(listOf<NavKey>(SettingsKey, LibraryKey, HomeKey), activity.wayBack())
+
+        activity.recreated()
+        assertEquals(listOf<NavKey>(HomeKey), app.shown)
     }
 
     @Test
@@ -161,18 +176,16 @@ class AndroidDeepLinksTest {
         return controller
     }
 
-    /** What a rotation does: a new activity gets the state the old one saved, and the intent it had by then. */
-    private fun ActivityController<LinkActivity>.recreated() = startedAgain(get().intent)
-
-    /** The same, but the system knows only the intent that first started the activity. */
-    private fun ActivityController<LinkActivity>.afterProcessDeath() = startedAgain(intent)
-
-    private fun ActivityController<LinkActivity>.startedAgain(intent: Intent): ActivityController<LinkActivity> {
+    /** What a rotation does: a new activity gets the intent and the saved state of the old one. */
+    private fun ActivityController<LinkActivity>.recreated(): ActivityController<LinkActivity> {
         val saved = Bundle()
         pause().stop().saveInstanceState(saved).destroy()
         idle()
         return open(intent, saved)
     }
+
+    /** To the activity the end of the process is no different. [LinkApp.stop] is the rest of it. */
+    private fun ActivityController<LinkActivity>.afterProcessDeath() = recreated()
 
     /** The screen that is open, and those that Back leads to. */
     private fun ActivityController<LinkActivity>.wayBack(): List<NavKey> = buildList {
@@ -191,7 +204,7 @@ private lateinit var app: LinkApp
 
 private class LinkApp(context: Context) {
 
-    private val started = CompletableDeferred<Unit>()
+    private var started = CompletableDeferred<Unit>()
 
     /** The screens drawn right now. */
     val shown = mutableListOf<NavKey>()
@@ -207,11 +220,11 @@ private class LinkApp(context: Context) {
     val graph: AppGraphBase = object : AppGraphBase by sample {
         override val entryInstallers = setOf(
             EntryInstaller {
-                entry<HomeKey> { Page(it) }
-                entry<DiscoverKey> { Page(it) }
-                entry<ProfileKey> { Page(it) }
-                entry<LibraryKey> { Page(it) }
-                entry<SettingsKey> { Page(it) }
+                entry<HomeKey> { key -> Page(key) }
+                entry<DiscoverKey> { key -> Page(key) }
+                entry<ProfileKey> { key -> Page(key) }
+                entry<LibraryKey> { key -> Page(key) }
+                entry<SettingsKey> { key -> Page(key) }
             },
         )
 
@@ -229,10 +242,15 @@ private class LinkApp(context: Context) {
         }
     }
 
-    /** The settings and the Session are read, so there is something to draw from now on. */
+    /** The Session is known, so there is something to draw from now on. */
     fun start() {
         started.complete(Unit)
         idle()
+    }
+
+    /** The Session has to be read again, as in a new process. */
+    fun stop() {
+        started = CompletableDeferred()
     }
 
     @Composable
