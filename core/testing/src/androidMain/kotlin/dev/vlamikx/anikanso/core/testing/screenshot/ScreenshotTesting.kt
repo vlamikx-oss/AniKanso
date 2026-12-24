@@ -7,6 +7,8 @@ package dev.vlamikx.anikanso.core.testing.screenshot
 
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -40,7 +42,7 @@ abstract class ScreenshotTest
  * Captures [content] in every window of [variants], one image each, named `<name>_<variant>.png`. Pass a screen's
  * `@FormFactorPreviews` function as [content], so the previews and the goldens show the same thing.
  * [inspectionMode] draws it as Android Studio's preview does, where a test gives the pictures to Coil's preview handler
- * instead of loading them.
+ * instead of loading them. A text cursor doesn't blink, or whether an image has it would depend on its timing.
  *
  * Roborazzi captures nothing in a plain test run: `recordRoborazziAndroidHostTest` records the goldens, and
  * `verifyRoborazziAndroidHostTest`, which `ciCheck` runs, compares with them.
@@ -55,7 +57,7 @@ fun captureFormFactors(
         captureRoboImage(
             file = File(roborazziSystemPropertyOutputDirectory(), "${name}_${variant.name}.png"),
             roborazziComposeOptions = variant.toComposeOptions(inspectionMode),
-            content = content,
+            content = { CompositionLocalProvider(LocalCursorBlinkEnabled provides false, content = content) },
         )
     }
 }
