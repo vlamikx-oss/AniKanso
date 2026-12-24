@@ -28,9 +28,10 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun MessageSnackbar(text: String, action: String?, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    val largeFont = LocalDensity.current.fontScale >= LARGE_FONT
     Snackbar(
         modifier = modifier.padding(SnackbarMargin),
-        actionOnNewLine = LocalDensity.current.fontScale >= LARGE_FONT,
+        actionOnNewLine = largeFont,
         action = action?.let {
             {
                 TextButton(
@@ -40,7 +41,8 @@ fun MessageSnackbar(text: String, action: String?, onAction: () -> Unit, modifie
                 ) { Text(it) }
             }
         },
-    ) { Text(text) }
+        // Its own margins are for one or two lines of small text.
+    ) { Text(text, if (largeFont) Modifier.padding(vertical = 8.dp) else Modifier) }
 }
 
 private val SnackbarMargin = 12.dp
