@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.InMemorySessionFile
 import dev.vlamikx.anikanso.core.testing.TestStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.purejava.secret.api.Collection
@@ -23,6 +24,7 @@ import kotlin.time.Duration.Companion.hours
  * The token store on a real keyring that is locked. `./gradlew ciDesktopKeyring` starts one for this class alone, since
  * nothing there can show the prompt that would open it again. That counts as a user who dismisses it.
  */
+@OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
 class LockedSecretServiceTest {
 
     private val first = token(viewerId = 7, expiresAt = TestStart + 1.hours)

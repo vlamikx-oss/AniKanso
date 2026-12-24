@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.auth.data
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -12,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
 class KeyringPromptGateTest {
 
     private val gate = KeyringPromptGate()
