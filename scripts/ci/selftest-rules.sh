@@ -333,6 +333,11 @@ printf '#!/bin/sh\necho "java.lang.NoClassDefFoundError: java/sql/Date" >&2\nexi
     >"$desktop/AniKanso/bin/AniKanso"
 chmod +x "$desktop/bin/xvfb-run" "$desktop/bin/dbus-run-session" "$desktop/AniKanso/bin/AniKanso"
 expect AF-RELEASE-06 "the packaged desktop app exited with code 1"
+# A release's budget is planted with an app that says it drew Home a millisecond too late.
+mkdir -p "$desktop/slow/bin"
+printf '#!/bin/sh\necho "anikanso: smoke test: Home drawn in 1501 ms"\n' >"$desktop/slow/bin/AniKanso"
+chmod +x "$desktop/slow/bin/AniKanso"
+expect AF-RELEASE-10 "draws Home in a median of 1501 ms, over 1500 ms"
 
 # The workflow rules: a step with inline logic and an unpinned action, planted in verify.yml.
 awk '{ print } /^ *- run: scripts\/ci\/lint-workflows.sh$/ {
@@ -427,6 +432,13 @@ echo "Running the desktop smoke test against an app that dies at start …"
 if PATH="$desktop/bin:$PATH" "$work/scripts/ci/desktop-smoke.sh" "$desktop/AniKanso" "$desktop/work" \
     >>"$log" 2>&1; then
     echo "FAIL  the desktop smoke test passed with an app that dies at start"
+    exit 1
+fi
+
+echo "Timing a desktop app over the budget of a release …"
+if PATH="$desktop/bin:$PATH" OFFLINE_SAMPLE=true FAIL_OVER_BUDGET=true "$work/scripts/ci/desktop-smoke.sh" \
+    "$desktop/slow" "$desktop/work" >>"$log" 2>&1; then
+    echo "FAIL  the desktop smoke test passed an app over the budget"
     exit 1
 fi
 

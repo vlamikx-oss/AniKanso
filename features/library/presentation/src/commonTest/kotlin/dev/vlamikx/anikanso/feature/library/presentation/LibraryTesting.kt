@@ -16,6 +16,8 @@ import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySettings
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.coroutines.flow.Flow
@@ -29,20 +31,27 @@ internal class FakeLibraryRepository : LibraryRepository {
 
     override val titleLanguage = MutableStateFlow(TitleLanguage.ENGLISH)
 
-    override fun page(type: MediaType, tab: LibraryTab?, held: List<Int>?): Flow<LibraryPage?> = rows.map { all ->
-        all?.filter { it.media.type == type }?.let { ofType ->
-            val tabs = (ofType.groupingBy { it.status }.eachCount() + heldTab(ofType, tab, held))
-                .map { (status, count) -> TabCount(LibraryTab.Status(status), count) }
-            val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
-            LibraryPage(
-                tabs = tabs,
-                selected = selected,
-                rows = held?.mapNotNull { id -> ofType.firstOrNull { it.media.id == id } }
-                    ?: ofType.filter { LibraryTab.Status(it.status) == selected },
-                titleLanguage = TitleLanguage.ENGLISH,
-                scoreFormat = ScoreFormat.POINT_5,
-            )
+    override fun page(type: MediaType, tab: LibraryTab?, sort: LibrarySort, held: List<Int>?): Flow<LibraryPage?> =
+        rows.map { all ->
+            all?.filter { it.media.type == type }?.let { ofType ->
+                val tabs = (ofType.groupingBy { it.status }.eachCount() + heldTab(ofType, tab, held))
+                    .map { (status, count) -> TabCount(LibraryTab.Status(status), count) }
+                val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
+                LibraryPage(
+                    tabs = tabs,
+                    selected = selected,
+                    rows = held?.mapNotNull { id -> ofType.firstOrNull { it.media.id == id } }
+                        ?: ofType.filter { LibraryTab.Status(it.status) == selected }.sortedFor(sort),
+                    titleLanguage = TitleLanguage.ENGLISH,
+                    scoreFormat = ScoreFormat.POINT_5,
+                )
+            }
         }
+
+    /** Sorted by score only, the highest first, and otherwise as they are. Reversing works for each. */
+    private fun List<LibraryRow>.sortedFor(sort: LibrarySort): List<LibraryRow> {
+        val sorted = if (sort.by == LibrarySortKey.SCORE) sortedByDescending { it.scoreRaw } else this
+        return if (sort.reversed) sorted.reversed() else sorted
     }
 
     /** The open tab with no entry left, which stays while its rows are held. */
@@ -66,6 +75,11 @@ internal class FakeLibrarySettings(stored: LibrarySelection = LibrarySelection()
 
     override suspend fun setTab(type: MediaType, tab: LibraryTab): Result<Unit> {
         selection.value = selection.value.copy(tabs = selection.value.tabs + (type to tab))
+        return Result.success(Unit)
+    }
+
+    override suspend fun setSort(sort: LibrarySort): Result<Unit> {
+        selection.value = selection.value.copy(sort = sort)
         return Result.success(Unit)
     }
 }

@@ -7,6 +7,8 @@ import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.collections.immutable.ImmutableList
@@ -26,6 +28,8 @@ internal sealed interface LibraryState {
         val lapsed: Boolean = false,
         /** What the switch shows. Null until the type last used has been read. */
         val type: MediaType? = null,
+        /** What the rows of every tab are sorted by. */
+        val sort: LibrarySort = LibrarySort(),
         val layout: ListLayout = ListLayout.Standard,
         val content: LibraryContent = LibraryContent.Loading,
         /** While someone waits for the Sync they asked for. */
@@ -62,6 +66,12 @@ internal sealed interface LibraryEvent {
     data class TypePicked(val type: MediaType) : LibraryEvent
 
     data class TabPicked(val tab: LibraryTab) : LibraryEvent
+
+    /** Sorts by [key], or the other way round when the rows are already sorted by it. */
+    data class SortPicked(val key: LibrarySortKey) : LibraryEvent
+
+    /** Draws every list of the app in this [layout]. */
+    data class LayoutPicked(val layout: ListLayout) : LibraryEvent
 
     data class TitleClicked(val mediaId: Int) : LibraryEvent
 

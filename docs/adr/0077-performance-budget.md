@@ -1,6 +1,6 @@
 # 0077. The performance budget: startup, profiles, images, a blur on minSdk 31 and a desktop AOT cache
 
-Status: accepted (2026-12-19), amended 2026-12-19 by ADR-0078 and on 2026-12-20 (below)
+Status: accepted (2026-12-19), amended 2026-12-19 by ADR-0078 and on 2026-12-20 and 2026-12-24 (below)
 
 ## Context
 The brief promises "a simpler, faster AniList client". Nothing in the template measures or holds that:
@@ -173,3 +173,26 @@ AniList stores images at these sizes:
   aren't checked for reproducibility (ADR-0045), so the `.tar.gz`, `.deb` and `.rpm` keep them. `ciRelease` starts
   each package once with `-XX:AOTMode=on`.
 - **Rule ids.** The desktop budget is `[AF-RELEASE-10]`, and the stale-profile check is `[AF-RELEASE-11]`.
+
+## Amendment (2026-12-24): how the packages keep the timestamps, and what the cache brings
+- **One fixed timestamp.** `jpackage` doesn't keep timestamps: it copies the app folder into the `.deb` and the `.rpm`,
+  and the copies are as old as the build. The JVM then refused the cache in both, so an installed app would have
+  started without it, with nothing but a warning in its output.
+  - Packaging now gives every file of the app folder the date 2020-01-01 before the training run.
+  - `dpkg-deb` and `rpmbuild` set each newer timestamp back to that date, which `SOURCE_DATE_EPOCH` tells them.
+  - The Compose plugin passes no environment to `jpackage`. So the two package tasks run a small script that sets it
+    and starts the real `jpackage`.
+  - The `.tar.gz` keeps the timestamps as they are.
+- **Only a release is checked for this.** `ciRelease` starts the app from each package, unpacked. A pull request builds
+  no packages, so there `ciDesktopSmoke` starts the app folder alone.
+- **The display.** `scripts/ci/gradle-with-display.sh` runs Gradle under xvfb, in a D-Bus session of its own, so the
+  training run never meets the user's keyring. Without a display, packaging stops with a message that names it.
+- **Timed alone.** In the same build, `ciDesktopSmoke` runs after the Android app and the packages are built, so a
+  compiler next to it can't make a release miss the budget.
+- **What it brings.** In an Ubuntu 26.04 container with four processors, Home is drawn in a median of 630 ms with the
+  cache and 2,030 ms without it. The app folder is 256 MB, and the cache is 70 MB of it.
+- **Rejected:**
+  - Setting the timestamps again when the package is installed: it needs jpackage's own install scripts replaced, and
+    an unpacked package would still start without the cache.
+  - Building the `.deb` and the `.rpm` again from the first ones, with the timestamps restored: RPM has no tool for it.
+  - Our own `jpackage` tasks in place of the plugin's: they would repeat all of its options.

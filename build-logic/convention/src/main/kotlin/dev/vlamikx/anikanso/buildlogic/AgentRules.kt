@@ -324,10 +324,13 @@ internal enum class AgentRule(
     RELEASE_06(
         "AF-RELEASE-06",
         "The packaged desktop app, started with `--smoke-test` on a virtual display, draws Home and exits with " +
-            "code 0. With `--smoke-test=live`, it also loads Discover's first Chart from AniList.",
+            "code 0, with its AOT cache in use. With `--smoke-test=live`, it also loads Discover's first Chart from " +
+            "AniList. In a release, it starts from the unpacked `.deb`, `.rpm` and `.tar.gz` too.",
         "read the app's output for the error; for a missing java.* or jdk.* class, add the module that " +
-            "`:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt",
-        "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify` and in `ciRelease`",
+            "`:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt; for an AOT " +
+            "cache that can't be used, build the package again and find what changed its files or their timestamps",
+        "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify` and in `ciRelease`, and " +
+            "`checkDesktopPackages` (`scripts/ci/desktop-packages.sh`), in `ciRelease`",
         "0049-desktop-testing.md",
     ),
     RELEASE_07(
@@ -352,6 +355,15 @@ internal enum class AgentRule(
         "add a row for it to the table, with what the app needs it for",
         "`checkPermissions` in `:app:android`, on the release variant's merged manifest",
         "0018-no-telemetry.md",
+    ),
+    RELEASE_10(
+        "AF-RELEASE-10",
+        "The packaged desktop app of a release draws Home within 1.5 s of its start, as the median of five starts.",
+        "compare the job summaries of earlier runs to find the change that made the start slower, and make it " +
+            "faster; when only this run is slow, run it again",
+        "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `ciRelease`; in `verify` it only " +
+            "writes the time to the job summary",
+        "0077-performance-budget.md",
     ),
     CI_01(
         "AF-CI-01",

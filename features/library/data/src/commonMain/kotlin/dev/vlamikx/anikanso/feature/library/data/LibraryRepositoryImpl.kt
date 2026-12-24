@@ -13,10 +13,10 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.model.airedEpisodes
-import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import dev.zacsweers.metro.AppScope
@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlin.time.Instant
 
 /** Reads the Library from the tables that its Sync fills. */
 @ContributesBinding(AppScope::class)
@@ -45,11 +44,16 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
 
     /** It reads the entries only once there was a full fetch, so an empty page always means an empty Library. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    override fun page(type: MediaType, tab: LibraryTab?, held: List<Int>?): Flow<LibraryPage?> =
+    override fun page(
+        type: MediaType,
+        tab: LibraryTab?,
+        sort: LibrarySort,
+        held: List<Int>?,
+    ): Flow<LibraryPage?> =
         library.sync().map { it != null }.distinctUntilChanged().flatMapLatest { fetchedOnce ->
             if (fetchedOnce) {
                 database.viewerDao().optionValues().flatMapLatest { options ->
-                    storedPage(type, tab, held, options)
+                    storedPage(type, tab, sort, held, options)
                 }
             } else {
                 flowOf(null)
@@ -60,6 +64,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
     private fun storedPage(
         type: MediaType,
         tab: LibraryTab?,
+        sort: LibrarySort,
         held: List<Int>?,
         options: ViewerOptionValues,
     ): Flow<LibraryPage> {
@@ -69,7 +74,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
             val entries = if (held != null && selected == tab) {
                 library.entriesOf(held, showAdult).map { it.inOrderOf(held) }
             } else {
-                entries(type, selected, showAdult).map { it.lastUpdatedFirst(options.titleLanguage) }
+                entries(type, selected, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
             }
             entries.map { inOrder ->
                 LibraryPage(
@@ -131,23 +136,6 @@ private val StatusOrder = listOf(
 private fun List<LibraryEntryWithMedia>.inOrderOf(mediaIds: List<Int>): List<LibraryEntryWithMedia> {
     val byMedia = associateBy { it.entry.mediaId }
     return mediaIds.mapNotNull { byMedia[it] }
-}
-
-/**
- * When this entry last changed, on AniList or here in a Pending edit, or null when AniList doesn't know. An edit counts
- * by the device's clock.
- */
-private val LibraryEntryWithMedia.lastChangedAt: Instant?
-    get() = (editedAt + listOfNotNull(entry.updatedAt)).maxOrNull()
-
-/** Entries whose time nobody knows come last, and the ones changed at the same time go by title. */
-private fun List<LibraryEntryWithMedia>.lastUpdatedFirst(language: TitleLanguage): List<LibraryEntryWithMedia> {
-    val titles = associate { it.entry.mediaId to fold(it.media.toCard().title.shownIn(language)) }
-    return sortedWith(
-        compareByDescending<LibraryEntryWithMedia> { it.lastChangedAt }
-            .thenBy { titles.getValue(it.entry.mediaId) }
-            .thenBy { it.entry.mediaId },
-    )
 }
 
 private fun LibraryEntryWithMedia.toRow(): LibraryRow {
