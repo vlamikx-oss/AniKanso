@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 
 /**
  * A box with a short number to type over, which a screen reader calls [name]. [onDone] runs when the typing ends: on
@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.max
  */
 @Composable
 internal fun NumberField(
-    text: TextFieldState,
+    text: NumberText,
     name: String,
     input: NumberInput,
     onDone: () -> Unit,
@@ -57,12 +57,13 @@ internal fun NumberField(
     val currentOnDone by rememberUpdatedState(onDone)
     var focused by remember { mutableStateOf(false) }
     // The next digit replaces the number. A frame later, or the click that gave the focus would place the cursor after.
-    SideEffect(focused) { if (focused) text.edit { selectAll() } }
+    SideEffect(focused, text.revision) { if (focused) text.state.edit { selectAll() } }
     DisposableEffect(Unit) { onDispose { if (focused) currentOnDone() } }
 
-    val width = max(MinWidth, with(LocalDensity.current) { style.fontSize.toDp() * WIDEST_NUMBER_EM } + SidePadding * 2)
+    val sidePadding = AniKansoTheme.spacing.small
+    val width = max(MinWidth, with(LocalDensity.current) { style.fontSize.toDp() * WIDEST_NUMBER_EM } + sidePadding * 2)
     BasicTextField(
-        state = text,
+        state = text.state,
         modifier = modifier
             .width(width)
             .semantics { contentDescription = name }
@@ -86,7 +87,7 @@ internal fun NumberField(
                 color = colors.surface.copy(alpha = 0f),
                 border = if (focused) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outline),
             ) {
-                Box(Modifier.heightIn(min = BoxHeight).padding(horizontal = SidePadding), Alignment.Center) { field() }
+                Box(Modifier.heightIn(min = BoxHeight).padding(horizontal = sidePadding), Alignment.Center) { field() }
             }
         },
     )
@@ -109,7 +110,6 @@ internal enum class NumberInput(private val pattern: Regex, val keyboard: Keyboa
 
 private val MinWidth = 76.dp
 private val BoxHeight = 56.dp
-private val SidePadding = 8.dp
 
 /** How wide "100" is, in font sizes. */
 private const val WIDEST_NUMBER_EM = 2f

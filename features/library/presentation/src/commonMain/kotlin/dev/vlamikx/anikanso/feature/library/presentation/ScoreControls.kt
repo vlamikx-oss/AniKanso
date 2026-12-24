@@ -10,17 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,49 +47,42 @@ import kotlin.math.roundToInt
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
- * The control of a Score [format], with the score [shown] in it, or null for none. A screen reader calls it [name].
+ * The control of a Score [format], which shows the score of the [picks]. A screen reader calls it [name].
  * [onPick] gets each score that differs from the one before, once a drag, a held key or typing ends. [brief] leaves out the
  * "/ 10", where a control above has it.
  */
 @Composable
 internal fun ScoreControl(
     format: ScoreFormat,
-    shown: Double?,
+    picks: ScorePicks,
     name: String,
     onPick: (Double) -> Unit,
     brief: Boolean = false,
 ) {
-    // The controls count in whole numbers, which are tenths where the format has those.
-    val perPoint = if (format == ScoreFormat.POINT_10_DECIMAL) TENTHS else 1
-    val stored = shown?.let { (it * perPoint).roundToInt() }
-    val picks = remember(format) { ScorePicks(stored) }
-    SideEffect(stored) { picks.onStored(stored) }
-
-    val score = picks.shown
-    val pick: (Int) -> Unit = { if (picks.pick(it)) onPick(it / perPoint.toDouble()) }
+    val pick: (Int) -> Unit = { picks.pick(it, onPick) }
     when (format) {
-        ScoreFormat.POINT_100 -> HundredPoints(score, name, pick)
-        ScoreFormat.POINT_10_DECIMAL -> TenPointsWithTenths(score, name, brief, pick)
-        ScoreFormat.POINT_10 -> TenPoints(score, name, pick)
-        ScoreFormat.POINT_5 -> Stars(score, pick)
-        ScoreFormat.POINT_3 -> Smileys(score, pick)
+        ScoreFormat.POINT_100 -> HundredPoints(picks, name, pick)
+        ScoreFormat.POINT_10_DECIMAL -> TenPointsWithTenths(picks, name, brief, pick)
+        ScoreFormat.POINT_10 -> TenPoints(picks.shown, name, pick)
+        ScoreFormat.POINT_5 -> Stars(picks.shown, pick)
+        ScoreFormat.POINT_3 -> Smileys(picks.shown, pick)
     }
 }
 
-/** − and + by a whole point around the number, whose tenths can be typed. [score] is in tenths, and so is what is picked. */
+/** − and + by a whole point around the number, whose tenths can be typed. The [picks] are in tenths. */
 @Composable
-private fun TenPointsWithTenths(score: Int?, name: String, brief: Boolean, onPick: (Int) -> Unit) {
+private fun TenPointsWithTenths(picks: ScorePicks, name: String, brief: Boolean, onPick: (Int) -> Unit) {
     val separator = decimalSeparator()
-    val text = remember { TextFieldState(score.tenthsAsText(separator)) }
-    SideEffect(score, separator) { text.setTextAndPlaceCursorAtEnd(score.tenthsAsText(separator)) }
+    val score = picks.shown
+    val text = rememberNumberText(picks, score.tenthsAsText(separator))
 
     // Read when it is needed: what was typed last may not have been drawn yet.
-    fun typed() = text.text.toString().replace(',', '.').toDoubleOrNull()?.let {
+    fun typed() = text.typed.replace(',', '.').toDoubleOrNull()?.let {
         (it * TENTHS).roundToInt()
     }?.coerceAtMost(MAX_SCORE)
 
     fun pick(value: Int) {
-        text.setTextAndPlaceCursorAtEnd(value.takeIf { it > 0 }.tenthsAsText(separator))
+        text.set(value.takeIf { it > 0 }.tenthsAsText(separator))
         onPick(value)
     }
 
@@ -137,7 +126,7 @@ private fun Stars(score: Int?, onPick: (Int) -> Unit) {
                 hint = pluralStringResource(Res.plurals.stars, star, star),
                 selected = star == score,
                 onClick = { onPick(star) },
-                size = DpSize(48.dp, 48.dp),
+                size = StarTarget,
             ) {
                 val filled = star <= (score ?: 0)
                 Icon(
@@ -162,7 +151,7 @@ private fun Smileys(score: Int?, onPick: (Int) -> Unit) {
                 hint = stringResource(word),
                 selected = selected,
                 onClick = { onPick(smiley) },
-                size = DpSize(64.dp, 52.dp),
+                size = SmileyTarget,
                 shape = MaterialTheme.shapes.large,
                 color = if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
             ) {
@@ -213,10 +202,11 @@ private fun Int?.tenthsAsText(separator: String): String = when {
 }
 
 private val StarSize = 28.dp
+private val StarTarget = DpSize(48.dp, 48.dp)
 private val SmileySize = 32.dp
+private val SmileyTarget = DpSize(64.dp, 52.dp)
 
 /** Out of 100, and out of 10 in tenths. */
 internal const val MAX_SCORE = 100
-private const val TENTHS = 10
 private const val FIVE_STARS = 5
 private const val THREE_SMILEYS = 3

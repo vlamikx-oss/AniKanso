@@ -171,6 +171,71 @@ class ScoreRowTest {
     }
 
     @Test
+    fun aPickThatIsNeverStoredGivesWayToTheStoredScore() = runComposeUiTest {
+        storesAtOnce = false
+        show(ScoreState(ScoreFormat.POINT_100, shown = 73.0))
+        press(listOf(Key.Tab, Key.Tab, Key.DirectionRight))
+        field("Score").assertTextEquals("74")
+
+        mainClock.advanceTimeBy(5_000)
+        waitForIdle()
+
+        field("Score").assertTextEquals("73")
+    }
+
+    @Test
+    fun theSameStarsCanBePickedRightAfterClearingThem() = runComposeUiTest {
+        storesAtOnce = false
+        show(ScoreState(ScoreFormat.POINT_5, shown = 4.0))
+
+        onNodeWithContentDescription("Clear score").performClick()
+        onNodeWithContentDescription("4 stars").performClick()
+
+        assertEquals(listOf(null, 4.0), picked)
+    }
+
+    @Test
+    fun theNextDigitAfterEnterStartsANewNumber() = runComposeUiTest {
+        show(ScoreState(ScoreFormat.POINT_100, shown = 73.0))
+        press(listOf(Key.Tab))
+        field("Score").performTextInput("85")
+        press(listOf(Key.Enter))
+        field("Score").performTextInput("9")
+        press(listOf(Key.Enter))
+
+        assertEquals(listOf<Double?>(85.0, 9.0), picked)
+    }
+
+    @Test
+    fun aScoreFromASyncLeavesWhatIsBeingTyped() = runComposeUiTest {
+        val stored = ScoreState(ScoreFormat.POINT_100, shown = 73.0)
+        show(stored)
+        press(listOf(Key.Tab))
+        field("Score").performTextInput("8")
+
+        state = stored.copy(shown = 20.0)
+        waitForIdle()
+        field("Score").performTextInput("5")
+        press(listOf(Key.Enter))
+
+        assertEquals(listOf<Double?>(85.0), picked)
+    }
+
+    @Test
+    fun clearingDropsWhatIsBeingTyped() = runComposeUiTest {
+        show(ScoreState(ScoreFormat.POINT_100, shown = 73.0))
+        press(listOf(Key.Tab))
+        field("Score").performTextInput("8")
+
+        onNodeWithContentDescription("Clear score").performClick()
+        waitForIdle()
+        state = null
+        waitForIdle()
+
+        assertEquals(null, picked.last())
+    }
+
+    @Test
     fun aTapOnTheSliderPicksItsStop() = runComposeUiTest {
         show(ScoreState(ScoreFormat.POINT_10, shown = 7.0))
         slider("Score").performTouchInput { click(percentOffset(0.9f, 0.5f)) }

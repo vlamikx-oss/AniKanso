@@ -47,8 +47,21 @@ internal class RuledEdits(
         val viewer = database.viewerDao().viewer().first() ?: return@withWriteTransaction
         val before = entry.toScore(viewer)
         val after = rule(before)
+        if (after == before) return@withWriteTransaction
+        val scored = entry.copy(scoreRaw = after.raw)
         // Reading the sections can already cap them, and that alone is no edit.
-        if (after != before) save(entry.with(after))
+        val sectionsChanged = after.sections != before.sections
+        save(
+            if (sectionsChanged) {
+                scored.copy(
+                    advancedScores = after.sections.associate {
+                        it.name to it.value
+                    },
+                )
+            } else {
+                scored
+            },
+        )
     }
 
     private suspend fun save(entry: LibraryEntryEntity) {
@@ -87,16 +100,6 @@ internal fun LibraryEntryEntity.toScore(viewer: ViewerEntity) = EntryScore(
         sectionScores(advancedScores, viewer.advancedScoringSections, viewer.scoreFormat)
     } else {
         emptyList()
-    },
-)
-
-/** The sections stay as they are when the Viewer doesn't score by them now. */
-private fun LibraryEntryEntity.with(score: EntryScore) = copy(
-    scoreRaw = score.raw,
-    advancedScores = if (score.sections.isEmpty()) {
-        advancedScores
-    } else {
-        score.sections.associate { it.name to it.value }
     },
 )
 

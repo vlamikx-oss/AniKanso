@@ -126,6 +126,25 @@ class EntryRepositoryImplTest {
     }
 
     @Test
+    fun theOverallScoreLeavesTheSectionsAsTheyAre() = runStepTest {
+        // Given out of 100, and more than out of 10 can show.
+        val given = mapOf("Story" to 85.0, "Audio" to 70.0)
+        fetchAll(
+            libraryEntry(mediaId = 1).edited { copy(advancedScores = given) },
+            libraryEntry(mediaId = 2).edited { copy(advancedScores = emptyMap()) },
+        )
+        scoreBySection(ScoreFormat.POINT_10_DECIMAL)
+
+        entries.pickScore(1, 3.0)
+        entries.pickScore(1, null)
+        entries.pickScore(2, 3.0)
+
+        assertEquals(given, storedEntry(1).advancedScores)
+        assertEquals(emptyMap(), storedEntry(2).advancedScores)
+        assertEquals(setOf(PendingField.SCORE_RAW), pendingEdit(1).keys + pendingEdit(2).keys)
+    }
+
+    @Test
     fun scoringATitleThatWasRemovedChangesNothing() = runStepTest {
         fetchAll(libraryEntry(mediaId = 1))
         actions.remove(1)

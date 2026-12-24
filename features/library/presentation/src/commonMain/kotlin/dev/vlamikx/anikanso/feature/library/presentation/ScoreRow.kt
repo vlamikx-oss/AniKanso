@@ -51,7 +51,11 @@ internal fun ScoreRow(
     modifier: Modifier = Modifier,
 ) {
     val name = stringResource(Res.string.score)
-    Column(modifier.padding(start = 20.dp, end = 12.dp), Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
+    val picks = rememberScorePicks(state.format, state.shown)
+    Column(
+        modifier.padding(start = StartPadding, end = EndPadding),
+        Arrangement.spacedBy(AniKansoTheme.spacing.small),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Hint(name, Modifier.width(IconColumn)) {
                 Icon(
@@ -60,9 +64,11 @@ internal fun ScoreRow(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Box(Modifier.weight(1f)) { ScoreControl(state.format, state.shown, name, onPick) }
+            Box(Modifier.weight(1f)) { ScoreControl(state.format, picks, name, onPick) }
             // Its place stays, so a slider keeps its length.
-            Box(Modifier.size(ClearSize)) { if (state.shown != null) ClearButton(onClick = { onPick(null) }) }
+            Box(Modifier.size(ClearSize)) {
+                if (picks.shown != null) ClearButton(onClick = { picks.pick(0) { onPick(null) } })
+            }
         }
         for (section in state.sections) {
             key(section.name) {
@@ -75,7 +81,7 @@ internal fun ScoreRow(
                     Text(section.name, style = MaterialTheme.typography.bodyLarge)
                     ScoreControl(
                         format = state.format,
-                        shown = section.value.takeIf { it > 0 },
+                        picks = rememberScorePicks(state.format, section.value.takeIf { it > 0 }),
                         name = section.name,
                         onPick = { onPickSection(section.name, it) },
                         brief = true,
@@ -103,6 +109,9 @@ private fun ClearButton(onClick: () -> Unit) {
         }
     }
 }
+
+private val StartPadding = 20.dp
+private val EndPadding = 12.dp
 
 /** The icons of the sheet's rows, and the gap after them. */
 private val IconColumn = 40.dp

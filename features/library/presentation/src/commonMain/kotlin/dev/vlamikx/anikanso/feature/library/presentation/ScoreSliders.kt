@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
@@ -41,12 +39,12 @@ import kotlin.math.roundToInt
 
 /** The score as a number to type over, beside a slider for it. */
 @Composable
-internal fun HundredPoints(score: Int?, name: String, onPick: (Int) -> Unit) {
-    val text = remember { TextFieldState(score.asText()) }
-    SideEffect(score) { text.setTextAndPlaceCursorAtEnd(score.asText()) }
+internal fun HundredPoints(picks: ScorePicks, name: String, onPick: (Int) -> Unit) {
+    val score = picks.shown
+    val text = rememberNumberText(picks, score.asText())
 
     fun pick(value: Int) {
-        text.setTextAndPlaceCursorAtEnd(value.takeIf { it > 0 }.asText())
+        text.set(value.takeIf { it > 0 }.asText())
         onPick(value)
     }
     Row(
@@ -57,13 +55,13 @@ internal fun HundredPoints(score: Int?, name: String, onPick: (Int) -> Unit) {
             text = text,
             name = name,
             input = NumberInput.Whole,
-            onDone = { pick(text.text.toString().toIntOrNull()?.coerceAtMost(MAX_SCORE) ?: score ?: 0) },
+            onDone = { pick(text.typed.toIntOrNull()?.coerceAtMost(MAX_SCORE) ?: score ?: 0) },
         )
         ScoreSlider(
             score = score,
             range = 0..MAX_SCORE,
             name = name,
-            onSlide = { text.setTextAndPlaceCursorAtEnd(it.toString()) },
+            onSlide = { text.set(it.toString()) },
             onPick = ::pick,
         )
     }
@@ -126,11 +124,9 @@ private fun RowScope.ScoreSlider(
     // Closing the sheet with an arrow key still down keeps the score.
     DisposableEffect(Unit) { onDispose { if (sliding) finish() } }
 
-    val state = if (score == null && !sliding) {
-        stringResource(Res.string.no_score)
-    } else {
-        slider.value.roundToInt().toString()
-    }
+    // A score of 0 shows out of 10 for less than one point, where the slider has no stop.
+    val shown = if (sliding) slider.value.roundToInt() else score
+    val state = shown?.toString() ?: stringResource(Res.string.no_score)
     Slider(
         state = slider,
         onValueChange = {
@@ -149,6 +145,14 @@ private fun RowScope.ScoreSlider(
             .pointerHoverIcon(PointerIcon.Hand),
         onValueChangeFinished = { finish() },
     )
+}
+
+/** The [number] of the [picks] as text. A score from elsewhere, such as a Sync, leaves what is being typed. */
+@Composable
+internal fun rememberNumberText(picks: ScorePicks, number: String): NumberText {
+    val text = remember { NumberText(number) }
+    SideEffect(number) { if (picks.isPicked) text.set(number) else text.setUnlessTyping(number) }
+    return text
 }
 
 private fun Int?.asText(): String = this?.toString().orEmpty()
