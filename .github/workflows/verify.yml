@@ -67,6 +67,8 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
       # The shared UI tests run here with no display and no xvfb-run (spike S13).
       - run: ./gradlew --continue ciCheck
+      # A second build must reuse the configuration cache, with the plugin that lists the licences in it (ADR-0076).
+      - run: scripts/ci/check-configuration-cache.sh
       # The AGENTS.md files: their length, and that every rule, path and task they name exists
       # (ADR-0035, ADR-0039). It looks the tasks up with Gradle, so it runs here.
       - run: scripts/ci/check-agent-context.sh

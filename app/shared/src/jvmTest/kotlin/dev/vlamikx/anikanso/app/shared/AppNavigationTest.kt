@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
@@ -95,6 +97,29 @@ class AppNavigationTest {
         awaitScreen("profile-screen")
         goBack()
         awaitScreen("home-screen")
+    }
+
+    /** With the list the build wrote. The Android smoke test follows the same way, by the same tags. */
+    @Test
+    fun `the gear and Licences lead to the libraries of this build`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen("profile-screen")
+        onNodeWithTag("profile-open-settings").performClick()
+        awaitScreen("settings-screen")
+        onNodeWithTag("settings-open-licences").performScrollTo().performClick()
+        awaitScreen("settings-licences-screen")
+
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("AniKanso").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag(
+            "settings-licences-list",
+        ).performScrollToNode(hasText("coil-compose"))
+
+        goBack()
+        awaitScreen("settings-screen")
     }
 
     /** The desktop has no wallpaper colours, so its default is vermilion. */
@@ -237,5 +262,6 @@ private val ScreenTags = listOf(
     "discover-search-screen",
     "profile-screen",
     "settings-screen",
+    "settings-licences-screen",
     "login-screen",
 )

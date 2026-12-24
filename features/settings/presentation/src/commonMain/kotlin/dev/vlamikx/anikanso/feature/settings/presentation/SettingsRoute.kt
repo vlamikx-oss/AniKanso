@@ -38,6 +38,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as CoreRes
 internal fun SettingsRoute(
     onBack: () -> Unit,
     onLogIn: () -> Unit,
+    onOpenLicences: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = metroViewModel(),
 ) {
@@ -54,6 +55,8 @@ internal fun SettingsRoute(
                 SettingsSideEffect.GoBack -> onBack()
 
                 SettingsSideEffect.OpenLogin -> onLogIn()
+
+                SettingsSideEffect.OpenLicences -> onOpenLicences()
 
                 is SettingsSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
 

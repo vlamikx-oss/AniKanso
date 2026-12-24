@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_anilist
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_animethemes
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_copy
+import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_licences
+import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_licences_line
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_privacy_policy
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_report_problem
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_source_code
@@ -34,6 +37,12 @@ internal fun AboutSection(version: String, onEvent: (SettingsEvent) -> Unit) {
         AboutLink.entries.forEach { link ->
             LinkRow(stringResource(link.label), onClick = { onEvent(SettingsEvent.AboutLinkClicked(link)) })
         }
+        PageRow(
+            label = stringResource(Res.string.about_licences),
+            line = stringResource(Res.string.about_licences_line),
+            onClick = { onEvent(SettingsEvent.LicencesClicked) },
+            modifier = Modifier.testTag(TestTags.OPEN_LICENCES),
+        )
         Column(
             modifier = Modifier.padding(AniKansoTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),

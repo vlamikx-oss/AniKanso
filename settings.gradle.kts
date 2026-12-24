@@ -12,12 +12,13 @@ pluginManagement {
             }
         }
         mavenCentral()
-        // Only the toolchain resolver, module-graph-assert and the CycloneDX plugin come from the plugin portal.
-        // Everything else is on Maven Central or Google.
+        // Only the toolchain resolver, module-graph-assert, the CycloneDX plugin and the AboutLibraries plugin come from
+        // the plugin portal. Everything else is on Maven Central or Google.
         gradlePluginPortal {
             content {
                 includeGroupByRegex("org\\.gradle\\.toolchains.*")
                 includeGroup("com.jraska.module.graph.assertion")
+                includeGroup("com.mikepenz.aboutlibraries.plugin")
                 includeGroup("org.cyclonedx")
             }
         }

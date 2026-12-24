@@ -102,6 +102,8 @@ internal class SettingsViewModel(
                 emitSideEffect(SettingsSideEffect.OpenPage(about.urlOf(event.link)))
             }
 
+            SettingsEvent.LicencesClicked -> emitSideEffect(SettingsSideEffect.OpenLicences)
+
             SettingsEvent.LogInClicked -> emitSideEffect(SettingsSideEffect.OpenLogin)
 
             SettingsEvent.BackClicked -> emitSideEffect(SettingsSideEffect.GoBack)

@@ -182,6 +182,16 @@ internal fun LinkRow(label: String, onClick: () -> Unit, modifier: Modifier = Mo
     ) { Text(label) }
 }
 
+/** A row that opens another page of the app. [line] says more about it. */
+@Composable
+internal fun PageRow(label: String, line: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ListItem(
+        supportingContent = { Text(line) },
+        trailingContent = { Icon(AppIcons.Next.painter(), contentDescription = null) },
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+    ) { Text(label) }
+}
+
 /** A fact that a tap copies. [copyLabel] tells a screen reader so. */
 @Composable
 internal fun CopyRow(

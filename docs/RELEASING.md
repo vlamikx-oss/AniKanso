@@ -169,13 +169,14 @@ pinned (ADR-0005).
 R8 shrinks and renames the release, using the libraries' own keep rules and none of ours (ADR-0038). A rule that is
 missing only shows when the minified app runs, so `ciSmoke` runs a Guest's way through it, on live AniList (ADR-0060).
 The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Home with a
-Guest's login card. It then switches to Discover, waits for the first card of its first row, and searches for "Cowboy
-Bebop". Each Feature on the way adds its own step.
+Guest's login card. It then opens Profile, the gear and Licences, and waits for a library's name, switches to Discover,
+waits for the first card of its first row, and searches for "Cowboy Bebop". Each Feature on the way adds its own step.
 
 A step finds screens and controls by their Compose test tags, which are resource IDs on Android: `id: discover-screen`
 is `TestTags.SCREEN` of `features/discover/presentation`. Name a tag `<feature>-<element>`, in kebab case, and keep it
-in the `TestTags` object of its `presentation`; the items of the navigation bar have theirs in `app/shared`. A step asserts AniList's data, never a UI string, so the flow passes in
-any device language, and it waits up to 90 s and ends with a screenshot.
+in the `TestTags` object of its `presentation`; the items of the navigation bar have theirs in `app/shared`.
+A step asserts data, never a UI string, so the flow passes in any device language, and it waits up to 90 s and ends with
+a screenshot.
 
 ```sh
 # With one emulator or device connected (ANDROID_SERIAL picks one of several), and Maestro installed:

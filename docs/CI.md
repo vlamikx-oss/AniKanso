@@ -18,13 +18,15 @@ rewriting the workflow files, nothing else.
 - `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-renovate.sh`, which validates
   `renovate.json5` in the pinned `renovatebot/renovate` image, and `scripts/ci/reuse-lint.sh`, which runs `reuse lint`
   in the pinned `fsfe/reuse` image: every file states its license and copyright (ADR-0061).
-- `check`: `./gradlew --continue ciCheck`, then `scripts/ci/check-agent-context.sh`, which checks the AGENTS.md files:
-  their length, and that every rule ID, path and Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it
-  asks Gradle for the tasks, so it runs in this job). Then `ciAssemble` (the
-  release APK and the desktop app folder), through `scripts/ci/gradle-with-display.sh`, because packaging starts the
-  desktop app once to train its AOT cache (ADR-0077). Then `./gradlew ciDesktopKeyring`, which tests the desktop's
-  token store on a headless gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the
-  packaged desktop app under `xvfb-run`, in a D-Bus session of its own: five times until Home is drawn, whose median
+- `check`: `./gradlew --continue ciCheck`, then `scripts/ci/check-configuration-cache.sh`, which builds the lists of
+  licences twice and expects the second build to reuse the configuration cache (ADR-0076). Then
+  `scripts/ci/check-agent-context.sh`, which checks the AGENTS.md files: their length, and that every rule ID, path and
+  Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it asks Gradle for the tasks, so it runs in
+  this job). Then `ciAssemble` (the release APK and the desktop app folder), through
+  `scripts/ci/gradle-with-display.sh`, because packaging starts the desktop app once to train its AOT
+  cache (ADR-0077). Then `./gradlew ciDesktopKeyring`, which tests the desktop's token store on a headless
+  gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the packaged desktop app under
+  `xvfb-run`, in a D-Bus session of its own: five times until Home is drawn, whose median
   time goes to the job summary and never fails the job, then once more to load Discover's first Chart from AniList
   (ADR-0049, ADR-0077). `scripts/ci/install-keyring.sh` installs what the three need. It uploads the
   reports, test results and the desktop's logs (`reports`), the unsigned release APK with its R8 mapping
@@ -150,6 +152,7 @@ scripts/ci/check-renovate.sh              # needs Docker or Podman
 scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Docker or Podman
 ./gradlew ciCheck ciAssemble              # packaging the desktop app opens its window for a moment
 scripts/ci/gradle-with-display.sh ciAssemble   # the same with no display: needs xvfb-run and dbus-run-session
+scripts/ci/check-configuration-cache.sh   # two short builds; the second must reuse the configuration cache
 scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle skips the task lookup
 ./gradlew ciDesktopKeyring                # Linux only: needs dbus-run-session and gnome-keyring
 ./gradlew ciDesktopSmoke                  # after ciAssemble; needs dbus-run-session, and a display or xvfb-run

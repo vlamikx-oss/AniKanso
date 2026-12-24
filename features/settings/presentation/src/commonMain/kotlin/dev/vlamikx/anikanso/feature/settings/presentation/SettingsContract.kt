@@ -79,6 +79,8 @@ internal sealed interface SettingsEvent {
 
     data class AboutLinkClicked(val link: AboutLink) : SettingsEvent
 
+    data object LicencesClicked : SettingsEvent
+
     data object LogInClicked : SettingsEvent
 
     data object BackClicked : SettingsEvent
@@ -92,6 +94,8 @@ internal sealed interface SettingsSideEffect {
     data object GoBack : SettingsSideEffect
 
     data object OpenLogin : SettingsSideEffect
+
+    data object OpenLicences : SettingsSideEffect
 
     /** Opens a page in the browser. */
     data class OpenPage(val url: String) : SettingsSideEffect

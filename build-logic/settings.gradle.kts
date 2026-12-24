@@ -12,10 +12,11 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        // module-graph-assert and the CycloneDX plugin are published only there.
+        // module-graph-assert, the CycloneDX plugin and the AboutLibraries plugin are published only there.
         gradlePluginPortal {
             content {
                 includeGroup("com.jraska.module.graph.assertion")
+                includeGroup("com.mikepenz.aboutlibraries.plugin")
                 includeGroup("org.cyclonedx")
             }
         }
@@ -23,6 +24,9 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
             from(files("../gradle/libs.versions.toml"))
+        }
+        create("appLibs") {
+            from(files("../gradle/app.versions.toml"))
         }
     }
 }
