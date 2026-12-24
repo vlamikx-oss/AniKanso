@@ -14,7 +14,7 @@ class LogOutScreenshotTest : ScreenshotTest() {
     fun nothingToLose() = captureFormFactors("LogOutScreen") { LogOutPreview() }
 
     @Test
-    fun unsentChanges() = captureFormFactors("LogOutScreen_Unsent") { LogOutUnsentPreview() }
+    fun othersPendingEdits() = captureFormFactors("LogOutScreen_PendingEdits") { LogOutPendingEditsPreview() }
 
     @Test
     fun sending() = captureFormFactors("LogOutScreen_Sending") { LogOutSendingPreview() }

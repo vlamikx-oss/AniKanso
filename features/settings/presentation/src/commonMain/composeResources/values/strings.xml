@@ -38,8 +38,6 @@
     <string name="blur_adult_covers">Blur adult covers</string>
     <!-- Opens the settings on anilist.co in the browser. -->
     <string name="more_on_anilist">More settings on AniList</string>
-    <!-- Asks whether to log out of the app. -->
-    <string name="log_out">Log out</string>
     <!-- One of the options above went back to what it was, with the button "Retry" or "Log in". -->
     <string name="change_failed">Couldn’t save the change</string>
     <string name="change_failed_offline">Couldn’t save the change. You’re offline</string>

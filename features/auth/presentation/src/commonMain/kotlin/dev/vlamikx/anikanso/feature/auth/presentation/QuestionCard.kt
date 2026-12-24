@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.auth.presentation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +65,12 @@ internal fun QuestionCard(
             Column(Modifier.align(Alignment.End).padding(top = AniKansoTheme.spacing.large)) { buttons() }
         }
     }
+}
+
+/** Two buttons side by side. The second moves below the first where the two don't fit, as with a large font. */
+@Composable
+internal fun QuestionButtonRow(buttons: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small, Alignment.End)) { buttons() }
 }
 
 @Composable

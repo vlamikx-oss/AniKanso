@@ -4,7 +4,7 @@
 package dev.vlamikx.anikanso.feature.auth.presentation
 
 import androidx.compose.runtime.Immutable
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 
 // A debug build logs all of these, so none of them may show a token.
 
@@ -13,8 +13,8 @@ import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
 internal data class TokenLoginState(
     val isLoggingIn: Boolean = false,
     val problem: TokenLoginProblem? = null,
-    /** Someone else's changes that the login would delete, which the user is asked about first. */
-    val asksAbout: UnsentChanges? = null,
+    /** Someone else's Pending edits that the login would delete, which the user is asked about first. */
+    val asksAbout: OthersPendingEdits? = null,
 )
 
 /** Why nobody is logged in. */

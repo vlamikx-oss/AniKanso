@@ -29,14 +29,13 @@
     <!-- The dialog that asks whether to log out. “Library” is the user’s list of anime and manga. -->
     <string name="log_out_title">Log out?</string>
     <string name="log_out_line">Your Library stays on AniList; AniKanso deletes its copy on this device.</string>
-    <string name="log_out">Log out</string>
     <string name="cancel">Cancel</string>
     <!-- The same dialog when some changes to the Library haven’t reached AniList yet. -->
-    <plurals name="unsent_title">
+    <plurals name="pending_edits_title">
         <item quantity="one">%1$d change hasn’t synced yet</item>
         <item quantity="other">%1$d changes haven’t synced yet</item>
     </plurals>
-    <plurals name="unsent_line">
+    <plurals name="pending_edits_line">
         <item quantity="one">Send it to AniList first, or log out and lose it.</item>
         <item quantity="other">Send them to AniList first, or log out and lose them.</item>
     </plurals>
@@ -47,7 +46,7 @@
     <!-- Why it didn’t log out: some changes couldn’t be sent. -->
     <string name="sync_failed">Couldn’t send every change</string>
     <!-- Why the changes can’t be sent, with the button "Log in". -->
-    <string name="unsent_logged_out">AniList logged you out. Log in to sync your changes.</string>
+    <string name="pending_edits_logged_out">AniList logged you out. Log in to sync your changes.</string>
     <!-- Someone logs in with another AniList account than the one on this device. %1$s is the new user’s name. -->
     <string name="different_viewer_title">Log in as %1$s?</string>
     <!-- %1$s is the earlier user, %2$d how many of their changes would be lost, and %3$s the new user. -->

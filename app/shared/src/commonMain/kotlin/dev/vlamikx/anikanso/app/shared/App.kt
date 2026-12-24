@@ -13,8 +13,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -65,9 +68,7 @@ import dev.vlamikx.anikanso.feature.settings.presentation.toColorSource
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -96,8 +97,8 @@ fun App(
         ProvideToScreens(graph) {
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
             val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
+            StartOverAtLogout(graph.session, navigator)
             LaunchedEffect(navigator, newLinks) { newLinks.collect(navigator::openLink) }
-            LaunchedEffect(navigator, graph) { graph.session.startOverAtLogout(navigator) }
             val entryProvider = remember(graph, navigator) {
                 entryProvider<NavKey> {
                     graph.entryInstallers.forEach { installer -> with(installer) { install(navigator) } }
@@ -164,10 +165,20 @@ fun App(
 
 /**
  * Leaves the screens that a Viewer had open once they are a Guest. It follows the Session and not the dialog that asked,
- * which may be gone by then.
+ * which may be gone by then. Whose screens they are is saved with them: the process may end between a logout in the
+ * background and the user's return.
  */
-private suspend fun Session.startOverAtLogout(navigator: Navigator) =
-    state.dropWhile { it == SessionState.Guest }.filter { it == SessionState.Guest }.collect { navigator.startOver() }
+@Composable
+private fun StartOverAtLogout(session: Session, navigator: Navigator) {
+    var ofViewer by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(session, navigator) {
+        session.state.collect { state ->
+            val guest = state == SessionState.Guest
+            if (guest && ofViewer) navigator.startOver()
+            ofViewer = !guest
+        }
+    }
+}
 
 /** What the user picked for how the app looks, in the design system's names. */
 @Immutable

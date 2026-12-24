@@ -162,10 +162,11 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
   data again after the wipe.
 - **`BackgroundWork`** so stops its jobs when the logout tells it to, before the wipe. It still stops them for a Session
   that becomes a Guest's, which covers a job that was started just then.
-- **A keyring that is locked** keeps its item: a logout never opens a prompt. The next login replaces it. Until then no
-  start reads it, because the session file names no Viewer.
+- **A keyring that is locked** keeps its item: a logout never opens a prompt, nor waits for one that is open. If the user
+  unlocks the keyring at that prompt afterwards, the item is deleted then. Otherwise the next login replaces it, and until
+  then no start reads it, because the session file names no Viewer.
 - **The screens.** The app follows the Session: once a Viewer has become a Guest, every back stack closes down to its
-  destination's own screen and Home is shown.
+  destination's own screen and Home is shown. That also holds for back stacks that are restored after the process ended.
 - **Another Viewer than the lapsed one** still gets the wipe before the token is saved. If the lapsed one has Pending edits,
   the login asks first, once AniList has said whose the new token is. Until the user agrees nothing is stored or deleted,
   and leaving the question drops the new token.

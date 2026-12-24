@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.common.SyncStep
 import dev.vlamikx.anikanso.core.common.ViewerWork
+import dev.vlamikx.anikanso.core.common.cancelChildrenAndJoin
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.common.toSyncOutcome
 import dev.vlamikx.anikanso.core.model.SessionState
@@ -26,13 +27,11 @@ import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -115,9 +114,8 @@ class SyncRunner(
      * in. The next Viewer's [status] starts anew.
      */
     override suspend fun cancelRunning() = mutex.withLock {
-        scope.coroutineContext.cancelChildren()
         // The Sync may want the mutex too. It is cancelled, so it gives up waiting for it.
-        scope.coroutineContext.job.children.forEach { it.join() }
+        scope.cancelChildrenAndJoin()
         listOfNotNull(running, followUp).forEach { it.outcome.complete(null) }
         running = null
         followUp = null

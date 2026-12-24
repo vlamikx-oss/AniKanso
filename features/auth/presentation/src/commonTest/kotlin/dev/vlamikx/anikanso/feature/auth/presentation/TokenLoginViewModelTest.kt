@@ -8,7 +8,7 @@ import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
@@ -126,8 +126,8 @@ class TokenLoginViewModelTest {
 
     @Test
     fun someoneElsesChangesAreLostOnlyOnceTheUserAgrees() = runViewModelTest {
-        val changes = UnsentChanges("kanso_reader", count = 3, "yuki_watches")
-        repository.unsentChanges = changes
+        val changes = OthersPendingEdits("kanso_reader", count = 3, "yuki_watches")
+        repository.othersPendingEdits = changes
         val viewModel = viewModel()
         viewModel.test {
             assertEquals(TokenLoginState(), awaitState())
@@ -145,8 +145,8 @@ class TokenLoginViewModelTest {
 
     @Test
     fun whoeverDoesNotAgreeLeavesTheLogin() = runViewModelTest {
-        val changes = UnsentChanges("kanso_reader", count = 3, "yuki_watches")
-        repository.unsentChanges = changes
+        val changes = OthersPendingEdits("kanso_reader", count = 3, "yuki_watches")
+        repository.othersPendingEdits = changes
         val viewModel = viewModel()
         viewModel.test {
             assertEquals(TokenLoginState(), awaitState())

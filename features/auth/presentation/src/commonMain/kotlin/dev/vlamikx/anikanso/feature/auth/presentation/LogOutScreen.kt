@@ -3,9 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.auth.presentation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,23 +13,22 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
-import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.resources.generated.resources.load_failure_not_answering
 import dev.vlamikx.anikanso.core.resources.generated.resources.load_failure_offline
 import dev.vlamikx.anikanso.core.resources.generated.resources.log_in
+import dev.vlamikx.anikanso.core.resources.generated.resources.log_out
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.cancel
-import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.log_out
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.log_out_anyway
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.log_out_line
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.log_out_title
+import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.pending_edits_line
+import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.pending_edits_logged_out
+import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.pending_edits_title
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.sync_and_log_out
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.sync_failed
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.syncing
-import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.unsent_line
-import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.unsent_logged_out
-import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.unsent_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -40,10 +37,10 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 /** The inside of the dialog that asks whether to log out. It is empty until it is known what there is to lose. */
 @Composable
 internal fun LogOutScreen(state: LogOutState, onEvent: (LogOutEvent) -> Unit, modifier: Modifier = Modifier) {
-    when (state.unsent) {
+    when (state.pendingEdits) {
         null -> Unit
         0 -> NothingToLose(onEvent, modifier)
-        else -> ChangesToLose(state.unsent, state, onEvent, modifier)
+        else -> PendingEditsToLose(state.pendingEdits, state, onEvent, modifier)
     }
 }
 
@@ -53,24 +50,23 @@ private fun NothingToLose(onEvent: (LogOutEvent) -> Unit, modifier: Modifier = M
         title = stringResource(Res.string.log_out_title),
         modifier = modifier,
         buttons = {
-            // The second button moves below the first where the two don't fit, as with a large font.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small, Alignment.End)) {
+            QuestionButtonRow {
                 QuestionButton(stringResource(Res.string.cancel), { onEvent(LogOutEvent.CancelClicked) })
-                QuestionButton(stringResource(Res.string.log_out), { onEvent(LogOutEvent.LogOutClicked) })
+                QuestionButton(stringResource(SharedRes.string.log_out), { onEvent(LogOutEvent.LogOutClicked) })
             }
         },
     ) { Text(stringResource(Res.string.log_out_line)) }
 }
 
 @Composable
-private fun ChangesToLose(
-    unsent: Int,
+private fun PendingEditsToLose(
+    pendingEdits: Int,
     state: LogOutState,
     onEvent: (LogOutEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     QuestionCard(
-        title = pluralStringResource(Res.plurals.unsent_title, unsent, unsent),
+        title = pluralStringResource(Res.plurals.pending_edits_title, pendingEdits, pendingEdits),
         modifier = modifier,
         // Three don't fit side by side on a phone.
         buttons = {
@@ -89,8 +85,8 @@ private fun ChangesToLose(
             }
         },
     ) {
-        Text(pluralStringResource(Res.plurals.unsent_line, unsent))
-        val reason = if (state.lapsed) Res.string.unsent_logged_out else state.failure?.message
+        Text(pluralStringResource(Res.plurals.pending_edits_line, pendingEdits))
+        val reason = if (state.lapsed) Res.string.pending_edits_logged_out else state.failure?.message
         if (reason != null) {
             Text(
                 text = stringResource(reason),
@@ -110,23 +106,23 @@ private val LoadFailure.message: StringResource
 
 @FormFactorPreviews
 @Composable
-internal fun LogOutPreview() = LogOutPreview(LogOutState(unsent = 0))
+internal fun LogOutPreview() = LogOutPreview(LogOutState(pendingEdits = 0))
 
 @FormFactorPreviews
 @Composable
-internal fun LogOutUnsentPreview() = LogOutPreview(LogOutState(unsent = 3))
+internal fun LogOutPendingEditsPreview() = LogOutPreview(LogOutState(pendingEdits = 3))
 
 @FormFactorPreviews
 @Composable
-internal fun LogOutSendingPreview() = LogOutPreview(LogOutState(unsent = 3, sending = true))
+internal fun LogOutSendingPreview() = LogOutPreview(LogOutState(pendingEdits = 3, sending = true))
 
 @FormFactorPreviews
 @Composable
-internal fun LogOutOfflinePreview() = LogOutPreview(LogOutState(unsent = 3, failure = LoadFailure.Offline))
+internal fun LogOutOfflinePreview() = LogOutPreview(LogOutState(pendingEdits = 3, failure = LoadFailure.Offline))
 
 @FormFactorPreviews
 @Composable
-internal fun LogOutLapsedPreview() = LogOutPreview(LogOutState(unsent = 1, lapsed = true))
+internal fun LogOutLapsedPreview() = LogOutPreview(LogOutState(pendingEdits = 1, lapsed = true))
 
 @Composable
 private fun LogOutPreview(state: LogOutState) = QuestionPreview { LogOutScreen(state, onEvent = {}) }

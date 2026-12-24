@@ -13,7 +13,7 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -57,13 +57,13 @@ internal class LoginRepositoryImpl(
         session.resume()
     }
 
-    override suspend fun logIn(token: String, confirm: suspend (UnsentChanges) -> Unit): Result<Unit> {
+    override suspend fun logIn(token: String, confirm: suspend (OthersPendingEdits) -> Unit): Result<Unit> {
         // One that has expired by this device's clock would lapse at once.
         val candidate = viewerTokenOf(token)?.takeIf { it.isGoodAt(clock.now()) }
             ?: return Result.failure(AppError.TokenRefused())
         val viewer = remote.viewerOf(candidate).getOrElse { return Result.failure(it) }
         if (viewer.id != candidate.viewerId) return Result.failure(AppError.Unknown())
-        runSuspendCatching { unsentChangesBefore(viewer) }
+        runSuspendCatching { pendingEditsLostTo(viewer) }
             .getOrElse { return Result.failure(AppError.Unknown(it)) }
             ?.let { confirm(it) }
         // Before anything is deleted for a login that can't finish.
@@ -84,19 +84,23 @@ internal class LoginRepositoryImpl(
     override suspend fun logOut() = withContext(NonCancellable) {
         mutex.withLock {
             session.becomeGuest()
-            viewerWork().forEach { it.cancelRunning() }
             // Whatever fails, the rest is still done. The user is a Guest already.
-            session.deleteLogin().onFailure { log.e(it) { "The login couldn't be deleted" } }
-            runSuspendCatching { deleteViewersData() }.onFailure { log.e(it) { "The data couldn't be deleted" } }
-            Unit
+            viewerWork().forEach { attempt { it.cancelRunning() } }
+            attempt { session.deleteLogin().getOrThrow() }
+            viewerWork().forEach { attempt { it.stopScheduled() } }
+            attempt { database.sessionDataDao().wipe() }
         }
     }
 
+    private suspend fun attempt(step: suspend () -> Unit) {
+        runSuspendCatching { step() }.onFailure { log.e(it) { "A step of the logout failed" } }
+    }
+
     /** What a login of [viewer] would lose of a different Viewer, whose Session has lapsed. Null when that is nothing. */
-    private suspend fun unsentChangesBefore(viewer: ViewerEntity): UnsentChanges? {
+    private suspend fun pendingEditsLostTo(viewer: ViewerEntity): OthersPendingEdits? {
         val stored = database.viewerDao().viewer().first()?.takeIf { it.id != viewer.id } ?: return null
         val count = database.libraryDao().pendingEdits().first().count
-        return if (count == 0) null else UnsentChanges(stored.name, count, viewer.name)
+        return if (count == 0) null else OthersPendingEdits(stored.name, count, viewer.name)
     }
 
     /**
@@ -107,14 +111,10 @@ internal class LoginRepositoryImpl(
         val storedId = database.viewerDao().id()
         if (storedId != null && storedId != viewer.id) {
             viewerWork().forEach { it.cancelRunning() }
-            deleteViewersData()
+            viewerWork().forEach { it.stopScheduled() }
+            database.sessionDataDao().wipe()
         }
         database.sessionDataDao().resetLists()
-    }
-
-    private suspend fun deleteViewersData() {
-        viewerWork().forEach { it.stopScheduled() }
-        database.sessionDataDao().wipe()
     }
 }
 

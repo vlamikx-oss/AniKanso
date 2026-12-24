@@ -23,13 +23,12 @@
     <string name="token_login_keyring_locked">Dein Schlüsselbund ist gesperrt. Entsperre ihn, um dich anzumelden</string>
     <string name="log_out_title">Abmelden?</string>
     <string name="log_out_line">Deine Bibliothek bleibt auf AniList; AniKanso löscht die Kopie auf diesem Gerät.</string>
-    <string name="log_out">Abmelden</string>
     <string name="cancel">Abbrechen</string>
-    <plurals name="unsent_title">
+    <plurals name="pending_edits_title">
         <item quantity="one">%1$d Änderung ist noch nicht synchronisiert</item>
         <item quantity="other">%1$d Änderungen sind noch nicht synchronisiert</item>
     </plurals>
-    <plurals name="unsent_line">
+    <plurals name="pending_edits_line">
         <item quantity="one">Sende sie zuerst an AniList, oder melde dich ab und verliere sie.</item>
         <item quantity="other">Sende sie zuerst an AniList, oder melde dich ab und verliere sie.</item>
     </plurals>
@@ -37,7 +36,7 @@
     <string name="syncing">Wird synchronisiert…</string>
     <string name="log_out_anyway">Trotzdem abmelden</string>
     <string name="sync_failed">Nicht alle Änderungen konnten gesendet werden</string>
-    <string name="unsent_logged_out">AniList hat dich abgemeldet. Melde dich an, um deine Änderungen zu synchronisieren.</string>
+    <string name="pending_edits_logged_out">AniList hat dich abgemeldet. Melde dich an, um deine Änderungen zu synchronisieren.</string>
     <string name="different_viewer_title">Als %1$s anmelden?</string>
     <plurals name="different_viewer_line">
         <item quantity="one">%1$s hat %2$d nicht synchronisierte Änderung. Die Anmeldung als %3$s löscht sie.</item>

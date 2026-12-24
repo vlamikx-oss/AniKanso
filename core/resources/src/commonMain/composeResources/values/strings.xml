@@ -100,6 +100,8 @@
     <string name="sync_now">Sync now</string>
     <!-- In place of “Sync now” while AniList no longer accepts the login. -->
     <string name="log_in">Log in</string>
+    <!-- Log out of the app: the row in the settings, and the button of the question after it. -->
+    <string name="log_out">Log out</string>
     <!-- The user asked for newer content and it couldn't be loaded. What was there before still shows. -->
     <string name="refresh_failed">Couldn’t refresh</string>
     <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>

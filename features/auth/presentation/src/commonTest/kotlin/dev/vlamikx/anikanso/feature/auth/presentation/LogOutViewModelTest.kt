@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
+import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
@@ -30,7 +31,7 @@ class LogOutViewModelTest {
     fun withNothingToLoseItLogsOutAndCloses() = runViewModelTest {
         val viewModel = viewModel()
         viewModel.test {
-            awaitQuestion(LogOutState(unsent = 0))
+            awaitQuestion(LogOutState(pendingEdits = 0))
 
             viewModel.onEvent(LogOutEvent.LogOutClicked)
 
@@ -46,10 +47,10 @@ class LogOutViewModelTest {
         outbox.flushesFor = 1.minutes
         val viewModel = viewModel()
         viewModel.test {
-            awaitQuestion(LogOutState(unsent = 3))
+            awaitQuestion(LogOutState(pendingEdits = 3))
 
             viewModel.onEvent(LogOutEvent.SyncAndLogOutClicked)
-            assertEquals(LogOutState(unsent = 3, sending = true), awaitState())
+            assertEquals(LogOutState(pendingEdits = 3, sending = true), awaitState())
             assertEquals(0, repository.logouts, "not before everything is sent")
             // A second press while it runs asks for nothing more.
             viewModel.onEvent(LogOutEvent.SyncAndLogOutClicked)
@@ -70,15 +71,15 @@ class LogOutViewModelTest {
         waiting(count = 3)
         val viewModel = viewModel()
         viewModel.test {
-            awaitQuestion(LogOutState(unsent = 3))
-            var before = LogOutState(unsent = 3)
+            awaitQuestion(LogOutState(pendingEdits = 3))
+            var before = LogOutState(pendingEdits = 3)
             for ((outcome, reason) in reasons) {
                 outbox.outcome = outcome
 
                 viewModel.onEvent(LogOutEvent.SyncAndLogOutClicked)
 
                 assertEquals(before.copy(sending = true, failure = null), awaitState())
-                before = LogOutState(unsent = 3, failure = reason)
+                before = LogOutState(pendingEdits = 3, failure = reason)
                 assertEquals(before, awaitState())
             }
         }
@@ -93,14 +94,14 @@ class LogOutViewModelTest {
         outbox.flushesFor = 1.minutes
         val viewModel = viewModel()
         viewModel.test {
-            awaitQuestion(LogOutState(unsent = 3))
+            awaitQuestion(LogOutState(pendingEdits = 3))
             viewModel.onEvent(LogOutEvent.SyncAndLogOutClicked)
-            assertEquals(LogOutState(unsent = 3, sending = true), awaitState())
+            assertEquals(LogOutState(pendingEdits = 3, sending = true), awaitState())
 
             // The count of the question stays while it is being answered.
             waiting(count = 1)
 
-            assertEquals(LogOutState(unsent = 1), awaitState())
+            assertEquals(LogOutState(pendingEdits = 1), awaitState())
         }
         assertEquals(0, repository.logouts)
     }
@@ -110,7 +111,7 @@ class LogOutViewModelTest {
         waiting(count = 3)
         val viewModel = viewModel()
         viewModel.test {
-            awaitQuestion(LogOutState(unsent = 3))
+            awaitQuestion(LogOutState(pendingEdits = 3))
 
             viewModel.onEvent(LogOutEvent.LogOutClicked)
 
@@ -125,10 +126,10 @@ class LogOutViewModelTest {
         waiting(count = 1)
         val viewModel = viewModel()
         viewModel.test {
-            awaitQuestion(LogOutState(unsent = 1))
+            awaitQuestion(LogOutState(pendingEdits = 1))
 
             session.state.value = SessionState.Lapsed(7)
-            assertEquals(LogOutState(unsent = 1, lapsed = true), awaitState())
+            assertEquals(LogOutState(pendingEdits = 1, lapsed = true), awaitState())
             viewModel.onEvent(LogOutEvent.LogInClicked)
 
             assertEquals(LogOutSideEffect.OpenLogin, awaitSideEffect())
@@ -139,11 +140,29 @@ class LogOutViewModelTest {
     fun cancellingOnlyCloses() = runViewModelTest {
         val viewModel = viewModel()
         viewModel.test {
-            awaitQuestion(LogOutState(unsent = 0))
+            awaitQuestion(LogOutState(pendingEdits = 0))
 
             viewModel.onEvent(LogOutEvent.CancelClicked)
 
             assertEquals(LogOutSideEffect.Close, awaitSideEffect())
+        }
+        assertEquals(0, repository.logouts)
+    }
+
+    @Test
+    fun cancellingWhileItSyncsKeepsTheUserLoggedIn() = runViewModelTest {
+        waiting(count = 3)
+        outbox.flushesFor = 1.minutes
+        val viewModel = viewModel()
+        viewModel.test {
+            awaitQuestion(LogOutState(pendingEdits = 3))
+            viewModel.onEvent(LogOutEvent.SyncAndLogOutClicked)
+            assertEquals(LogOutState(pendingEdits = 3, sending = true), awaitState())
+
+            viewModel.onEvent(LogOutEvent.CancelClicked)
+
+            assertEquals(LogOutSideEffect.Close, awaitSideEffect())
+            delay(2.minutes)
         }
         assertEquals(0, repository.logouts)
     }
@@ -153,7 +172,7 @@ class LogOutViewModelTest {
     fun aGuestIsAskedNothing() = runViewModelTest {
         session.state.value = SessionState.Guest
         viewModel().test {
-            awaitQuestion(LogOutState(unsent = 0))
+            awaitQuestion(LogOutState(pendingEdits = 0))
             assertEquals(LogOutSideEffect.Close, awaitSideEffect())
         }
     }

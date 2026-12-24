@@ -4,9 +4,7 @@
 package dev.vlamikx.anikanso.feature.auth.presentation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +17,7 @@ import androidx.compose.ui.window.Dialog
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.cancel
 import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.different_viewer_line
@@ -28,19 +26,18 @@ import dev.vlamikx.anikanso.feature.auth.presentation.generated.resources.differ
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Asks before a login that deletes the [changes] of someone else. */
+/** Asks before a login that deletes the Pending edits of someone else. */
 @Composable
-internal fun DifferentViewerDialog(changes: UnsentChanges, onLogIn: () -> Unit, onCancel: () -> Unit) {
+internal fun DifferentViewerDialog(changes: OthersPendingEdits, onLogIn: () -> Unit, onCancel: () -> Unit) {
     Dialog(onDismissRequest = onCancel) { DifferentViewerQuestion(changes, onLogIn, onCancel) }
 }
 
 @Composable
-private fun DifferentViewerQuestion(changes: UnsentChanges, onLogIn: () -> Unit, onCancel: () -> Unit) {
+private fun DifferentViewerQuestion(changes: OthersPendingEdits, onLogIn: () -> Unit, onCancel: () -> Unit) {
     QuestionCard(
         title = stringResource(Res.string.different_viewer_title, changes.newName),
         buttons = {
-            // The second button moves below the first where the two don't fit, as with a long name.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small, Alignment.End)) {
+            QuestionButtonRow {
                 QuestionButton(stringResource(Res.string.cancel), onCancel)
                 QuestionButton(stringResource(Res.string.different_viewer_log_in, changes.newName), onLogIn)
             }
@@ -61,7 +58,7 @@ private fun DifferentViewerQuestion(changes: UnsentChanges, onLogIn: () -> Unit,
 @FormFactorPreviews
 @Composable
 internal fun DifferentViewerPreview() = QuestionPreview {
-    DifferentViewerQuestion(UnsentChanges("kanso_reader", count = 3, "yuki_watches"), onLogIn = {}, onCancel = {})
+    DifferentViewerQuestion(OthersPendingEdits("kanso_reader", count = 3, "yuki_watches"), onLogIn = {}, onCancel = {})
 }
 
 /** Shows a [question] as a dialog does, which has a window of its own that no preview has. */

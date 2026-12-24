@@ -6,7 +6,7 @@ package dev.vlamikx.anikanso.feature.auth.presentation
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import kotlinx.coroutines.CompletableDeferred
 
@@ -19,7 +19,7 @@ internal class FakeLoginRepository(private val session: FakeSession) : LoginRepo
     var onResume: suspend () -> Unit = {}
 
     /** What the next login asks about first. */
-    var unsentChanges: UnsentChanges? = null
+    var othersPendingEdits: OthersPendingEdits? = null
 
     /** How many logouts there were. */
     var logouts = 0
@@ -30,9 +30,9 @@ internal class FakeLoginRepository(private val session: FakeSession) : LoginRepo
 
     override fun isToken(text: String): Boolean = text.startsWith("token")
 
-    override suspend fun logIn(token: String, confirm: suspend (UnsentChanges) -> Unit): Result<Unit> {
+    override suspend fun logIn(token: String, confirm: suspend (OthersPendingEdits) -> Unit): Result<Unit> {
         checked += token
-        unsentChanges?.let { confirm(it) }
+        othersPendingEdits?.let { confirm(it) }
         return answer.await().onSuccess { session.state.value = SessionState.LoggedIn(7) }
             .also { answer = CompletableDeferred() }
     }

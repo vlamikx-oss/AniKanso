@@ -22,6 +22,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -41,6 +42,8 @@ class SampleLogOutTest {
     @Test
     fun `a logout deletes all that a Sync, an edit and Profile stored, and the next login starts anew`() = runTest {
         val graph = sampleGraph()
+        graph.backgroundWork.start(backgroundScope)
+        graph.recordedJob.calls.first { it == listOf("start") }
         graph.syncRunner.syncNow()
         val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows.first()
         graph.libraryEntryActions.incrementProgress(row.media.id)
@@ -50,6 +53,7 @@ class SampleLogOutTest {
         graph.loginRepository.logOut()
 
         assertEquals(SessionState.Guest, graph.session.state.value)
+        assertContains(graph.recordedJob.calls.value, "stop")
         for (table in ViewersTables) assertEquals(0, graph.database.rowsIn(table), table)
         assertNull(graph.libraryOutbox.pending.first())
         assertNull(graph.syncRunner.syncNow(), "a Guest has nothing to sync")

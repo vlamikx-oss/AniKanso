@@ -15,6 +15,9 @@ internal class RecordedWork(private val current: suspend () -> Pair<SessionState
 
     val calls = mutableListOf<Call>()
 
+    /** What every call fails with, once it is recorded. */
+    var failure: Exception? = null
+
     /** How long it takes until nothing runs any more. */
     var takes: Duration = Duration.ZERO
 
@@ -28,5 +31,6 @@ internal class RecordedWork(private val current: suspend () -> Pair<SessionState
     private suspend fun record(name: String) {
         val (session, viewerId) = current()
         calls += Call(name, session, viewerId)
+        failure?.let { throw it }
     }
 }

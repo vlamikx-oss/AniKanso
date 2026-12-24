@@ -40,11 +40,14 @@ internal class LogOutViewModel(
     init {
         viewModelScope.launch {
             combine(session.state, outbox.pending) { state, pending -> state to (pending?.count ?: 0) }
-                .collect { (state, unsent) ->
+                .collect { (state, pendingEdits) ->
                     if (state == SessionState.Guest) emitSideEffect(LogOutSideEffect.Close)
                     updateState {
                         // While they are sent they grow fewer, and the question must not change under the user.
-                        copy(unsent = if (sending) this.unsent else unsent, lapsed = state is SessionState.Lapsed)
+                        copy(
+                            pendingEdits = if (sending) this.pendingEdits else pendingEdits,
+                            lapsed = state is SessionState.Lapsed,
+                        )
                     }
                 }
         }
@@ -61,7 +64,11 @@ internal class LogOutViewModel(
 
             LogOutEvent.LogInClicked -> emitSideEffect(LogOutSideEffect.OpenLogin)
 
-            LogOutEvent.CancelClicked -> emitSideEffect(LogOutSideEffect.Close)
+            LogOutEvent.CancelClicked -> {
+                // What was sent stays sent, but nobody is logged out any more.
+                sendingJob?.cancel()
+                emitSideEffect(LogOutSideEffect.Close)
+            }
         }
     }
 
@@ -74,7 +81,7 @@ internal class LogOutViewModel(
             if (left == 0) {
                 repository.logOut()
             } else {
-                updateState { copy(unsent = left, sending = false, failure = failure) }
+                updateState { copy(pendingEdits = left, sending = false, failure = failure) }
             }
         }
     }

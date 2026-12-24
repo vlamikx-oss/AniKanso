@@ -20,7 +20,7 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.auth.data.ScriptedViewerRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.auth.data.ScriptedViewerRemoteDataSource.Companion.RefusedToken
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -46,7 +46,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** A login that has nothing to ask. */
-private val NothingToLose: suspend (UnsentChanges) -> Unit = { fail("Asked about $it") }
+private val NothingToLose: suspend (OthersPendingEdits) -> Unit = { fail("Asked about $it") }
 
 /** A login, from the token to the Session, and a logout (ADR-0069), on real Room and the session file. */
 class LoginRepositoryImplTest {
@@ -151,11 +151,11 @@ class LoginRepositoryImplTest {
     }
 
     @Test
-    fun anotherViewersUnsentChangesAreDeletedOnlyOnceTheUserAgrees() = loginTest(storedViewerId = 8) {
+    fun anotherViewersOthersPendingEditsAreDeletedOnlyOnceTheUserAgrees() = loginTest(storedViewerId = 8) {
         database.libraryEditWriteDao().upsertPending(listOf(pendingEdit(mediaId = 1), pendingEdit(mediaId = 2)))
         remote.enqueueViewer(Result.success(viewer(id = 7)))
         val agrees = CompletableDeferred<Unit>()
-        val asked = mutableListOf<UnsentChanges>()
+        val asked = mutableListOf<OthersPendingEdits>()
         coroutineScope {
             val login = async {
                 repository.logIn(token.value) {
@@ -164,7 +164,7 @@ class LoginRepositoryImplTest {
                 }
             }
             delay(1.minutes)
-            assertEquals(listOf(UnsentChanges("Viewer 8", count = 2, "Viewer 7")), asked)
+            assertEquals(listOf(OthersPendingEdits("Viewer 8", count = 2, "Viewer 7")), asked)
             assertEquals(2, database.libraryDao().pendingEdits().first().count)
             assertEquals(SessionState.Lapsed(8), store.state.value)
 
@@ -195,7 +195,7 @@ class LoginRepositoryImplTest {
     }
 
     @Test
-    fun theSameViewerKeepsTheirUnsentChangesUnasked() = loginTest(storedViewerId = 7) {
+    fun theSameViewerKeepsTheirOthersPendingEditsUnasked() = loginTest(storedViewerId = 7) {
         database.libraryEditWriteDao().upsertPending(listOf(pendingEdit(mediaId = 1)))
         remote.enqueueViewer(Result.success(viewer(id = 7)))
 
@@ -237,6 +237,18 @@ class LoginRepositoryImplTest {
             ),
             work.calls,
         )
+    }
+
+    @Test
+    fun workThatCannotBeEndedKeepsNothingFromBeingDeleted() = loginTest {
+        logInWithData()
+        work.failure = IllegalStateException("A bug")
+
+        repository.logOut()
+
+        assertEquals(listOf("cancelRunning", "stopScheduled"), work.calls.map { it.name })
+        assertEquals(SessionState.Guest, sessionAfterRestart())
+        assertNull(database.viewerDao().id())
     }
 
     @Test

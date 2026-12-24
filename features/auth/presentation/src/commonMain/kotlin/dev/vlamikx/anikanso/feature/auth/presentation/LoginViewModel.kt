@@ -12,7 +12,7 @@ import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.auth.domain.LoginAnswer
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -45,7 +45,7 @@ internal class LoginViewModel(
     /** Opens AniList's page for the first time. */
     private var opening: Job? = null
 
-    /** Completes once the user agrees to lose someone else's changes. */
+    /** Completes once the user agrees to lose someone else's Pending edits. */
     private var agreed = CompletableDeferred<Unit>()
 
     /** Whether something has been in front of the screen since it was last resumed. */
@@ -129,7 +129,7 @@ internal class LoginViewModel(
         }
     }
 
-    private suspend fun ask(changes: UnsentChanges) {
+    private suspend fun ask(changes: OthersPendingEdits) {
         agreed = CompletableDeferred()
         updateState { LoginState.Asking(changes) }
         agreed.await()

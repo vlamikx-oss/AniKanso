@@ -9,8 +9,8 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 /** The question whether to log out. */
 @Immutable
 internal data class LogOutState(
-    /** How many changes AniList doesn't have, and a logout would lose. Null until that is known, which is quick. */
-    val unsent: Int? = null,
+    /** How many Library entries have a Pending edit, which a logout would lose. Null until that is known, which is quick. */
+    val pendingEdits: Int? = null,
     /** Whether AniList no longer accepts the login, so nothing can be sent. */
     val lapsed: Boolean = false,
     /** While the changes are being sent, before the logout. */

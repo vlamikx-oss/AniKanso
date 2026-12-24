@@ -26,7 +26,6 @@
     <string name="show_adult_content">Inhalte für Erwachsene anzeigen</string>
     <string name="blur_adult_covers">Cover für Erwachsene unscharf anzeigen</string>
     <string name="more_on_anilist">Weitere Einstellungen auf AniList</string>
-    <string name="log_out">Abmelden</string>
     <string name="change_failed">Speichern fehlgeschlagen</string>
     <string name="change_failed_offline">Speichern fehlgeschlagen. Du bist offline</string>
     <string name="change_failed_not_answering">Speichern fehlgeschlagen. AniList antwortet nicht</string>

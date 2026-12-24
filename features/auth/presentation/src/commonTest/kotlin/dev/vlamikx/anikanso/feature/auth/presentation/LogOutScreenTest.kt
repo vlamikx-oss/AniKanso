@@ -20,7 +20,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -32,7 +32,7 @@ class LogOutScreenTest {
 
     @Test
     fun withNothingToLoseItIsAPlainQuestion() = runComposeUiTest {
-        show(LogOutState(unsent = 0))
+        show(LogOutState(pendingEdits = 0))
         onNodeWithText("Log out?").assertIsDisplayed()
         onNodeWithText("Your Library stays on AniList; AniKanso deletes its copy on this device.").assertIsDisplayed()
 
@@ -42,8 +42,8 @@ class LogOutScreenTest {
     }
 
     @Test
-    fun unsentChangesGiveThreeChoices() = runComposeUiTest {
-        show(LogOutState(unsent = 3))
+    fun othersPendingEditsGiveThreeChoices() = runComposeUiTest {
+        show(LogOutState(pendingEdits = 3))
         onNodeWithText("3 changes haven’t synced yet").assertIsDisplayed()
         onNodeWithText("Send them to AniList first, or log out and lose them.").assertIsDisplayed()
 
@@ -57,7 +57,7 @@ class LogOutScreenTest {
 
     @Test
     fun aLapsedSessionOffersTheLoginInsteadOfTheSync() = runComposeUiTest {
-        show(LogOutState(unsent = 1, lapsed = true))
+        show(LogOutState(pendingEdits = 1, lapsed = true))
         onNodeWithText("1 change hasn’t synced yet").assertIsDisplayed()
         onNodeWithText("Send it to AniList first, or log out and lose it.").assertIsDisplayed()
         onNodeWithText("AniList logged you out. Log in to sync your changes.").assertIsDisplayed()
@@ -70,7 +70,7 @@ class LogOutScreenTest {
 
     @Test
     fun whileItSyncsTheUserCanStillLeaveOrLogOut() = runComposeUiTest {
-        show(LogOutState(unsent = 3, sending = true))
+        show(LogOutState(pendingEdits = 3, sending = true))
 
         onNodeWithText("Syncing…").assertIsNotEnabled()
         onNodeWithText("Log out anyway").assertIsEnabled()
@@ -99,7 +99,7 @@ class LogOutScreenTest {
         val pressed = mutableListOf<String>()
         themed {
             DifferentViewerDialog(
-                changes = UnsentChanges("kanso_reader", count = 3, "yuki_watches"),
+                changes = OthersPendingEdits("kanso_reader", count = 3, "yuki_watches"),
                 onLogIn = { pressed += "log in" },
                 onCancel = { pressed += "cancel" },
             )
@@ -114,7 +114,7 @@ class LogOutScreenTest {
     }
 
     private fun assertReason(failure: LoadFailure, reason: String) = runComposeUiTest {
-        show(LogOutState(unsent = 3, failure = failure))
+        show(LogOutState(pendingEdits = 3, failure = failure))
 
         onNodeWithText(reason).assertIsDisplayed()
         onNodeWithText("Sync and log out").assertIsEnabled()

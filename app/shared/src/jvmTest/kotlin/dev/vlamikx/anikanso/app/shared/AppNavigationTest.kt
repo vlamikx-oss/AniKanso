@@ -3,6 +3,12 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -154,6 +160,28 @@ class AppNavigationTest {
         onNodeWithTag("home-guest-card").assertExists()
         onNodeWithTag("app-discover").performClick()
         awaitScreen("discover-screen")
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen("profile-screen")
+    }
+
+    @Test
+    fun `a logout that ended after the app was left closes the screens it is restored with`() = runComposeUiTest {
+        val graph = sampleGraph()
+        // What the system does around the process's end: it saves the registry, and a new one starts from that.
+        var registry by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
+        setContent {
+            registry?.let { CompositionLocalProvider(LocalSaveableStateRegistry provides it) { App(graph) } }
+        }
+        awaitScreen("home-screen")
+        openSettings()
+        awaitScreen("settings-screen")
+
+        val saved = runOnIdle { registry?.performSave().also { registry = null } }
+        waitForIdle()
+        runBlocking { graph.loginRepository.logOut() }
+        runOnIdle { registry = SaveableStateRegistry(saved) { true } }
+
+        awaitScreen("home-screen")
         onNodeWithTag("app-profile").performClick()
         awaitScreen("profile-screen")
     }

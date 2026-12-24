@@ -69,7 +69,7 @@ internal class TokenStore(
     /** The first read of the keyring, which may wait for the user to unlock it. Every use of the token waits for it. */
     private val start = scope.launch {
         fileRead.join()
-        unread?.let { take(login.tokenInKeyring(it), claims = it) }
+        unread?.let { readKeyring(it) }
     }
 
     override suspend fun awaitState(): SessionState {
@@ -84,10 +84,19 @@ internal class TokenStore(
     override suspend fun resume() {
         val claims = whenStarted { unread } ?: return
         // The user may leave the screen before answering.
-        withContext(NonCancellable) {
-            val found = login.tokenInKeyring(claims)
-            // Somebody may have logged in by now.
-            whenStarted { if (unread === claims) take(found, claims) }
+        withContext(NonCancellable) { readKeyring(claims) }
+    }
+
+    /** Asks the keyring for the token of [claims], which may wait for the user. They may do something else meanwhile. */
+    private suspend fun readKeyring(claims: TokenClaims) {
+        val found = login.tokenInKeyring(claims)
+        alone {
+            when {
+                unread === claims -> take(found, claims)
+
+                // They logged out. The keyring was locked then, and may be open now.
+                state.value == SessionState.Guest -> login.delete()
+            }
         }
     }
 
@@ -111,14 +120,16 @@ internal class TokenStore(
         }
     }
 
-    override suspend fun becomeGuest() = whenStarted {
+    // Neither part of a logout waits for the first read of the keyring, which may be waiting for the user.
+
+    override suspend fun becomeGuest() = alone {
         token = null
         unread = null
         mutableKeptWithoutKeyring.value = false
         mutableState.value = SessionState.Guest
     }
 
-    override suspend fun deleteLogin(): Result<Unit> = whenStarted { login.delete() }
+    override suspend fun deleteLogin(): Result<Unit> = alone { login.delete() }
 
     override suspend fun current(): String? = whenStarted {
         token?.takeUnless { it.isGoodAt(clock.now()) }?.let(::lapse)
@@ -159,9 +170,18 @@ internal class TokenStore(
         mutableState.value = SessionState.Lapsed(claims.viewerId)
     }
 
-    /** Runs [block] after the first reads, alone and to its end: whoever asked may be gone before the file is written. */
+    /** Runs [block] after the first reads, [alone]. */
     private suspend fun <T> whenStarted(block: suspend () -> T): T {
         start.join()
+        return alone(block)
+    }
+
+    /**
+     * Runs [block] once the file has been read, with nothing else at the same time, and to its end: whoever asked may be
+     * gone before the file is written.
+     */
+    private suspend fun <T> alone(block: suspend () -> T): T {
+        fileRead.join()
         return withContext(NonCancellable) { mutex.withLock { block() } }
     }
 }

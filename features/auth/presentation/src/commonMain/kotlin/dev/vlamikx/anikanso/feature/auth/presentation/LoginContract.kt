@@ -5,7 +5,7 @@ package dev.vlamikx.anikanso.feature.auth.presentation
 
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.ui.LoadFailure
-import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 
 // A debug build logs all of these, so none of them may hold a token or AniList's redirect.
 
@@ -22,8 +22,8 @@ internal sealed interface LoginState {
     /** The user approved, and AniList is asked who they are. */
     data object LoggingIn : LoginState
 
-    /** Someone else's changes would be lost, so the user is asked first. */
-    data class Asking(val changes: UnsentChanges) : LoginState
+    /** Someone else's Pending edits would be lost, so the user is asked first. */
+    data class Asking(val changes: OthersPendingEdits) : LoginState
 
     data class Failed(val failure: LoadFailure) : LoginState
 }
