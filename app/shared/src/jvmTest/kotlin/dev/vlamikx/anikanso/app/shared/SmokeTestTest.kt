@@ -40,8 +40,8 @@ class SmokeTestTest {
 
     @Test
     fun `a Chart that loads passes, once it is no longer being fetched`() = runTest {
-        val old = RowTitles(listOf(media), TitleLanguage.ROMAJI)
-        val new = RowTitles(listOf(media, media), TitleLanguage.ROMAJI)
+        val old = RowTitles(listOf(media), TitleLanguage.ROMAJI, withAdult = false)
+        val new = RowTitles(listOf(media, media), TitleLanguage.ROMAJI, withAdult = false)
 
         val chart = answering(Cached.Content(old, refreshing = true), Cached.Content(new, refreshing = false))
 
@@ -52,7 +52,7 @@ class SmokeTestTest {
     @Test
     fun `a Chart that fails or is empty fails the test`() = runTest {
         val error = AppError.Network()
-        val empty = RowTitles(emptyList(), TitleLanguage.ROMAJI)
+        val empty = RowTitles(emptyList(), TitleLanguage.ROMAJI, withAdult = false)
 
         assertEquals(Result.failure(error), answering(Cached.Loading, Cached.Failed(error)).fetchFirstChart())
         assertEquals(
@@ -81,6 +81,7 @@ class SmokeTestTest {
 
     private fun answering(vararg states: Cached<RowTitles>) = object : DiscoverRepository {
         override val shownType: Flow<MediaType> = emptyFlow()
+        override val showAdult: Flow<Boolean> = emptyFlow()
         override val titleLanguage: Flow<TitleLanguage> = emptyFlow()
         override val staffNameLanguage: Flow<StaffNameLanguage> = emptyFlow()
 

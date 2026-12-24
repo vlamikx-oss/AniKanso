@@ -43,6 +43,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     override val shownType = MutableStateFlow(MediaType.ANIME)
     var typeFailure: AppError? = null
 
+    override val showAdult = MutableStateFlow(false)
     override val titleLanguage = MutableStateFlow(TitleLanguage.ENGLISH)
     override val staffNameLanguage = MutableStateFlow(StaffNameLanguage.ROMAJI_WESTERN)
 

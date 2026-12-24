@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.discover.data
 
 import androidx.paging.LoadState
+import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.Lane
@@ -39,10 +40,12 @@ import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -151,11 +154,12 @@ class DiscoverRepositoryImplTest {
         val row = assertIs<Cached.Content<RowTitles>>(settledRow())
 
         assertEquals(listOf(true), row.value.media.map { it.isAdult })
+        assertEquals(true, row.value.withAdult)
         assertEquals(listOf<Call>(trendingAt(TestStart, showAdult = true)), remote.calls)
 
         // The Guest after the logout gets theirs, without the adult one.
         database.sessionDataDao().wipe()
-        settledRow()
+        assertEquals(false, assertIs<Cached.Content<RowTitles>>(settledRow()).value.withAdult)
         assertEquals(trendingAt(TestStart, showAdult = false), remote.calls.last())
     }
 
@@ -419,6 +423,38 @@ class DiscoverRepositoryImplTest {
     }
 
     @Test
+    fun aChartWithAdultMediaIsGoneBeforeTheOneWithoutThemIsRead() =
+        assertGoneOnceAdultContentIsOff { repository.chart(Chart.TRENDING_ANIME) }
+
+    @Test
+    fun aSearchWithAdultMediaIsGoneBeforeTheOneWithoutThemIsRead() =
+        assertGoneOnceAdultContentIsOff { repository.search(SearchType.ANIME, "title") }
+
+    /** A list on screen keeps its items until it is told of others, and Room takes a moment to read those. */
+    private fun <T : Any> assertGoneOnceAdultContentIsOff(open: RepositoryTest.() -> Flow<PagingData<T>>) =
+        runRepositoryTest {
+            repeat(2) {
+                remote.enqueueChart(Result.success(page(1..50)))
+                remote.enqueueSearch(Result.success(page(1..50)))
+            }
+            database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+
+            scope.showPaged(open()) {
+                runUntilIdle()
+                val sizes = mutableListOf(items.size)
+
+                database.viewerWriteDao().replace(viewer.copy(displayAdultContent = false))
+                // One step of the scheduler at a time, to see all that shows on the way.
+                repeat(STEPS_TO_SETTLE) {
+                    if (items.size != sizes.last()) sizes += items.size
+                    yield()
+                }
+
+                assertEquals(listOf(40, 0, 40), sizes)
+            }
+        }
+
+    @Test
     fun namesFollowTheViewersNameLanguage() = runRepositoryTest {
         assertEquals(StaffNameLanguage.ROMAJI_WESTERN, repository.staffNameLanguage.first())
 
@@ -474,6 +510,9 @@ class DiscoverRepositoryImplTest {
 
     private fun page(ids: IntRange) = CataloguePage(ids.map { CatalogueItem.Media(card(it)) }, hasNextPage = true)
 }
+
+/** More steps than a list takes to be replaced on the test's dispatcher. */
+private const val STEPS_TO_SETTLE = 1_000
 
 private val viewer = ViewerEntity(
     id = 1,

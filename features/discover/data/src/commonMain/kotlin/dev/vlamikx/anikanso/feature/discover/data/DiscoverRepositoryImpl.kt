@@ -4,6 +4,8 @@
 package dev.vlamikx.anikanso.feature.discover.data
 
 import androidx.paging.ExperimentalPagingApi
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.Pager
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
@@ -40,8 +42,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -64,7 +69,7 @@ internal class DiscoverRepositoryImpl(
     private val options = database.viewerDao().optionValues()
 
     /** Media with and without adult ones are two lists. The title language only changes how a list shows. */
-    private val showAdult = options.map { it.displayAdultContent }.distinctUntilChanged()
+    override val showAdult: Flow<Boolean> = options.map { it.displayAdultContent }.distinctUntilChanged()
 
     override val titleLanguage: Flow<TitleLanguage> = options.map { it.titleLanguage }.distinctUntilChanged()
 
@@ -79,26 +84,25 @@ internal class DiscoverRepositoryImpl(
     override fun row(row: LandingRow, refresh: Boolean): Flow<Cached<RowTitles>> {
         val media = showAdult.flatMapLatest { showAdult ->
             row.list(showAdult).firstMedia(ROW_LENGTH, showAdult, force = refresh)
+                .map { titles -> showAdult to titles }
         }
-        return combine(media, titleLanguage) { titles, titleLanguage ->
-            titles.mapValue { RowTitles(it, titleLanguage) }
+        return combine(media, titleLanguage) { (withAdult, titles), titleLanguage ->
+            titles.mapValue { RowTitles(it, titleLanguage, withAdult) }
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit): Flow<PagingData<RankedTitle>> =
-        showAdult.flatMapLatest { showAdult ->
+        pagesByAdult { showAdult ->
             chartList(chart, showAdult).pages(onRefreshed) {
                 database.pagedListDao().media(chart.label(showAdult), showAdult)
             }
         }.map { titles -> titles.map { RankedTitle(rank = it.position + 1, media = it.media.toCard()) } }
 
-    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override fun search(
         type: SearchType,
         query: String,
         onRefreshed: (failure: Throwable?) -> Unit,
-    ): Flow<PagingData<SearchResult>> = showAdult.flatMapLatest { showAdult ->
+    ): Flow<PagingData<SearchResult>> = pagesByAdult { showAdult ->
         val label = pagedListLabel("search:$type", showAdult, query)
         fun media(mediaType: MediaType) =
             searchList(label) { page -> remote.searchMedia(mediaType, query, page, showAdult) }
@@ -118,6 +122,22 @@ internal class DiscoverRepositoryImpl(
             SearchType.STUDIOS -> people(PersonKind.STUDIO)
         }
     }
+
+    /**
+     * The [pages] of the list with or without adult media, whichever is shown. A screen keeps the items it has until
+     * other ones are read, so when adult media are turned off, an empty list first takes theirs away.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
+    private fun <T : Any> pagesByAdult(pages: (showAdult: Boolean) -> Flow<PagingData<T>>): Flow<PagingData<T>> =
+        flow {
+            var hadAdult = false
+            val lists = showAdult.transformLatest { showAdult ->
+                if (hadAdult && !showAdult) emit(PagingData.empty(StillLoading))
+                hadAdult = showAdult
+                emitAll(pages(showAdult))
+            }
+            emitAll(lists)
+        }
 
     private fun searchList(label: String, fetch: suspend (page: Int) -> Result<CataloguePage>) =
         CatalogueList(label, CacheTtl.Search, database, clock, fetch = fetch)
@@ -161,6 +181,13 @@ internal class DiscoverRepositoryImpl(
             CatalogueList(label, CacheTtl.Charts, database, clock, maxItems = length, fetch = fetch)
         }
 }
+
+/** So that the empty list of [PagingData.empty] doesn't read as one that has nothing in it. */
+private val StillLoading = LoadStates(
+    refresh = LoadState.Loading,
+    prepend = LoadState.NotLoading(endOfPaginationReached = false),
+    append = LoadState.NotLoading(endOfPaginationReached = false),
+)
 
 /** How many titles a row of the landing shows. */
 private const val ROW_LENGTH = 15

@@ -30,7 +30,10 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
     ContractViewModel<DiscoverState, DiscoverEvent, DiscoverSideEffect>(DiscoverState()) {
 
     /** What the rows of both types show, so that those of the other one are there at once when the switch goes back. */
-    private val contents = mutableMapOf<LandingRow, RowContent>()
+    private val contents = mutableMapOf<LandingRow, KeptContent>()
+
+    /** Whether adult media are shown. Until that has been read, they aren't. */
+    private var showAdult = false
 
     private var onScreen = emptySet<LandingRow>()
 
@@ -45,6 +48,12 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
 
     init {
         viewModelScope.launch { repository.shownType.collect(::showType) }
+        viewModelScope.launch {
+            repository.showAdult.collect { shown ->
+                showAdult = shown
+                showRows()
+            }
+        }
     }
 
     override fun processEvent(event: DiscoverEvent) {
@@ -93,7 +102,13 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
     }
 
     private fun rowsOf(type: MediaType) =
-        LandingRow.of(type).map { ShownRow(it, contents[it] ?: RowContent.Loading) }.toImmutableList()
+        LandingRow.of(type).map { ShownRow(it, contentOf(it)) }.toImmutableList()
+
+    /** A list with adult media in it is gone at once when they are turned off. The one without them takes its place. */
+    private fun contentOf(row: LandingRow): RowContent =
+        contents[row]?.takeIf { showAdult || !it.withAdult }?.content ?: RowContent.Loading
+
+    private fun showRows() = updateState { copy(rows = type?.let(::rowsOf) ?: rows) }
 
     private fun load(row: LandingRow, refresh: Boolean) {
         if (row in fetching) return
@@ -106,8 +121,8 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
     }
 
     private fun show(row: LandingRow, titles: Cached<RowTitles>) {
-        contents[row] = titles.toContent()
-        updateState { copy(rows = type?.let(::rowsOf) ?: rows) }
+        contents[row] = KeptContent(titles.toContent(), withAdult = titles is Cached.Content && titles.value.withAdult)
+        showRows()
 
         val running = titles is Cached.Loading || (titles is Cached.Content && titles.refreshing)
         if (running) {
@@ -134,6 +149,9 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
         refreshFailure = null
     }
 }
+
+/** What a row showed last, and whether that is from the list with adult media in it. */
+private class KeptContent(val content: RowContent, val withAdult: Boolean)
 
 /** Before the type has been read, it is as if nobody had ever picked one. */
 private fun MediaType?.toSearchType(): SearchType = when (this) {

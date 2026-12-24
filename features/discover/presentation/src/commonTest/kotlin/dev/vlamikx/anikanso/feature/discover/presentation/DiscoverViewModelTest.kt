@@ -235,6 +235,57 @@ class DiscoverViewModelTest {
         }
     }
 
+    @Test
+    fun theOtherTypesRowsAreGoneOnceAdultContentIsOff() = runViewModelTest {
+        repository.showAdult.value = true
+        openWith(Cached.Content(withAdult(first), refreshing = false))
+        assertEquals(showing(loaded(first)), viewModel.state.value)
+
+        viewModel.onEvent(DiscoverEvent.TypePicked(MediaType.MANGA))
+        runCurrent()
+        repository.showAdult.value = false
+        runCurrent()
+
+        viewModel.test {
+            assertEquals(MediaType.MANGA, awaitState().type)
+            viewModel.onEvent(DiscoverEvent.TypePicked(MediaType.ANIME))
+            // Room hasn't answered: the row still gives what it did.
+            assertEquals(showing(RowContent.Loading), awaitState())
+            runCurrent()
+
+            repository.trending.emit(Cached.Content(titles(second), refreshing = false))
+            assertEquals(showing(loaded(second)), awaitState())
+        }
+    }
+
+    @Test
+    fun theShownRowsAreGoneOnceAdultContentIsOff() = runViewModelTest {
+        repository.showAdult.value = true
+        openWith(Cached.Content(withAdult(first), refreshing = false))
+
+        viewModel.test {
+            assertEquals(showing(loaded(first)), awaitState())
+            repository.showAdult.value = false
+            assertEquals(showing(RowContent.Loading), awaitState())
+
+            repository.trending.emit(Cached.Content(titles(second), refreshing = false))
+            assertEquals(showing(loaded(second)), awaitState())
+        }
+    }
+
+    /** The rows and the option are read apart, so either may be the first to say that adult content is off. */
+    @Test
+    fun rowsWithoutAdultMediaStayWhenAdultContentGoesOff() = runViewModelTest {
+        repository.showAdult.value = true
+        openWith(Cached.Content(titles(first), refreshing = false))
+
+        viewModel.test {
+            assertEquals(showing(loaded(first)), awaitState())
+            repository.showAdult.value = false
+            runCurrent()
+        }
+    }
+
     /** A list that is followed fetches when it is emptied, as at a logout. */
     @Test
     fun theHiddenRowsStopFollowingTheirLists() = runViewModelTest {
@@ -299,7 +350,9 @@ class DiscoverViewModelTest {
 
     private fun loaded(media: MediaCard) = RowContent.Loaded(persistentListOf(media), TitleLanguage.ENGLISH)
 
-    private fun titles(vararg media: MediaCard) = RowTitles(media.toList(), TitleLanguage.ENGLISH)
+    private fun titles(vararg media: MediaCard) = RowTitles(media.toList(), TitleLanguage.ENGLISH, withAdult = false)
+
+    private fun withAdult(vararg media: MediaCard) = titles(*media).copy(withAdult = true)
 
     private companion object {
         val TrendingOnScreen = DiscoverEvent.RowsOnScreen(setOf(LandingRow.TRENDING_ANIME))
