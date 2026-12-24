@@ -6,10 +6,12 @@ package dev.vlamikx.anikanso.feature.library.data
 import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.network.ServerClock
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.data.LibraryRemoteDataSource.Companion.PER_PAGE
 import dev.zacsweers.metro.Inject
+import kotlin.time.Duration
 
 /**
  * Sends the Pending edits to AniList, the one that waits the longest first (ADR-0066). It reads up to 50 entries as
@@ -18,14 +20,18 @@ import dev.zacsweers.metro.Inject
  * A failure that would stop the next request too ends it. An edit that AniList rejects is dropped, and any other that
  * fails stays for the next flush.
  *
- * It doesn't compare a field with its base yet: what the Viewer edited wins over a change made elsewhere meanwhile, and
- * the edit of an entry that was deleted elsewhere waits.
+ * What was changed elsewhere meanwhile stays, unless the Viewer changed the same field later ([mergeWith]). An entry that
+ * was removed elsewhere goes here too.
  */
 @Inject
-internal class OutboxSender(private val remote: LibraryRemoteDataSource, private val store: SentEditStore) {
+internal class OutboxSender(
+    private val remote: LibraryRemoteDataSource,
+    private val store: SentEditStore,
+    private val serverClock: ServerClock,
+) {
 
-    /** Sends what waits in [lane], and calls [onEvent] with what the Viewer should hear of. */
-    suspend fun send(lane: Lane, onEvent: suspend (OutboxEvent) -> Unit): FlushOutcome {
+    /** Sends what waits in [lane], and calls [onEvent] with what the Viewer should hear of, entry by entry. */
+    suspend fun send(lane: Lane, onEvent: (OutboxEvent) -> Unit): FlushOutcome {
         val passed = mutableSetOf<Int>()
         while (true) {
             val batch = (store.waiting() - passed).take(PER_PAGE)
@@ -46,7 +52,10 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
         }
     }
 
-    private inner class Flush(val viewerId: Int, val lane: Lane, val onEvent: suspend (OutboxEvent) -> Unit) {
+    private inner class Flush(val viewerId: Int, val lane: Lane, val onEvent: (OutboxEvent) -> Unit) {
+
+        /** How far AniList's clock is ahead of the device's. The read has just told, so it is known. */
+        private val clockOffset: Duration get() = serverClock.offset ?: Duration.ZERO
 
         /** Sends the Pending edit of the media [mediaId], of which AniList had what is in [found] a moment ago. */
         suspend fun send(mediaId: Int, found: FoundEntries): EntryEnd {
@@ -56,38 +65,63 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
 
                 is OutgoingEdit.Deletion -> {
                     val entryId = aniLists?.entry?.entryId ?: edit.entryId
-                    if (entryId == null || mediaId !in found.mediaIds) {
-                        end(store.deleted(viewerId, edit))
-                    } else {
-                        delete(edit, entryId, aniLists)
+                    when {
+                        entryId == null || mediaId !in found.mediaIds -> end(store.deleted(viewerId, edit))
+                        aniLists != null && edit.losesTo(aniLists, clockOffset) -> keep(edit, aniLists)
+                        else -> delete(edit, entryId, aniLists)
                     }
                 }
 
-                is OutgoingEdit.Change -> {
-                    // It was deleted elsewhere. Adding it back isn't what the Viewer asked for, so the edit waits.
-                    if (edit.entryId != null && mediaId !in found.mediaIds) return EntryEnd.Passed
-                    change(edit, aniLists)
-                }
+                is OutgoingEdit.Change ->
+                    if (edit.entryId != null && mediaId !in found.mediaIds) {
+                        removedElsewhere(edit)
+                    } else {
+                        change(edit, aniLists)
+                    }
             }
         }
 
         private suspend fun change(edit: OutgoingEdit.Change, aniLists: RemoteLibraryEntry?): EntryEnd {
-            val save = EntrySave(aniLists?.entry?.entryId ?: edit.entryId, edit.entry, edit.fields)
+            // There is nothing to compare with in a new entry, nor in one that the app can't read.
+            val merge = aniLists?.let { edit.mergeWith(it, clockOffset) } ?: Merge(edit.fields)
+            val lost = merge.lost.takeIf { it.isNotEmpty() }?.let {
+                OutboxEvent.NewerKept(listOf(edit.media.title), LostValues(viewerId, mapOf(edit.mediaId to it)))
+            }
+            if (aniLists != null && merge.sent.isEmpty()) {
+                return end(store.changed(viewerId, edit, merge, aniLists), lost)
+            }
+            val save = EntrySave(aniLists?.entry?.entryId ?: edit.entryId, edit.entry, merge.sent)
             return remote.save(save, lane).fold(
-                onSuccess = { end(store.changed(viewerId, edit, it)) },
+                onSuccess = { end(store.changed(viewerId, edit, merge, it), lost) },
                 onFailure = { error ->
-                    if (error is AppError.Validation.Other) {
-                        error.logged("A change")
-                        end(
-                            store.rejected(viewerId, edit, aniLists),
-                            OutboxEvent.Rejected(edit.mediaId, edit.media.title),
-                        )
-                    } else {
-                        passedOrStopped(error)
+                    when {
+                        error is AppError.Validation.InvalidId && save.entryId != null -> removedElsewhere(edit)
+
+                        error is AppError.Validation -> {
+                            error.logged("A change")
+                            end(
+                                store.rejected(viewerId, edit, aniLists),
+                                OutboxEvent.Rejected(edit.mediaId, edit.media.title),
+                            )
+                        }
+
+                        else -> passedOrStopped(error)
                     }
                 },
             )
         }
+
+        /** Adding it back isn't what the Viewer asked for, so that is only offered. */
+        private suspend fun removedElsewhere(edit: OutgoingEdit.Change): EntryEnd {
+            store.removedElsewhere(viewerId, edit)
+                ?.let { onEvent(OutboxEvent.RemovedElsewhere(edit.mediaId, edit.media.title, it)) }
+            return EntryEnd.Answered
+        }
+
+        private suspend fun keep(edit: OutgoingEdit.Deletion, aniLists: RemoteLibraryEntry): EntryEnd = end(
+            store.notDeleted(viewerId, edit, aniLists),
+            OutboxEvent.DeletionLost(edit.mediaId, aniLists.media.title, LostDeletion(viewerId, edit.mediaId)),
+        )
 
         private suspend fun delete(
             edit: OutgoingEdit.Deletion,
@@ -103,7 +137,7 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
                     error is AppError.Validation.Other && aniLists != null -> {
                         error.logged("A deletion")
                         end(
-                            store.deletionRejected(viewerId, edit, aniLists),
+                            store.notDeleted(viewerId, edit, aniLists),
                             OutboxEvent.Rejected(edit.mediaId, aniLists.media.title),
                         )
                     }

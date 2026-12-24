@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** One entry's Pending edit as it is being sent. */
 internal sealed interface OutgoingEdit {
@@ -26,8 +27,13 @@ internal sealed interface OutgoingEdit {
         val fields: Set<PendingField> get() = edits.map { it.field }.toSet()
     }
 
-    /** The entry was deleted. */
-    class Deletion(override val mediaId: Int, override val entryId: Int?) : OutgoingEdit
+    /** The entry was deleted at [editedAt]. AniList last changed it at [knownUpdatedAt], as far as this device knows. */
+    class Deletion(
+        override val mediaId: Int,
+        override val entryId: Int?,
+        val editedAt: Instant,
+        val knownUpdatedAt: Instant?,
+    ) : OutgoingEdit
 }
 
 /**
@@ -58,7 +64,10 @@ internal class SentEditStore(
         val deletion = edits.firstOrNull { it.field == PendingField.DELETED }
         val stored = dao.entry(mediaId)
         when {
-            deletion != null -> OutgoingEdit.Deletion(mediaId, deletion.base?.let(DeletedEntry::fromJson)?.entryId)
+            deletion != null -> {
+                val base = deletion.base?.let(DeletedEntry::fromJson)
+                OutgoingEdit.Deletion(mediaId, base?.entryId, deletion.editedAt, base?.updatedAt)
+            }
 
             edits.isEmpty() || stored == null -> null
 
@@ -70,12 +79,35 @@ internal class SentEditStore(
         }
     }
 
-    /** AniList took the [sent] change, and has [aniLists] now. */
-    suspend fun changed(viewerId: Int, sent: OutgoingEdit.Change, aniLists: RemoteLibraryEntry): Boolean =
-        settle(viewerId, sent.mediaId) {
-            replaceSent(sent, aniLists) { field -> sent.edits.firstOrNull { it.field == field }?.value }
-            store.write(viewerId, listOf(aniLists), sync = null)
+    /** AniList took what the [merge] sends of the [sent] change, if anything, and has [aniLists] now. */
+    suspend fun changed(
+        viewerId: Int,
+        sent: OutgoingEdit.Change,
+        merge: Merge,
+        aniLists: RemoteLibraryEntry,
+    ): Boolean = settle(viewerId, sent.mediaId) {
+        val there = EditableEntry(aniLists.entry, aniLists.customLists)
+        val has = sent.edits.associate { edit ->
+            val field = EntryFields.first { it.key == edit.field }
+            edit.field to if (edit.field in merge.sent) edit.value else field.read(there)
         }
+        replaceSent(sent, aniLists, has::get)
+        store.write(viewerId, listOf(aniLists), sync = null)
+    }
+
+    /**
+     * AniList no longer has the entry of the [sent] change, so it goes here too. Gives it as the Viewer had it, or null
+     * when they deleted it meanwhile or their data was wiped.
+     */
+    suspend fun removedElsewhere(viewerId: Int, sent: OutgoingEdit.Change): RemovedEntry? {
+        var removed: EditableEntry? = null
+        settle(viewerId, sent.mediaId) {
+            removed = entry(sent.mediaId)
+            dao.deletePending(sent.mediaId)
+            library.delete(listOf(sent.mediaId))
+        }
+        return removed?.let { RemovedEntry(viewerId, it, sent.media) }
+    }
 
     /**
      * AniList rejected the [sent] change, so the entry is again as AniList has it, which is [aniLists]. That is null when
@@ -110,8 +142,8 @@ internal class SentEditStore(
         }
     }
 
-    /** AniList rejected the [sent] deletion of [aniLists], which is back. One added again meanwhile stays as it is. */
-    suspend fun deletionRejected(viewerId: Int, sent: OutgoingEdit.Deletion, aniLists: RemoteLibraryEntry): Boolean =
+    /** The [sent] deletion came to nothing, so [aniLists] is back. One added again meanwhile stays as it is. */
+    suspend fun notDeleted(viewerId: Int, sent: OutgoingEdit.Deletion, aniLists: RemoteLibraryEntry): Boolean =
         settle(viewerId, sent.mediaId) {
             if (entry(sent.mediaId) == null) dao.deletePending(sent.mediaId)
             store.write(viewerId, listOf(aniLists), sync = null)
@@ -129,8 +161,8 @@ internal class SentEditStore(
         }
 
     /**
-     * Leaves pending only what was edited after [sent] was read. [taken] gives the value that AniList took of a field,
-     * and null when it took none: the next edit of that field goes from there.
+     * Leaves pending only what was edited after [sent] was read. [taken] gives what AniList has of a field that
+     * was sent or lost, and null of any other: the next edit of that field goes from there.
      */
     private suspend fun replaceSent(
         sent: OutgoingEdit.Change,

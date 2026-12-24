@@ -10,4 +10,16 @@
     <string name="empty_manga">Noch keine Manga in deiner Bibliothek</string>
     <string name="empty_tab">Noch nichts in dieser Liste</string>
     <string name="browse_discover">Entdecken öffnen</string>
+    <string name="newer_kept">%1$s: Eine neuere Änderung von einem anderen Gerät wurde behalten</string>
+    <plurals name="newer_kept_entries">
+        <item quantity="one">Bei %1$d Eintrag wurden neuere Änderungen von einem anderen Gerät behalten</item>
+        <item quantity="other">Bei %1$d Einträgen wurden neuere Änderungen von einem anderen Gerät behalten</item>
+    </plurals>
+    <string name="use_mine">Meine verwenden</string>
+    <string name="removed_elsewhere">%1$s wurde auf einem anderen Gerät entfernt</string>
+    <string name="add_back">Wieder hinzufügen</string>
+    <string name="deletion_lost">%1$s wurde auf einem anderen Gerät geändert und deshalb behalten</string>
+    <string name="remove_anyway">Trotzdem entfernen</string>
+    <string name="edit_rejected">%1$s konnte nicht gespeichert werden</string>
 </resources>
+

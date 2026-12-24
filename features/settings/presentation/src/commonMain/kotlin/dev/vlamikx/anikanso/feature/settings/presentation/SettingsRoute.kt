@@ -3,19 +3,19 @@
 
 package dev.vlamikx.anikanso.feature.settings.presentation
 
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
+import dev.vlamikx.anikanso.core.ui.AppMessage
+import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.MessageAction
+import dev.vlamikx.anikanso.core.ui.MessageText
+import dev.vlamikx.anikanso.core.ui.job
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
-import dev.vlamikx.anikanso.core.ui.offer
 import dev.vlamikx.anikanso.core.ui.openIfPossible
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed
@@ -24,46 +24,45 @@ import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.ch
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed_offline
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.log_in
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as CoreRes
 
 /** Connects the settings screen to its ViewModel, and does what its side effects ask for. */
 @Composable
 internal fun SettingsRoute(
+    messages: AppMessages,
     onBack: () -> Unit,
     onLogIn: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbars = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
-        // Launched, so that a snackbar that is showing doesn't hold back the side effects after it.
-        scope.launch {
-            when (sideEffect) {
-                SettingsSideEffect.GoBack -> onBack()
+        when (sideEffect) {
+            SettingsSideEffect.GoBack -> onBack()
 
-                SettingsSideEffect.OpenLogin -> onLogIn()
+            SettingsSideEffect.OpenLogin -> onLogIn()
 
-                is SettingsSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
+            is SettingsSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
 
-                is SettingsSideEffect.ChangeFailed -> {
-                    val message = getString(sideEffect.failure.changeMessage)
-                    if (snackbars.offer(message, getString(CoreRes.string.retry))) {
+            is SettingsSideEffect.ChangeFailed -> messages.post(
+                AppMessage(
+                    text = MessageText.Plain(sideEffect.failure.changeMessage),
+                    action = MessageAction(CoreRes.string.retry) {
                         viewModel.onEvent(SettingsEvent.OptionPicked(sideEffect.option))
-                    }
-                }
+                    },
+                    owner = viewModel.job,
+                ),
+            )
 
-                SettingsSideEffect.ChangeNeedsLogin -> {
-                    val message = getString(Res.string.change_failed_logged_out)
-                    if (snackbars.offer(message, getString(Res.string.log_in))) onLogIn()
-                }
-            }
+            SettingsSideEffect.ChangeNeedsLogin -> messages.post(
+                AppMessage(
+                    text = MessageText.Plain(Res.string.change_failed_logged_out),
+                    action = MessageAction(Res.string.log_in, onLogIn),
+                ),
+            )
         }
     }
 
@@ -71,7 +70,6 @@ internal fun SettingsRoute(
         state = state,
         onEvent = viewModel::onEvent,
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbars) },
     )
 }
 

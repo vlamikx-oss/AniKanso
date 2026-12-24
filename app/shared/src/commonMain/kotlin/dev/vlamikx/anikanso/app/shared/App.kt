@@ -146,6 +146,7 @@ fun App(
                                 ),
                             ),
                         )
+                        MessageHost(graph.appMessages)
                     }
                 }
             }

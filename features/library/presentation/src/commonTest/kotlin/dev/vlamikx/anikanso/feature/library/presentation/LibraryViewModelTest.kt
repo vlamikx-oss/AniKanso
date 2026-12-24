@@ -18,7 +18,6 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
-import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
@@ -195,27 +194,19 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun aRefreshThatFailsSaysWhy() = runViewModelTest {
+    fun aRefreshThatFailsKeepsTheRows() = runViewModelTest {
         repository.rows.value = listOf(watching)
         val viewModel = openViewModel()
 
-        for ((outcome, failure) in listOf(
-            SyncOutcome.TemporaryFailure(Reason.Offline) to LoadFailure.Offline,
-            SyncOutcome.TemporaryFailure(Reason.NotAnswering) to LoadFailure.NotAnswering,
-            SyncOutcome.Rejected(AppError.Unknown()) to LoadFailure.Other,
-        )) {
-            viewModel.onEvent(LibraryEvent.Refresh)
-            runCurrent()
-            sync.finish(outcome)
-            advanceUntilIdle()
+        viewModel.onEvent(LibraryEvent.Refresh)
+        runCurrent()
+        sync.finish(SyncOutcome.TemporaryFailure(Reason.Offline))
+        advanceUntilIdle()
 
-            assertEquals(false, viewModel.page.refreshing)
-            assertEquals(listOf(1), viewModel.page.shownIds)
-            viewModel.test {
-                awaitState()
-                assertEquals(LibrarySideEffect.SyncFailed(failure), awaitSideEffect())
-            }
-        }
+        assertEquals(false, viewModel.page.refreshing)
+        assertEquals(listOf(1), viewModel.page.shownIds)
+        // Whoever runs the Sync says why it failed.
+        viewModel.test { awaitState() }
     }
 
     @Test

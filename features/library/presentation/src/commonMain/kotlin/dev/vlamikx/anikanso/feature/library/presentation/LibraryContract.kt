@@ -6,7 +6,6 @@ package dev.vlamikx.anikanso.feature.library.presentation
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
@@ -90,9 +89,6 @@ internal sealed interface LibraryEvent {
 }
 
 internal sealed interface LibrarySideEffect {
-
-    /** The Sync someone asked for failed, and the Library still shows what it did. */
-    data class SyncFailed(val failure: LoadFailure) : LibrarySideEffect
 
     data class OpenMedia(val mediaId: Int) : LibrarySideEffect
 

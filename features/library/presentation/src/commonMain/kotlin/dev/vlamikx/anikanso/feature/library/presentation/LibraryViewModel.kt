@@ -7,10 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncOutcome
-import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.model.SessionState
-import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
@@ -123,13 +121,10 @@ internal class LibraryViewModel(
         syncJob = viewModelScope.launch {
             // The indicator someone pulled down stays until it has seen a refresh begin and end.
             val shown = launch { delay(ShortestRefresh) }
-            val failure = sync.syncNow()?.toLoadFailure()
+            // Whoever runs it says why it failed.
+            sync.syncNow()
             shown.join()
             updatePage { copy(refreshing = false) }
-            if (failure != null) {
-                logger.w { "The Sync someone asked for failed: $failure" }
-                emitSideEffect(LibrarySideEffect.SyncFailed(failure))
-            }
         }
     }
 
@@ -185,16 +180,4 @@ private fun LibraryPage.items(): List<LibraryItem> = rows.map { row ->
         // A status tab says it for all of its rows, except one that has left it.
         showStatus = selected != LibraryTab.Status(row.status),
     )
-}
-
-/** What to tell whoever asked for the Sync. A refused token has the lapsed banner to say so. */
-private fun SyncOutcome.toLoadFailure(): LoadFailure? = when (this) {
-    SyncOutcome.Done, SyncOutcome.TokenRefused -> null
-
-    is SyncOutcome.Rejected -> LoadFailure.of(cause)
-
-    is SyncOutcome.TemporaryFailure -> when (reason) {
-        Reason.Offline -> LoadFailure.Offline
-        Reason.NotAnswering -> LoadFailure.NotAnswering
-    }
 }

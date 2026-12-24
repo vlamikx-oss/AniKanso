@@ -40,6 +40,9 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
 
     private val library = database.libraryDao()
 
+    override val titleLanguage: Flow<TitleLanguage> =
+        database.viewerDao().optionValues().map { it.titleLanguage }.distinctUntilChanged()
+
     /** It reads the entries only once there was a full fetch, so an empty page always means an empty Library. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override fun page(type: MediaType, tab: LibraryTab?, held: List<Int>?): Flow<LibraryPage?> =

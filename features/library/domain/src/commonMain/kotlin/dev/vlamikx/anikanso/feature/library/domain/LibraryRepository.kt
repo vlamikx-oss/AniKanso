@@ -4,10 +4,14 @@
 package dev.vlamikx.anikanso.feature.library.domain
 
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import kotlinx.coroutines.flow.Flow
 
 /** The Viewer's Library as this device has it. Reading it sends no request: a Sync brings what changed. */
 interface LibraryRepository {
+
+    /** The language that the Viewer reads titles in, now and each time it changes. */
+    val titleLanguage: Flow<TitleLanguage>
 
     /**
      * The Library of the [type] with [tab] open, or with the first tab when that one isn't there, now and each time it

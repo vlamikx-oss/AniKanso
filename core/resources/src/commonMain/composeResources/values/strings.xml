@@ -98,6 +98,10 @@
     <string name="refresh_failed">Couldn’t refresh</string>
     <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>
     <string name="refresh_failed_not_answering">Couldn’t refresh. AniList isn’t answering</string>
+    <!-- The user asked for a Sync and it failed. -->
+    <string name="sync_failed">Couldn’t sync</string>
+    <string name="sync_failed_offline">Couldn’t sync. You’re offline</string>
+    <string name="sync_failed_not_answering">Couldn’t sync. AniList isn’t answering</string>
     <!-- The switch between the anime and the manga of a screen. -->
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>

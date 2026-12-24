@@ -127,8 +127,10 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
  * Whether the [edit] of a new entry only says what every new one has. Such a field isn't the Viewer's choice, and another
  * device may have added the entry too, with more in it.
  */
-private fun EditableEntry.leavesOut(edit: PendingEditEntity): Boolean =
-    edit.field != PendingField.STATUS && edit.value == NewEntry.getValue(edit.field)
+private fun EditableEntry.leavesOut(edit: PendingEditEntity): Boolean = edit.value == newEntrysValue(edit.field)
+
+/** What every new entry has in this [field], as JSON, or null for the status: that is always somebody's choice. */
+internal fun newEntrysValue(field: PendingField): String? = if (field == PendingField.STATUS) null else NewEntry[field]
 
 private val NewEntry: Map<PendingField, String> = newEntry(mediaId = 0, MediaListStatus.PLANNING).let { new ->
     EntryFields.associate { it.key to it.read(new) }

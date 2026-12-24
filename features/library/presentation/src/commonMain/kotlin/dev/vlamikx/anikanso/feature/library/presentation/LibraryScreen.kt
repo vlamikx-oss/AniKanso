@@ -63,15 +63,10 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /** The Library: the Viewer's anime or manga in tabs, or the login card for a Guest. */
 @Composable
-internal fun LibraryScreen(
-    state: LibraryState,
-    onEvent: (LibraryEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
-) {
+internal fun LibraryScreen(state: LibraryState, onEvent: (LibraryEvent) -> Unit, modifier: Modifier = Modifier) {
     when (state) {
         LibraryState.Guest -> GuestLibrary(onEvent, modifier.testTag(TestTags.SCREEN))
-        is LibraryState.Viewer -> ViewerLibrary(state, onEvent, modifier.testTag(TestTags.SCREEN), snackbarHost)
+        is LibraryState.Viewer -> ViewerLibrary(state, onEvent, modifier.testTag(TestTags.SCREEN))
     }
 }
 
@@ -99,7 +94,6 @@ private fun ViewerLibrary(
     state: LibraryState.Viewer,
     onEvent: (LibraryEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
 ) {
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(LibraryEvent.Refresh) }
     ScreenScaffold(
@@ -135,7 +129,6 @@ private fun ViewerLibrary(
                 }
             }
         },
-        snackbarHost = snackbarHost,
     ) { contentPadding ->
         RefreshBox(
             refreshing = state.refreshing,

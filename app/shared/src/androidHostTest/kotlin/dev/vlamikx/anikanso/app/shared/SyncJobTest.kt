@@ -54,6 +54,7 @@ class SyncJobTest {
     private val runner = SyncRunner(
         setOf(step),
         session,
+        {},
         TestScope().testClock(),
         dispatchers,
     )
