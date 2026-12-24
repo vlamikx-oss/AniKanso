@@ -333,6 +333,14 @@ AniList's live schema accepts every AniList operation and fragment.
 - Checked by: `checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't.
 - Why: [adr/0031-apollo-default-engines.md](adr/0031-apollo-default-engines.md)
 
+## AF-RELEASE-09
+
+`PRIVACY.md`'s Permissions section names every permission of the release app in backticks, those of a library too: Android's by the short name, any other in full.
+
+- Fix: add a row for it to the table, with what the app needs it for.
+- Checked by: `checkPermissions` in `:app:android`, on the release variant's merged manifest.
+- Why: [adr/0018-no-telemetry.md](adr/0018-no-telemetry.md)
+
 ## AF-CI-01
 
 A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or `scripts/ci/<name>.sh`, with no shell syntax and no `${{ }}` expression.

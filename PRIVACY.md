@@ -22,10 +22,18 @@ identifier of you or of your device.
 
 ## Permissions
 
-On Android the app asks for two permissions:
+On Android 12 and later:
 
-- **Internet access**, to download that data;
-- **View network connections**, to know when the network is back.
+| Permission | Why |
+|---|---|
+| `INTERNET` | To download what the app shows, and to sync your list when you are logged in. |
+| `ACCESS_NETWORK_STATE` | To know whether there is a network, so that the app syncs once it is back. |
+| `POST_NOTIFICATIONS` | To tell you that an episode aired. The app has no notifications yet, so this version leaves it out. |
+| `RECEIVE_BOOT_COMPLETED` | To go on syncing every 6 hours after the device restarts, while you are logged in. |
+| `WAKE_LOCK` | To keep the device awake until such a sync is done. |
+| `FOREGROUND_SERVICE` | Comes with the Android library that runs the background sync. The app doesn't use it. |
+
+Android grants all of them without asking you, except `POST_NOTIFICATIONS`. On Linux there is nothing to grant.
 
 ## Changes
 
