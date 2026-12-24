@@ -78,7 +78,7 @@ internal fun HomeCaughtUpPreview() = HomePreview(
     PreviewPage.copy(
         content = HomeContent.CaughtUp(
             NextEpisode(
-                title = "Harbour Lights",
+                title = PREVIEW_NEXT_TITLE,
                 episode = 6,
                 airingAt = PreviewNow + 30.minutes,
                 inWeek = LocalDateTime.parse("2026-01-15T18:30"),
@@ -95,6 +95,8 @@ internal fun HomeLapsedPreview() = HomePreview(PreviewPage.copy(lapsed = true))
 private fun HomePreview(state: HomeState) {
     AniKansoPreview { HomeScreen(state = state, onEvent = {}) }
 }
+
+private const val PREVIEW_NEXT_TITLE = "Harbour Lights"
 
 private val PreviewNow = Instant.parse("2026-01-15T18:00:00Z")
 
