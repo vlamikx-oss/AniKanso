@@ -9,16 +9,12 @@ import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStatus
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
-import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
-import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
-import dev.vlamikx.anikanso.feature.library.domain.LibrarySettings
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
@@ -27,62 +23,57 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
-/** The Library. It follows the [session], and shows the open tab of [repository] while there is a Viewer. */
+/** The Library. It follows the [session], and shows the [openPage] while there is a Viewer. */
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
 @Inject
 internal class LibraryViewModel(
     private val session: Session,
-    private val repository: LibraryRepository,
-    private val settings: LibrarySettings,
+    private val openPage: OpenLibraryPage,
     private val deviceSettings: DeviceSettings,
+    private val edits: LibraryEdits,
     private val sync: Sync,
     private val clock: Clock,
 ) : ContractViewModel<LibraryState, LibraryEvent, LibrarySideEffect>(initialState(session.state.value, clock.now())) {
-
-    /** The type and tabs picked here, starting from the stored ones. Null until those have been read. */
-    private val selection = MutableStateFlow<LibrarySelection?>(null)
 
     /** The Sync someone asked for here. */
     private var syncJob: Job? = null
 
     init {
-        viewModelScope.launch { selection.value = settings.selection().first() }
+        viewModelScope.launch { openPage.restore() }
         viewModelScope.launch {
-            session.state.collectLatest { sessionState ->
-                updateState { after(sessionState, clock.now()) }
-                if (sessionState != SessionState.Guest) followLibrary()
-            }
+            // A Session that lapses, or is renewed, goes on with the same Library and the same rows.
+            session.state.onEach { updateState { after(it, clock.now()) } }
+                .map { it.viewerId }
+                .distinctUntilChanged()
+                .collectLatest { viewerId -> if (viewerId != null) followLibrary() }
         }
     }
 
     override fun processEvent(event: LibraryEvent) {
         when (event) {
-            is LibraryEvent.TypePicked -> {
-                select { copy(type = event.type) }
-                viewModelScope.launch { settings.setType(event.type).logFailure() }
-            }
+            is LibraryEvent.TypePicked -> keep { openPage.pick(event.type) }
 
             is LibraryEvent.TabPicked -> pickTab(event.tab)
 
             is LibraryEvent.TitleClicked -> emitSideEffect(LibrarySideEffect.OpenMedia(event.mediaId))
+
+            is LibraryEvent.PlusOneClicked -> viewModelScope.launch { edits.plusOne(event.mediaId) }
+
+            is LibraryEvent.Shown -> openPage.shown(event.picks)
 
             LibraryEvent.Refresh -> {
                 updatePage { copy(refreshing = true) }
@@ -100,32 +91,32 @@ internal class LibraryViewModel(
     }
 
     private fun pickTab(tab: LibraryTab) {
-        val type = (currentState as? LibraryState.Viewer)?.type ?: return
-        select { copy(tabs = tabs + (type to tab)) }
-        viewModelScope.launch { settings.setTab(type, tab).logFailure() }
+        val page = currentState as? LibraryState.Viewer ?: return
+        val type = page.type ?: return
+        val shown = (page.content as? LibraryContent.Loaded)?.selected
+        keep { openPage.pick(type, tab, shown) }
     }
 
-    private fun Result<Unit>.logFailure() = onFailure { error -> logger.w(error) { "Keeping what was picked failed." } }
-
-    /** A pick made before the stored ones have been read changes those. */
-    private fun select(change: LibrarySelection.() -> LibrarySelection) {
+    /** Does the [pick], which holds here even if it couldn't be stored. */
+    private fun keep(pick: suspend () -> Result<Unit>) {
         viewModelScope.launch {
-            selection.filterNotNull().first()
-            selection.update { it?.change() }
+            pick().onFailure { error -> logger.w(error) { "Keeping what was picked failed." } }
         }
     }
 
-    private suspend fun followLibrary() {
-        combine(openPages(), sync.status, deviceSettings.listLayout) { (type, page), status, layout ->
-            updatePage { copy(type = type, layout = layout, content = page.toContent(status, lapsed)) }
+    private suspend fun followLibrary() = coroutineScope {
+        launch { edits.waiting.collect { updatePage { copy(waitingChanges = it) } } }
+        combine(
+            openPage.pages,
+            sync.status,
+            session.state,
+            deviceSettings.listLayout,
+        ) { (type, page), status, session, layout ->
+            updatePage {
+                copy(type = type, layout = layout, content = page.toContent(status, session is SessionState.Lapsed))
+            }
         }.collect {}
     }
-
-    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    private fun openPages(): Flow<Pair<MediaType, LibraryPage?>> =
-        selection.filterNotNull().flatMapLatest { (type, tabs) ->
-            repository.page(type, tabs[type]).map { page -> type to page }
-        }
 
     private fun syncNow() {
         if (syncJob?.isActive == true) return
@@ -147,6 +138,14 @@ internal class LibraryViewModel(
 }
 
 private val ShortestRefresh = 300.milliseconds
+
+/** Whose Library is on the device, or null for a Guest. */
+private val SessionState.viewerId: Int?
+    get() = when (this) {
+        SessionState.Guest -> null
+        is SessionState.LoggedIn -> viewerId
+        is SessionState.Lapsed -> viewerId
+    }
 
 private fun initialState(session: SessionState, now: Instant): LibraryState = when (session) {
     SessionState.Guest -> LibraryState.Guest
@@ -183,8 +182,8 @@ private fun LibraryPage.items(): List<LibraryItem> = rows.map { row ->
         scoreFormat = scoreFormat,
         titleLanguage = titleLanguage,
         airedEpisodes = row.airedEpisodes,
-        // A status tab says it for all of its rows.
-        showStatus = selected is LibraryTab.CustomList,
+        // A status tab says it for all of its rows, except one that has left it.
+        showStatus = selected != LibraryTab.Status(row.status),
     )
 }
 

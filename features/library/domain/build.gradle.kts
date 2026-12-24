@@ -12,5 +12,10 @@ kotlin {
             api(project(":core:model"))
             api(libs.kotlinx.coroutines.core)
         }
+        commonTest.dependencies {
+            // The virtual clock.
+            implementation(project(":core:testing"))
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }

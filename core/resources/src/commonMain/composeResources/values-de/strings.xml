@@ -65,6 +65,13 @@
     <string name="score_disliked">Gefällt mir nicht</string>
     <string name="score_average">Durchschnittlich</string>
     <string name="score_liked">Gefällt mir</string>
+    <plurals name="waiting_to_sync">
+        <item quantity="one">%1$d Änderung wartet auf die Synchronisierung</item>
+        <item quantity="other">%1$d Änderungen warten auf die Synchronisierung</item>
+    </plurals>
+    <string name="waiting_to_sync_line">Diese Änderungen sind auf diesem Gerät gespeichert. AniKanso sendet sie, sobald AniList erreichbar ist.</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="log_in">Anmelden</string>
     <string name="refresh_failed">Aktualisieren fehlgeschlagen</string>
     <string name="refresh_failed_offline">Aktualisieren fehlgeschlagen. Du bist offline</string>
     <string name="refresh_failed_not_answering">Aktualisieren fehlgeschlagen. AniList antwortet nicht</string>

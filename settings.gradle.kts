@@ -99,6 +99,7 @@ include(":features:library:api")
 include(":features:library:domain")
 include(":features:library:data")
 include(":features:library:presentation")
+include(":features:library:testing")
 
 include(":features:home:api")
 include(":features:home:domain")

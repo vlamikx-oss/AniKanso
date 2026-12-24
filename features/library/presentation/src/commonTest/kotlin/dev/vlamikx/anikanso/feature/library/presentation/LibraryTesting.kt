@@ -27,19 +27,26 @@ internal class FakeLibraryRepository : LibraryRepository {
 
     val rows = MutableStateFlow<List<LibraryRow>?>(null)
 
-    override fun page(type: MediaType, tab: LibraryTab?): Flow<LibraryPage?> = rows.map { all ->
+    override fun page(type: MediaType, tab: LibraryTab?, held: List<Int>?): Flow<LibraryPage?> = rows.map { all ->
         all?.filter { it.media.type == type }?.let { ofType ->
-            val tabs = ofType.groupingBy { it.status }.eachCount()
+            val tabs = (ofType.groupingBy { it.status }.eachCount() + heldTab(ofType, tab, held))
                 .map { (status, count) -> TabCount(LibraryTab.Status(status), count) }
             val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
             LibraryPage(
                 tabs = tabs,
                 selected = selected,
-                rows = ofType.filter { LibraryTab.Status(it.status) == selected },
+                rows = held?.mapNotNull { id -> ofType.firstOrNull { it.media.id == id } }
+                    ?: ofType.filter { LibraryTab.Status(it.status) == selected },
                 titleLanguage = TitleLanguage.ENGLISH,
                 scoreFormat = ScoreFormat.POINT_5,
             )
         }
+    }
+
+    /** The open tab with no entry left, which stays while its rows are held. */
+    private fun heldTab(ofType: List<LibraryRow>, tab: LibraryTab?, held: List<Int>?): Map<MediaListStatus, Int> {
+        val status = (tab as? LibraryTab.Status)?.status ?: return emptyMap()
+        return if (held == null || ofType.any { it.status == status }) emptyMap() else mapOf(status to 0)
     }
 }
 

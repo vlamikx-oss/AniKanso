@@ -33,7 +33,7 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
   `:architecture-tests` checks that only the owner's `data` imports its write DAO.
 - **The contracts.**
   - `library:api`: `LibraryEntryActions` (`incrementProgress`, `add`), which apply the Library's rules for completing
-    and starting an entry, and `LibraryOutbox.flush()`.
+    and starting an entry, and `LibraryOutbox`: what waits to be sent, and `flush()`.
   - `profile:api`: `Favourites.toggle(kind, id)`, online-only (ADR-0066).
   - `auth:api`: `ViewerOptions.update(…)`, online-only (ADR-0066).
   - `settings:api`: the device settings that several Features use, starting with the list layout.

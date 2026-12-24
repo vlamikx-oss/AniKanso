@@ -31,6 +31,8 @@ internal sealed interface LibraryState {
         val content: LibraryContent = LibraryContent.Loading,
         /** While someone waits for the Sync they asked for. */
         val refreshing: Boolean = false,
+        /** How many changes AniList doesn't have, once one has waited a minute. */
+        val waitingChanges: Int = 0,
     ) : LibraryState
 }
 
@@ -64,6 +66,9 @@ internal sealed interface LibraryEvent {
 
     data class TitleClicked(val mediaId: Int) : LibraryEvent
 
+    /** One more episode or chapter. */
+    data class PlusOneClicked(val mediaId: Int) : LibraryEvent
+
     /** Sync now, with an indicator over what is shown. */
     data object Refresh : LibraryEvent
 
@@ -73,6 +78,12 @@ internal sealed interface LibraryEvent {
     data object LogInClicked : LibraryEvent
 
     data object BrowseDiscoverClicked : LibraryEvent
+
+    /**
+     * The Library came on screen. [picks] is how many times it has been picked in the navigation bar or rail: the same
+     * number as before is a return from a screen above it.
+     */
+    data class Shown(val picks: Int) : LibraryEvent
 
     /** The Library came on screen, or has been there for another minute. */
     data object MinutePassed : LibraryEvent
