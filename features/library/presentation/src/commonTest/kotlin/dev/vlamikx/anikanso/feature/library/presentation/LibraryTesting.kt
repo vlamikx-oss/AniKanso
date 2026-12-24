@@ -29,26 +29,22 @@ internal class FakeLibraryRepository : LibraryRepository {
 
     val rows = MutableStateFlow<List<LibraryRow>?>(null)
 
-    override fun page(
-        type: MediaType,
-        tab: LibraryTab?,
-        sort: LibrarySort,
-        held: List<Int>?,
-    ): Flow<LibraryPage?> = rows.map { all ->
-        all?.filter { it.media.type == type }?.let { ofType ->
-            val tabs = (ofType.groupingBy { it.status }.eachCount() + heldTab(ofType, tab, held))
-                .map { (status, count) -> TabCount(LibraryTab.Status(status), count) }
-            val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
-            LibraryPage(
-                tabs = tabs,
-                selected = selected,
-                rows = held?.mapNotNull { id -> ofType.firstOrNull { it.media.id == id } }
-                    ?: ofType.filter { LibraryTab.Status(it.status) == selected }.sortedFor(sort),
-                titleLanguage = TitleLanguage.ENGLISH,
-                scoreFormat = ScoreFormat.POINT_5,
-            )
+    override fun page(type: MediaType, tab: LibraryTab?, sort: LibrarySort, held: List<Int>?): Flow<LibraryPage?> =
+        rows.map { all ->
+            all?.filter { it.media.type == type }?.let { ofType ->
+                val tabs = (ofType.groupingBy { it.status }.eachCount() + heldTab(ofType, tab, held))
+                    .map { (status, count) -> TabCount(LibraryTab.Status(status), count) }
+                val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
+                LibraryPage(
+                    tabs = tabs,
+                    selected = selected,
+                    rows = held?.mapNotNull { id -> ofType.firstOrNull { it.media.id == id } }
+                        ?: ofType.filter { LibraryTab.Status(it.status) == selected }.sortedFor(sort),
+                    titleLanguage = TitleLanguage.ENGLISH,
+                    scoreFormat = ScoreFormat.POINT_5,
+                )
+            }
         }
-    }
 
     /** Sorted by score only, the highest first, and otherwise as they are. Reversing works for each. */
     private fun List<LibraryRow>.sortedFor(sort: LibrarySort): List<LibraryRow> {

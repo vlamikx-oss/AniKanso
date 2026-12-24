@@ -14,8 +14,7 @@ data class LibrarySort(val by: LibrarySortKey = LibrarySortKey.LAST_UPDATED, val
         get() = (by != LibrarySortKey.TITLE) != reversed
 
     /** What picking [key] gives: its natural direction, or the other one when it is what the rows are sorted by. */
-    fun picked(key: LibrarySortKey): LibrarySort =
-        if (key == by) copy(reversed = !reversed) else LibrarySort(key)
+    fun picked(key: LibrarySortKey): LibrarySort = if (key == by) copy(reversed = !reversed) else LibrarySort(key)
 }
 
 /** What the Library can be sorted by, in the order the choices are listed. */
