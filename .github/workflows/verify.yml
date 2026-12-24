@@ -71,13 +71,13 @@ jobs:
       # (ADR-0035, ADR-0039). It looks the tasks up with Gradle, so it runs here.
       - run: scripts/ci/check-agent-context.sh
       # The release APK and the desktop app folder, packaged with its Java runtime by the JDK that runs Gradle.
-      - run: ./gradlew ciAssemble
-      # A D-Bus session bus and gnome-keyring, for the next two.
+      # Packaging starts the desktop app once, to train its AOT cache, so it needs a display and a D-Bus session.
       - run: scripts/ci/install-keyring.sh
+      - run: scripts/ci/gradle-with-display.sh ciAssemble
       # The desktop's keyring, on a headless gnome-keyring (ADR-0069).
       - run: ./gradlew ciDesktopKeyring
-      # Starts the packaged desktop app under xvfb-run, which the runner has, in a D-Bus session of its own: once until
-      # Home is drawn, and once until Discover's first Chart has loaded.
+      # Starts the packaged desktop app under xvfb-run, which the runner has, in a D-Bus session of its own: five times
+      # until Home is drawn, whose median goes to the job summary, and once until Discover's first Chart has loaded.
       - run: ./gradlew ciDesktopSmoke
       - run: scripts/ci/report-downloads.sh
         if: ${{ !cancelled() }}
@@ -104,7 +104,8 @@ jobs:
           path: |
             app/android/build/outputs/apk/release/*.apk
             app/android/build/outputs/mapping/release/mapping.txt
-      # The app folder the smoke test started, with its Java runtime: unpack and run bin/AniKanso.
+      # The app folder the smoke test started, with its Java runtime: unpack and run bin/AniKanso. The artifact loses
+      # the files' exact timestamps, so the app may start without its AOT cache there, which is slower.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-app-linux-x64
