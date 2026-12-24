@@ -129,6 +129,14 @@ internal fun EditEntryScreen(state: EditEntryState, onEvent: (EditEntryEvent) ->
                 } else {
                     HorizontalDivider(Modifier.padding(top = AniKansoTheme.spacing.medium))
                     StatusRow(state.media.type, state.status, onPick = { onEvent(EditEntryEvent.StatusPicked(it)) })
+                    if (state.score != null) {
+                        ScoreRow(
+                            state = state.score,
+                            onPick = { onEvent(EditEntryEvent.ScorePicked(it)) },
+                            onPickSection = { name, value -> onEvent(EditEntryEvent.SectionScorePicked(name, value)) },
+                            modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+                        )
+                    }
                     RemoveButton(onClick = { onEvent(EditEntryEvent.RemoveClicked) })
                 }
             }

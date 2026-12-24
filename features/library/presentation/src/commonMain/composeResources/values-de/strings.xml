@@ -46,6 +46,17 @@
     <string name="entry_guest_line">Melde dich an, um ihn in deiner Bibliothek zu behalten und mit AniList zu synchronisieren.</string>
     <string name="entry_load_failed">Dieser Titel konnte nicht geladen werden</string>
     <string name="add_to_library">Zu deiner Bibliothek hinzufügen</string>
+    <string name="score">Wertung</string>
+    <string name="clear_score">Wertung löschen</string>
+    <string name="no_score_mark">–</string>
+    <string name="no_score">Nicht bewertet</string>
+    <string name="one_less">%1$s: −1</string>
+    <string name="one_more">%1$s: +1</string>
+    <string name="out_of_ten">/ 10</string>
+    <plurals name="stars">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
     <string name="remove">Entfernen</string>
     <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>
     <string name="adult_hidden_line">Schalte sie in den Einstellungen ein</string>

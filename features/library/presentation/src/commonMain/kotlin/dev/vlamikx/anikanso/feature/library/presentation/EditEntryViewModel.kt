@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.model.shownIn
+import dev.vlamikx.anikanso.core.model.shownScore
 import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
@@ -12,6 +13,7 @@ import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
+import dev.vlamikx.anikanso.feature.library.domain.EntryScore
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.zacsweers.metro.AppScope
@@ -21,6 +23,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -79,6 +82,11 @@ internal class EditEntryViewModel(
                 }
             }
 
+            is EditEntryEvent.ScorePicked -> edit { repository.pickScore(mediaId, event.shown) }
+
+            is EditEntryEvent.SectionScorePicked ->
+                edit { repository.pickSectionScore(mediaId, event.section, event.value) }
+
             EditEntryEvent.RemoveClicked -> remove()
 
             EditEntryEvent.RetryClicked ->
@@ -120,8 +128,10 @@ internal class EditEntryViewModel(
     private fun toState(title: EditableTitle?, failure: LoadFailure?): EditEntryState = when {
         title == null -> failure?.let(EditEntryState::Failed) ?: EditEntryState.Loading
         title.hidden -> EditEntryState.AdultHidden
-        else -> EditEntryState.Title(title.media, title.titleLanguage, title.entry?.status)
+        else -> EditEntryState.Title(title.media, title.titleLanguage, title.entry?.status, title.score?.toState())
     }
+
+    private fun EntryScore.toState() = ScoreState(format, format.shownScore(raw), sections.toImmutableList())
 
     private fun show(state: EditEntryState) {
         if (!isClosing) updateState { state }

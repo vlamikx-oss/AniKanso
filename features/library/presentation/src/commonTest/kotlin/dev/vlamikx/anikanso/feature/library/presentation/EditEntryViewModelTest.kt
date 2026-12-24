@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.library.presentation
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
@@ -15,6 +16,8 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
+import dev.vlamikx.anikanso.feature.library.domain.EntryScore
+import dev.vlamikx.anikanso.feature.library.domain.SectionScore
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.removed_title
@@ -66,6 +69,42 @@ class EditEntryViewModelTest {
         runCurrent()
 
         assertEquals(MediaListStatus.DROPPED, repository.title.value?.entry?.status)
+    }
+
+    @Test
+    fun aScoreIsShownInTheViewersFormatAndPickedInIt() = runViewModelTest {
+        val viewModel = openViewModel()
+        assertEquals(ScoreState(ScoreFormat.POINT_10, shown = 7.0), viewModel.title.score)
+
+        // What it shows already. The 73 stays, also when something else of the entry changes.
+        viewModel.onEvent(EditEntryEvent.ScorePicked(7.0))
+        viewModel.onEvent(EditEntryEvent.StatusPicked(MediaListStatus.PAUSED))
+        runCurrent()
+        assertEquals(73, repository.title.value?.score?.raw)
+
+        viewModel.onEvent(EditEntryEvent.ScorePicked(9.0))
+        runCurrent()
+        assertEquals(9.0, viewModel.title.score?.shown)
+        assertEquals(90, repository.title.value?.score?.raw)
+
+        viewModel.onEvent(EditEntryEvent.ScorePicked(null))
+        runCurrent()
+        assertEquals(ScoreState(ScoreFormat.POINT_10, shown = null), viewModel.title.score)
+    }
+
+    @Test
+    fun aSectionsScoreMovesTheEntrys() = runViewModelTest {
+        val sections = listOf(SectionScore("Story", 8.5), SectionScore("Audio", 0.0))
+        val title = editableTitle().copy(score = EntryScore(raw = 40, ScoreFormat.POINT_10_DECIMAL, sections))
+        repository = FakeEntryRepository(title)
+        val viewModel = openViewModel()
+        assertEquals(sections, viewModel.title.score?.sections?.toList())
+
+        viewModel.onEvent(EditEntryEvent.SectionScorePicked("Audio", 7.0))
+        runCurrent()
+
+        assertEquals(7.8, viewModel.title.score?.shown)
+        assertEquals(SectionScore("Audio", 7.0), viewModel.title.score?.sections?.last())
     }
 
     @Test

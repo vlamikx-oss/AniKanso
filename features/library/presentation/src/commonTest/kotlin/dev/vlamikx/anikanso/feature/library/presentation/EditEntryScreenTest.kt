@@ -26,6 +26,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import kotlin.test.Test
@@ -43,10 +44,11 @@ class EditEntryScreenTest {
         media = libraryRow(id = 1, MediaListStatus.CURRENT).media,
         titleLanguage = TitleLanguage.ROMAJI,
         status = MediaListStatus.CURRENT,
+        score = ScoreState(ScoreFormat.POINT_100, shown = 73.0),
     )
 
     @Test
-    fun theKeyboardAlonePicksAStatusRemovesAndCloses() = runComposeUiTest {
+    fun theKeyboardAlonePicksAStatusScoresRemovesAndCloses() = runComposeUiTest {
         show(watching)
         onNodeWithText("Title 1").assertIsDisplayed()
         onNodeWithText("TV\u00A0· 12 episodes").assertIsDisplayed()
@@ -55,9 +57,15 @@ class EditEntryScreenTest {
 
         // Past the handle and the statuses before it.
         press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Enter))
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Enter))
+        // Past the other statuses and the typed score to the slider, then past the ×.
+        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.DirectionRight))
+        press(listOf(Key.Tab, Key.Tab, Key.Enter))
         assertEquals(
-            listOf(EditEntryEvent.StatusPicked(MediaListStatus.COMPLETED), EditEntryEvent.RemoveClicked),
+            listOf(
+                EditEntryEvent.StatusPicked(MediaListStatus.COMPLETED),
+                EditEntryEvent.ScorePicked(74.0),
+                EditEntryEvent.RemoveClicked,
+            ),
             events,
         )
 
@@ -68,7 +76,7 @@ class EditEntryScreenTest {
 
     @Test
     fun aTitleOutsideTheLibraryOffersTheStatusesOfItsType() = runComposeUiTest {
-        show(watching.copy(media = watching.media.copy(type = MediaType.MANGA), status = null))
+        show(watching.copy(media = watching.media.copy(type = MediaType.MANGA), status = null, score = null))
         onNodeWithText("Add to your Library").assertIsDisplayed()
         onNodeWithText("Remove").assertDoesNotExist()
         for (word in listOf("Reading", "Rereading", "Planning", "Completed", "Paused", "Dropped")) {

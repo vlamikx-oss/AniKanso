@@ -8,9 +8,12 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
+import dev.vlamikx.anikanso.feature.library.domain.picked
+import dev.vlamikx.anikanso.feature.library.domain.withSection
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -33,12 +36,15 @@ internal class EntryRepositoryImpl(
     override fun title(mediaId: Int): Flow<EditableTitle?> = combine(
         database.catalogueDao().media(mediaId, showAdult = true),
         database.libraryDao().entriesOf(listOf(mediaId), showAdult = true),
-        database.viewerDao().optionValues(),
-    ) { media, entries, options ->
+        database.viewerDao().viewer(),
+    ) { media, entries, viewer ->
         media?.let {
+            val entry = entries.singleOrNull()?.entry
+            val options = viewer?.optionValues() ?: ViewerOptionValues.Guest
             EditableTitle(
                 media = it.toCard(),
-                entry = entries.singleOrNull()?.entry?.toTracked(),
+                entry = entry?.toTracked(),
+                score = viewer?.let { entry?.toScore(viewer) },
                 titleLanguage = options.titleLanguage,
                 hidden = it.isAdult && !options.displayAdultContent,
             )
@@ -53,4 +59,9 @@ internal class EntryRepositoryImpl(
         edits.edit(mediaId) { entry, media -> edits.rules.pick(entry, media, status, last).also { pick = it }.after }
         return pick
     }
+
+    override suspend fun pickScore(mediaId: Int, shown: Double?) = edits.editScore(mediaId) { it.picked(shown) }
+
+    override suspend fun pickSectionScore(mediaId: Int, section: String, value: Double) =
+        edits.editScore(mediaId) { it.withSection(section, value) }
 }

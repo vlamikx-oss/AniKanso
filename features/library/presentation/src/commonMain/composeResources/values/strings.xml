@@ -65,6 +65,22 @@
     <string name="entry_guest_line">Log in to keep it in your Library and sync it with AniList.</string>
     <string name="entry_load_failed">Couldn’t load this title</string>
     <string name="add_to_library">Add to your Library</string>
+    <!-- The Viewer’s own score of the title: names the row of the sheet and its control. -->
+    <string name="score">Score</string>
+    <string name="clear_score">Clear score</string>
+    <!-- In place of the number while there is no score, and for a screen reader. -->
+    <string name="no_score_mark">–</string>
+    <string name="no_score">Not scored</string>
+    <!-- The tooltips of − and +. The argument is “Score”, or what is scored, such as “Story”. -->
+    <string name="one_less">%1$s: −1</string>
+    <string name="one_more">%1$s: +1</string>
+    <!-- After a score such as “8.5”. -->
+    <string name="out_of_ten">/ 10</string>
+    <!-- The tooltips of five stars in a row, which score the title. -->
+    <plurals name="stars">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
     <!-- Removes the title from the Library. -->
     <string name="remove">Remove</string>
     <string name="adult_hidden">Adult content is hidden</string>
