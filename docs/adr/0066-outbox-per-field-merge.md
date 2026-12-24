@@ -70,8 +70,15 @@ AniList heard of it, which AniList would not count.
 - **A field edited while its save is on the way** stays pending, with the value that was sent as its base. One set back to
   its old value meanwhile is pending too, because AniList has the new one by then. A new entry deleted while
   its first save is on the way is deleted on AniList next.
-- **A failure that is neither temporary, nor a refused token, nor a validation error,** such as an HTTP 500, keeps
-  that one edit for the next flush. The others are still sent.
+- **Every 5xx is a temporary failure,** which stops the flush (ADR-0073). One that is neither temporary, nor a refused
+  token, nor a validation error, such as an HTTP 403, keeps that one edit for the next flush, and the others are still
+  sent. When it is the read that fails so, everything waits.
+- **Conflicts and deletions made elsewhere aren't settled yet.** Until they are, the Viewer's value is sent whatever AniList
+  has, a deletion too, and the edit of an entry that was deleted elsewhere waits.
+- **When no answer comes,** AniList may have taken the save. So a field set back to its old value stays pending then, and
+  a new entry that is deleted then waits to be deleted on AniList too. The app knows this only until it ends: after
+  that, a Sync brings back what AniList took.
+- **Whoever asks during a flush that ends offline** gets another try, because the network may have returned.
 - **A rejected edit of a new entry** removes the entry again: AniList has none to restore it from.
 - **A deletion** needs no request when AniList no longer has the entry.
 - **A Sync can't undo a save.** What a Sync asked for before AniList answered an edit may be older than that edit. So a

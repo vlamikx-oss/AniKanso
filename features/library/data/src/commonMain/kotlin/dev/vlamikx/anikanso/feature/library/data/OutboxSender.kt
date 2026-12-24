@@ -15,8 +15,11 @@ import dev.zacsweers.metro.Inject
  * Sends the Pending edits to AniList, the one that waits the longest first (ADR-0066). It reads up to 50 entries as
  * AniList has them with one request, and then changes each with one more, until nothing is left that can be sent.
  *
- * A failure that would stop the next request too ends it. An edit that AniList refuses is dropped, and any other that
+ * A failure that would stop the next request too ends it. An edit that AniList rejects is dropped, and any other that
  * fails stays for the next flush.
+ *
+ * It doesn't compare a field with its base yet: what the Viewer edited wins over a change made elsewhere meanwhile, and
+ * the edit of an entry that was deleted elsewhere waits.
  */
 @Inject
 internal class OutboxSender(private val remote: LibraryRemoteDataSource, private val store: SentEditStore) {
@@ -76,7 +79,7 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
                     if (error is AppError.Validation.Other) {
                         error.logged("A change")
                         end(
-                            store.refused(viewerId, edit, aniLists),
+                            store.rejected(viewerId, edit, aniLists),
                             OutboxEvent.Rejected(edit.mediaId, edit.media.title),
                         )
                     } else {
@@ -100,7 +103,7 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
                     error is AppError.Validation.Other && aniLists != null -> {
                         error.logged("A deletion")
                         end(
-                            store.deletionRefused(viewerId, edit, aniLists),
+                            store.deletionRejected(viewerId, edit, aniLists),
                             OutboxEvent.Rejected(edit.mediaId, aniLists.media.title),
                         )
                     }
@@ -126,7 +129,7 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
 
     /** What came of one entry. */
     private sealed interface EntryEnd {
-        /** AniList has the edit, or has refused it. */
+        /** AniList has the edit, or has rejected it. */
         data object Answered : EntryEnd
 
         /** Its edit, if there still is one, stays for the next flush. */
@@ -140,11 +143,19 @@ internal class OutboxSender(private val remote: LibraryRemoteDataSource, private
 /** How the flush ends when this failure would meet every other request too, or null when it is about one alone. */
 private fun Throwable.stopsTheFlush(): FlushOutcome? = when (this) {
     is AppError.Network -> FlushOutcome.Offline
+
     is AppError.NotAnswering -> FlushOutcome.NotAnswering
+
     is AppError.TokenRefused -> FlushOutcome.NotLoggedIn
+
+    // To the Outbox every 5xx is temporary (ADR-0073).
+    is AppError.Http -> FlushOutcome.NotAnswering.takeIf { code >= SERVER_ERROR }
+
     else -> null
 }
 
 private fun Throwable.logged(what: String) = log.w(this) { "$what of the Outbox failed" }
+
+private const val SERVER_ERROR = 500
 
 private val log = Logger.withTag("Outbox")

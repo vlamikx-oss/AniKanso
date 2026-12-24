@@ -40,7 +40,7 @@ internal const val FIRST_RETRY_MINUTES = 5L
 
 /**
  * Syncs every 6 hours in the background, with the app closed too, whenever a network is connected (ADR-0072). The
- * Offline sample has no such job, because nothing of its data changes.
+ * Offline sample has no such job, because only the app itself changes its data.
  */
 @ContributesIntoSet(AppScope::class)
 @ExposeImplBinding

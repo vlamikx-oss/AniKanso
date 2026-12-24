@@ -212,6 +212,7 @@ class LibraryOutboxImplTest {
         val failures = mapOf(
             AppError.Network() to FlushOutcome.Offline,
             AppError.NotAnswering() to FlushOutcome.NotAnswering,
+            AppError.Http(500) to FlushOutcome.NotAnswering,
         )
         for ((failure, outcome) in failures) {
             runStepTest {
@@ -238,7 +239,7 @@ class LibraryOutboxImplTest {
         remote.enqueueEntriesOf(Result.failure(AppError.Network()))
         assertEquals(FlushOutcome.Offline, flush())
 
-        remote.enqueueEntriesOf(Result.failure(AppError.Http(500)))
+        remote.enqueueEntriesOf(Result.failure(AppError.Http(403)))
         assertEquals(FlushOutcome.SomeLeft, flush())
 
         assertEquals(1, outbox.pending.first()?.count)
@@ -326,12 +327,61 @@ class LibraryOutboxImplTest {
         actions.incrementProgress(1)
         actions.incrementProgress(2)
         answerEntriesOf(first, second)
-        remote.enqueueSave(Result.failure(AppError.Http(500)))
+        remote.enqueueSave(Result.failure(AppError.Http(403)))
         remote.enqueueSave(Result.success(second.saved { copy(progress = 4) }))
 
         assertEquals(FlushOutcome.SomeLeft, flush())
 
         assertEquals(listOf(1), database.libraryEditWriteDao().pendingMediaIds())
+    }
+
+    @Test
+    fun fiveQuickEditsAreOneSave() = runStepTest {
+        fetchAll(first)
+        repeat(5) { actions.incrementProgress(1) }
+        answerEntriesOf(first)
+        remote.enqueueSave(Result.success(first.saved { copy(progress = 8) }))
+
+        assertEquals(FlushOutcome.Done, flush())
+
+        assertEquals("8", saves().single().fields[PendingField.PROGRESS])
+    }
+
+    // An answer that never came
+
+    @Test
+    fun anEditTakenBackAfterItsAnswerWasLostIsSentToo() = runStepTest {
+        fetchAll(first)
+        actions.incrementProgress(1)
+        answerEntriesOf(first)
+        remote.enqueueSave(Result.failure(AppError.Network()))
+        assertEquals(FlushOutcome.Offline, flush())
+
+        edit(1) { copy(progress = 3) }
+
+        // AniList took it.
+        answerEntriesOf(first.saved { copy(progress = 4) })
+        remote.enqueueSave(Result.success(first))
+        assertEquals(FlushOutcome.Done, flush())
+        assertEquals(listOf("4", "3"), saves().map { it.fields[PendingField.PROGRESS] })
+        assertNull(outbox.pending.first())
+    }
+
+    @Test
+    fun aNewEntryDeletedAfterItsAnswerWasLostIsDeletedThereToo() = runStepTest {
+        fetchAll(first)
+        add(2)
+        answerEntriesOf()
+        remote.enqueueSave(Result.failure(AppError.Network()))
+        assertEquals(FlushOutcome.Offline, flush())
+
+        pendingEdits.delete(2)
+
+        answerEntriesOf(second)
+        remote.enqueueDelete(Result.success(Unit))
+        assertEquals(FlushOutcome.Done, flush())
+        assertEquals(ENTRY_IDS + 2, deletes().single().entryId)
+        assertNull(outbox.pending.first())
     }
 
     // Deletions
@@ -433,6 +483,26 @@ class LibraryOutboxImplTest {
             waiting.cancel()
         }
         delay(2.seconds)
+
+        assertNull(outbox.pending.first())
+    }
+
+    @Test
+    fun whoeverAsksDuringAFlushThatFailsOfflineGetsAnotherTry() = runStepTest {
+        fetchAll(first)
+        actions.incrementProgress(1)
+        remote.answersAfter = 10.seconds
+        remote.enqueueEntriesOf(Result.failure(AppError.Network()))
+        answerEntriesOf(first)
+        remote.enqueueSave(Result.success(first.saved { copy(progress = 4) }))
+
+        coroutineScope {
+            val hanging = async { outbox.flush() }
+            delay(1.seconds)
+            // The network is back.
+            assertEquals(FlushOutcome.Done, outbox.flush())
+            assertEquals(FlushOutcome.Done, hanging.await())
+        }
 
         assertNull(outbox.pending.first())
     }

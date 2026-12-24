@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -93,13 +94,11 @@ internal class LibraryOutboxImpl(
 
     private suspend fun run(flush: Flush, lane: Lane) {
         do {
-            val outcome = runSuspendCatching { sender.send(lane, mutableEvents::emit) }.getOrElse {
-                log.e(it) { "A flush failed" }
-                FlushOutcome.SomeLeft
-            }
+            val outcome = outcomeOf(lane)
             val ended = mutex.withLock {
-                // Whoever asked just now may have edited something after the last look at what waits.
-                val again = flush.askedAgain && (outcome == FlushOutcome.Done || outcome == FlushOutcome.SomeLeft)
+                // Whoever asked just now may have edited something after the last look at what waits, or may know that
+                // the network is back.
+                val again = flush.askedAgain && outcome in WorthAnotherLook
                 flush.askedAgain = false
                 if (!again) {
                     running = null
@@ -110,6 +109,20 @@ internal class LibraryOutboxImpl(
         } while (!ended)
     }
 
+    private suspend fun outcomeOf(lane: Lane): FlushOutcome {
+        // It stays so when something inside the flush cancels it, such as a timeout. The Outbox has to go on then too.
+        var outcome = FlushOutcome.SomeLeft
+        coroutineScope {
+            launch {
+                outcome = runSuspendCatching { sender.send(lane, mutableEvents::emit) }.getOrElse {
+                    log.e(it) { "A flush failed" }
+                    FlushOutcome.SomeLeft
+                }
+            }
+        }
+        return outcome
+    }
+
     /** One flush, for everyone who waits for its [outcome]. */
     private class Flush(var lane: Lane) {
         val outcome = CompletableDeferred<FlushOutcome>()
@@ -117,5 +130,8 @@ internal class LibraryOutboxImpl(
         var askedAgain = false
     }
 }
+
+/** After these, someone who asked during the flush gets another one. */
+private val WorthAnotherLook = setOf(FlushOutcome.Done, FlushOutcome.SomeLeft, FlushOutcome.Offline)
 
 private val log = Logger.withTag("Outbox")

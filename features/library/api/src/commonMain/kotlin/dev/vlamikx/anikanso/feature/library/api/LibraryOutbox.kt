@@ -37,7 +37,7 @@ enum class FlushOutcome {
     /** Nothing is left to send. */
     Done,
 
-    /** AniList took everything but some edits it couldn't handle. The next flush tries those again. */
+    /** Some edits, or all, failed in a way that waiting may not mend. The next flush tries them again. */
     SomeLeft,
 
     /** There is no network. */

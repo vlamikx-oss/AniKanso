@@ -52,7 +52,7 @@ internal class SentEditStore(
     /** The media with a Pending edit, the one that waits the longest first. */
     suspend fun waiting(): List<Int> = dao.pendingMediaIds()
 
-    /** What the Pending edit of the media [mediaId] is now, or null when there is none. */
+    /** What the Pending edit of the media [mediaId] is now, about to be sent, or null when there is none. */
     suspend fun next(mediaId: Int): OutgoingEdit? = database.withWriteTransaction {
         val edits = dao.pending(mediaId)
         val deletion = edits.firstOrNull { it.field == PendingField.DELETED }
@@ -66,7 +66,7 @@ internal class SentEditStore(
                 EditableEntry(stored.entry, dao.customLists(mediaId).toSet()),
                 edits,
                 stored.media.toCard(),
-            )
+            ).also { pendingEdits.sending(mediaId) }
         }
     }
 
@@ -78,10 +78,10 @@ internal class SentEditStore(
         }
 
     /**
-     * AniList refused the [sent] change, so the entry is again as AniList has it, which is [aniLists]. That is null when
+     * AniList rejected the [sent] change, so the entry is again as AniList has it, which is [aniLists]. That is null when
      * it has none, or one that the app can't read, and then the entry goes back to what it was before the edit.
      */
-    suspend fun refused(viewerId: Int, sent: OutgoingEdit.Change, aniLists: RemoteLibraryEntry?): Boolean =
+    suspend fun rejected(viewerId: Int, sent: OutgoingEdit.Change, aniLists: RemoteLibraryEntry?): Boolean =
         settle(viewerId, sent.mediaId) {
             if (aniLists != null) {
                 replaceSent(sent, aniLists) { null }
@@ -110,8 +110,8 @@ internal class SentEditStore(
         }
     }
 
-    /** AniList refused the [sent] deletion of [aniLists], which is back. One added again meanwhile stays as it is. */
-    suspend fun deletionRefused(viewerId: Int, sent: OutgoingEdit.Deletion, aniLists: RemoteLibraryEntry): Boolean =
+    /** AniList rejected the [sent] deletion of [aniLists], which is back. One added again meanwhile stays as it is. */
+    suspend fun deletionRejected(viewerId: Int, sent: OutgoingEdit.Deletion, aniLists: RemoteLibraryEntry): Boolean =
         settle(viewerId, sent.mediaId) {
             if (entry(sent.mediaId) == null) dao.deletePending(sent.mediaId)
             store.write(viewerId, listOf(aniLists), sync = null)
@@ -123,6 +123,7 @@ internal class SentEditStore(
             if (isTheirs) {
                 block()
                 store.answered(mediaId)
+                pendingEdits.answered(mediaId)
             }
             isTheirs
         }

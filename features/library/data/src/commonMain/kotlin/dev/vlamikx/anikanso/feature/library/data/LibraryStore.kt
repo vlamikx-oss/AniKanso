@@ -27,24 +27,24 @@ import kotlin.time.Instant
 @Inject
 internal class LibraryStore(private val database: AppDatabase) {
 
-    /** The media whose edits AniList has answered since the app started, each with the [moment] of its last answer. */
-    private val answered = MutableStateFlow(emptyMap<Int, Int>())
+    /** The media whose edits AniList has answered since the app started, each with the [answerCount] its last made. */
+    private val lastAnswers = MutableStateFlow(emptyMap<Int, Int>())
 
     /** How many edits AniList has answered. A Sync notes it before it asks, and gives it to [write] with the answer. */
-    val moment: Int get() = answered.value.values.maxOrNull() ?: 0
+    val answerCount: Int get() = lastAnswers.value.values.maxOrNull() ?: 0
 
     /**
      * Notes that AniList has just answered an edit of the media [mediaId]. What a Sync asked for before that may be from
      * before the edit, and would undo it here.
      */
-    fun answered(mediaId: Int) = answered.update { it + (mediaId to (it.values.maxOrNull() ?: 0) + 1) }
+    fun answered(mediaId: Int) = lastAnswers.update { it + (mediaId to (it.values.maxOrNull() ?: 0) + 1) }
 
     /**
      * Writes the [entries] and removes the [gone] ones, in one transaction with [sync], which stays as it was when null.
      * An entry with a Pending edit isn't removed: sending the edit finds out that it is gone. One that was deleted here
      * doesn't come back.
      *
-     * An entry with an edit that AniList answered after [askedAt] stays as that answer left it.
+     * An entry with an edit that AniList answered after the first [answersBefore] stays as that answer left it.
      *
      * It writes nothing once the Viewer's data was wiped, or is someone else's: they logged out while AniList was
      * answering.
@@ -54,13 +54,13 @@ internal class LibraryStore(private val database: AppDatabase) {
         entries: List<RemoteLibraryEntry>,
         sync: LibrarySyncEntity?,
         gone: List<Int> = emptyList(),
-        askedAt: Int = moment,
+        answersBefore: Int = answerCount,
     ): Result<Unit> {
         val rows = entries.map { it.toRows() }
         val stored = database.withWriteTransaction {
             val isTheirs = database.viewerDao().id() == viewerId
             if (isTheirs) {
-                val newer = answered.value.filterValues { it > askedAt }.keys
+                val newer = lastAnswers.value.filterValues { it > answersBefore }.keys
                 database.catalogueDao().upsert(media = entries.map { it.media })
                 val pending = database.libraryEditWriteDao().pending().groupBy { it.mediaId }
                 val current = rows.filter { it.entry.mediaId !in newer }
