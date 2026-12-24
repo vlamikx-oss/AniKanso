@@ -11,7 +11,6 @@ import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
-import dev.vlamikx.anikanso.feature.auth.testing.FakeViewerOptions
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
@@ -59,8 +58,8 @@ class SettingsViewModelTest {
         )
 
         viewModel().test {
-            assertEquals(SettingsState(guest = true, choices = null), awaitState())
-            assertEquals(SettingsState(guest = true, choices = picked), awaitState())
+            assertEquals(SettingsState(guest = true, version = PREVIEW_VERSION, choices = null), awaitState())
+            assertEquals(SettingsState(guest = true, version = PREVIEW_VERSION, choices = picked), awaitState())
         }
     }
 
@@ -121,10 +120,32 @@ class SettingsViewModelTest {
         }
     }
 
+    @Test
+    fun aboutCopiesTheVersionAndOpensItsPages() = runViewModelTest {
+        val viewModel = shownViewModel()
+
+        viewModel.test {
+            assertEquals("1.2.0 (1002000)", awaitState().version)
+
+            viewModel.onEvent(SettingsEvent.VersionClicked)
+            assertEquals(SettingsSideEffect.CopyVersion("1.2.0 (1002000)"), awaitSideEffect())
+            val pages = listOf(
+                SettingsEvent.AboutLinkClicked(AboutLink.SourceCode) to "https://github.com/vlamikx-oss/AniKanso",
+                SettingsEvent.AboutLinkClicked(AboutLink.PrivacyPolicy) to
+                    "https://github.com/vlamikx-oss/AniKanso/blob/main/PRIVACY.md",
+                SettingsEvent.AboutLinkClicked(AboutLink.ReportProblem) to aboutApp().urlOf(AboutLink.ReportProblem),
+            )
+            for ((event, page) in pages) {
+                viewModel.onEvent(event)
+                assertEquals(SettingsSideEffect.OpenPage(page), awaitSideEffect(), "$event")
+            }
+        }
+    }
+
     private fun TestScope.shownViewModel() = viewModel().also { runCurrent() }
 
     private fun viewModel(
         repository: FakeSettingsRepository = this.repository,
         deviceSettings: FakeDeviceSettings = this.deviceSettings,
-    ) = SettingsViewModel(session, connectivity, viewers, FakeViewerOptions(), repository, deviceSettings)
+    ) = settingsViewModel(session, connectivity, viewers, repository = repository, deviceSettings = deviceSettings)
 }

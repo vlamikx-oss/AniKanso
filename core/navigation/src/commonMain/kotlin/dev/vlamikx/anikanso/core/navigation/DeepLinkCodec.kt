@@ -184,9 +184,9 @@ private fun registeredKeys(module: SerializersModule): Map<KClass<out NavKey>, K
     return keys
 }
 
-/** Every byte but the URL's unreserved characters as `%XX`, so a segment never carries a `/`, `?` or `#`. */
+/** This text as a part of a URL: every byte but the unreserved characters as `%XX`, so it has no `/`, `?` or `#`. */
 @Suppress("MagicNumber") // The byte arithmetic of RFC 3986 percent-encoding.
-private fun String.percentEncoded(): String = buildString {
+fun String.percentEncoded(): String = buildString {
     for (byte in this@percentEncoded.encodeToByteArray()) {
         val char = (byte.toInt() and 0xFF).toChar()
         if ((char.isLetterOrDigit() && char.code < 0x80) || char in "-._~") {

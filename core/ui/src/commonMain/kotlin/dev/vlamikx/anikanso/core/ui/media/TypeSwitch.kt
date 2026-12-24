@@ -3,8 +3,6 @@
 
 package dev.vlamikx.anikanso.core.ui.media
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
@@ -12,10 +10,10 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.Layout
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -38,16 +36,31 @@ fun TypeSwitch(selected: MediaType?, onPick: (MediaType) -> Unit, modifier: Modi
                 // The button draws its icon at the top of a large font, so the check is part of the label.
                 icon = {},
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (type == selected) {
-                        Icon(AppIcons.Done.painter(), null, Modifier.size(SegmentedButtonDefaults.IconSize))
-                    }
-                    Text(stringResource(type.word), maxLines = 1)
-                }
+                CheckedLabel(stringResource(type.word), checked = type == selected)
             }
+        }
+    }
+}
+
+/** The [word], after a check while it is [checked]. The check gives way where a large font leaves no room for both. */
+@Composable
+private fun CheckedLabel(word: String, checked: Boolean) {
+    val gap = AniKansoTheme.spacing.small
+    Layout(
+        content = {
+            Text(word, maxLines = 1)
+            if (checked) Icon(AppIcons.Done.painter(), null, Modifier.size(SegmentedButtonDefaults.IconSize))
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val text = measurables.first().measure(loose)
+        val check = measurables.getOrNull(1)?.measure(loose)
+        val checkSpace = if (check == null) 0 else check.width + gap.roundToPx()
+        val textStart = if (checkSpace + text.width <= constraints.maxWidth) checkSpace else 0
+        val height = maxOf(text.height, check?.height ?: 0)
+        layout(textStart + text.width, height) {
+            if (textStart > 0) check?.placeRelative(0, (height - check.height) / 2)
+            text.placeRelative(textStart, (height - text.height) / 2)
         }
     }
 }

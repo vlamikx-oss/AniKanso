@@ -10,12 +10,10 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage.NATIVE
 import dev.vlamikx.anikanso.core.model.TitleLanguage.NATIVE_STYLISED
 import dev.vlamikx.anikanso.core.model.TitleLanguage.ROMAJI
 import dev.vlamikx.anikanso.core.model.TitleLanguage.ROMAJI_STYLISED
-import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.auth.testing.FakeViewerOptions
-import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -44,15 +42,12 @@ class OptionPicksTest {
 
             val written = listOf(ROMAJI, ENGLISH, NATIVE).filter { picked ->
                 val options = FakeViewerOptions()
-                val viewModel = SettingsViewModel(
-                    FakeSession(LoggedIn),
-                    FakeConnectivity(),
-                    FakeSettingsViewerRepository(
+                val viewModel = settingsViewModel(
+                    session = FakeSession(LoggedIn),
+                    viewers = FakeSettingsViewerRepository(
                         TestViewer.copy(options = TestViewer.options.copy(titleLanguage = row.stored)),
                     ),
-                    options,
-                    FakeSettingsRepository(),
-                    FakeDeviceSettings(),
+                    viewerOptions = options,
                 )
                 runCurrent()
                 viewModel.onEvent(SettingsEvent.OptionPicked(ViewerOption.Titles(picked)))

@@ -79,4 +79,18 @@
     <string name="language_german">German</string>
     <string name="language_hebrew">Hebrew</string>
     <string name="language_hungarian">Hungarian</string>
+    <!-- The last section: the app itself. -->
+    <string name="settings_about">About</string>
+    <string name="about_version">Version</string>
+    <!-- What a tap on the version does, for a screen reader: "Double-tap to copy". -->
+    <string name="about_copy">Copy</string>
+    <!-- Shown for a moment after that tap, unless the system says so itself. -->
+    <string name="version_copied">Version copied</string>
+    <!-- These three open a page on GitHub in the browser. -->
+    <string name="about_source_code">Source code</string>
+    <string name="about_privacy_policy">Privacy policy</string>
+    <string name="about_report_problem">Report a problem</string>
+    <!-- Whose data the app shows. AniList and AnimeThemes.moe are names. -->
+    <string name="about_anilist">Data from AniList. AniKanso isn’t affiliated with AniList.</string>
+    <string name="about_animethemes">Theme songs from AnimeThemes.moe</string>
 </resources>

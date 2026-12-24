@@ -84,7 +84,7 @@ internal fun SettingsScreen(
     ) { contentPadding ->
         CenteredPane(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
-            maxWidth = MaxWidth,
+            maxWidth = SettingsMaxWidth,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium)) {
                 if (state.guest) {
@@ -99,6 +99,7 @@ internal fun SettingsScreen(
                     state.viewer?.let { AccountSection(it, state.choices.blurAdultCovers, onEvent) }
                     AppearanceSection(state.choices, wallpaper, onEvent)
                     GeneralSection(state.choices, onEvent)
+                    AboutSection(state.version, onEvent)
                 }
             }
         }
@@ -149,7 +150,7 @@ private fun GeneralSection(choices: SettingsChoices, onEvent: (SettingsEvent) ->
 }
 
 /** The page is narrower than the app's other single columns: a wide row would part a switch from its name. */
-private val MaxWidth = 680.dp
+internal val SettingsMaxWidth = 680.dp
 
 private val ThemeSetting.label: StringResource
     get() = when (this) {

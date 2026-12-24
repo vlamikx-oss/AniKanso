@@ -188,6 +188,33 @@ internal fun ActionRow(label: String, onClick: () -> Unit, modifier: Modifier = 
     ListItem(modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) { Text(label) }
 }
 
+/** A fact that a tap copies. [copyLabel] tells a screen reader so. */
+@Composable
+internal fun CopyRow(
+    label: String,
+    value: String,
+    copyLabel: String,
+    onCopy: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ListItem(
+        supportingContent = { Text(value) },
+        trailingContent = { Icon(AppIcons.Copy.painter(), contentDescription = null) },
+        modifier = modifier.fillMaxWidth().clickable(onClickLabel = copyLabel, role = Role.Button, onClick = onCopy),
+    ) { Text(label) }
+}
+
+/** A line that only says something. */
+@Composable
+internal fun QuietLine(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
 /** Text in the colour its place in the row gives, fainter while the row is disabled. */
 @Composable
 private fun RowText(text: String, enabled: Boolean) {

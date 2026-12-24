@@ -64,4 +64,13 @@
     <string name="language_german">Deutsch</string>
     <string name="language_hebrew">Hebräisch</string>
     <string name="language_hungarian">Ungarisch</string>
+    <string name="settings_about">Über</string>
+    <string name="about_version">Version</string>
+    <string name="about_copy">Kopieren</string>
+    <string name="version_copied">Version kopiert</string>
+    <string name="about_source_code">Quellcode</string>
+    <string name="about_privacy_policy">Datenschutzerklärung</string>
+    <string name="about_report_problem">Problem melden</string>
+    <string name="about_anilist">Daten von AniList. AniKanso steht in keiner Verbindung zu AniList.</string>
+    <string name="about_animethemes">Titellieder von AnimeThemes.moe</string>
 </resources>

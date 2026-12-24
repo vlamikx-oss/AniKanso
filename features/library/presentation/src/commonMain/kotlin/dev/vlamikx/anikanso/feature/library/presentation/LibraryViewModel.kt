@@ -69,6 +69,10 @@ internal class LibraryViewModel(
 
             is LibraryEvent.TabPicked -> pickTab(event.tab)
 
+            is LibraryEvent.SortPicked -> keep { openPage.pick(event.key) }
+
+            is LibraryEvent.LayoutPicked -> keep { deviceSettings.setListLayout(event.layout) }
+
             is LibraryEvent.TitleClicked -> emitSideEffect(LibrarySideEffect.OpenMedia(event.mediaId))
 
             is LibraryEvent.PlusOneClicked -> viewModelScope.launch { edits.plusOne(event.mediaId) }
@@ -97,7 +101,7 @@ internal class LibraryViewModel(
         keep { openPage.pick(type, tab, shown) }
     }
 
-    /** Does the [pick], which holds here even if it couldn't be stored. */
+    /** Does the [pick]. A type, a tab or a sort holds here even if it couldn't be stored. */
     private fun keep(pick: suspend () -> Result<Unit>) {
         viewModelScope.launch {
             pick().onFailure { error -> logger.w(error) { "Keeping what was picked failed." } }
@@ -111,9 +115,14 @@ internal class LibraryViewModel(
             sync.status,
             session.state,
             deviceSettings.listLayout,
-        ) { (type, page), status, session, layout ->
+        ) { open, status, session, layout ->
             updatePage {
-                copy(type = type, layout = layout, content = page.toContent(status, session is SessionState.Lapsed))
+                copy(
+                    type = open.type,
+                    sort = open.sort,
+                    layout = layout,
+                    content = open.page.toContent(status, session is SessionState.Lapsed),
+                )
             }
         }.collect {}
     }

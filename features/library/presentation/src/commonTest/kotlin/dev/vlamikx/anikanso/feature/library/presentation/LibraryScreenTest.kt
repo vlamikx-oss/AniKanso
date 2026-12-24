@@ -3,14 +3,20 @@
 
 package dev.vlamikx.anikanso.feature.library.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -20,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeDown
@@ -27,12 +34,15 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.collections.immutable.persistentListOf
@@ -75,7 +85,8 @@ class LibraryScreenTest {
         show(page)
 
         press(listOf(Key.Tab, Key.Tab, Key.Enter))
-        press(listOf(Key.Tab, Key.Tab, Key.Enter))
+        // Past the sort, the layout and the open tab.
+        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
@@ -95,11 +106,81 @@ class LibraryScreenTest {
     }
 
     @Test
+    fun theKeyboardAloneSortsAndSwitchesTheLayout() = runComposeUiTest {
+        show(page.copy(sort = LibrarySort(LibrarySortKey.TITLE, reversed = true)))
+
+        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Enter))
+        onNode(hasText("Title") and hasText("Z–A")).assertIsSelected()
+        onNodeWithText("Last updated").assertIsNotSelected()
+        // The menu is a window of its own, which has the keyboard while it is open.
+        press(List(3) { Key.DirectionDown } + Key.Enter, root = onAllNodes(isRoot()).onLast())
+        onNodeWithText("Last updated").assertDoesNotExist()
+        // The keyboard is still where it opened the menu.
+        press(listOf(Key.Tab, Key.Enter))
+
+        assertEquals(
+            listOf(LibraryEvent.SortPicked(LibrarySortKey.SCORE), LibraryEvent.LayoutPicked(ListLayout.Compact)),
+            events,
+        )
+    }
+
+    @Test
+    fun theActiveSortSaysItsDirection() {
+        val directions = mapOf(
+            LibrarySortKey.LAST_UPDATED to ("Newest first" to "Oldest first"),
+            LibrarySortKey.TITLE to ("A–Z" to "Z–A"),
+            LibrarySortKey.SCORE to ("Highest first" to "Lowest first"),
+            LibrarySortKey.PROGRESS to ("Highest first" to "Lowest first"),
+            LibrarySortKey.LAST_ADDED to ("Newest first" to "Oldest first"),
+            LibrarySortKey.STARTED to ("Newest first" to "Oldest first"),
+            LibrarySortKey.COMPLETED to ("Newest first" to "Oldest first"),
+        )
+        for ((key, words) in directions) {
+            for ((reversed, word) in listOf(false to words.first, true to words.second)) {
+                runComposeUiTest {
+                    show(page.copy(sort = LibrarySort(key, reversed)))
+
+                    onNodeWithContentDescription("Sort").performClick()
+
+                    onNodeWithText(word).assertIsSelected()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun anotherSortStartsAtItsTop() = runComposeUiTest {
+        var state by mutableStateOf(page)
+        setContent {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) { LibraryScreen(state = state, onEvent = {}) }
+        }
+        onNode(hasScrollToIndexAction()).performScrollToIndex(14)
+        onNodeWithText("Title 1").assertDoesNotExist()
+
+        state = page.copy(
+            sort = LibrarySort(LibrarySortKey.TITLE),
+            content = loaded.copy(items = loaded.items.reversed().toImmutableList()),
+        )
+
+        onNodeWithText("Title 15", substring = true).assertIsDisplayed()
+        onNodeWithText("Title 14", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theLayoutToggleNamesTheOtherLayout() = runComposeUiTest {
+        show(page.copy(layout = ListLayout.Compact))
+
+        onNodeWithContentDescription("Switch to Standard").performClick()
+
+        assertEquals(listOf<LibraryEvent>(LibraryEvent.LayoutPicked(ListLayout.Standard)), events)
+    }
+
+    @Test
     fun theArrowKeysReachTheRowsOutsideTheWindow() = runComposeUiTest {
         show(page)
 
-        // Past the two halves of the switch and the three tabs.
-        repeat(6) { press(listOf(Key.Tab)) }
+        // Past the two halves of the switch, the sort, the layout and the three tabs.
+        repeat(8) { press(listOf(Key.Tab)) }
         repeat(14) { press(listOf(Key.DirectionDown)) }
 
         onNodeWithText("Title 15", substring = true).assertIsFocused().assertIsDisplayed()
@@ -164,7 +245,7 @@ class LibraryScreenTest {
         show(page.copy(content = LibraryContent.Failed(canRetry = true)))
         onNodeWithText("Couldn’t load your Library").assertIsDisplayed()
 
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Enter))
+        press(List(5) { Key.Tab } + Key.Enter)
 
         assertEquals(listOf<LibraryEvent>(LibraryEvent.Retry), events)
     }
@@ -174,7 +255,7 @@ class LibraryScreenTest {
         show(page.copy(type = MediaType.MANGA, content = LibraryContent.Empty))
         onNodeWithText("No manga in your Library yet").assertIsDisplayed()
 
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Enter))
+        press(List(5) { Key.Tab } + Key.Enter)
 
         assertEquals(listOf<LibraryEvent>(LibraryEvent.BrowseDiscoverClicked), events)
     }
@@ -184,7 +265,7 @@ class LibraryScreenTest {
         show(page.copy(lapsed = true))
         onNodeWithText("Title 1", substring = true).assertIsDisplayed()
 
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Enter))
+        press(List(5) { Key.Tab } + Key.Enter)
 
         assertEquals(listOf<LibraryEvent>(LibraryEvent.LogInClicked), events)
     }
@@ -213,10 +294,10 @@ class LibraryScreenTest {
         titleLanguage = null,
     )
 
-    private fun ComposeUiTest.press(keys: List<Key>) {
+    private fun ComposeUiTest.press(keys: List<Key>, root: SemanticsNodeInteraction? = null) {
         for (key in keys) {
             // The tooltip of a focused tab is a root of its own, after the screen's.
-            screenRoot().performKeyInput { pressKey(key) }
+            (root ?: screenRoot()).performKeyInput { pressKey(key) }
             waitForIdle()
         }
     }

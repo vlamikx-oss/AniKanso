@@ -10,19 +10,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.copyIfPossible
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.offer
 import dev.vlamikx.anikanso.core.ui.openIfPossible
+import dev.vlamikx.anikanso.core.ui.systemConfirmsCopies
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed_logged_out
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed_not_answering
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed_offline
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.log_in
+import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.version_copied
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -42,6 +46,7 @@ internal fun SettingsRoute(
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboard.current
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         // Launched, so that a snackbar that is showing doesn't hold back the side effects after it.
@@ -54,6 +59,12 @@ internal fun SettingsRoute(
                 SettingsSideEffect.OpenLogOut -> onLogOut()
 
                 is SettingsSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
+
+                is SettingsSideEffect.CopyVersion ->
+                    if (clipboard.copyIfPossible(sideEffect.version) && !systemConfirmsCopies) {
+                        snackbars.currentSnackbarData?.dismiss()
+                        snackbars.showSnackbar(getString(Res.string.version_copied))
+                    }
 
                 is SettingsSideEffect.ChangeFailed -> {
                     val message = getString(sideEffect.failure.changeMessage)

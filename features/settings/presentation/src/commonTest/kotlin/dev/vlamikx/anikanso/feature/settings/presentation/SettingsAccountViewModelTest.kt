@@ -19,7 +19,6 @@ import dev.vlamikx.anikanso.feature.auth.api.with
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.auth.testing.FakeViewerOptions
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewer
-import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -188,14 +187,8 @@ class SettingsAccountViewModelTest {
 
     private val SettingsViewModel.options get() = state.value.viewer?.options
 
-    private fun TestScope.shownViewModel() = SettingsViewModel(
-        session,
-        connectivity,
-        viewers,
-        viewerOptions,
-        FakeSettingsRepository(),
-        FakeDeviceSettings(),
-    ).also { runCurrent() }
+    private fun TestScope.shownViewModel() =
+        settingsViewModel(session, connectivity, viewers, viewerOptions).also { runCurrent() }
 }
 
 internal val LoggedIn = SessionState.LoggedIn(viewerId = 7)

@@ -9,9 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.vlamikx.anikanso.core.ui.copyIfPossible
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
-import dev.vlamikx.anikanso.core.ui.plainTextClipEntry
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** Connects the desktop's login to its ViewModel, the browser and the clipboard. [onClose] leaves the screen. */
@@ -28,7 +28,7 @@ internal fun TokenLoginRoute(
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
             is TokenLoginSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
-            is TokenLoginSideEffect.CopyLink -> clipboard.setClipEntry(plainTextClipEntry(sideEffect.url))
+            is TokenLoginSideEffect.CopyLink -> clipboard.copyIfPossible(sideEffect.url)
             TokenLoginSideEffect.Close -> onClose()
         }
     }

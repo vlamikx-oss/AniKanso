@@ -6,8 +6,6 @@ package dev.vlamikx.anikanso.feature.settings.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.AppError
-import dev.vlamikx.anikanso.core.common.Connectivity
-import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
@@ -17,8 +15,6 @@ import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.api.with
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
-import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewer
-import dev.vlamikx.anikanso.feature.settings.domain.SettingsViewerRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -40,13 +36,13 @@ import kotlinx.coroutines.launch
 @Inject
 internal class SettingsViewModel(
     session: Session,
-    connectivity: Connectivity,
-    viewers: SettingsViewerRepository,
+    viewerStates: ViewerStates,
     private val viewerOptions: ViewerOptions,
     private val repository: SettingsRepository,
     private val deviceSettings: DeviceSettings,
+    private val about: AboutApp,
 ) : ContractViewModel<SettingsState, SettingsEvent, SettingsSideEffect>(
-    SettingsState(guest = session.state.value == SessionState.Guest),
+    SettingsState(guest = session.state.value == SessionState.Guest, version = about.version),
 ) {
 
     /** The Viewer as the device has them. Null for a Guest. */
@@ -60,11 +56,10 @@ internal class SettingsViewModel(
             session.state.collect { sessionState -> updateState { copy(guest = sessionState == SessionState.Guest) } }
         }
         viewModelScope.launch {
-            combine(viewers.viewer(), session.state, session.keptWithoutKeyring, connectivity.online, ::viewerState)
-                .collect { viewer ->
-                    saved = viewer
-                    showViewer()
-                }
+            viewerStates.shown().collect { viewer ->
+                saved = viewer
+                showViewer()
+            }
         }
         viewModelScope.launch { choices().collect { choices -> updateState { copy(choices = choices) } } }
     }
@@ -102,6 +97,12 @@ internal class SettingsViewModel(
 
             is SettingsEvent.VoiceActorLanguagePicked ->
                 keep("voice actor language") { deviceSettings.setVoiceActorLanguage(event.language) }
+
+            SettingsEvent.VersionClicked -> emitSideEffect(SettingsSideEffect.CopyVersion(about.version))
+
+            is SettingsEvent.AboutLinkClicked -> viewModelScope.launch {
+                emitSideEffect(SettingsSideEffect.OpenPage(about.urlOf(event.link)))
+            }
 
             SettingsEvent.LogInClicked -> emitSideEffect(SettingsSideEffect.OpenLogin)
 
@@ -157,28 +158,6 @@ internal class SettingsViewModel(
 private fun OptionsLock.refusalOf(option: ViewerOption): SettingsSideEffect = when (this) {
     OptionsLock.Offline -> SettingsSideEffect.ChangeFailed(option, LoadFailure.Offline)
     OptionsLock.LoggedOut -> SettingsSideEffect.ChangeNeedsLogin
-}
-
-/** The [viewer] as the page shows it, which a Guest's page never does. */
-private fun viewerState(
-    viewer: SettingsViewer?,
-    session: SessionState,
-    keptWithoutKeyring: Boolean,
-    online: Boolean,
-): ViewerState? {
-    if (viewer == null || session == SessionState.Guest) return null
-    val hasAvatar = viewer.avatarMedium != null || viewer.avatarLarge != null
-    return ViewerState(
-        name = viewer.name,
-        avatar = if (hasAvatar) StoredImage.portrait(viewer.avatarMedium, viewer.avatarLarge) else null,
-        keptWithoutKeyring = keptWithoutKeyring,
-        options = viewer.options,
-        lock = when {
-            session is SessionState.Lapsed -> OptionsLock.LoggedOut
-            !online -> OptionsLock.Offline
-            else -> null
-        },
-    )
 }
 
 private const val ANILIST_SETTINGS = "https://anilist.co/settings"
