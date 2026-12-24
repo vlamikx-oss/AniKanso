@@ -86,11 +86,15 @@ AniList heard of it, which AniList would not count.
 - **Notes are cleared with an empty text,** not with a null, which AniList is only known to take for a date.
 
 ## Amendment (2026-12-24): how Conflicts end, and what the Viewer is told
-- **An edit made in the same second as AniList's change wins.** AniList's times are whole seconds.
+- **When both changed at the same time, the Viewer's edit wins.** AniList tells its times in whole seconds, its clock
+  too, so the comparison is only that exact.
 - **An entry added on both sides** is compared with no entry. A field that has what every new entry has, such as no score,
   was nobody's choice there, so the Viewer's value is no Conflict. The status always is somebody's choice.
 - **A deletion isn't lost to the app's own save.** When the entry is deleted here while its save is on the way, AniList can
   have the save later than the deletion was made. So only a change that this device hasn't heard of counts as one.
+- **A save that got no answer is no Conflict.** AniList may have taken it, even after the Viewer's next edit. So a value
+  that this device sent without hearing back counts as its own, as long as the app runs.
+- **When AniList rejects an edit** of which some fields lost as well, the Viewer is only told that it couldn't be saved.
 - **An entry that the app can't read,** such as one with a status it doesn't know, can't be compared. Its edit is sent as
   it is.
 - **The app offers to do it again.** When the Viewer's values lost, "Use mine" makes a new edit of them on top of
@@ -99,5 +103,5 @@ AniList heard of it, which AniList would not count.
   edits. What was dropped is kept in the message alone, so it is gone once the message is.
 - **All the Conflicts of a flush are one message,** also when the flush fails after them.
 - **Every snackbar goes through one channel,** `AppMessages` in `core/ui`, and one host in the Composition root. A message
-  shows only while a window is visible and is never stored. One posted while none is counts as dismissed. A message with
-  the same text as one that waits takes its place, and one about a screen goes when that screen is closed.
+  shows only while a window is visible and is never stored. One posted while none is counts as dismissed. A failure that
+  is posted again takes the place of the first, and a message about a screen goes when that screen is closed.

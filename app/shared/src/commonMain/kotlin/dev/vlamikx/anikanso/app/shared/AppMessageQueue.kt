@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageSnackbar
@@ -59,7 +60,7 @@ class AppMessageQueue(private val session: Session) : AppMessages {
     private val visible = MutableStateFlow<Window?>(null)
 
     override fun post(message: AppMessage) {
-        val posted = Posted(message, session.state.value.viewerId)
+        val posted = Posted(message, session.state.value.viewerIdOrNull)
         if (visible.value?.add(posted) != true) message.onDismiss()
     }
 
@@ -73,7 +74,7 @@ class AppMessageQueue(private val session: Session) : AppMessages {
                     session.state.collect { now ->
                         window.dropUnless {
                             it.viewerId == null ||
-                                it.viewerId == now.viewerId
+                                it.viewerId == now.viewerIdOrNull
                         }
                     }
                 }
@@ -100,7 +101,8 @@ class AppMessageQueue(private val session: Session) : AppMessages {
         if (wasPicked && isStillFor(posted)) action?.run() else posted.message.onDismiss()
     }
 
-    private fun isStillFor(posted: Posted) = posted.viewerId == null || posted.viewerId == session.state.value.viewerId
+    private fun isStillFor(posted: Posted) =
+        posted.viewerId == null || posted.viewerId == session.state.value.viewerIdOrNull
 
     /** A [message], and who was logged in when it was posted. */
     private class Posted(val message: AppMessage, val viewerId: Int?)
@@ -111,10 +113,10 @@ class AppMessageQueue(private val session: Session) : AppMessages {
 
         /** Gives false, and adds nothing, once the window is closed. */
         fun add(posted: Posted): Boolean {
-            val text = posted.message.text
-            val before =
-                waiting.getAndUpdate { all -> all?.filter { it.message.text != text }?.plus(posted) } ?: return false
-            before.filter { it.message.text == text }.forEach { it.message.onDismiss() }
+            val replaced: (Posted) -> Boolean =
+                { posted.message.replacesSameText && it.message.text == posted.message.text }
+            val before = waiting.getAndUpdate { it?.filterNot(replaced)?.plus(posted) } ?: return false
+            before.filter(replaced).forEach { it.message.onDismiss() }
             posted.message.owner?.invokeOnCompletion { dropUnless { it !== posted } }
             return true
         }
@@ -128,14 +130,6 @@ class AppMessageQueue(private val session: Session) : AppMessages {
         fun close() = waiting.getAndUpdate { null }.orEmpty().forEach { it.message.onDismiss() }
     }
 }
-
-/** Whose data is on the device, or null for a Guest. */
-private val SessionState.viewerId: Int?
-    get() = when (this) {
-        SessionState.Guest -> null
-        is SessionState.LoggedIn -> viewerId
-        is SessionState.Lapsed -> viewerId
-    }
 
 /**
  * The app's one snackbar host, over the bottom of what it is drawn on. It shows the messages while its window is visible:

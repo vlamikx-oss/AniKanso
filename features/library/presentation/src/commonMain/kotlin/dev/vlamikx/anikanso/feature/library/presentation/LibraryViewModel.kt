@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
@@ -55,7 +56,7 @@ internal class LibraryViewModel(
         viewModelScope.launch {
             // A Session that lapses, or is renewed, goes on with the same Library and the same rows.
             session.state.onEach { updateState { after(it, clock.now()) } }
-                .map { it.viewerId }
+                .map { it.viewerIdOrNull }
                 .distinctUntilChanged()
                 .collectLatest { viewerId -> if (viewerId != null) followLibrary() }
         }
@@ -133,14 +134,6 @@ internal class LibraryViewModel(
 }
 
 private val ShortestRefresh = 300.milliseconds
-
-/** Whose Library is on the device, or null for a Guest. */
-private val SessionState.viewerId: Int?
-    get() = when (this) {
-        SessionState.Guest -> null
-        is SessionState.LoggedIn -> viewerId
-        is SessionState.Lapsed -> viewerId
-    }
 
 private fun initialState(session: SessionState, now: Instant): LibraryState = when (session) {
     SessionState.Guest -> LibraryState.Guest

@@ -20,8 +20,16 @@ internal sealed interface OutgoingEdit {
     /** AniList's id of the entry, as far as this device knows. */
     val entryId: Int?
 
+    /** What was sent of the entry before without an answer, try by try. AniList may have it, and then it is no Conflict. */
+    val unansweredTries: Set<Map<PendingField, String>>
+
     /** The [entry] was changed, or added. It is as it was on the device when this was read, with its [edits]. */
-    class Change(val entry: EditableEntry, val edits: List<PendingEditEntity>, val media: MediaCard) : OutgoingEdit {
+    class Change(
+        val entry: EditableEntry,
+        val edits: List<PendingEditEntity>,
+        val media: MediaCard,
+        override val unansweredTries: Set<Map<PendingField, String>>,
+    ) : OutgoingEdit {
         override val mediaId: Int get() = entry.entry.mediaId
         override val entryId: Int? get() = entry.entry.entryId
         val fields: Set<PendingField> get() = edits.map { it.field }.toSet()
@@ -33,6 +41,7 @@ internal sealed interface OutgoingEdit {
         override val entryId: Int?,
         val editedAt: Instant,
         val knownUpdatedAt: Instant?,
+        override val unansweredTries: Set<Map<PendingField, String>>,
     ) : OutgoingEdit
 }
 
@@ -63,10 +72,11 @@ internal class SentEditStore(
         val edits = dao.pending(mediaId)
         val deletion = edits.firstOrNull { it.field == PendingField.DELETED }
         val stored = dao.entry(mediaId)
+        val tries = pendingEdits.unansweredTries(mediaId)
         when {
             deletion != null -> {
                 val base = deletion.base?.let(DeletedEntry::fromJson)
-                OutgoingEdit.Deletion(mediaId, base?.entryId, deletion.editedAt, base?.updatedAt)
+                OutgoingEdit.Deletion(mediaId, base?.entryId, deletion.editedAt, base?.updatedAt, tries)
             }
 
             edits.isEmpty() || stored == null -> null
@@ -75,7 +85,8 @@ internal class SentEditStore(
                 EditableEntry(stored.entry, dao.customLists(mediaId).toSet()),
                 edits,
                 stored.media.toCard(),
-            ).also { pendingEdits.sending(mediaId) }
+                tries,
+            ).also { pendingEdits.sending(mediaId, edits.associate { it.field to it.value }) }
         }
     }
 
@@ -96,17 +107,17 @@ internal class SentEditStore(
     }
 
     /**
-     * AniList no longer has the entry of the [sent] change, so it goes here too. Gives it as the Viewer had it, or null
-     * when they deleted it meanwhile or their data was wiped.
+     * AniList no longer has the entry of the [sent] change, so it goes here too. [onRemoved] gets it as the Viewer had it,
+     * unless they deleted it meanwhile.
      */
-    suspend fun removedElsewhere(viewerId: Int, sent: OutgoingEdit.Change): RemovedEntry? {
-        var removed: EditableEntry? = null
-        settle(viewerId, sent.mediaId) {
-            removed = entry(sent.mediaId)
-            dao.deletePending(sent.mediaId)
-            library.delete(listOf(sent.mediaId))
-        }
-        return removed?.let { RemovedEntry(viewerId, it, sent.media) }
+    suspend fun removedElsewhere(
+        viewerId: Int,
+        sent: OutgoingEdit.Change,
+        onRemoved: (RemovedEntry) -> Unit,
+    ): Boolean = settle(viewerId, sent.mediaId) {
+        entry(sent.mediaId)?.let { onRemoved(RemovedEntry(viewerId, it, sent.media)) }
+        dao.deletePending(sent.mediaId)
+        library.delete(listOf(sent.mediaId))
     }
 
     /**

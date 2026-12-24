@@ -30,6 +30,7 @@ internal fun refreshFailedMessage(failure: LoadFailure, owner: Job?, onRetry: ()
     ),
     action = MessageAction(Res.string.retry, onRetry),
     owner = owner,
+    replacesSameText = true,
 )
 
 /** Says that the Sync that a person asked for failed for [failure]. */
@@ -42,6 +43,7 @@ fun syncFailedMessage(failure: LoadFailure, onRetry: () -> Unit) = AppMessage(
         },
     ),
     action = MessageAction(Res.string.retry, onRetry),
+    replacesSameText = true,
 )
 
 /** Ends when the screen of this ViewModel leaves its back stack. For [AppMessage.owner]. */

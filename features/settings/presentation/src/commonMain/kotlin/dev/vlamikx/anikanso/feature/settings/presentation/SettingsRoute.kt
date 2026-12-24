@@ -61,6 +61,7 @@ internal fun SettingsRoute(
                 AppMessage(
                     text = MessageText.Plain(Res.string.change_failed_logged_out),
                     action = MessageAction(Res.string.log_in, onLogIn),
+                    owner = viewModel.job,
                 ),
             )
         }

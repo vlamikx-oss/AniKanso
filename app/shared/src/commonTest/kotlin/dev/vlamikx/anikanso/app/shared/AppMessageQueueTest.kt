@@ -97,17 +97,31 @@ class AppMessageQueueTest {
     }
 
     @Test
-    fun theSameTextTakesThePlaceOfTheOldMessage() = windowTest {
+    fun aFailureThatIsPostedAgainTakesThePlaceOfTheFirst() = windowTest {
         post("a", Res.string.refresh)
         awaitShown()
         val old = host.currentSnackbarData
 
-        post("b", Res.string.refresh)
+        post("b", Res.string.refresh, replaces = true)
         waitUntil { host.currentSnackbarData.let { it != null && it !== old } }
         host.currentSnackbarData?.performAction()
         awaitNothing()
 
         assertEquals(listOf("a dismissed", "b picked"), ends)
+    }
+
+    @Test
+    fun otherMessagesWithTheSameTextAllShow() = windowTest {
+        post("a", Res.string.refresh)
+        post("b", Res.string.refresh)
+        awaitShown()
+        val first = host.currentSnackbarData
+        first?.performAction()
+        waitUntil { host.currentSnackbarData.let { it != null && it !== first } }
+        host.currentSnackbarData?.performAction()
+        awaitNothing()
+
+        assertEquals(listOf("a picked", "b picked"), ends)
     }
 
     @Test
@@ -167,11 +181,12 @@ class AppMessageQueueTest {
         assertEquals(listOf("a dismissed", "b dismissed"), ends)
     }
 
-    private fun post(name: String, text: StringResource, owner: Job? = null) = queue.post(
+    private fun post(name: String, text: StringResource, owner: Job? = null, replaces: Boolean = false) = queue.post(
         AppMessage(
             text = MessageText.Plain(text),
             action = MessageAction(Res.string.retry) { ends += "$name picked" },
             owner = owner,
+            replacesSameText = replaces,
             onDismiss = { ends += "$name dismissed" },
         ),
     )

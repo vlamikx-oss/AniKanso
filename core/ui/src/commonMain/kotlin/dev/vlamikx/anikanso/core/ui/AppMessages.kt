@@ -19,8 +19,8 @@ import org.jetbrains.compose.resources.stringResource
 fun interface AppMessages {
 
     /**
-     * Shows [message] after the ones that wait, in place of one with the same text. While no window of the app is
-     * visible it is dropped at once, as if dismissed. Call it from any thread.
+     * Shows [message] after the ones that wait. While no window of the app is visible it is dropped at once, as if
+     * dismissed. Call it from any thread.
      */
     fun post(message: AppMessage)
 }
@@ -31,6 +31,8 @@ class AppMessage(
     val action: MessageAction? = null,
     /** The message goes once this has ended, such as the scope of the ViewModel that its [action] is for. */
     val owner: Job? = null,
+    /** Takes the place of one with the same text, for when it says and does the same, such as another failure. */
+    val replacesSameText: Boolean = false,
     /** Called once when the message goes without its [action], also when it was never shown. */
     val onDismiss: () -> Unit = {},
 )

@@ -392,6 +392,48 @@ class OutboxConflictsTest {
         assertEquals(1, deletes().size)
     }
 
+    @Test
+    fun aSaveWhoseAnswerWasLostIsNoChangeMadeElsewhere() {
+        for (deletes in listOf(false, true)) {
+            runStepTest {
+                fetchAll(first)
+                edit(1) { copy(progress = 5) }
+                answerEntriesOf(first)
+                remote.enqueueSave(Result.failure(AppError.Network()))
+                assertEquals(FlushOutcome.Offline, outbox.flush())
+                if (deletes) pendingEdits.delete(1) else edit(1) { copy(progress = 6) }
+
+                // AniList took it, and by its clock that was after the second edit.
+                answerEntriesOf(first.changed(1.minutes) { copy(progress = 5) })
+                remote.enqueueDelete(Result.success(Unit))
+                remote.enqueueSave(Result.success(first.changed(2.minutes) { copy(progress = 6) }))
+
+                assertEquals(FlushOutcome.Done to emptyList(), eventsOf { outbox.flush() }, "$deletes")
+                assertEquals(if (deletes) 1 else 0, deletes().size)
+                val sent = if (deletes) listOf("5") else listOf("5", "6")
+                assertEquals(sent, saves().map { it.fields[PendingField.PROGRESS] })
+            }
+        }
+    }
+
+    @Test
+    fun theTimeOfADeletionIsCorrectedByAniListsClock() {
+        for ((offset, wins) in listOf(1.hours to true, (-1).hours to false)) {
+            runStepTest {
+                serverClock.offset = offset
+                fetchAll(first)
+                pendingEdits.delete(1)
+                answerEntriesOf(first.changed(if (wins) 30.minutes else (-30).minutes) { copy(progress = 7) })
+                if (wins) remote.enqueueDelete(Result.success(Unit))
+
+                val (_, events) = eventsOf { outbox.flush() }
+
+                assertEquals(if (wins) 1 else 0, deletes().size, "$offset")
+                assertEquals(if (wins) 0 else 1, events.size, "$offset")
+            }
+        }
+    }
+
     // Around it
 
     @Test

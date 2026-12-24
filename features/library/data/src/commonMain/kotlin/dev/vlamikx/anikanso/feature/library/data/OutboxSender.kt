@@ -11,6 +11,8 @@ import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.data.LibraryRemoteDataSource.Companion.PER_PAGE
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 
 /**
@@ -66,7 +68,7 @@ internal class OutboxSender(
                 is OutgoingEdit.Deletion -> {
                     val entryId = aniLists?.entry?.entryId ?: edit.entryId
                     when {
-                        entryId == null || mediaId !in found.mediaIds -> end(store.deleted(viewerId, edit))
+                        entryId == null || mediaId !in found.mediaIds -> end { store.deleted(viewerId, edit) }
                         aniLists != null && edit.losesTo(aniLists, clockOffset) -> keep(edit, aniLists)
                         else -> delete(edit, entryId, aniLists)
                     }
@@ -88,21 +90,20 @@ internal class OutboxSender(
                 OutboxEvent.NewerKept(listOf(edit.media.title), LostValues(viewerId, mapOf(edit.mediaId to it)))
             }
             if (aniLists != null && merge.sent.isEmpty()) {
-                return end(store.changed(viewerId, edit, merge, aniLists), lost)
+                return end(lost) { store.changed(viewerId, edit, merge, aniLists) }
             }
             val save = EntrySave(aniLists?.entry?.entryId ?: edit.entryId, edit.entry, merge.sent)
             return remote.save(save, lane).fold(
-                onSuccess = { end(store.changed(viewerId, edit, merge, it), lost) },
+                onSuccess = { saved -> end(lost) { store.changed(viewerId, edit, merge, saved) } },
                 onFailure = { error ->
                     when {
                         error is AppError.Validation.InvalidId && save.entryId != null -> removedElsewhere(edit)
 
                         error is AppError.Validation -> {
                             error.logged("A change")
-                            end(
-                                store.rejected(viewerId, edit, aniLists),
-                                OutboxEvent.Rejected(edit.mediaId, edit.media.title),
-                            )
+                            end(OutboxEvent.Rejected(edit.mediaId, edit.media.title)) {
+                                store.rejected(viewerId, edit, aniLists)
+                            }
                         }
 
                         else -> passedOrStopped(error)
@@ -113,33 +114,32 @@ internal class OutboxSender(
 
         /** Adding it back isn't what the Viewer asked for, so that is only offered. */
         private suspend fun removedElsewhere(edit: OutgoingEdit.Change): EntryEnd {
-            store.removedElsewhere(viewerId, edit)
-                ?.let { onEvent(OutboxEvent.RemovedElsewhere(edit.mediaId, edit.media.title, it)) }
-            return EntryEnd.Answered
+            var removed: RemovedEntry? = null
+            return end({ removed?.let { OutboxEvent.RemovedElsewhere(edit.mediaId, edit.media.title, it) } }) {
+                store.removedElsewhere(viewerId, edit) { removed = it }
+            }
         }
 
         private suspend fun keep(edit: OutgoingEdit.Deletion, aniLists: RemoteLibraryEntry): EntryEnd = end(
-            store.notDeleted(viewerId, edit, aniLists),
             OutboxEvent.DeletionLost(edit.mediaId, aniLists.media.title, LostDeletion(viewerId, edit.mediaId)),
-        )
+        ) { store.notDeleted(viewerId, edit, aniLists) }
 
         private suspend fun delete(
             edit: OutgoingEdit.Deletion,
             entryId: Int,
             aniLists: RemoteLibraryEntry?,
         ): EntryEnd = remote.delete(entryId, lane).fold(
-            onSuccess = { end(store.deleted(viewerId, edit)) },
+            onSuccess = { end { store.deleted(viewerId, edit) } },
             onFailure = { error ->
                 when {
                     // Somebody else was faster.
-                    error is AppError.Validation.InvalidId -> end(store.deleted(viewerId, edit))
+                    error is AppError.Validation.InvalidId -> end { store.deleted(viewerId, edit) }
 
                     error is AppError.Validation.Other && aniLists != null -> {
                         error.logged("A deletion")
-                        end(
-                            store.notDeleted(viewerId, edit, aniLists),
-                            OutboxEvent.Rejected(edit.mediaId, aniLists.media.title),
-                        )
+                        end(OutboxEvent.Rejected(edit.mediaId, aniLists.media.title)) {
+                            store.notDeleted(viewerId, edit, aniLists)
+                        }
                     }
 
                     else -> passedOrStopped(error)
@@ -147,12 +147,21 @@ internal class OutboxSender(
             },
         )
 
-        /** AniList has answered, and the answer is [stored], unless the Viewer's data was wiped meanwhile. */
-        private suspend fun end(stored: Boolean, event: OutboxEvent? = null): EntryEnd {
-            if (!stored) return EntryEnd.Stopped(FlushOutcome.NotLoggedIn)
-            event?.let { onEvent(it) }
-            return EntryEnd.Answered
-        }
+        private suspend fun end(event: OutboxEvent? = null, store: suspend () -> Boolean) = end({ event }, store)
+
+        /**
+         * AniList has answered, which [store] keeps, unless the Viewer's data was wiped meanwhile. A flush that is
+         * cancelled here still tells the [event]: the next one knows nothing of it.
+         */
+        private suspend fun end(event: () -> OutboxEvent?, store: suspend () -> Boolean): EntryEnd =
+            withContext(NonCancellable) {
+                if (store()) {
+                    event()?.let(onEvent)
+                    EntryEnd.Answered
+                } else {
+                    EntryEnd.Stopped(FlushOutcome.NotLoggedIn)
+                }
+            }
 
         private fun passedOrStopped(error: Throwable): EntryEnd {
             error.stopsTheFlush()?.let { return EntryEnd.Stopped(it) }

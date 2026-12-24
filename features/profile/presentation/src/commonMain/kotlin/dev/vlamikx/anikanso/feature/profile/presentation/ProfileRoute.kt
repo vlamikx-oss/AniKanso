@@ -14,6 +14,7 @@ import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageAction
 import dev.vlamikx.anikanso.core.ui.MessageText
+import dev.vlamikx.anikanso.core.ui.job
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
@@ -45,7 +46,11 @@ internal fun ProfileRoute(
                 )
 
             ProfileSideEffect.LogInToRefresh -> messages.post(
-                AppMessage(MessageText.Plain(Res.string.log_in_to_refresh), MessageAction(Res.string.log_in, onLogIn)),
+                AppMessage(
+                    text = MessageText.Plain(Res.string.log_in_to_refresh),
+                    action = MessageAction(Res.string.log_in, onLogIn),
+                    owner = viewModel.job,
+                ),
             )
 
             ProfileSideEffect.OpenSettings -> onOpenSettings()

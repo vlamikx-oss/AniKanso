@@ -16,14 +16,17 @@ internal class Merge(val sent: Set<PendingField>, val lost: Map<PendingField, St
 
 /**
  * Compares each field with what [aniLists] has. One that is as it was when the edit began was changed here alone. One
- * with a third value is a Conflict, which the later change wins. AniList's clock is [clockOffset] ahead of the device's.
+ * with a third value is a Conflict, which the later change wins, unless this device sent that value and got no answer. AniList's clock is [clockOffset] ahead of the device's.
  */
 internal fun OutgoingEdit.Change.mergeWith(aniLists: RemoteLibraryEntry, clockOffset: Duration): Merge {
     val there = EditableEntry(aniLists.entry, aniLists.customLists)
     val theirs = EntryFields.associate { it.key to it.read(there) }
     val (settled, open) = edits.partition { it.value == theirs[it.field] }
     val (sent, lost) = open.partition { edit ->
-        theirs[edit.field] == edit.baseOrNoEntrys() || !aniLists.entry.updatedAt.isAfter(edit.editedAt + clockOffset)
+        val value = theirs[edit.field]
+        value == edit.baseOrNoEntrys() ||
+            unansweredTries.any { it[edit.field] == value } ||
+            !aniLists.entry.updatedAt.isAfter(edit.editedAt + clockOffset)
     }
     val sentFields = sent.map { it.field }.toSet()
     // AniList adds one to the count when it gets the status, even if it has the count that the Viewer typed.
@@ -38,7 +41,11 @@ internal fun OutgoingEdit.Change.mergeWith(aniLists: RemoteLibraryEntry, clockOf
  */
 internal fun OutgoingEdit.Deletion.losesTo(aniLists: RemoteLibraryEntry, clockOffset: Duration): Boolean {
     val changedAt = aniLists.entry.updatedAt
-    return changedAt != knownUpdatedAt && changedAt.isAfter(editedAt + clockOffset)
+    val there = EditableEntry(aniLists.entry, aniLists.customLists)
+    val isOurSave = unansweredTries.any { sent ->
+        EntryFields.all { it.key !in sent || it.read(there) == sent[it.key] }
+    }
+    return changedAt != knownUpdatedAt && !isOurSave && changedAt.isAfter(editedAt + clockOffset)
 }
 
 /** A field that only says what every new entry has was nobody's choice. To a new entry it is as good as no entry. */

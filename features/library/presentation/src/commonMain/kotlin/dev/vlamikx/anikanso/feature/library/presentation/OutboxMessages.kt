@@ -4,6 +4,8 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.compose.runtime.Composable
+import co.touchlab.kermit.Logger
+import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.TitleLanguage
@@ -45,10 +47,17 @@ internal class OutboxMessages(
 
     override suspend fun postMessages() = coroutineScope {
         outbox.events.collect { event ->
-            messages.post(event.toMessage(repository.titleLanguage.first()) { launch { outbox.bringBack(it) } })
+            messages.post(event.toMessage(repository.titleLanguage.first()) { launch { bringBack(it) } })
         }
     }
+
+    /** A failure must not end the messages after it. */
+    private suspend fun bringBack(what: SetAside) {
+        runSuspendCatching { outbox.bringBack(what) }.onFailure { log.e(it) { "Bringing an edit back failed" } }
+    }
 }
+
+private val log = Logger.withTag("OutboxMessages")
 
 private fun OutboxEvent.toMessage(language: TitleLanguage, bringBack: (SetAside) -> Unit): AppMessage {
     fun about(title: MediaTitle) = listOf(title.shownIn(language))
