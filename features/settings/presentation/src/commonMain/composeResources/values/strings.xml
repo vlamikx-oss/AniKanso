@@ -88,8 +88,7 @@
     <string name="about_source_code">Source code</string>
     <string name="about_privacy_policy">Privacy policy</string>
     <string name="about_report_problem">Report a problem</string>
-    <!-- Whose data the app shows, and the app that inspired it. AniList, AnimeThemes.moe and AniHyou are names. -->
+    <!-- Whose data the app shows. AniList and AnimeThemes.moe are names. -->
     <string name="about_anilist">Data from AniList. AniKanso isn’t affiliated with AniList.</string>
     <string name="about_animethemes">Theme songs from AnimeThemes.moe</string>
-    <string name="about_anihyou">Inspired by AniHyou</string>
 </resources>

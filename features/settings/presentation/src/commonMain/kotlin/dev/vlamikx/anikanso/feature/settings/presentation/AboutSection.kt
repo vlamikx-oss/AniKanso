@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_anihyou
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_anilist
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_animethemes
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.about_copy
@@ -22,7 +21,7 @@ import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.se
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Which [version] of the app this is, where it comes from, and whose data and ideas it uses. */
+/** Which [version] of the app this is, where it comes from, and whose data it shows. */
 @Composable
 internal fun AboutSection(version: String, onEvent: (SettingsEvent) -> Unit) {
     SettingsSection(stringResource(Res.string.settings_about)) {
@@ -41,7 +40,6 @@ internal fun AboutSection(version: String, onEvent: (SettingsEvent) -> Unit) {
         ) {
             QuietLine(stringResource(Res.string.about_anilist))
             QuietLine(stringResource(Res.string.about_animethemes))
-            QuietLine(stringResource(Res.string.about_anihyou))
         }
     }
 }

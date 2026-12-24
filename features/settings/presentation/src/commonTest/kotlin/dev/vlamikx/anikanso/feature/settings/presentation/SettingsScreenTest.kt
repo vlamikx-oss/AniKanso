@@ -385,9 +385,8 @@ class SettingsScreenTest {
                 "Report a problem",
                 "Data from AniList. AniKanso isn’t affiliated with AniList.",
                 "Theme songs from AnimeThemes.moe",
-                "Inspired by AniHyou",
             ),
-            texts.takeLast(8),
+            texts.takeLast(7),
         )
     }
 
