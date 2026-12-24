@@ -5,9 +5,13 @@ package dev.vlamikx.anikanso.feature.library.domain
 
 /**
  * How the rows of every tab are ordered: [by] in its natural direction, or [reversed]. An entry without the value comes
- * last in both, and entries with the same one go by title.
+ * last in both, and entries with the same one go by title and then by their media's id.
  */
 data class LibrarySort(val by: LibrarySortKey = LibrarySortKey.LAST_UPDATED, val reversed: Boolean = false) {
+
+    /** Whether the highest or the newest comes first, as it naturally does for all but the titles. */
+    val descends: Boolean
+        get() = (by != LibrarySortKey.TITLE) != reversed
 
     /** What picking [key] gives: its natural direction, or the other one when it is what the rows are sorted by. */
     fun picked(key: LibrarySortKey): LibrarySort =
@@ -25,7 +29,7 @@ enum class LibrarySortKey {
     /** The Viewer's score, the highest first. */
     SCORE,
 
-    /** The episodes watched or the chapters read, the most first. */
+    /** The episodes watched or the chapters read, the highest first. */
     PROGRESS,
 
     /** When it came into the Library, the newest first. */

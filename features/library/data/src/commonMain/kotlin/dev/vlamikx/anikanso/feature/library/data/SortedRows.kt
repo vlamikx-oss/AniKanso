@@ -34,10 +34,6 @@ internal fun List<LibraryEntryWithMedia>.sortedFor(
 /** An [entry] with its folded [title], and the [value] it is sorted by, or null when it has none. */
 private class SortedEntry(val entry: LibraryEntryWithMedia, val title: String, val value: Comparable<*>?)
 
-/** Only the titles start with the lowest. */
-private val LibrarySort.descends: Boolean
-    get() = (by != LibrarySortKey.TITLE) != reversed
-
 private fun LibraryEntryWithMedia.valueOf(key: LibrarySortKey, title: String): Comparable<*>? = when (key) {
     LibrarySortKey.LAST_UPDATED -> lastChangedAt
     LibrarySortKey.TITLE -> title
@@ -57,11 +53,10 @@ private val LibraryEntryWithMedia.lastChangedAt: Instant?
 
 /** The first day that a date with unknown parts can be, as a number that sorts as the days do. Null without a year. */
 private fun firstDay(year: Int?, month: Int?, day: Int?): Int? =
-    year?.let { (it * MONTHS + (month ?: 1)) * DAYS + (day ?: 1) }
+    year?.let { (it * DATE_PART + (month ?: 1)) * DATE_PART + (day ?: 1) }
 
 /** What [LibraryEntryEntity.scoreRaw] is without a score. */
 private const val UNSCORED = 0
 
-/** More than a year has months, and a month days, so that no two dates are the same number. */
-private const val MONTHS = 100
-private const val DAYS = 100
+/** Room for two digits, which a month and a day have at most. */
+private const val DATE_PART = 100

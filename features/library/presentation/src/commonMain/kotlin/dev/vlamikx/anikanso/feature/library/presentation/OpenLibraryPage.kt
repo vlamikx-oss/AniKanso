@@ -82,7 +82,10 @@ internal class OpenLibraryPage(
     }
 
     /** Sorts every tab by [key], or reverses that sort, and gives whether it could be kept for the next run. */
-    suspend fun pick(key: LibrarySortKey): Result<Unit> = settings.setSort(select { copy(sort = sort.picked(key)) }.sort)
+    suspend fun pick(key: LibrarySortKey): Result<Unit> {
+        val picked = select { copy(sort = sort.picked(key)) }
+        return settings.setSort(picked.sort)
+    }
 
     /** A pick made before the stored ones have been read changes those. */
     private suspend fun select(change: LibrarySelection.() -> LibrarySelection): LibrarySelection {
