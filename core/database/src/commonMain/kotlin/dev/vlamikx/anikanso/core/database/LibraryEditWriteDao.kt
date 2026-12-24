@@ -30,8 +30,8 @@ abstract class LibraryEditWriteDao {
         insertMemberships(customLists.map { CustomListMembershipEntity(it, entry.mediaId) })
     }
 
-    /** The fields of every Pending edit. */
-    @Query("SELECT * FROM pending_edit")
+    /** The fields of every Pending edit, the one that waits the longest first. */
+    @Query("SELECT * FROM pending_edit ORDER BY editedAt, mediaId")
     abstract suspend fun pending(): List<PendingEditEntity>
 
     /** The fields of the Pending edit of the media [mediaId]. */

@@ -106,6 +106,10 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **The Library:** the next step fetches the entries that changed, usually with one request. After a login, when a
   person syncs and once a day it fetches the whole Library instead, and only that removes the entries AniList no longer
   has. It stores the titles and the synonyms folded as well, without case and accents, for the search (ADR-0072).
+- **The Outbox:** an edit of the Library is on the device at once and waits in `library`'s Outbox, whose flush sends it
+  (ADR-0066). `SyncTriggers` starts one 3 seconds after the last edit, when the app goes to the background and when the
+  network returns; every Sync starts with one. On Android `OutboxJob` sends what the app couldn't, and the desktop app
+  takes up to 5 seconds for it once its window is closed (ADR-0071, ADR-0072).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
   `core/ui`'s `LoadFailure` turns the error into one of the three reasons a screen gives. Its `LoadingMessage` counts down
   while AniList asks the app to wait (ADR-0073).

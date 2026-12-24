@@ -1,6 +1,6 @@
 # 0072. Library sync: a delta walk, a daily full fetch, WorkManager on Android
 
-Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, 2026-12-22 and twice on 2026-12-23 (below)
+Status: accepted (2026-12-13), amended 2026-12-13 by the Library ticket (below), amended 2026-12-17 by ADR-0075, 2026-12-22, twice on 2026-12-23 and on 2026-12-24 (below)
 
 ## Context
 The Viewer's Library lives in Room (ADR-0065). A Sync brings it in step with AniList: it sends the Outbox first
@@ -164,3 +164,13 @@ the card fields alone. A 3,500-entry Library's full fetch is about 8 requests an
 - **A run that finds a Guest cancels the job.** Logging out does so already, unless the app dies halfway through it.
 - **The Offline sample has no job,** and cancels one that a live build left on the device.
 - **`work-testing` runs on Robolectric** (ADR-0078), so host tests drive the job and its worker.
+
+## Amendment (2026-12-24): how the Outbox's job runs
+- **It waits a minute.** The app itself sends an edit 3 seconds after the last one (ADR-0066). WorkManager would run the
+  job at once, and so send the first of five quick edits by itself.
+- **An edit that finds the job scheduled leaves it as it is.** So does a start of the app or a new login with edits still
+  waiting; without the job, they schedule it.
+- **Its retries back off from 5 minutes,** as the 6-hour job's do and for the same reason.
+- **Only a temporary failure returns `retry()`.** A lapsed Session returns `success()`, and the next login sends what
+  waits. A run that finds a Guest cancels the job.
+- **The Offline sample has no job.** Its edits last until the app ends.

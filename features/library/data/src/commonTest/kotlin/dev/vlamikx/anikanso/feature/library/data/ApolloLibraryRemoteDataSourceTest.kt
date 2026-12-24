@@ -9,15 +9,18 @@ import com.apollographql.apollo.testing.QueueTestNetworkTransport
 import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
 import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaListStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.feature.library.data.graphql.DeleteLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryPageQuery
+import dev.vlamikx.anikanso.feature.library.data.graphql.SaveLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.fragment.LibraryEntryFields
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -145,6 +148,27 @@ class ApolloLibraryRemoteDataSourceTest {
     }
 
     @Test
+    fun aSaveGivesTheEntryAsAniListHasItNow() = runTest {
+        answerSave(SaveLibraryEntryMutation.SaveMediaListEntry("MediaList", remoteEntry))
+
+        assertEquals(expectedEntry, remote.save(save).getOrThrow())
+
+        answerSave(null)
+        assertIs<AppError.Unknown>(remote.save(save).exceptionOrNull())
+    }
+
+    @Test
+    fun aDeletionThatAniListDoesNotConfirmIsAFailure() = runTest {
+        answerDelete(deleted = true)
+        assertEquals(Unit, remote.delete(entryId = 9).getOrThrow())
+
+        for (deleted in listOf(false, null)) {
+            answerDelete(deleted)
+            assertIs<AppError.Unknown>(remote.delete(entryId = 9).exceptionOrNull())
+        }
+    }
+
+    @Test
     fun failsWithAnAppError() = runTest {
         client.enqueueTestNetworkError()
         assertIs<AppError.Network>(remote.chunk(viewerId = 7, MediaType.MANGA, chunk = 1).exceptionOrNull())
@@ -154,6 +178,12 @@ class ApolloLibraryRemoteDataSourceTest {
 
         client.enqueueTestNetworkError()
         assertIs<AppError.Network>(remote.page(viewerId = 7, page = 1).exceptionOrNull())
+
+        client.enqueueTestNetworkError()
+        assertIs<AppError.Network>(remote.save(save).exceptionOrNull())
+
+        client.enqueueTestNetworkError()
+        assertIs<AppError.Network>(remote.delete(entryId = 9).exceptionOrNull())
     }
 
     private val chunkQuery = LibraryChunkQuery(userId = 7, type = RemoteMediaType.ANIME, chunk = 1)
@@ -195,7 +225,20 @@ class ApolloLibraryRemoteDataSourceTest {
         ),
     )
 
+    private fun answerSave(entry: SaveLibraryEntryMutation.SaveMediaListEntry?) =
+        client.enqueueTestResponse(SaveLibraryEntryMutation(), SaveLibraryEntryMutation.Data(entry))
+
+    private fun answerDelete(deleted: Boolean?) = client.enqueueTestResponse(
+        DeleteLibraryEntryMutation(id = 9),
+        DeleteLibraryEntryMutation.Data(DeleteLibraryEntryMutation.DeleteMediaListEntry(deleted)),
+    )
+
     private val expectedEntry = libraryEntry(mediaId = 1, customLists = setOf("First"))
+
+    private val save =
+        with(expectedEntry) {
+            EntrySave(entry.entryId, EditableEntry(entry, customLists), setOf(PendingField.PROGRESS))
+        }
 
     /** [expectedEntry] in AniList's own words. */
     private val remoteEntry = with(expectedEntry) {

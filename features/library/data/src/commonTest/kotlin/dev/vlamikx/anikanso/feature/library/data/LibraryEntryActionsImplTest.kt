@@ -73,7 +73,7 @@ class LibraryEntryActionsImplTest {
     fun theOutboxCountsEntriesFromTheOldestEdit() = runStepTest {
         fetchAll(libraryEntry(mediaId = 1), libraryEntry(mediaId = 2))
 
-        LibraryOutboxImpl(database).pending.test {
+        outbox.pending.test {
             assertNull(awaitItem())
 
             actions.incrementProgress(1)
@@ -81,7 +81,7 @@ class LibraryEntryActionsImplTest {
 
             delay(1.minutes)
             actions.incrementProgress(2)
-            assertEquals(PendingEdits(count = 2, oldestEditedAt = TestStart), awaitItem())
+            assertEquals(PendingEdits(count = 2, TestStart, lastEditedAt = TestStart + 1.minutes), awaitItem())
         }
     }
 }

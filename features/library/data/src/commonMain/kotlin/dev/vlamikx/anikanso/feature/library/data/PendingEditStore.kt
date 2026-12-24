@@ -12,7 +12,11 @@ import dev.vlamikx.anikanso.core.database.PendingEditEntity
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -20,15 +24,25 @@ import kotlin.time.Instant
  * Makes the Viewer's edits: each goes to the entry's own tables, and what AniList doesn't have yet to its Pending edit,
  * in one transaction (ADR-0066). An entry has one Pending edit, which every further edit merges into.
  */
+@SingleIn(AppScope::class)
 @Inject
 internal class PendingEditStore(private val database: AppDatabase, private val clock: Clock) {
 
     private val library = database.libraryWriteDao()
     private val dao = database.libraryEditWriteDao()
 
+    /** The media whose edit was sent, and nobody knows whether AniList took it: no answer came, or none yet. */
+    private val unanswered = MutableStateFlow(emptySet<Int>())
+
+    /** The Pending edit of the media [mediaId] is about to be sent. */
+    fun sending(mediaId: Int) = unanswered.update { it + mediaId }
+
+    /** AniList has answered the edit of the media [mediaId], and the answer is stored. */
+    fun answered(mediaId: Int) = unanswered.update { it - mediaId }
+
     /**
      * Stores [edited] in place of the entry of the same media, which has to be there. A field that is back at what
-     * AniList has isn't pending any more.
+     * AniList has isn't pending any more, unless AniList may have taken the edit without the app hearing of it.
      */
     suspend fun save(edited: EditableEntry) = database.withWriteTransaction {
         val mediaId = edited.entry.mediaId
@@ -58,8 +72,12 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         val (undone, changed) = edits.partition {
             it.value == it.base && !(replacesAniListsCount && it.field == PendingField.REWATCHES)
         }
-        dao.deletePending(mediaId, undone.map { it.field })
-        dao.upsertPending(changed)
+        if (mediaId in unanswered.value) {
+            dao.upsertPending(edits)
+        } else {
+            dao.deletePending(mediaId, undone.map { it.field })
+            dao.upsertPending(changed)
+        }
         dao.update(edited.entry, edited.customLists)
     }
 
@@ -85,13 +103,14 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         true
     }
 
-    /** Deletes the entry of the media [mediaId]. One that AniList never had leaves nothing to send. */
+    /** Deletes the entry of the media [mediaId]. One that AniList can't have leaves nothing to send. */
     suspend fun delete(mediaId: Int) = database.withWriteTransaction {
         val current = entry(mediaId) ?: return@withWriteTransaction
         val edits = dao.pending(mediaId)
         dao.deletePending(mediaId)
-        if (current.entry.entryId != null) {
-            val base = DeletedEntry.of(current.withoutEdits(edits)).toJson()
+        val hasId = current.entry.entryId != null
+        if (hasId || mediaId in unanswered.value) {
+            val base = if (hasId) DeletedEntry.of(current.withoutEdits(edits)).toJson() else null
             dao.upsertPending(
                 listOf(PendingEditEntity(mediaId, PendingField.DELETED, base, value = "true", clock.now())),
             )
