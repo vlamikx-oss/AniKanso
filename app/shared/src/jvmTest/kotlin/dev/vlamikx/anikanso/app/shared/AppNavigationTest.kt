@@ -195,7 +195,13 @@ class AppNavigationTest {
      */
     private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
         AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-        BuildInfo(debug = false, offlineSample = true, aniListClientId = "1"),
+        BuildInfo(
+            debug = false,
+            offlineSample = true,
+            aniListClientId = "1",
+            versionName = "0.1.0",
+            versionCode = 1000,
+        ),
     )
 
     private fun schemeOf(source: ColorSource, dark: Boolean) = seedColorScheme(checkNotNull(source.seed), dark)

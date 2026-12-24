@@ -3,6 +3,8 @@
 
 plugins {
     id("anikanso.feature.presentation")
+    // "Report a problem" fills in the form, and a test compares the two.
+    id("anikanso.bugreport.form")
 }
 
 kotlin {

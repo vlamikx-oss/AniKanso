@@ -9,13 +9,14 @@ body:
     attributes:
       value: >-
         Thanks for reporting. **A security issue doesn't belong here**: report it privately, as SECURITY.md explains.
+        **Your report is a public issue**: anyone can read it, and sending it needs a GitHub account.
         On the Linux desktop, check the README's known limits first.
   - type: input
     id: version
     attributes:
       label: Version
-      description: The app's version, from the release you installed, or the commit you built.
-      placeholder: 1.2.0
+      description: The app's version, as Settings shows it under About, or the commit you built.
+      placeholder: 1.2.0 (1002000)
     validations:
       required: true
   - type: dropdown
