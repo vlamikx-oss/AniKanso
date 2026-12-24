@@ -19,12 +19,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.updateAndGet
 
 /**
@@ -36,6 +38,7 @@ internal class OpenLibraryPage(
     private val repository: LibraryRepository,
     private val settings: LibrarySettings,
     sync: Sync,
+    private val removal: EntryRemoval,
 ) {
     /** The type, tabs and sort picked here, starting from the stored ones. Null until those have been read. */
     private val selection = MutableStateFlow<LibrarySelection?>(null)
@@ -96,12 +99,22 @@ internal class OpenLibraryPage(
     /**
      * The page as it is now, whose rows then hold still: they follow their entries, and keep their places. So nothing
      * moves away from under a finger. While there is no tab, it waits for one.
+     *
+     * An entry whose removal was undone after the rows were read isn't among them, so they are read anew then.
      */
+    @OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
     private fun heldPage(type: MediaType, tab: LibraryTab?, sort: LibrarySort): Flow<LibraryPage?> = flow {
-        val read = repository.page(type, tab, sort)
-            .onEach { page -> if (page?.selected == null) emit(page) }
-            .first { page -> page?.selected != null } ?: return@flow
-        emitAll(repository.page(type, read.selected, sort, held = read.rows.map { it.media.id }))
+        var held = emptyList<Int>()
+        val reads = removal.undone.filter { it == null || held.isEmpty() || it.mediaId !in held }
+        emitAll(
+            reads.transformLatest {
+                val read = repository.page(type, tab, sort)
+                    .onEach { page -> if (page?.selected == null) emit(page) }
+                    .first { page -> page?.selected != null } ?: return@transformLatest
+                held = read.rows.map { row -> row.media.id }
+                emitAll(repository.page(type, read.selected, sort, held))
+            },
+        )
     }
 }
 

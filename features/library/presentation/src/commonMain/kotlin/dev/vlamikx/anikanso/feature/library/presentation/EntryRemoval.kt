@@ -20,6 +20,8 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,6 +38,11 @@ internal class EntryRemoval(
     /** The last offer to undo the removal of each media. An older one that goes must not end it. */
     private val offers = MutableStateFlow(emptyMap<Int, Any>())
 
+    private val lastUndone = MutableStateFlow<UndoneRemoval?>(null)
+
+    /** The removal undone last, once the entry is back. */
+    val undone: StateFlow<UndoneRemoval?> = lastUndone.asStateFlow()
+
     /** Removes the entry of the media [mediaId], and says so with its [title]. */
     fun remove(mediaId: Int, title: String) = launchLogged("Removing an entry failed") {
         actions.remove(mediaId, undoable = true)
@@ -45,7 +52,10 @@ internal class EntryRemoval(
             AppMessage(
                 text = MessageText.Plain(Res.string.removed_title, listOf(title)),
                 action = MessageAction(Res.string.undo) {
-                    launchLogged("Undoing a removal failed") { actions.undoRemove(mediaId) }
+                    launchLogged("Undoing a removal failed") {
+                        actions.undoRemove(mediaId)
+                        lastUndone.value = UndoneRemoval(mediaId)
+                    }
                 },
                 onDismiss = { if (offers.value[mediaId] === offer) actions.settleRemove(mediaId) },
             ),
@@ -56,5 +66,8 @@ internal class EntryRemoval(
         scope.launch { runSuspendCatching { block() }.onFailure { log.e(it) { failure } } }
     }
 }
+
+/** The entry of the media [mediaId] is back. Each undo is another one, also of the same entry. */
+internal class UndoneRemoval(val mediaId: Int)
 
 private val log = Logger.withTag("EntryRemoval")
