@@ -82,7 +82,13 @@ class AndroidConnectivityTest {
 
         val sample = ConnectivityBindings.provideConnectivity(
             context,
-            BuildInfo(debug = true, offlineSample = true, aniListClientId = "1"),
+            BuildInfo(
+                debug = true,
+                offlineSample = true,
+                aniListClientId = "1",
+                versionName = "0.1.0",
+                versionCode = 1000,
+            ),
         )
 
         assertTrue(sample.online.value)

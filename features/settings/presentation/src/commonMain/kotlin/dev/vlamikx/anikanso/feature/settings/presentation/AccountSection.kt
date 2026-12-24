@@ -160,16 +160,6 @@ private fun OptionsLockLine(lock: OptionsLock, onLogIn: () -> Unit) {
     }
 }
 
-@Composable
-private fun QuietLine(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
 private val AvatarSize = 40.dp
 
 private val TitleLanguage.label: StringResource

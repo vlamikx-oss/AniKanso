@@ -31,15 +31,23 @@ interface AppGraph : AppGraphBase {
 
 /**
  * Sets up logging and creates the graph. Call it once, from the `Application`. [offlineSample] is the app's
- * `BuildConfig.OFFLINE_SAMPLE`: whether to run on the bundled sample data instead of the live API, and
- * [aniListClientId] its `BuildConfig.ANILIST_CLIENT_ID`.
+ * `BuildConfig.OFFLINE_SAMPLE`: whether to run on the bundled sample data instead of the live API. The others are its
+ * `ANILIST_CLIENT_ID`, `VERSION_NAME` and `VERSION_CODE`.
  */
-fun createAppGraph(context: Context, offlineSample: Boolean, aniListClientId: String): AppGraph {
+fun createAppGraph(
+    context: Context,
+    offlineSample: Boolean,
+    aniListClientId: String,
+    versionName: String,
+    versionCode: Int,
+): AppGraph {
     // The debug build type is the debuggable one, so the entry point doesn't have to pass its `BuildConfig` in.
     val buildInfo = BuildInfo(
         debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
         offlineSample = offlineSample,
         aniListClientId = aniListClientId,
+        versionName = versionName,
+        versionCode = versionCode,
     )
     configureLogging(buildInfo)
     return createGraphFactory<AppGraph.Factory>().create(context.applicationContext, buildInfo)

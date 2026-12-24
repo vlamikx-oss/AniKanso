@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.settings.presentation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
@@ -14,15 +15,18 @@ import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.MessageAction
 import dev.vlamikx.anikanso.core.ui.MessageText
+import dev.vlamikx.anikanso.core.ui.copyIfPossible
 import dev.vlamikx.anikanso.core.ui.job
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
+import dev.vlamikx.anikanso.core.ui.systemConfirmsCopies
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed_logged_out
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed_not_answering
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.change_failed_offline
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.log_in
+import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.version_copied
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.StringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as CoreRes
@@ -38,6 +42,7 @@ internal fun SettingsRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboard.current
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
@@ -46,6 +51,13 @@ internal fun SettingsRoute(
             SettingsSideEffect.OpenLogin -> onLogIn()
 
             is SettingsSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
+
+            is SettingsSideEffect.CopyVersion ->
+                if (clipboard.copyIfPossible(sideEffect.version) && !systemConfirmsCopies) {
+                    messages.post(
+                        AppMessage(MessageText.Plain(Res.string.version_copied), replacesSameText = true),
+                    )
+                }
 
             is SettingsSideEffect.ChangeFailed -> messages.post(
                 AppMessage(
