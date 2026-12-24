@@ -4,14 +4,12 @@
 package dev.vlamikx.anikanso.feature.library.data
 
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
-import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
-import dev.vlamikx.anikanso.feature.library.domain.EntryRules
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -20,7 +18,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlin.time.Clock
 
 /** Reads one title from the tables, and edits its entry there. */
 @ContributesBinding(AppScope::class)
@@ -30,11 +27,7 @@ internal class EntryRepositoryImpl(
     private val remote: LibraryRemoteDataSource,
     private val edits: RuledEdits,
     private val dispatchers: DispatcherProvider,
-    clock: Clock,
-    timeZone: TimeZoneProvider,
 ) : EntryRepository {
-
-    private val rules = EntryRules(clock, timeZone)
 
     /** It reads an adult title even while those are off, to say that it is hidden rather than missing. */
     override fun title(mediaId: Int): Flow<EditableTitle?> = combine(
@@ -57,7 +50,7 @@ internal class EntryRepositoryImpl(
 
     override suspend fun pickStatus(mediaId: Int, status: MediaListStatus, last: StatusPick?): StatusPick? {
         var pick: StatusPick? = null
-        edits.edit(mediaId) { entry, media -> rules.pick(entry, media, status, last).also { pick = it }.after }
+        edits.edit(mediaId) { entry, media -> edits.rules.pick(entry, media, status, last).also { pick = it }.after }
         return pick
     }
 }

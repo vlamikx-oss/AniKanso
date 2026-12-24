@@ -86,7 +86,8 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
 - **`settleRemove(mediaId)` ends the wait,** once "Removed ‹title› · Undo" has gone, however it went. Whoever offers the undo
   calls it. The Outbox then sees a new Pending edit, and sends it as it does any other.
 - **What waits like that doesn't count as pending,** so the Library doesn't say that a change waits to be sent. A flush
-  leaves it alone. So someone who logs out while the message still shows, for 10 seconds at most, keeps the entry on
-  AniList.
+  leaves it alone. So someone who logs out before the message has gone keeps the entry on AniList.
+- **What a Sync finds of such an entry** is what an undo brings back, with the edits that waited on top. Nothing would
+  fetch it again otherwise.
 - **`undoRemove` does nothing** once the entry was added again, or another Viewer has logged in.
 - **`EditEntryKey` is in `library:api`,** so any Feature can open the sheet.

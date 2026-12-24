@@ -4,20 +4,17 @@
 package dev.vlamikx.anikanso.feature.library.data
 
 import androidx.room3.withWriteTransaction
-import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
-import dev.vlamikx.anikanso.feature.library.domain.EntryRules
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
-import kotlin.time.Clock
 
 /** The Library's rules on the stored entries. What is removed waits in [removals] while it can be undone. */
 @ContributesBinding(AppScope::class)
@@ -27,15 +24,11 @@ internal class LibraryEntryActionsImpl(
     private val pendingEdits: PendingEditStore,
     private val edits: RuledEdits,
     private val removals: UndoableRemovals,
-    clock: Clock,
-    timeZone: TimeZoneProvider,
 ) : LibraryEntryActions {
-
-    private val rules = EntryRules(clock, timeZone)
 
     override suspend fun incrementProgress(mediaId: Int): IncrementResult {
         val after = edits.edit(mediaId) { entry, media ->
-            rules.plusOne(entry, media, media.airedEpisodes(newestAired = null))
+            edits.rules.plusOne(entry, media, media.airedEpisodes(newestAired = null))
         }
         return when (after?.status) {
             null -> IncrementResult.Unchanged
@@ -50,7 +43,7 @@ internal class LibraryEntryActionsImpl(
             // Whoever adds an adult title has it in front of them.
             val card = database.catalogueDao().media(mediaId, showAdult = true).first()?.toCard()
                 ?: return@withWriteTransaction false
-            val entry = rules.pick(TrackedEntry.New, card, status).after
+            val entry = edits.rules.pick(TrackedEntry.New, card, status).after
             pendingEdits.add(newEntry(mediaId, status).let { it.copy(entry = it.entry.with(entry)) }, card)
         }
         // The new entry takes the place of the one that could have come back.
@@ -65,17 +58,21 @@ internal class LibraryEntryActionsImpl(
         }
         // Before the removal is stored, or a flush that runs already could send it.
         removals.hold(mediaId)
+        var held = false
         try {
-            pendingEdits.delete(mediaId)?.let { removals.hold(mediaId, it) }
+            // In the transaction, or a Sync could store what it found of the entry in between.
+            held = database.withWriteTransaction {
+                pendingEdits.delete(mediaId)?.let { removals.hold(mediaId, it) }
+                removals.removed(mediaId) != null
+            }
         } finally {
-            if (removals.removed(mediaId) == null) removals.settle(mediaId)
+            if (!held) removals.settle(mediaId)
         }
     }
 
     override suspend fun undoRemove(mediaId: Int) {
-        val removed = removals.removed(mediaId) ?: return
         try {
-            pendingEdits.restore(removed)
+            database.withWriteTransaction { removals.removed(mediaId)?.let { pendingEdits.restore(it) } }
         } finally {
             removals.settle(mediaId)
         }

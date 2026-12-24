@@ -34,11 +34,11 @@ data class LabeledAction(val label: String, val onClick: () -> Unit)
  * Says why there is no content, centred where the content would be: an empty state, in its Feature's own icon and
  * words, or a failed load, which `core:ui`'s `LoadFailureMessage` words.
  *
- * It fills the space it is given, and is as tall as its words in a list.
+ * It fills the space it is given, and is as tall as its words in a list or a sheet, which has no [icon].
  */
 @Composable
 fun StateMessage(
-    icon: AppIcons,
+    icon: AppIcons?,
     title: String,
     modifier: Modifier = Modifier,
     line: String? = null,
@@ -50,10 +50,17 @@ fun StateMessage(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val colors = MaterialTheme.colorScheme
-        Icon(icon.painter(), contentDescription = null, Modifier.size(StateIconSize), tint = colors.onSurfaceVariant)
+        if (icon != null) {
+            Icon(
+                icon.painter(),
+                contentDescription = null,
+                Modifier.size(StateIconSize),
+                tint = colors.onSurfaceVariant,
+            )
+        }
         Text(
             text = title,
-            modifier = Modifier.padding(top = StateTitleGap),
+            modifier = Modifier.padding(top = if (icon == null) 0.dp else StateTitleGap),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium,
         )

@@ -99,7 +99,7 @@ interface LibraryDao {
 
     /** What the search reads of the media [mediaId], or null when it isn't in the Library. */
     @Query("SELECT * FROM library_media WHERE mediaId = :mediaId")
-    suspend fun searched(mediaId: Int): LibraryMediaEntity?
+    suspend fun searchRow(mediaId: Int): LibraryMediaEntity?
 
     /** The genres of the media [mediaId], if it is in the Library. */
     @Query("SELECT genre FROM library_media_genre WHERE mediaId = :mediaId")

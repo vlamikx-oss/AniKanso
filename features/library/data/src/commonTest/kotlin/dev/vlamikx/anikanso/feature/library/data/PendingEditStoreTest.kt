@@ -264,7 +264,7 @@ class PendingEditStoreTest {
                 val sync = LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart)
                 // So that an entry added later finds its card.
                 database.catalogueDao().upsert(media = listOf(libraryEntry(mediaId = 2).media))
-                LibraryStore(database).write(viewerId = 7, listOf(entry), sync)
+                LibraryStore(database, UndoableRemovals()).write(viewerId = 7, listOf(entry), sync)
                 MergeTest(database, PendingEditStore(database, testClock())).test()
             } finally {
                 database.close()

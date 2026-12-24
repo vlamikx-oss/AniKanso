@@ -16,7 +16,7 @@ internal object AppSheet : SheetFrame {
     @Composable
     override fun Sheet(closing: SheetClosing, onDismiss: () -> Unit, content: @Composable () -> Unit) {
         val state = rememberModalSheetState()
-        SideEffect { closing.with { state.hide() } }
+        SideEffect { closing.hideWith { state.hide() } }
         ModalSheet(onDismiss, state = state, content = content)
     }
 }

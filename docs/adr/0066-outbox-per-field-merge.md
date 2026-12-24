@@ -1,7 +1,8 @@
 # 0066. The Outbox: per-field merge, one save per request
 
 Status: accepted (2026-12-12), amended 2026-12-13 by the Verify AniList mutation behaviour with a token ticket,
-2026-12-23 by a Rewatch finished on the device and 2026-12-24 by how a flush runs and by how Conflicts end (all below)
+2026-12-23 by a Rewatch finished on the device and 2026-12-24 by how a flush runs, by how Conflicts end and by a
+Rewatch picked by mistake (all below)
 
 ## Context
 AniKanso is offline first (ADR-0065): an edit to a Library entry is written to Room at once and sent to AniList later.
@@ -105,3 +106,8 @@ AniList heard of it, which AniList would not count.
 - **Every snackbar goes through one channel,** `AppMessages` in `core/ui`, and one host in the Composition root. A message
   shows only while a window is visible and is never stored. One posted while none is counts as dismissed. A failure that
   is posted again takes the place of the first, and a message about a screen goes when that screen is closed.
+
+## Amendment (2026-12-24): a Rewatch picked by mistake
+The edit sheet takes back what a status pick filled in when the Viewer picks another in the same opening. A completed
+entry that was set to Rewatching by mistake and back to Completed keeps its count here. If AniList has heard of the
+Rewatch meanwhile, it would add 1. So that is a third case in which the count is sent: the one it had before.

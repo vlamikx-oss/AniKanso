@@ -151,7 +151,10 @@ class LibrarySortTest {
 
         suspend fun store(vararg entries: RemoteLibraryEntry) {
             val sync = LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart)
-            assertEquals(Result.success(Unit), LibraryStore(database).write(viewerId = 7, entries.toList(), sync))
+            assertEquals(
+                Result.success(Unit),
+                LibraryStore(database, UndoableRemovals()).write(viewerId = 7, entries.toList(), sync),
+            )
         }
 
         suspend fun assertOrder(key: LibrarySortKey, natural: List<Int>, reversed: List<Int>) {

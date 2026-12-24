@@ -143,8 +143,24 @@ class LibraryEntryActionsImplTest {
         assertEquals(entry.edited { copy(progress = 7, notes = "Mine") }.entry, storedEntry(1))
         assertEquals(listOf("First"), database.libraryEditWriteDao().customLists(1))
         assertEquals(entry.media.genres.toSet(), database.libraryDao().genres(1).toSet())
-        assertEquals(entry.synonyms, database.libraryDao().searched(1)?.synonyms)
+        assertEquals(entry.synonyms, database.libraryDao().searchRow(1)?.synonyms)
         assertEquals(edits.toSet(), database.libraryEditWriteDao().pending().toSet())
+    }
+
+    @Test
+    fun undoBringsBackWhatASyncFoundMeanwhile() = runStepTest {
+        val entry = libraryEntry(mediaId = 1)
+        fetchAll(entry)
+        edit(1) { copy(notes = "Mine") }
+
+        actions.remove(1, undoable = true)
+        fetchAll(entry.edited { copy(progress = 6) })
+        assertEquals(emptySet(), database.storedIds(MediaType.ANIME))
+
+        actions.undoRemove(1)
+        assertEquals(6, storedEntry(1).progress)
+        assertEquals("Mine", storedEntry(1).notes)
+        assertEquals(setOf(PendingField.NOTES), pendingEdit(1).keys)
     }
 
     @Test

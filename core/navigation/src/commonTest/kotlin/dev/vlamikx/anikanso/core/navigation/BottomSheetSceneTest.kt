@@ -50,7 +50,7 @@ class BottomSheetSceneTest {
     private val frame = SheetFrame { closing, onDismiss, content ->
         SideEffect {
             dismiss = onDismiss
-            closing.with { hidden.await() }
+            closing.hideWith { hidden.await() }
         }
         Box(Modifier.testTag("frame")) { content() }
     }

@@ -34,7 +34,7 @@ class SheetClosing internal constructor() {
     internal var hide: suspend () -> Unit = {}
         private set
 
-    fun with(hide: suspend () -> Unit) {
+    fun hideWith(hide: suspend () -> Unit) {
         this.hide = hide
     }
 }

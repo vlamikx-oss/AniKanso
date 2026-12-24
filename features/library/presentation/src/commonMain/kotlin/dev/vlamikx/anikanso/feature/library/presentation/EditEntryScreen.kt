@@ -21,7 +21,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,6 +55,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.LabeledAction
 import dev.vlamikx.anikanso.core.designsystem.component.LoginCard
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
+import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -102,7 +102,9 @@ internal fun EditEntryScreen(state: EditEntryState, onEvent: (EditEntryEvent) ->
                 modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium),
             )
 
-            is EditEntryState.Failed -> SheetMessage(
+            is EditEntryState.Failed -> StateMessage(
+                // A sheet is only as tall as its words, and shows no icon with them.
+                icon = null,
                 title = stringResource(Res.string.entry_load_failed),
                 line = state.failure.reason(),
                 action = LabeledAction(stringResource(SharedRes.string.retry)) {
@@ -110,7 +112,9 @@ internal fun EditEntryScreen(state: EditEntryState, onEvent: (EditEntryEvent) ->
                 },
             )
 
-            EditEntryState.AdultHidden -> SheetMessage(
+            EditEntryState.AdultHidden -> StateMessage(
+                // A sheet is only as tall as its words, and shows no icon with them.
+                icon = null,
                 title = stringResource(Res.string.adult_hidden),
                 line = stringResource(Res.string.adult_hidden_line),
                 action = LabeledAction(stringResource(Res.string.open_settings)) {
@@ -299,34 +303,6 @@ private fun Loading() {
             verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
         ) {
             repeat(PLACEHOLDER_ROWS) { Placeholder(Modifier.fillMaxWidth().height(48.dp)) }
-        }
-    }
-}
-
-/** Why there is nothing to edit. Unlike a `StateMessage`, it is only as tall as its words. */
-@Composable
-private fun SheetMessage(title: String, line: String?, action: LabeledAction) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(AniKansoTheme.spacing.large),
-        verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (line != null) {
-            Text(
-                text = line,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Button(action.onClick, Modifier.padding(top = AniKansoTheme.spacing.small).pointerHoverIcon(PointerIcon.Hand)) {
-            Text(action.label)
         }
     }
 }

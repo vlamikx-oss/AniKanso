@@ -35,6 +35,13 @@ internal class UndoableRemovals {
 
     fun removed(mediaId: Int): RemovedRows? = held.value[mediaId]
 
+    /** AniList has these [rows] now, so an undo brings them back, with the edits that waited on top. */
+    fun found(rows: LibraryEntryRows) = held.update { held ->
+        val mediaId = rows.entry.mediaId
+        val removed = held[mediaId] ?: return@update held
+        held + (mediaId to RemovedRows(removed.viewerId, rows.under(removed.edits) ?: removed.rows, removed.edits))
+    }
+
     fun settle(mediaId: Int) = held.update { it - mediaId }
 }
 

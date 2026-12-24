@@ -4,17 +4,27 @@
 package dev.vlamikx.anikanso.feature.library.data
 
 import androidx.room3.withWriteTransaction
+import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.feature.library.domain.EntryRules
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
 
 /** Applies the Library's rules to the stored entry, one change after another, however fast they come. */
 @Inject
-internal class RuledEdits(private val database: AppDatabase, private val pendingEdits: PendingEditStore) {
+internal class RuledEdits(
+    private val database: AppDatabase,
+    private val pendingEdits: PendingEditStore,
+    clock: Clock,
+    timeZone: TimeZoneProvider,
+) {
+
+    val rules = EntryRules(clock, timeZone)
 
     /**
      * Changes the entry of the media [mediaId] to what [rule] makes of it, and gives it as it is then. Null when [rule]

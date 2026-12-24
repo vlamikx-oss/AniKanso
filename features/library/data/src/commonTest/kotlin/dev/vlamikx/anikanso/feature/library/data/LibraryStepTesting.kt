@@ -111,7 +111,8 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
     val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
     val database = inMemoryAppDatabase(dispatchers)
     val remote = ScriptedLibraryRemoteDataSource(clock)
-    val store = LibraryStore(database)
+    val removals = UndoableRemovals()
+    val store = LibraryStore(database, removals)
     val step = LibrarySyncStep(
         LibraryDeltaWalk(remote, store),
         LibraryFullFetch(remote, store, database, clock),
@@ -121,11 +122,10 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
     try {
         database.viewerWriteDao().replace(viewer(id = 7))
         val pendingEdits = PendingEditStore(database, clock)
-        val edits = RuledEdits(database, pendingEdits)
-        val removals = UndoableRemovals()
+        val edits = RuledEdits(database, pendingEdits, clock, TestTimeZoneProvider)
         val actions =
-            LibraryEntryActionsImpl(database, pendingEdits, edits, removals, clock, TestTimeZoneProvider)
-        val entries = EntryRepositoryImpl(database, remote, edits, dispatchers, clock, TestTimeZoneProvider)
+            LibraryEntryActionsImpl(database, pendingEdits, edits, removals)
+        val entries = EntryRepositoryImpl(database, remote, edits, dispatchers)
         val sent = SentEditStore(database, store, pendingEdits, removals, clock)
         val sender = OutboxSender(remote, sent, remote.serverClock)
         val outbox =

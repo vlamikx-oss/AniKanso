@@ -123,7 +123,7 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         val current = entry(mediaId) ?: return@withWriteTransaction null
         val edits = dao.pending(mediaId)
         val searched =
-            database.libraryDao().searched(mediaId)
+            database.libraryDao().searchRow(mediaId)
                 ?: LibraryMediaEntity(mediaId, synonyms = emptyList(), searchText = "")
         val rows =
             LibraryEntryRows(
