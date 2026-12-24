@@ -36,7 +36,8 @@ data class ViewerEntity(
     val advancedScoringSections: List<String>,
 )
 
-internal fun ViewerEntity.optionValues(): ViewerOptionValues = ViewerOptionValues(
+/** The Viewer options in the row. A screen that shows nothing else of the Viewer takes them from [ViewerDao]. */
+fun ViewerEntity.optionValues(): ViewerOptionValues = ViewerOptionValues(
     titleLanguage = titleLanguage,
     staffNameLanguage = staffNameLanguage,
     scoreFormat = scoreFormat,

@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.auth.data
 import com.apollographql.apollo.ApolloClient
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.network.AniListThrottle
 import dev.vlamikx.anikanso.core.network.IgnoredReports
@@ -18,6 +19,7 @@ import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestQuery
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -26,6 +28,7 @@ import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -59,6 +62,9 @@ class TokenOnTheWireTest {
 
         /** Asks AniList whose token [candidate] is, as a login does. */
         suspend fun check(candidate: ViewerToken) = ApolloViewerRemoteDataSource(client).viewerOf(candidate)
+
+        /** Changes a Viewer option on AniList. */
+        suspend fun change(option: ViewerOption) = ApolloViewerRemoteDataSource(client).update(option)
     }
 
     private fun wireTest(test: suspend Wire.(TestScope) -> Unit): TestResult = runTest {
@@ -110,6 +116,19 @@ class TokenOnTheWireTest {
 
         assertEquals(List(2) { "Bearer ${candidate.value}" }, authorization)
         assertEquals(token.value, store.current())
+    }
+
+    /** An option sent as null would be a change too, and AniList has nothing to change without a token. */
+    @Test
+    fun aChangedOptionGoesAloneAndOnlyWithTheToken() = wireTest {
+        engine.enqueue(ScriptedAnswer(body = """{"data":{"UpdateUser":{"id":7}}}"""))
+        assertEquals(7, change(ViewerOption.Scores(ScoreFormat.POINT_5)).getOrThrow())
+        assertContains(engine.requests.single().body, """"variables":{"scoreFormat":"POINT_5"}""")
+
+        store.reportRefused(token.value)
+
+        assertIs<AppError.TokenRefused>(change(ViewerOption.Scores(ScoreFormat.POINT_3)).exceptionOrNull())
+        assertEquals(listOf<String?>("Bearer ${token.value}"), authorization)
     }
 
     @Test

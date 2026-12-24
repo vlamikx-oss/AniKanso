@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.app.shared
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.datastore.SettingsStore
+import dev.vlamikx.anikanso.feature.auth.api.KeyringPrompts
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -20,6 +21,9 @@ interface AppGraph : AppGraphBase {
 
     /** Loads the Chart that the live smoke test asks AniList for. */
     val discoverRepository: DiscoverRepository
+
+    /** Lets the keyring's prompts open once the window is there (ADR-0069). */
+    val keyringPrompts: KeyringPrompts
 
     @DependencyGraph.Factory
     fun interface Factory {

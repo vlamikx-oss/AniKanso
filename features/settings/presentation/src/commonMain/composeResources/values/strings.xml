@@ -1,8 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Settings</string>
+    <!-- The login card, which a Guest sees in place of their account. “Library” is the user’s list of anime and manga, one
+         of the app’s destinations. -->
+    <string name="guest_title">Your AniList account</string>
+    <string name="guest_line">Log in to sync your Library and change your AniList options.</string>
+    <!-- The headings of the page's sections. -->
+    <string name="settings_account">Account</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_general">General</string>
+    <!-- Who is logged in, such as "Logged in as Kansou". -->
+    <string name="logged_in_as">Logged in as %1$s</string>
+    <!-- Under it on a Linux computer that has no keyring to keep the login in. -->
+    <string name="kept_without_keyring">Stored without a keyring on this computer</string>
+    <!-- Why the account's options below are disabled: there is no connection, or AniList ended the user's login. The
+         second has the button "Log in". -->
+    <string name="options_offline">Connect to change these.</string>
+    <string name="options_logged_out">AniList logged you out. Log in to change these.</string>
+    <string name="title_language">Title language</string>
+    <string name="title_romaji">Romaji</string>
+    <string name="title_english">English</string>
+    <string name="title_native">Native</string>
+    <!-- How the names of characters and staff are written, each with an example of a Japanese name. -->
+    <string name="name_order">Staff and character names</string>
+    <string name="name_given_first">Given name first · Haruka Mori</string>
+    <string name="name_family_first">Family name first · Mori Haruka</string>
+    <string name="name_native">Native · 森 遥</string>
+    <!-- How the user scores titles, each with an example of a score. -->
+    <string name="score_format">Score format</string>
+    <string name="score_format_line">Your scores stay the same; they show in the new format.</string>
+    <string name="score_out_of_100">Out of 100 · 85</string>
+    <string name="score_out_of_10_decimal">Out of 10, one decimal · 8.5</string>
+    <string name="score_out_of_10">Out of 10 · 8</string>
+    <string name="score_stars">Five stars · 4 stars</string>
+    <string name="score_smileys">Three smileys · Liked</string>
+    <string name="show_adult_content">Show adult content</string>
+    <string name="blur_adult_covers">Blur adult covers</string>
+    <!-- Opens the settings on anilist.co in the browser. -->
+    <string name="more_on_anilist">More settings on AniList</string>
+    <!-- One of the options above went back to what it was, with the button "Retry" or "Log in". -->
+    <string name="change_failed">Couldn’t save the change</string>
+    <string name="change_failed_offline">Couldn’t save the change. You’re offline</string>
+    <string name="change_failed_not_answering">Couldn’t save the change. AniList isn’t answering</string>
+    <string name="change_failed_logged_out">Couldn’t save the change. AniList logged you out</string>
+    <string name="log_in">Log in</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="settings_color">Colour</string>
+    <!-- The colours the app can take, each the name of a swatch. The first takes them from the phone's wallpaper. -->
+    <string name="color_wallpaper">Wallpaper</string>
+    <string name="color_vermilion">Vermilion</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="settings_pure_black">Pure black</string>
+    <string name="settings_pure_black_line">Black background in dark theme</string>
+    <!-- How a list draws its titles: Standard as cards, Compact as short rows. -->
+    <string name="settings_list_layout">List layout</string>
+    <string name="list_layout_standard">Standard</string>
+    <string name="list_layout_compact">Compact</string>
+    <!-- The language of the voice actors that a character is shown with. -->
+    <string name="settings_voice_actor_language">Voice actor language</string>
+    <string name="language_japanese">Japanese</string>
+    <string name="language_english">English</string>
+    <string name="language_korean">Korean</string>
+    <string name="language_italian">Italian</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_portuguese">Portuguese</string>
+    <string name="language_french">French</string>
+    <string name="language_german">German</string>
+    <string name="language_hebrew">Hebrew</string>
+    <string name="language_hungarian">Hungarian</string>
 </resources>

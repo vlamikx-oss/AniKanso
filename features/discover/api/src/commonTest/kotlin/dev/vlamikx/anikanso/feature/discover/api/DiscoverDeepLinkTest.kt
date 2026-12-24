@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.discover.api
 
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,5 +42,23 @@ class DiscoverDeepLinkTest {
             assertEquals(ChartKey(chart), codec.decode(path))
         }
         assertNull(codec.decode("/chart/TOP_10"))
+    }
+
+    @Test
+    fun everySearchTypeHasItsPublishedPath() {
+        val paths = mapOf(
+            "/search/ANIME" to SearchType.ANIME,
+            "/search/MANGA" to SearchType.MANGA,
+            "/search/CHARACTERS" to SearchType.CHARACTERS,
+            "/search/STAFF" to SearchType.STAFF,
+            "/search/STUDIOS" to SearchType.STUDIOS,
+        )
+
+        assertEquals(SearchType.entries.toSet(), paths.values.toSet())
+        for ((path, type) in paths) {
+            assertEquals(path, codec.encode(SearchKey(type)))
+            assertEquals(SearchKey(type), codec.decode(path))
+        }
+        assertNull(codec.decode("/search/USERS"))
     }
 }

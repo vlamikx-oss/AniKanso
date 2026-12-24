@@ -19,7 +19,7 @@ trap cleanup EXIT
 
 # The tracked and new files, as a commit of the working tree would hold them.
 (cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$work"
+    (cd "$repo" && tar -cf - --null -T -) | tar -xf - -C "$work"
 [ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$work/"
 
 expectations="$work/.selftest-expectations"
@@ -286,7 +286,7 @@ expect AF-RELEASE-07 "the release would run on the Offline sample"
 repro="$work-reproducible"
 mkdir "$repro"
 (cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
-    (cd "$repo" && xargs -0 tar -cf - --) | tar -xf - -C "$repro"
+    (cd "$repo" && tar -cf - --null -T -) | tar -xf - -C "$repro"
 [ -f "$repo/local.properties" ] && cp "$repo/local.properties" "$repro/"
 printf '\nandroid { defaultConfig { versionNameSuffix = "-" + System.nanoTime() } }\n' \
     >>"$repro/app/android/build.gradle.kts"
@@ -320,13 +320,14 @@ printf '{ "elements": [ { "outputFile": "android-release.apk" } ] }\n' >"$smoke/
 expect AF-RELEASE-05 "the minified release app failed the smoke flow"
 
 # The desktop smoke test's plant is an app that dies at start, as one with a module missing from its runtime would.
-# A stand-in xvfb-run starts it with no display.
+# A stand-in xvfb-run and dbus-run-session start it with no display and no bus.
 desktop="$work/.selftest-desktop"
 mkdir -p "$desktop/bin" "$desktop/AniKanso/bin"
 printf '#!/bin/sh\nshift 2\nexec "$@"\n' >"$desktop/bin/xvfb-run"
+printf '#!/bin/sh\nshift\nexec "$@"\n' >"$desktop/bin/dbus-run-session"
 printf '#!/bin/sh\necho "java.lang.NoClassDefFoundError: java/sql/Date" >&2\nexit 1\n' \
     >"$desktop/AniKanso/bin/AniKanso"
-chmod +x "$desktop/bin/xvfb-run" "$desktop/AniKanso/bin/AniKanso"
+chmod +x "$desktop/bin/xvfb-run" "$desktop/bin/dbus-run-session" "$desktop/AniKanso/bin/AniKanso"
 expect AF-RELEASE-06 "the packaged desktop app exited with code 1"
 
 # The workflow rules: a step with inline logic and an unpinned action, planted in verify.yml.

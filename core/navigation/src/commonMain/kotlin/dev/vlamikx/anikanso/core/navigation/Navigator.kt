@@ -93,6 +93,16 @@ class Navigator internal constructor(
         }
     }
 
+    /**
+     * Shows [destination] with [key] on top, from wherever the app is. If that back stack holds [key] already, the
+     * screens above it are closed instead, so asking twice doesn't open it twice.
+     */
+    fun openWithin(destination: NavKey, key: NavKey) {
+        if (destination != this.destination) switchTo(destination)
+        val opened = backStack.lastIndexOf(key)
+        if (opened < 0) navigate(key) else while (backStack.lastIndex > opened) backStack.removeAt(backStack.lastIndex)
+    }
+
     private fun closeAllAboveDestination() {
         while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
     }

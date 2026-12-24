@@ -16,16 +16,27 @@ import dev.zacsweers.metro.Inject
 /** Keeps the Viewer and their Viewer options as AniList has them. Later steps read them from the database. */
 @ContributesIntoSet(AppScope::class)
 @Inject
-internal class ViewerSyncStep(private val remote: ViewerRemoteDataSource, private val database: AppDatabase) :
-    SyncStep {
+internal class ViewerSyncStep(
+    private val remote: ViewerRemoteDataSource,
+    private val database: AppDatabase,
+    private val saves: OptionSaves,
+) : SyncStep {
 
     override val order: Int = 20
 
     override suspend fun run(context: SyncContext): SyncOutcome {
-        val viewer = remote.viewer(context.lane).getOrElse { return it.toSyncOutcome() }
-        // Someone else logged in while the request was on its way. Their own Sync stores them.
-        if (viewer.id != context.viewerId) return SyncOutcome.Rejected(AppError.Unknown())
-        database.viewerWriteDao().replace(viewer)
-        return SyncOutcome.Done
+        while (true) {
+            val savesBefore = saves.count
+            val viewer = remote.viewer(context.lane).getOrElse { return it.toSyncOutcome() }
+            // Someone else logged in while the request was on its way. Their own Sync stores them.
+            if (viewer.id != context.viewerId) return SyncOutcome.Rejected(AppError.Unknown())
+            // A Viewer option changed meanwhile: the answer may be from before that, and would undo it here. Ask again.
+            if (saves.writeUnlessChanged(savesBefore) {
+                    database.viewerWriteDao().replace(viewer)
+                }
+            ) {
+                return SyncOutcome.Done
+            }
+        }
     }
 }

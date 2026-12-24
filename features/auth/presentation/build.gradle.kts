@@ -7,6 +7,10 @@ plugins {
 
 kotlin {
     sourceSets {
+        commonMain.dependencies {
+            // What a failed request says.
+            implementation(project(":core:resources"))
+        }
         commonTest.dependencies {
             implementation(project(":features:auth:testing"))
         }

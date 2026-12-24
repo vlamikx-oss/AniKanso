@@ -8,7 +8,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // `api`, because `ChartKey` holds a `Chart`.
+            // `api`, because the keys hold a `Chart` and a `SearchType`.
             api(project(":core:model"))
         }
     }
