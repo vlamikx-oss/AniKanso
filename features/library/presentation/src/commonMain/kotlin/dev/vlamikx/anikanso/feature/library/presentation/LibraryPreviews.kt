@@ -77,6 +77,6 @@ internal fun LibraryLapsedPreview() = LibraryPreview(PreviewPage.copy(lapsed = t
 internal fun LibraryGuestPreview() = LibraryPreview(LibraryState.Guest)
 
 @Composable
-private fun LibraryPreview(state: LibraryState) {
+internal fun LibraryPreview(state: LibraryState) {
     AniKansoPreview { LibraryScreen(state = state, onEvent = {}) }
 }

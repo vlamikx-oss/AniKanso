@@ -8,10 +8,10 @@ The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its
   `isAdult = 0 OR :showAdult`.
 - Titles, names, scores and `showAdult` follow `ViewerDao.optionValues()`, which has a Guest's too.
 - A single row that goes stale is read through `cached`, with its TTL from `CacheTtl` (ADR-0065).
+- `library_entry` includes the Viewer's Pending edits: write it through `library`'s stores, never around them (ADR-0066).
 - A paged list of the Catalogue is a `CatalogueList` under a label from `pagedListLabel` (ADR-0054).
-- `PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives:
-  Android's private databases folder, or `AppDirs`' data folder on the desktop (ADR-0050). The offline sample's
-  database is in memory, so it never replaces the live app's cache.
+- `PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives
+  (ADR-0050). The offline sample's database is in memory, so it never replaces the live app's cache.
 
 ## Who owns a table
 

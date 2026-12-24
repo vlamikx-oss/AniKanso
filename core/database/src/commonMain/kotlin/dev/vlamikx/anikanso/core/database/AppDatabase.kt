@@ -31,6 +31,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
         LibraryMediaGenreEntity::class,
         CustomListMembershipEntity::class,
         LibrarySyncEntity::class,
+        PendingEditEntity::class,
     ],
     version = SCHEMA_VERSION,
 )
@@ -56,6 +57,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun libraryDao(): LibraryDao
 
     abstract fun libraryWriteDao(): LibraryWriteDao
+
+    abstract fun libraryEditWriteDao(): LibraryEditWriteDao
 
     abstract fun sessionDataDao(): SessionDataDao
 }

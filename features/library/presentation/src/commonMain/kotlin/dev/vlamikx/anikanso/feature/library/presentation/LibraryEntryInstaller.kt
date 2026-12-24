@@ -22,6 +22,7 @@ internal class LibraryEntryInstaller : EntryInstaller {
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
         entry<LibraryKey> {
             LibraryRoute(
+                picks = navigator.picksOf(LibraryKey),
                 onLogIn = { navigator.navigate(LoginKey) },
                 // The app has no screen with the details of an anime or manga to open yet.
                 onOpenMedia = {},

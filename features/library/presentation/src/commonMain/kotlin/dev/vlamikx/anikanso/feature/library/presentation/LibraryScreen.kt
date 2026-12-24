@@ -43,6 +43,7 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.WaitingChanges
 import dev.vlamikx.anikanso.core.ui.media.CompactItem
 import dev.vlamikx.anikanso.core.ui.media.CompactItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.StandardItem
@@ -105,7 +106,17 @@ private fun ViewerLibrary(
         modifier = modifier,
         topBar = {
             Column {
-                TopAppBar(title = { TypeSwitch(state.type, onPick = { onEvent(LibraryEvent.TypePicked(it)) }) })
+                TopAppBar(
+                    title = { TypeSwitch(state.type, onPick = { onEvent(LibraryEvent.TypePicked(it)) }) },
+                    actions = {
+                        WaitingChanges(
+                            count = state.waitingChanges,
+                            lapsed = state.lapsed,
+                            onSyncNow = { onEvent(LibraryEvent.Refresh) },
+                            onLogIn = { onEvent(LibraryEvent.LogInClicked) },
+                        )
+                    },
+                )
                 if (state.lapsed) {
                     CenteredPane {
                         LapsedBanner(
@@ -183,9 +194,10 @@ private fun Rows(
     ) {
         items(content.items, key = { it.media.id }) { item ->
             val open = { onEvent(LibraryEvent.TitleClicked(item.media.id)) }
+            val plusOne = { onEvent(LibraryEvent.PlusOneClicked(item.media.id)) }
             when (state.layout) {
-                ListLayout.Standard -> StandardItem(item, state.now, open)
-                ListLayout.Compact -> CompactItem(item, open)
+                ListLayout.Standard -> StandardItem(item, state.now, open, onPlusOne = plusOne)
+                ListLayout.Compact -> CompactItem(item, open, onPlusOne = plusOne)
             }
         }
     }

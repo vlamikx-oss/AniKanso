@@ -85,6 +85,15 @@
     <string name="score_disliked">Disliked</string>
     <string name="score_average">Average</string>
     <string name="score_liked">Liked</string>
+    <!-- Changes to the Library that AniList doesn’t have yet, and what a tap on them explains. -->
+    <plurals name="waiting_to_sync">
+        <item quantity="one">%1$d change waiting to sync</item>
+        <item quantity="other">%1$d changes waiting to sync</item>
+    </plurals>
+    <string name="waiting_to_sync_line">These changes are saved on this device. AniKanso sends them when it can reach AniList.</string>
+    <string name="sync_now">Sync now</string>
+    <!-- In place of “Sync now” while AniList no longer accepts the login. -->
+    <string name="log_in">Log in</string>
     <!-- The user asked for newer content and it couldn't be loaded. What was there before still shows. -->
     <string name="refresh_failed">Couldn’t refresh</string>
     <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>

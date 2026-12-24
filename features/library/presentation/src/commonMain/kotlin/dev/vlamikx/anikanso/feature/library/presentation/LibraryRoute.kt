@@ -7,6 +7,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -23,9 +24,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.minutes
 
-/** Connects the Library to its ViewModel, and does what its side effects ask for. */
+/**
+ * Connects the Library to its ViewModel, and does what its side effects ask for. [picks] is how many times the Library
+ * has been picked in the navigation bar or rail.
+ */
 @Composable
 internal fun LibraryRoute(
+    picks: Int,
     onLogIn: () -> Unit,
     onOpenMedia: (mediaId: Int) -> Unit,
     onBrowseDiscover: () -> Unit,
@@ -36,6 +41,7 @@ internal fun LibraryRoute(
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    SideEffect(picks) { viewModel.onEvent(LibraryEvent.Shown(picks)) }
     EveryMinuteOnScreen { viewModel.onEvent(LibraryEvent.MinutePassed) }
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->

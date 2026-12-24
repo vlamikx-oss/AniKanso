@@ -24,6 +24,7 @@ abstract class SessionDataDao {
         deleteViewerStats()
         deleteLibraryEntries()
         deleteLibrarySync()
+        deletePendingEdits()
         deleteAdultMedia()
         deletePagedLists()
     }
@@ -60,4 +61,7 @@ abstract class SessionDataDao {
 
     @Query("DELETE FROM library_sync")
     protected abstract suspend fun deleteLibrarySync()
+
+    @Query("DELETE FROM pending_edit")
+    protected abstract suspend fun deletePendingEdits()
 }
