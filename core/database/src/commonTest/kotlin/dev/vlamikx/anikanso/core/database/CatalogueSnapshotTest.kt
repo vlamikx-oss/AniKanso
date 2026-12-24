@@ -84,7 +84,7 @@ class CatalogueSnapshotTest {
         val clock = testClock()
         SnapshotTest(database, answers) { key ->
             val names = ListSerializer(String.serializer())
-            CatalogueSnapshot(key, names, ttl = 7.days, database, clock, dispatchers) { answers.removeFirst() }
+            CatalogueSnapshot(key, names, ttl = 7.days, database, clock, dispatchers)
         }.test()
         database.close()
     }
@@ -95,7 +95,8 @@ class CatalogueSnapshotTest {
         val snapshot: (key: String) -> CatalogueSnapshot<List<String>>,
     ) {
         /** What it shows once nothing is being fetched. */
-        suspend fun settled(force: Boolean = false): Cached<List<String>> = snapshot(KEY).value(force)
+        suspend fun settled(force: Boolean = false): Cached<List<String>> = snapshot(KEY)
+            .value(force) { answers.removeFirst() }
             .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
 
         suspend fun row(): SnapshotEntity? = database.snapshotDao().snapshot(KEY).first()

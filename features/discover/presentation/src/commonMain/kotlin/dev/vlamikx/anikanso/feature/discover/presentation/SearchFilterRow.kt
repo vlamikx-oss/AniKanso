@@ -8,6 +8,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -191,7 +192,7 @@ private fun GenreAndTagFilter(state: SearchState, onEvent: (SearchEvent) -> Unit
 @Composable
 private fun SearchGenrePicker(state: SearchState, onEvent: (SearchEvent) -> Unit, onClose: (SearchFilters) -> Unit) {
     val currentOnEvent by rememberUpdatedState(onEvent)
-    LaunchedEffect(Unit) { currentOnEvent(SearchEvent.GenresAndTagsNeeded) }
+    SideEffect(Unit) { currentOnEvent(SearchEvent.GenresAndTagsNeeded) }
     val wait by LocalAniListCountdown.current.collectAsState(initial = null)
     val content = state.genresAndTags
     val filters = state.filters

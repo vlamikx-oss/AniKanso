@@ -33,9 +33,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -69,20 +70,35 @@ internal class SearchViewModel(
     /** Follows what the picker offers, from the first time it opens. */
     private var genresAndTags: Job? = null
 
-    /** What was found. A newer search ends the one before it, along with the request it may wait for. */
-    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    val results: Flow<PagingData<SearchResult>> = state.map { it.request }
-        .distinctUntilChanged()
-        .flatMapLatest { request ->
-            if (request == null) flowOf(NothingYet) else repository.search(request, ::onRefreshed)
-        }
-        .cachedIn(viewModelScope)
+    /**
+     * What was found. A newer search ends the one before it, along with the request it may wait for. What that one found
+     * stays until the newer one has something to show, unless adult content is turned off: then it goes at once.
+     */
+    val results: Flow<PagingData<SearchResult>> = resultsOf(repository).cachedIn(viewModelScope)
 
     init {
         viewModelScope.launch {
             combine(settings.listLayout, repository.titleLanguage, repository.staffNameLanguage, ::SearchLook)
                 .collect { look -> updateState { copy(look = look) } }
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
+    private fun resultsOf(repository: DiscoverRepository): Flow<PagingData<SearchResult>> = flow {
+        // Kept from one search to the next, which may start after the option changed and not know of these.
+        var adultOnScreen = false
+        val requests = state.map { it.request }.distinctUntilChanged()
+        val found = combine(requests, repository.showAdult, ::Pair).transformLatest { (request, showAdult) ->
+            if (request == null || (adultOnScreen && !showAdult)) {
+                emit(NothingYet)
+                adultOnScreen = false
+            }
+            if (request != null) {
+                if (showAdult && request.type.mediaType != null) adultOnScreen = true
+                emitAll(repository.search(request, ::onRefreshed))
+            }
+        }
+        emitAll(found)
     }
 
     override fun processEvent(event: SearchEvent) {

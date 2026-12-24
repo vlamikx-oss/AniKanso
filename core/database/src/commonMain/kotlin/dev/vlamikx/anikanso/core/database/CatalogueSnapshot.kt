@@ -48,8 +48,8 @@ fun <T> SnapshotDao.storedSnapshot(
 
 /**
  * One snapshot of the Catalogue, such as a credit page: cached in Room under its [key] as JSON, and fetched whole
- * (ADR-0065). One that was fetched longer than [ttl] ago is fetched again when it's opened. [fetch] fails with an
- * `AppError`. The Viewer's Stats aren't the Catalogue's: `profile` alone writes those.
+ * (ADR-0065). One that was fetched longer than [ttl] ago is fetched again when it's opened. The Viewer's
+ * Stats aren't the Catalogue's: `profile` alone writes those.
  */
 class CatalogueSnapshot<T : Any>(
     private val key: String,
@@ -58,7 +58,6 @@ class CatalogueSnapshot<T : Any>(
     database: AppDatabase,
     private val clock: Clock,
     private val dispatchers: DispatcherProvider,
-    private val fetch: suspend () -> Result<T>,
 ) {
     init {
         require(key != VIEWER_STATS_KEY) { "The Viewer's Stats are written through StatsWriteDao" }
@@ -66,8 +65,11 @@ class CatalogueSnapshot<T : Any>(
 
     private val snapshots = database.snapshotDao()
 
-    /** What is stored, kept fresh as [cached] does. Each collection counts as someone opening it. */
-    fun value(force: Boolean = false): Flow<Cached<T>> = cached(
+    /**
+     * What is stored, kept fresh with [fetch] as [cached] does. [fetch] fails with an `AppError`. Each collection counts
+     * as someone opening it.
+     */
+    fun value(force: Boolean = false, fetch: suspend () -> Result<T>): Flow<Cached<T>> = cached(
         row = snapshots.storedSnapshot(key, serializer, dispatchers.default),
         fetchedAt = { it.fetchedAt },
         ttl = ttl,

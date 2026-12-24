@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -160,11 +161,12 @@ class DiscoverRepositoryImplTest {
         val row = assertIs<Cached.Content<RowTitles>>(settledRow())
 
         assertEquals(listOf(true), row.value.media.map { it.isAdult })
+        assertEquals(true, row.value.withAdult)
         assertEquals(listOf<Call>(trendingAt(TestStart, showAdult = true)), remote.calls)
 
         // The Guest after the logout gets theirs, without the adult one.
         database.sessionDataDao().wipe()
-        settledRow()
+        assertEquals(false, assertIs<Cached.Content<RowTitles>>(settledRow()).value.withAdult)
         assertEquals(trendingAt(TestStart, showAdult = false), remote.calls.last())
     }
 
@@ -482,6 +484,27 @@ class DiscoverRepositoryImplTest {
         assertNotNull(database.remoteKeyDao().remoteKey("search:ANIME|query=title|sort=RELEVANCE|adult=1"))
     }
 
+    /** A list on screen keeps its items until it is told of others, and Room takes a moment to read those. */
+    @Test
+    fun aChartWithAdultMediaIsGoneBeforeTheOneWithoutThemIsRead() = runRepositoryTest {
+        repeat(2) { remote.enqueueChart(Result.success(page(1..50))) }
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+
+        scope.showPaged(repository.chart(Chart.TRENDING_ANIME)) {
+            runUntilIdle()
+            val sizes = mutableListOf(items.size)
+
+            database.viewerWriteDao().replace(viewer.copy(displayAdultContent = false))
+            // One step of the scheduler at a time, to see all that shows on the way.
+            repeat(STEPS_TO_SETTLE) {
+                if (items.size != sizes.last()) sizes += items.size
+                yield()
+            }
+
+            assertEquals(listOf(40, 0, 40), sizes)
+        }
+    }
+
     @Test
     fun theGenresAndTagsAreFetchedOnceAndKeptForAWeek() = runRepositoryTest {
         enqueueGenresAndTags()
@@ -624,6 +647,9 @@ class DiscoverRepositoryImplTest {
 
     private fun page(ids: IntRange) = CataloguePage(ids.map { CatalogueItem.Media(card(it)) }, hasNextPage = true)
 }
+
+/** More steps than a list takes to be replaced on the test's dispatcher. */
+private const val STEPS_TO_SETTLE = 1_000
 
 private val viewer = ViewerEntity(
     id = 1,

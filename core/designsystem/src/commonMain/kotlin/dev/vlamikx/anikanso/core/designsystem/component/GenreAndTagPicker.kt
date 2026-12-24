@@ -20,9 +20,10 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -60,6 +61,7 @@ fun GenreAndTagPicker(
     genres: Picks,
     tags: Picks,
     onClose: (genres: Picks, tags: Picks) -> Unit,
+    modifier: Modifier = Modifier,
     hasTags: Boolean = true,
     instead: (@Composable () -> Unit)? = null,
 ) {
@@ -69,13 +71,21 @@ fun GenreAndTagPicker(
     if (isWideEnoughForDialog()) {
         // In a low window there would be no room left for the field. There the system moves the dialog instead.
         val aboveKeyboard = if (isHighEnoughForField()) Modifier.imePadding() else Modifier
-        BasicAlertDialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        BasicAlertDialog(
+            onDismissRequest = close,
+            modifier = modifier,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             PickerDialog(state, options, hasTags, onDone = close, modifier = aboveKeyboard, instead = instead)
         }
     } else {
         ModalBottomSheet(
             onDismissRequest = close,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = modifier,
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         ) {
             PickerContent(state, options, hasTags, Modifier.sheetHeight().imePadding(), instead = instead)
         }
