@@ -22,6 +22,8 @@ internal sealed interface HomeState {
         /** The time, to the minute, which the countdowns count from. */
         val now: Instant,
         val lapsed: Boolean = false,
+        /** Whether [content] is what the database says. It isn't at first, for a moment. */
+        val read: Boolean = false,
         val layout: ListLayout = ListLayout.Standard,
         val content: HomeContent = HomeContent.Loading,
         /** While someone waits for the Sync they asked for. */
@@ -83,6 +85,9 @@ internal sealed interface HomeEvent {
 
     /** Home came on screen: at the start, from another screen, or with the app's window. */
     data object Shown : HomeEvent
+
+    /** Home went off screen. Turning or folding the device isn't that. */
+    data object Left : HomeEvent
 
     /** Home came on screen, or has been there for another minute. */
     data object MinutePassed : HomeEvent

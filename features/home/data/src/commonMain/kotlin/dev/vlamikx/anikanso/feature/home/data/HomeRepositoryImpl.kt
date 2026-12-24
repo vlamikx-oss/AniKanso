@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.model.airedEpisodes
+import dev.vlamikx.anikanso.core.model.isInProgress
 import dev.vlamikx.anikanso.feature.home.domain.HomeEntry
 import dev.vlamikx.anikanso.feature.home.domain.HomeLibrary
 import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
@@ -56,7 +57,7 @@ internal class HomeRepositoryImpl(private val database: AppDatabase, private val
     }
 }
 
-private val InProgress = setOf(MediaListStatus.CURRENT, MediaListStatus.REPEATING)
+private val InProgress = MediaListStatus.entries.filter { it.isInProgress }.toSet()
 
 private fun LibraryEntryWithMedia.toHomeEntry(): HomeEntry {
     val card = media.toCard()

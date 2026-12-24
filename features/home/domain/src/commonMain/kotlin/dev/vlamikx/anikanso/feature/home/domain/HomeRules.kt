@@ -4,9 +4,9 @@
 package dev.vlamikx.anikanso.feature.home.domain
 
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
-import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.isInProgress
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.core.model.shownIn
 import kotlinx.datetime.LocalDateTime
@@ -20,7 +20,7 @@ class HomeRules(private val clock: Clock, private val timeZone: TimeZoneProvider
 
     /** Continue: what the Viewer can pick up now, the last activity first. Ties go by the title they read. */
     fun continued(library: HomeLibrary): List<HomeEntry> = library.entries
-        .filter { it.isInProgress && !it.isCaughtUp }
+        .filter { it.status.isInProgress && !it.isCaughtUp }
         .sortedWith(
             compareByDescending(nullsFirst<Instant>()) { entry: HomeEntry -> entry.lastActivityAt }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.media.title.shownIn(library.titleLanguage) }
@@ -31,7 +31,7 @@ class HomeRules(private val clock: Clock, private val timeZone: TimeZoneProvider
     fun nextEpisode(library: HomeLibrary): ComingEpisode? {
         val now = clock.now()
         return library.entries
-            .filter { it.isInProgress && it.media.type == MediaType.ANIME }
+            .filter { it.status.isInProgress && it.media.type == MediaType.ANIME }
             .mapNotNull { entry -> entry.media.nextAiringEpisode?.let { entry.media.title to it } }
             .filter { (_, next) -> next.airingAt > now }
             .minByOrNull { (_, next) -> next.airingAt }
@@ -53,10 +53,6 @@ data class ComingEpisode(
     /** The same in the Viewer's time zone. Null from a week on, when the day of the week no longer tells the day. */
     val inWeek: LocalDateTime?,
 )
-
-/** Whether it's being watched or read, for the first time or again. */
-val HomeEntry.isInProgress: Boolean
-    get() = status == MediaListStatus.CURRENT || status == MediaListStatus.REPEATING
 
 private val HomeEntry.isCaughtUp: Boolean
     get() = media.progressLimit(airedEpisodes)?.let { progress >= it } == true

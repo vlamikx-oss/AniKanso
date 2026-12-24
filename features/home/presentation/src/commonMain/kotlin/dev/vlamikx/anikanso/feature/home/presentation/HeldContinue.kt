@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.home.presentation
 
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
+import dev.vlamikx.anikanso.feature.home.domain.ComingEpisode
 import dev.vlamikx.anikanso.feature.home.domain.HomeEntry
 import dev.vlamikx.anikanso.feature.home.domain.HomeLibrary
 import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
@@ -24,7 +25,7 @@ import kotlin.time.Clock
 @Inject
 internal class HeldContinue(private val repository: HomeRepository, clock: Clock, timeZone: TimeZoneProvider) {
 
-    val rules = HomeRules(clock, timeZone)
+    private val rules = HomeRules(clock, timeZone)
 
     /** Counts the times that the rows were to be read anew. */
     private val readings = MutableStateFlow(0)
@@ -35,6 +36,9 @@ internal class HeldContinue(private val repository: HomeRepository, clock: Clock
 
     /** Picks and orders the rows anew. */
     fun readAnew() = readings.update { it + 1 }
+
+    /** What to wait for while there is nothing to continue. */
+    fun nextEpisode(library: HomeLibrary): ComingEpisode? = rules.nextEpisode(library)
 
     /** The rows as they are now, held from then on. While there is none, nothing can move, so a new one shows at once. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.

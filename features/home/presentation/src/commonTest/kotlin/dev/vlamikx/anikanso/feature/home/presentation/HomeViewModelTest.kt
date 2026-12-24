@@ -146,7 +146,10 @@ class HomeViewModelTest {
     @Test
     fun theNextVisitAndARefreshReadTheRowsAnew() {
         val visits = mapOf<String, TestScope.(HomeViewModel) -> Unit>(
-            "back on screen" to { viewModel -> viewModel.onEvent(HomeEvent.Shown) },
+            "back on screen" to { viewModel ->
+                viewModel.onEvent(HomeEvent.Left)
+                viewModel.onEvent(HomeEvent.Shown)
+            },
             "a refresh" to { viewModel ->
                 viewModel.onEvent(HomeEvent.Refresh)
                 runCurrent()
@@ -169,6 +172,8 @@ class HomeViewModelTest {
     fun whatIsNoNewVisitLeavesTheRows() = runViewModelTest {
         val viewModel = openWithChangedRows()
 
+        // The device was turned, which starts the screen again without leaving it.
+        viewModel.onEvent(HomeEvent.Shown)
         viewModel.onEvent(HomeEvent.MinutePassed)
         runCurrent()
         // An automatic Sync, which nobody here asked for.
@@ -253,6 +258,8 @@ class HomeViewModelTest {
     fun theFirstSyncShowsPlaceholdersAndThenItsFailureWithRetry() = runViewModelTest {
         val viewModel = openViewModel()
         assertEquals(HomeContent.Loading, viewModel.page.content)
+        // Home counts as drawn from here on, whatever the network does.
+        assertEquals(true, viewModel.page.read)
 
         sync.status.value = SyncStatus(lastOutcome = SyncOutcome.TemporaryFailure(Reason.Offline))
         runCurrent()

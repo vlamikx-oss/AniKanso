@@ -11,11 +11,11 @@ import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.isInProgress
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.home.domain.HomeEntry
 import dev.vlamikx.anikanso.feature.home.domain.HomeLibrary
 import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
-import dev.vlamikx.anikanso.feature.home.domain.isInProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -30,7 +30,7 @@ internal class FakeHomeRepository : HomeRepository {
         all?.let {
             HomeLibrary(
                 isEmpty = all.isEmpty(),
-                entries = all.filter { it.isInProgress || it.media.id in held },
+                entries = all.filter { it.status.isInProgress || it.media.id in held },
                 titleLanguage = TitleLanguage.ENGLISH,
                 scoreFormat = ScoreFormat.POINT_5,
             )

@@ -7,11 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
 import dev.vlamikx.anikanso.core.ui.ReportDrawnWhen
+import dev.vlamikx.anikanso.core.ui.VisitEffect
 import dev.vlamikx.anikanso.core.ui.media.completedMessage
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -39,10 +39,7 @@ internal fun HomeRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The sheet that edits an entry opens over Home, which stays on screen.
-    LifecycleStartEffect(viewModel) {
-        viewModel.onEvent(HomeEvent.Shown)
-        onStopOrDispose {}
-    }
+    VisitEffect(onShown = { viewModel.onEvent(HomeEvent.Shown) }, onLeft = { viewModel.onEvent(HomeEvent.Left) })
     EveryMinuteOnScreen { viewModel.onEvent(HomeEvent.MinutePassed) }
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
@@ -65,6 +62,6 @@ internal fun HomeRoute(
     HomeScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
 }
 
-/** Whether this is what the database says. Placeholders are there before that, and while the first Sync runs. */
+/** Whether this is what the database says. It may say that the Library was never fetched: no start waits for that. */
 private val HomeState.isRead: Boolean
-    get() = this !is HomeState.Viewer || content != HomeContent.Loading
+    get() = this !is HomeState.Viewer || read

@@ -9,13 +9,13 @@ import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.isInProgress
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.home.domain.HomeLibrary
-import dev.vlamikx.anikanso.feature.home.domain.isInProgress
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
@@ -58,7 +58,8 @@ internal class HomeViewModel(
     /** The time that the page shows. */
     private val now = MutableStateFlow(clock.now())
 
-    private var shownBefore = false
+    /** Whether Home went off screen since its rows were last read. */
+    private var left = false
 
     /** The Sync someone asked for here. */
     private var syncJob: Job? = null
@@ -94,9 +95,11 @@ internal class HomeViewModel(
 
             HomeEvent.Shown -> {
                 // The rows of the first visit are being read already.
-                if (shownBefore) held.readAnew()
-                shownBefore = true
+                if (left) held.readAnew()
+                left = false
             }
+
+            HomeEvent.Left -> left = true
 
             HomeEvent.MinutePassed -> now.value = clock.now()
         }
@@ -124,7 +127,7 @@ internal class HomeViewModel(
             now,
         ) { rows, status, session, layout, now ->
             val content = rows?.toContent() ?: contentBeforeFirstSync(status, session is SessionState.Lapsed)
-            updatePage { copy(now = now, layout = layout, content = content) }
+            updatePage { copy(now = now, read = true, layout = layout, content = content) }
         }.collect {}
     }
 
@@ -147,7 +150,7 @@ internal class HomeViewModel(
         else -> HomeContent.CaughtUp(nextEpisodeOf(library))
     }
 
-    private fun nextEpisodeOf(library: HomeLibrary): NextEpisode? = held.rules.nextEpisode(library)?.let { next ->
+    private fun nextEpisodeOf(library: HomeLibrary): NextEpisode? = held.nextEpisode(library)?.let { next ->
         NextEpisode(next.title.shownIn(library.titleLanguage), next.episode, next.airingAt, next.inWeek)
     }
 
@@ -187,6 +190,6 @@ private fun ContinueRows.items(): List<LibraryItem> = rows.map { entry ->
         titleLanguage = library.titleLanguage,
         airedEpisodes = entry.airedEpisodes,
         // One that is no longer to be continued, such as a completed one, keeps its place and says so.
-        showStatus = !entry.isInProgress,
+        showStatus = !entry.status.isInProgress,
     )
 }
