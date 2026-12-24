@@ -63,6 +63,8 @@ internal sealed interface SettingsEvent {
 
     data object MoreOnAniListClicked : SettingsEvent
 
+    data object LogOutClicked : SettingsEvent
+
     data class ThemePicked(val theme: ThemeSetting) : SettingsEvent
 
     data class ColorPicked(val color: ColorSetting) : SettingsEvent
@@ -83,6 +85,9 @@ internal sealed interface SettingsSideEffect {
     data object GoBack : SettingsSideEffect
 
     data object OpenLogin : SettingsSideEffect
+
+    /** Asks whether to log out. */
+    data object OpenLogOut : SettingsSideEffect
 
     /** Opens a page in the browser. */
     data class OpenPage(val url: String) : SettingsSideEffect

@@ -11,12 +11,14 @@ import dev.vlamikx.anikanso.core.common.SyncContext
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.common.SyncStep
+import dev.vlamikx.anikanso.core.common.ViewerWork
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.common.toSyncOutcome
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.ExposeImplBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -24,11 +26,13 @@ import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -52,6 +56,7 @@ enum class SyncTrigger {
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class, binding = binding<Sync>())
+@ContributesIntoSet(AppScope::class, binding = binding<ViewerWork>())
 @ExposeImplBinding
 @Inject
 class SyncRunner(
@@ -59,7 +64,8 @@ class SyncRunner(
     private val session: Session,
     private val clock: Clock,
     dispatchers: DispatcherProvider,
-) : Sync {
+) : Sync,
+    ViewerWork {
 
     private val steps = steps.sortedBy { it.order }
 
@@ -102,6 +108,20 @@ class SyncRunner(
             }
         }
         return booking.outcome.await()
+    }
+
+    /**
+     * Ends the running Sync and drops the one booked after it. Whoever waits for them gets null, as when nobody is logged
+     * in. The next Viewer's [status] starts anew.
+     */
+    override suspend fun cancelRunning() = mutex.withLock {
+        scope.coroutineContext.cancelChildren()
+        // The Sync may want the mutex too. It is cancelled, so it gives up waiting for it.
+        scope.coroutineContext.job.children.forEach { it.join() }
+        listOfNotNull(running, followUp).forEach { it.outcome.complete(null) }
+        running = null
+        followUp = null
+        mutableStatus.value = SyncStatus()
     }
 
     /** Runs [first], then the follow-ups booked meanwhile, until there is none. */

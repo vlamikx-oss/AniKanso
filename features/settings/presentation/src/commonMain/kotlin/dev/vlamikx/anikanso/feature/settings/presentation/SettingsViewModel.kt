@@ -90,6 +90,8 @@ internal class SettingsViewModel(
 
             SettingsEvent.MoreOnAniListClicked -> emitSideEffect(SettingsSideEffect.OpenPage(ANILIST_SETTINGS))
 
+            SettingsEvent.LogOutClicked -> emitSideEffect(SettingsSideEffect.OpenLogOut)
+
             is SettingsEvent.ThemePicked -> keep("theme") { repository.setTheme(event.theme) }
 
             is SettingsEvent.ColorPicked -> keep("colour") { repository.setColor(event.color) }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -33,18 +34,21 @@ import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.runBlocking
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** The whole app on the Offline sample: its destinations, and the back stack each one keeps. */
@@ -121,11 +125,49 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `Log out asks first, then leaves a Guest on Home and closes every other screen`() = runComposeUiTest {
+        val graph = sampleGraph()
+        // Settings has an account once the Viewer is in the database.
+        runBlocking { graph.syncRunner.syncNow() }
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+        onNodeWithTag("discover-open-search").performClick()
+        awaitScreen("discover-search-screen")
+        openSettings()
+        awaitScreen("settings-screen")
+        awaitText("Log out")
+
+        onNodeWithText("Log out").performScrollTo().performClick()
+        awaitText("Log out?")
+        onNodeWithText("Cancel").performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Log out?").fetchSemanticsNodes().isEmpty() }
+        assertIs<SessionState.LoggedIn>(graph.session.state.value)
+
+        onNodeWithText("Log out").performScrollTo().performClick()
+        awaitText("Log out?")
+        // The row behind the dialog says the same.
+        onAllNodesWithText("Log out").onLast().performClick()
+
+        awaitScreen("home-screen")
+        onNodeWithTag("home-guest-card").assertExists()
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen("profile-screen")
+    }
+
+    @Test
     fun `a login in the Offline sample returns at once to where it was opened`() = runComposeUiTest {
         val graph = sampleGraph()
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
         awaitScreen("home-screen")
+        runBlocking { graph.loginRepository.logOut() }
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("home-guest-card").fetchSemanticsNodes().isNotEmpty()
+        }
 
         onNodeWithTag("app-library").performClick()
         awaitScreen("library-screen")
@@ -141,6 +183,7 @@ class AppNavigationTest {
         mainClock.autoAdvance = true
 
         awaitScreen("library-screen")
+        assertIs<SessionState.LoggedIn>(graph.session.state.value)
     }
 
     @Test
@@ -204,6 +247,10 @@ class AppNavigationTest {
     private fun ComposeUiTest.awaitBackground(color: Color) = waitUntil(timeoutMillis = 10_000) {
         val image = onNodeWithTag("settings-screen").captureToImage()
         image.toPixelMap()[image.width - 1, image.height - 1].toArgb() == color.toArgb()
+    }
+
+    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
+        onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun ComposeUiTest.openSettings() = onRoot().performKeyInput {

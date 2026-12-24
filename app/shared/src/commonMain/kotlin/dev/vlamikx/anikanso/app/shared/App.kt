@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
@@ -38,6 +39,8 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
+import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
 import dev.vlamikx.anikanso.core.navigation.rememberListDetailSceneStrategy
@@ -49,6 +52,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.withShortcut
+import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.home.api.HomeKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
@@ -61,7 +65,9 @@ import dev.vlamikx.anikanso.feature.settings.presentation.toColorSource
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,6 +97,7 @@ fun App(
             val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
             val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
             LaunchedEffect(navigator, newLinks) { newLinks.collect(navigator::openLink) }
+            LaunchedEffect(navigator, graph) { graph.session.startOverAtLogout(navigator) }
             val entryProvider = remember(graph, navigator) {
                 entryProvider<NavKey> {
                     graph.entryInstallers.forEach { installer -> with(installer) { install(navigator) } }
@@ -140,6 +147,8 @@ fun App(
                             // Shows a list entry and a detail entry side by side when there is room for both, and
                             // one at a time when there isn't. The entries say which is which with their metadata.
                             sceneStrategies = listOf(
+                                // First, because a dialog lies over what the next one shows.
+                                remember { DialogSceneStrategy() },
                                 rememberListDetailSceneStrategy(
                                     paneSeparator = PaneSeparator,
                                     availableWidth = maxWidth,
@@ -152,6 +161,13 @@ fun App(
         }
     }
 }
+
+/**
+ * Leaves the screens that a Viewer had open once they are a Guest. It follows the Session and not the dialog that asked,
+ * which may be gone by then.
+ */
+private suspend fun Session.startOverAtLogout(navigator: Navigator) =
+    state.dropWhile { it == SessionState.Guest }.filter { it == SessionState.Guest }.collect { navigator.startOver() }
 
 /** What the user picked for how the app looks, in the design system's names. */
 @Immutable

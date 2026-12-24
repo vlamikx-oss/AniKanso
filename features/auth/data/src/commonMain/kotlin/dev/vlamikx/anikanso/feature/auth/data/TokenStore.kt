@@ -81,7 +81,7 @@ internal class TokenStore(
      * Asks the keyring once more for the token that couldn't be read before. Requests for the token don't wait for the
      * user's answer: until then the Session has lapsed.
      */
-    suspend fun retryKeyring() {
+    override suspend fun resume() {
         val claims = whenStarted { unread } ?: return
         // The user may leave the screen before answering.
         withContext(NonCancellable) {
@@ -91,20 +91,13 @@ internal class TokenStore(
         }
     }
 
-    /**
-     * Makes sure that [logIn] can keep a token. `AppError.KeyringLocked` when the keyring stays locked. As in
-     * [retryKeyring], no request waits for the answer.
-     */
-    suspend fun unlockKeyring(): Result<Unit> {
+    /** As in [resume], no request waits for the answer. */
+    override suspend fun unlockKeyring(): Result<Unit> {
         start.join()
         return login.unlockKeyring()
     }
 
-    /**
-     * Logs the Viewer of [new] in, in place of whoever was. [prepare] readies what the device keeps for them, once the
-     * token is saved and before [state] says they are here. A failure of either is an `AppError`, and nobody is logged in.
-     */
-    suspend fun logIn(new: ViewerToken, prepare: suspend () -> Unit = {}): Result<Unit> = whenStarted {
+    override suspend fun logIn(new: ViewerToken, prepare: suspend () -> Unit): Result<Unit> = whenStarted {
         login.save(new).map { place ->
             runSuspendCatching { prepare() }.onFailure { cause ->
                 log.w(cause) { "The device can't keep the new Viewer's data" }
@@ -117,6 +110,15 @@ internal class TokenStore(
             mutableState.value = SessionState.LoggedIn(new.viewerId)
         }
     }
+
+    override suspend fun becomeGuest() = whenStarted {
+        token = null
+        unread = null
+        mutableKeptWithoutKeyring.value = false
+        mutableState.value = SessionState.Guest
+    }
+
+    override suspend fun deleteLogin(): Result<Unit> = whenStarted { login.delete() }
 
     override suspend fun current(): String? = whenStarted {
         token?.takeUnless { it.isGoodAt(clock.now()) }?.let(::lapse)

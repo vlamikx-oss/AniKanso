@@ -11,12 +11,14 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
+import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
 import dev.vlamikx.anikanso.feature.auth.domain.tokenIn
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -33,7 +35,10 @@ internal class TokenLoginViewModel(private val session: Session, private val rep
 
     private val request by lazy(LazyThreadSafetyMode.NONE) { repository.newRequest() }
 
-    private val keyringRetry = viewModelScope.launch { repository.retryKeyring() }
+    private val keyringRetry = viewModelScope.launch { repository.resume() }
+
+    /** Completes once the user agrees to lose someone else's changes. */
+    private var agreed = CompletableDeferred<Unit>()
 
     init {
         viewModelScope.launch {
@@ -45,10 +50,17 @@ internal class TokenLoginViewModel(private val session: Session, private val rep
     override fun processEvent(event: TokenLoginEvent) {
         when (event) {
             TokenLoginEvent.OpenPageClicked -> emitSideEffect(TokenLoginSideEffect.OpenPage(request.url))
+
             TokenLoginEvent.CopyLinkClicked -> emitSideEffect(TokenLoginSideEffect.CopyLink(request.url))
+
             TokenLoginEvent.Edited -> updateState { copy(problem = null) }
+
             is TokenLoginEvent.LogInClicked -> logIn(event.paste)
-            TokenLoginEvent.BackClicked -> emitSideEffect(TokenLoginSideEffect.Close)
+
+            TokenLoginEvent.LogInAnywayClicked -> agreed.complete(Unit)
+
+            // The screen goes, and the login that waits for an answer with it.
+            TokenLoginEvent.CancelClicked, TokenLoginEvent.BackClicked -> emitSideEffect(TokenLoginSideEffect.Close)
         }
     }
 
@@ -65,8 +77,15 @@ internal class TokenLoginViewModel(private val session: Session, private val rep
             keyringRetry.join()
             if (session.state.value is SessionState.LoggedIn) return@launch
             // Once it succeeds the screen closes, so it says "Logging in…" until then.
-            repository.logIn(token).onFailure { updateState { TokenLoginState(problem = problemOf(it)) } }
+            repository.logIn(token, ::ask).onFailure { updateState { TokenLoginState(problem = problemOf(it)) } }
         }
+    }
+
+    private suspend fun ask(changes: UnsentChanges) {
+        agreed = CompletableDeferred()
+        updateState { copy(asksAbout = changes) }
+        agreed.await()
+        updateState { copy(asksAbout = null) }
     }
 }
 

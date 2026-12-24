@@ -114,6 +114,7 @@ class SettingsScreenTest {
         onNodeWithText("Show adult content").performScrollTo().performClick()
         onNodeWithText("Blur adult covers").performScrollTo().performClick()
         onNodeWithText("More settings on AniList").performScrollTo().performClick()
+        onNodeWithText("Log out").performScrollTo().performClick()
 
         assertEquals(
             listOf(
@@ -123,6 +124,7 @@ class SettingsScreenTest {
                 SettingsEvent.OptionPicked(ViewerOption.AdultContent(shown = false)),
                 SettingsEvent.BlurAdultCoversSwitched(on = false),
                 SettingsEvent.MoreOnAniListClicked,
+                SettingsEvent.LogOutClicked,
             ),
             events,
         )

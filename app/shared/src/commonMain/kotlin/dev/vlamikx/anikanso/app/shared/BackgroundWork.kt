@@ -4,13 +4,17 @@
 package dev.vlamikx.anikanso.app.shared
 
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
+import dev.vlamikx.anikanso.core.common.ViewerWork
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.ExposeImplBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.Multibinds
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -36,13 +40,15 @@ interface BackgroundJob {
  * Like [SyncTriggers], it makes what it needs off the main thread, and goes on for as long as the scope it starts in.
  */
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<ViewerWork>())
+@ExposeImplBinding
 @Inject
 class BackgroundWork(
     private val session: Session,
     private val syncRunner: () -> SyncRunner,
     private val jobs: () -> Set<BackgroundJob>,
     dispatchers: DispatcherProvider,
-) {
+) : ViewerWork {
     private val appScope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
     /** Follows the Session from now on. Call it once. */
@@ -63,11 +69,14 @@ class BackgroundWork(
                     // Whoever lapsed can log in again and go on.
                     is SessionState.Lapsed -> Unit
 
-                    SessionState.Guest -> jobs().forEach(BackgroundJob::stop)
+                    // A logout has stopped them itself, before it deletes anything. This is for a start that came late.
+                    SessionState.Guest -> stopScheduled()
                 }
             }
         }
     }
+
+    override suspend fun stopScheduled() = jobs().forEach(BackgroundJob::stop)
 
     private fun startJobs() = jobs().forEach(BackgroundJob::start)
 }

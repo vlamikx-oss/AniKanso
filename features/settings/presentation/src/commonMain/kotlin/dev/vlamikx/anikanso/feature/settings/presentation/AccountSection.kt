@@ -30,6 +30,7 @@ import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.blur_adult_covers
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.kept_without_keyring
+import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.log_out
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.logged_in_as
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.more_on_anilist
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.name_family_first
@@ -107,6 +108,8 @@ internal fun AccountSection(viewer: ViewerState, blurAdultCovers: Boolean, onEve
             label = stringResource(Res.string.more_on_anilist),
             onClick = { onEvent(SettingsEvent.MoreOnAniListClicked) },
         )
+        // Also offline and in a lapsed Session: it needs nothing from AniList.
+        ActionRow(label = stringResource(Res.string.log_out), onClick = { onEvent(SettingsEvent.LogOutClicked) })
     }
 }
 

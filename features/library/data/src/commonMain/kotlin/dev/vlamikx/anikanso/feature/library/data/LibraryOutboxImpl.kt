@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.library.data
 import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.common.ViewerWork
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
@@ -14,13 +15,16 @@ import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -28,19 +32,22 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** The Outbox over the Pending edits in the database. It keeps flushes to one at a time, and [sender] does each. */
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
+@ContributesBinding(AppScope::class, binding = binding<LibraryOutbox>())
+@ContributesIntoSet(AppScope::class, binding = binding<ViewerWork>())
 @Inject
 internal class LibraryOutboxImpl(
     database: AppDatabase,
     private val sender: OutboxSender,
     dispatchers: DispatcherProvider,
-) : LibraryOutbox {
+) : LibraryOutbox,
+    ViewerWork {
 
     override val pending: Flow<PendingEdits?> = database.libraryDao().pendingEdits()
         .map { waiting ->
@@ -80,6 +87,15 @@ internal class LibraryOutboxImpl(
             }
         }
         return flush.outcome.await()
+    }
+
+    /** Ends the running flush, for whoever waits for it as if nobody were logged in. */
+    override suspend fun cancelRunning() = mutex.withLock {
+        scope.coroutineContext.cancelChildren()
+        // The flush may want the mutex too. It is cancelled, so it gives up waiting for it.
+        scope.coroutineContext.job.children.forEach { it.join() }
+        running?.outcome?.complete(FlushOutcome.NotLoggedIn)
+        running = null
     }
 
     /** Its request may be waiting for a turn that Later doesn't get for long. Sending one twice does no harm. */

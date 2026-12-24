@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
+import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
@@ -200,6 +201,8 @@ internal interface SampleGraph : AppGraphBase {
     val profileRepository: ProfileRepository
 
     val viewerOptions: ViewerOptions
+
+    val loginRepository: LoginRepository
 
     @DependencyGraph.Factory
     fun interface Factory {

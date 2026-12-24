@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
+import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
@@ -93,7 +94,7 @@ class TokenLoginViewModelTest {
     @Test
     fun aKeyringThatOpensNowNeedsNoNewLogin() = runViewModelTest {
         session.state.value = SessionState.Lapsed(7)
-        repository.onRetryKeyring = { session.state.value = SessionState.LoggedIn(7) }
+        repository.onResume = { session.state.value = SessionState.LoggedIn(7) }
 
         viewModel().test {
             assertEquals(TokenLoginState(), awaitState())
@@ -106,7 +107,7 @@ class TokenLoginViewModelTest {
     fun aLoginWaitsForTheKeyringThatMayMakeItNeedless() = runViewModelTest {
         val prompt = CompletableDeferred<Unit>()
         session.state.value = SessionState.Lapsed(7)
-        repository.onRetryKeyring = {
+        repository.onResume = {
             prompt.await()
             session.state.value = SessionState.LoggedIn(7)
         }
@@ -121,6 +122,43 @@ class TokenLoginViewModelTest {
             assertEquals(TokenLoginSideEffect.Close, awaitSideEffect())
         }
         assertEquals(emptyList(), repository.checked)
+    }
+
+    @Test
+    fun someoneElsesChangesAreLostOnlyOnceTheUserAgrees() = runViewModelTest {
+        val changes = UnsentChanges("kanso_reader", count = 3, "yuki_watches")
+        repository.unsentChanges = changes
+        val viewModel = viewModel()
+        viewModel.test {
+            assertEquals(TokenLoginState(), awaitState())
+            viewModel.onEvent(TokenLoginEvent.LogInClicked("token-1"))
+            assertEquals(TokenLoginState(isLoggingIn = true), awaitState())
+            assertEquals(TokenLoginState(isLoggingIn = true, asksAbout = changes), awaitState())
+
+            viewModel.onEvent(TokenLoginEvent.LogInAnywayClicked)
+
+            assertEquals(TokenLoginState(isLoggingIn = true), awaitState())
+            repository.answer.complete(Result.success(Unit))
+            assertEquals(TokenLoginSideEffect.Close, awaitSideEffect())
+        }
+    }
+
+    @Test
+    fun whoeverDoesNotAgreeLeavesTheLogin() = runViewModelTest {
+        val changes = UnsentChanges("kanso_reader", count = 3, "yuki_watches")
+        repository.unsentChanges = changes
+        val viewModel = viewModel()
+        viewModel.test {
+            assertEquals(TokenLoginState(), awaitState())
+            viewModel.onEvent(TokenLoginEvent.LogInClicked("token-1"))
+            assertEquals(TokenLoginState(isLoggingIn = true), awaitState())
+            assertEquals(TokenLoginState(isLoggingIn = true, asksAbout = changes), awaitState())
+
+            viewModel.onEvent(TokenLoginEvent.CancelClicked)
+
+            assertEquals(TokenLoginSideEffect.Close, awaitSideEffect())
+        }
+        assertEquals(SessionState.Guest, session.state.value)
     }
 
     @Test

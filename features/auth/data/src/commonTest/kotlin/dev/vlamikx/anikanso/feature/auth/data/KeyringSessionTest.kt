@@ -88,7 +88,7 @@ class KeyringSessionTest {
             assertNull(store.current())
             assertEquals(SessionState.Lapsed(7), store.state.value)
 
-            store.retryKeyring()
+            store.resume()
             assertEquals(SessionState.Lapsed(7), store.state.value, "dismissed again")
         }
         assertEquals(claimsAlone, saved())
@@ -96,7 +96,7 @@ class KeyringSessionTest {
         start { store ->
             assertNull(store.current())
             keyring.condition = FakeKeyring.Condition.Open
-            store.retryKeyring()
+            store.resume()
             assertEquals(SessionState.LoggedIn(7), store.state.value)
             assertEquals(good.value, store.current())
         }
@@ -110,7 +110,7 @@ class KeyringSessionTest {
         start { store ->
             assertNull(store.current())
             val prompt = CompletableDeferred<Unit>().also { keyring.prompt = it }
-            val waiting = listOf(async { store.retryKeyring() }, async { store.unlockKeyring() })
+            val waiting = listOf(async { store.resume() }, async { store.unlockKeyring() })
             runCurrent()
 
             val request = async { store.current() }

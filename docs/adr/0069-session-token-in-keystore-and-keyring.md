@@ -1,6 +1,7 @@
 # 0069. The session: the token in the Android Keystore or the desktop keyring, and no session scope
 
-Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20, 2026-12-22 and 2026-12-23 (twice, below)
+Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20, 2026-12-22, 2026-12-23 (twice) and 2026-12-24
+(below)
 
 ## Context
 AniKanso logs in to AniList with the implicit grant. It uses two API clients: Android's redirects to `anikanso://auth`,
@@ -150,3 +151,24 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
 - **Versions.** `secret-service` and dbus-java are in `gradle/app.versions.toml` (ADR-0029), in one Renovate group
   instead of each on its own.
 - **`jdk.security.auth`** is in the desktop app's Java runtime. dbus-java logs in to the bus with it.
+
+## Amendment (2026-12-24): the logout, and a login that deletes someone's changes
+- **The order of a logout.** The Session becomes a Guest's, so nothing new starts and no request has the token. What runs
+  for the Viewer ends. The saved login is deleted, background work is stopped, and the Viewer's data is wiped. AniList
+  gets nothing. If a step fails, the later ones still run. A logout that has begun is finished even when the dialog that
+  asked for it is gone, and a login waits for it.
+- **`ViewerWork`**, in `core:common`, is how `auth` ends work it can't see. The Sync, the Outbox and `BackgroundWork`
+  contribute one each. `cancelRunning` returns only once nothing runs any more: a late answer could store the Viewer's
+  data again after the wipe.
+- **`BackgroundWork`** so stops its jobs when the logout tells it to, before the wipe. It still stops them for a Session
+  that becomes a Guest's, which covers a job that was started just then.
+- **A keyring that is locked** keeps its item: a logout never opens a prompt. The next login replaces it. Until then no
+  start reads it, because the session file names no Viewer.
+- **The screens.** The app follows the Session: once a Viewer has become a Guest, every back stack closes down to its
+  destination's own screen and Home is shown.
+- **Another Viewer than the lapsed one** still gets the wipe before the token is saved. If the lapsed one has Pending edits,
+  the login asks first, once AniList has said whose the new token is. Until the user agrees nothing is stored or deleted,
+  and leaving the question drops the new token.
+- **AniList skips its Approve page** for a user who approved the app before, and documents no parameter that forces it. A
+  login after a logout then goes straight to the account that the browser is logged in to.
+- **In the Offline sample** a logout leaves a Guest, and a login needs no page: it returns at once.

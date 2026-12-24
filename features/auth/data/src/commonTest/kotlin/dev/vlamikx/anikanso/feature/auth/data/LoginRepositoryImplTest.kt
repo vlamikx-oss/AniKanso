@@ -7,6 +7,8 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.PendingEditEntity
+import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.database.RemoteKeyEntity
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
@@ -18,7 +20,15 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.auth.data.ScriptedViewerRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.auth.data.ScriptedViewerRemoteDataSource.Companion.RefusedToken
+import dev.vlamikx.anikanso.feature.auth.domain.UnsentChanges
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -29,10 +39,16 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-/** A login, from the token to the Session (ADR-0069), on real Room and the session file. */
+/** A login that has nothing to ask. */
+private val NothingToLose: suspend (UnsentChanges) -> Unit = { fail("Asked about $it") }
+
+/** A login, from the token to the Session, and a logout (ADR-0069), on real Room and the session file. */
 class LoginRepositoryImplTest {
 
     private val file = InMemorySessionFile()
@@ -63,6 +79,8 @@ class LoginRepositoryImplTest {
         val remote: ScriptedViewerRemoteDataSource,
         val database: AppDatabase,
         val store: TokenStore,
+        val work: RecordedWork,
+        val sessionAfterRestart: suspend () -> SessionState,
     )
 
     /** Starts the app on [file], with [storedViewerId]'s data on the device if there is one, and a paged list. */
@@ -78,8 +96,11 @@ class LoginRepositoryImplTest {
                 store.awaitState()
                 val remote = ScriptedViewerRemoteDataSource(testClock())
                 val buildInfo = BuildInfo(debug = false, offlineSample = false, aniListClientId = "59839")
-                Setup(LoginRepositoryImpl(buildInfo, remote, store, database, testClock()), remote, database, store)
-                    .test()
+                val work = RecordedWork { store.state.value to database.viewerDao().id() }
+                val repository = LoginRepositoryImpl(buildInfo, remote, store, database, { setOf(work) }, testClock())
+                Setup(repository, remote, database, store, work) {
+                    withTokenStore(file, DatabaseViewer(database), keyring = keyring) { it.awaitState() }
+                }.test()
             }
         }
     }
@@ -88,7 +109,7 @@ class LoginRepositoryImplTest {
     fun aGuestBecomesTheViewerOfTheToken() = loginTest {
         remote.enqueueViewer(Result.success(viewer(id = 7)))
 
-        repository.logIn(token.value).getOrThrow()
+        repository.logIn(token.value, NothingToLose).getOrThrow()
 
         assertEquals<List<Call>>(listOf(Call.ViewerOf(token.value, Lane.Now, TestStart)), remote.calls)
         assertEquals(SessionState.LoggedIn(7), store.state.value)
@@ -103,7 +124,7 @@ class LoginRepositoryImplTest {
         database.catalogueDao().upsert(media = listOf(adultMedia))
         remote.enqueueViewer(Result.success(viewer(id = 7).copy(name = "Renamed")))
 
-        repository.logIn(token.value).getOrThrow()
+        repository.logIn(token.value, NothingToLose).getOrThrow()
 
         assertEquals(SessionState.LoggedIn(7), store.state.value)
         assertEquals("Renamed", database.viewerDao().viewer().first()?.name)
@@ -115,22 +136,177 @@ class LoginRepositoryImplTest {
         database.catalogueDao().upsert(media = listOf(adultMedia))
         remote.enqueueViewer(Result.success(viewer(id = 7)))
 
-        repository.logIn(token.value).getOrThrow()
+        repository.logIn(token.value, NothingToLose).getOrThrow()
 
         assertEquals(SessionState.LoggedIn(7), store.state.value)
         assertEquals(7, database.viewerDao().id())
         assertNull(database.catalogueDao().media(adultMedia.id, showAdult = true).first())
+        assertEquals(listOf("cancelRunning", "stopScheduled"), work.calls.map { it.name })
     }
+
+    @Test
+    fun anotherViewersUnsentChangesAreDeletedOnlyOnceTheUserAgrees() = loginTest(storedViewerId = 8) {
+        database.libraryEditWriteDao().upsertPending(listOf(pendingEdit(mediaId = 1), pendingEdit(mediaId = 2)))
+        remote.enqueueViewer(Result.success(viewer(id = 7)))
+        val agrees = CompletableDeferred<Unit>()
+        val asked = mutableListOf<UnsentChanges>()
+        coroutineScope {
+            val login = async {
+                repository.logIn(token.value) {
+                    asked += it
+                    agrees.await()
+                }
+            }
+            delay(1.minutes)
+            assertEquals(listOf(UnsentChanges("Viewer 8", count = 2, "Viewer 7")), asked)
+            assertEquals(2, database.libraryDao().pendingEdits().first().count)
+            assertEquals(SessionState.Lapsed(8), store.state.value)
+
+            agrees.complete(Unit)
+            login.await().getOrThrow()
+        }
+
+        assertEquals(SessionState.LoggedIn(7), store.state.value)
+        assertEquals(7, database.viewerDao().id())
+        assertEquals(0, database.libraryDao().pendingEdits().first().count)
+    }
+
+    @Test
+    fun whoeverDoesNotAgreeKeepsEverythingAndTheNewTokenIsDropped() = loginTest(storedViewerId = 8) {
+        database.libraryEditWriteDao().upsertPending(listOf(pendingEdit(mediaId = 1)))
+        remote.enqueueViewer(Result.success(viewer(id = 7)))
+        coroutineScope {
+            val login = launch { repository.logIn(token.value) { awaitCancellation() } }
+            delay(1.minutes)
+            login.cancelAndJoin()
+        }
+
+        assertEquals(SessionState.Lapsed(8), store.state.value)
+        assertNull(store.current())
+        assertEquals(8, database.viewerDao().id())
+        assertEquals(1, database.libraryDao().pendingEdits().first().count)
+        assertEquals(emptyList(), work.calls)
+    }
+
+    @Test
+    fun theSameViewerKeepsTheirUnsentChangesUnasked() = loginTest(storedViewerId = 7) {
+        database.libraryEditWriteDao().upsertPending(listOf(pendingEdit(mediaId = 1)))
+        remote.enqueueViewer(Result.success(viewer(id = 7)))
+
+        repository.logIn(token.value, NothingToLose).getOrThrow()
+
+        assertEquals(1, database.libraryDao().pendingEdits().first().count)
+    }
+
+    // Logging out
+
+    @Test
+    fun aLogoutLeavesAGuestAndNothingOfTheirs() = loginTest {
+        logInWithData()
+        val sent = remote.calls.size
+
+        repository.logOut()
+
+        assertEquals(SessionState.Guest, store.state.value)
+        assertNull(store.current())
+        assertNull(database.viewerDao().id())
+        assertEquals(0, database.libraryDao().pendingEdits().first().count)
+        assertNull(database.catalogueDao().media(adultMedia.id, showAdult = true).first())
+        assertNull(database.remoteKeyDao().remoteKey(pagedList.label))
+        assertEquals(sent, remote.calls.size, "nothing is sent")
+        // The next start reads the file again.
+        assertEquals(SessionState.Guest, sessionAfterRestart())
+    }
+
+    @Test
+    fun aLogoutEndsTheWorkOfAGuestBeforeItDeletesTheData() = loginTest {
+        logInWithData()
+
+        repository.logOut()
+
+        assertEquals(
+            listOf(
+                RecordedWork.Call("cancelRunning", SessionState.Guest, storedViewerId = 7),
+                RecordedWork.Call("stopScheduled", SessionState.Guest, storedViewerId = 7),
+            ),
+            work.calls,
+        )
+    }
+
+    @Test
+    fun aLogoutDeletesTheTokenInTheKeyring() {
+        val keyring = FakeKeyring()
+        loginTest(keyring = keyring) {
+            logInWithData()
+            assertEquals(token.value, keyring.token)
+
+            repository.logOut()
+
+            assertNull(keyring.token)
+        }
+    }
+
+    @Test
+    fun aLapsedViewerCanLogOut() = loginTest(storedViewerId = 8) {
+        repository.logOut()
+
+        assertEquals(SessionState.Guest, store.state.value)
+        assertNull(database.viewerDao().id())
+    }
+
+    /** The dialog that asked is gone as soon as the Session is a Guest's. */
+    @Test
+    fun aLogoutIsFinishedThoughItsCallerIsGone() = loginTest {
+        logInWithData()
+        work.takes = 1.minutes
+        coroutineScope {
+            val caller = launch { repository.logOut() }
+            delay(1.seconds)
+            caller.cancelAndJoin()
+        }
+
+        assertNull(database.viewerDao().id())
+    }
+
+    @Test
+    fun aLoginDuringALogoutWaitsUntilEverythingIsDeleted() = loginTest {
+        logInWithData()
+        work.takes = 1.minutes
+        remote.enqueueViewer(Result.success(viewer(id = 7)))
+        coroutineScope {
+            launch { repository.logOut() }
+            delay(1.seconds)
+
+            repository.logIn(token.value, NothingToLose).getOrThrow()
+        }
+
+        assertEquals(SessionState.LoggedIn(7), store.state.value)
+        assertEquals(viewer(id = 7), database.viewerDao().viewer().first())
+    }
+
+    private suspend fun Setup.logInWithData() {
+        remote.enqueueViewer(Result.success(viewer(id = 7)))
+        repository.logIn(token.value, NothingToLose).getOrThrow()
+        database.catalogueDao().upsert(media = listOf(adultMedia))
+        database.libraryEditWriteDao().upsertPending(listOf(pendingEdit(mediaId = 1)))
+        database.remoteKeyDao().upsert(pagedList)
+    }
+
+    private fun pendingEdit(mediaId: Int) =
+        PendingEditEntity(mediaId, PendingField.PROGRESS, base = "3", value = "4", editedAt = TestStart)
 
     @Test
     fun aFailedCheckChangesNothing() = loginTest(storedViewerId = 8) {
         for (failure in listOf(AppError.Network(), AppError.NotAnswering(), RefusedToken)) {
             remote.enqueueViewer(Result.failure(failure))
 
-            assertEquals(failure, repository.logIn(token.value).exceptionOrNull())
+            assertEquals(failure, repository.logIn(token.value, NothingToLose).exceptionOrNull())
         }
         remote.enqueueViewer(Result.success(viewer(id = 9)))
-        assertIs<AppError.Unknown>(repository.logIn(token.value).exceptionOrNull(), "AniList names someone else")
+        assertIs<AppError.Unknown>(
+            repository.logIn(token.value, NothingToLose).exceptionOrNull(),
+            "AniList names someone else",
+        )
 
         assertEquals(SessionState.Lapsed(8), store.state.value)
         assertEquals(8, database.viewerDao().id())
@@ -141,7 +317,7 @@ class LoginRepositoryImplTest {
     fun aTokenThatCannotBeGoodIsNotSent() = loginTest {
         val expired = token(viewerId = 7, expiresAt = TestStart - 1.hours)
         for (bad in listOf("not a JWT", expired.value)) {
-            assertIs<AppError.TokenRefused>(repository.logIn(bad).exceptionOrNull(), bad)
+            assertIs<AppError.TokenRefused>(repository.logIn(bad, NothingToLose).exceptionOrNull(), bad)
         }
 
         assertEquals(emptyList(), remote.calls)
@@ -153,7 +329,7 @@ class LoginRepositoryImplTest {
         loginTest(storedViewerId = 8, keyring = FakeKeyring(FakeKeyring.Condition.Locked)) {
             remote.enqueueViewer(Result.success(viewer(id = 7)))
 
-            assertIs<AppError.KeyringLocked>(repository.logIn(token.value).exceptionOrNull())
+            assertIs<AppError.KeyringLocked>(repository.logIn(token.value, NothingToLose).exceptionOrNull())
 
             assertEquals(SessionState.Lapsed(8), store.state.value)
             assertEquals(8, database.viewerDao().id())
