@@ -43,6 +43,7 @@ class ScoreRowTest {
 
     private var state by mutableStateOf<ScoreState?>(null)
     private val picked = mutableListOf<Double?>()
+    private var storesAtOnce = true
     private val pickedSections = mutableListOf<Pair<String, Double>>()
 
     @Test
@@ -145,6 +146,31 @@ class ScoreRowTest {
     }
 
     @Test
+    fun fastPicksAreAllKeptWhileTheyAreStoredOneByOne() = runComposeUiTest {
+        storesAtOnce = false
+        val stored = ScoreState(ScoreFormat.POINT_100, shown = 73.0)
+        show(stored)
+        press(listOf(Key.Tab, Key.Tab, Key.DirectionRight, Key.DirectionRight))
+        state = stored.copy(shown = 74.0)
+        waitForIdle()
+        slider("Score").assert(saysState("75"))
+
+        press(listOf(Key.DirectionRight))
+        assertEquals(listOf<Double?>(74.0, 75.0, 76.0), picked)
+        // Back at the score that is stored, which is a pick too: the 76 is on its way.
+        press(listOf(Key.DirectionLeft, Key.DirectionLeft))
+        assertEquals(74.0, picked.last())
+        state = stored.copy(shown = 76.0)
+        waitForIdle()
+        field("Score").assertTextEquals("74")
+
+        // One that wasn't picked here, from a Sync.
+        state = stored.copy(shown = 20.0)
+        waitForIdle()
+        field("Score").assertTextEquals("20")
+    }
+
+    @Test
     fun aTapOnTheSliderPicksItsStop() = runComposeUiTest {
         show(ScoreState(ScoreFormat.POINT_10, shown = 7.0))
         slider("Score").performTouchInput { click(percentOffset(0.9f, 0.5f)) }
@@ -193,7 +219,7 @@ class ScoreRowTest {
                         state = score,
                         onPick = {
                             picked += it
-                            state = score.copy(shown = it)
+                            if (storesAtOnce) state = score.copy(shown = it)
                         },
                         onPickSection = { name, value -> pickedSections += name to value },
                     )

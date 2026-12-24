@@ -52,7 +52,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * The control of a Score [format], with the score [shown] in it, or null for none. A screen reader calls it [name].
- * [onPick] gets a score that differs from [shown], once a drag, a held key or typing ends. [brief] leaves out the
+ * [onPick] gets each score that differs from the one before, once a drag, a held key or typing ends. [brief] leaves out the
  * "/ 10", where a control above has it.
  */
 @Composable
@@ -63,17 +63,20 @@ internal fun ScoreControl(
     onPick: (Double) -> Unit,
     brief: Boolean = false,
 ) {
+    // The controls count in whole numbers, which are tenths where the format has those.
+    val perPoint = if (format == ScoreFormat.POINT_10_DECIMAL) TENTHS else 1
+    val stored = shown?.let { (it * perPoint).roundToInt() }
+    val picks = remember(format) { ScorePicks(stored) }
+    SideEffect(stored) { picks.onStored(stored) }
+
+    val score = picks.shown
+    val pick: (Int) -> Unit = { if (picks.pick(it)) onPick(it / perPoint.toDouble()) }
     when (format) {
-        ScoreFormat.POINT_100 -> HundredPoints(shown?.roundToInt(), name, onPick = { onPick(it.toDouble()) })
-
-        ScoreFormat.POINT_10_DECIMAL ->
-            TenPointsWithTenths(shown?.toTenths(), name, brief, onPick = { onPick(it / TENTHS.toDouble()) })
-
-        ScoreFormat.POINT_10 -> TenPoints(shown?.roundToInt(), name, onPick = { onPick(it.toDouble()) })
-
-        ScoreFormat.POINT_5 -> Stars(shown?.roundToInt(), onPick = { onPick(it.toDouble()) })
-
-        ScoreFormat.POINT_3 -> Smileys(shown?.roundToInt(), onPick = { onPick(it.toDouble()) })
+        ScoreFormat.POINT_100 -> HundredPoints(score, name, pick)
+        ScoreFormat.POINT_10_DECIMAL -> TenPointsWithTenths(score, name, brief, pick)
+        ScoreFormat.POINT_10 -> TenPoints(score, name, pick)
+        ScoreFormat.POINT_5 -> Stars(score, pick)
+        ScoreFormat.POINT_3 -> Smileys(score, pick)
     }
 }
 
@@ -85,11 +88,13 @@ private fun TenPointsWithTenths(score: Int?, name: String, brief: Boolean, onPic
     SideEffect(score, separator) { text.setTextAndPlaceCursorAtEnd(score.tenthsAsText(separator)) }
 
     // Read when it is needed: what was typed last may not have been drawn yet.
-    fun typed() = text.text.toString().replace(',', '.').toDoubleOrNull()?.toTenths()?.coerceAtMost(MAX_SCORE)
+    fun typed() = text.text.toString().replace(',', '.').toDoubleOrNull()?.let {
+        (it * TENTHS).roundToInt()
+    }?.coerceAtMost(MAX_SCORE)
 
     fun pick(value: Int) {
         text.setTextAndPlaceCursorAtEnd(value.takeIf { it > 0 }.tenthsAsText(separator))
-        if (value != (score ?: 0)) onPick(value)
+        onPick(value)
     }
 
     @Composable
@@ -131,7 +136,7 @@ private fun Stars(score: Int?, onPick: (Int) -> Unit) {
             Option(
                 hint = pluralStringResource(Res.plurals.stars, star, star),
                 selected = star == score,
-                onClick = { if (star != score) onPick(star) },
+                onClick = { onPick(star) },
                 size = DpSize(48.dp, 48.dp),
             ) {
                 val filled = star <= (score ?: 0)
@@ -156,7 +161,7 @@ private fun Smileys(score: Int?, onPick: (Int) -> Unit) {
             Option(
                 hint = stringResource(word),
                 selected = selected,
-                onClick = { if (!selected) onPick(smiley) },
+                onClick = { onPick(smiley) },
                 size = DpSize(64.dp, 52.dp),
                 shape = MaterialTheme.shapes.large,
                 color = if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
@@ -206,8 +211,6 @@ private fun Int?.tenthsAsText(separator: String): String = when {
     this % TENTHS == 0 -> (this / TENTHS).toString()
     else -> "${this / TENTHS}$separator${this % TENTHS}"
 }
-
-private fun Double.toTenths(): Int = (this * TENTHS).roundToInt()
 
 private val StarSize = 28.dp
 private val SmileySize = 32.dp

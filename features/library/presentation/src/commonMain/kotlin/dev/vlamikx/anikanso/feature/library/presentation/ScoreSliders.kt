@@ -47,7 +47,7 @@ internal fun HundredPoints(score: Int?, name: String, onPick: (Int) -> Unit) {
 
     fun pick(value: Int) {
         text.setTextAndPlaceCursorAtEnd(value.takeIf { it > 0 }.asText())
-        if (value != (score ?: 0)) onPick(value)
+        onPick(value)
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
@@ -72,8 +72,8 @@ internal fun HundredPoints(score: Int?, name: String, onPick: (Int) -> Unit) {
 /** A slider that stops at 1 to 10, beside the number it is at. */
 @Composable
 internal fun TenPoints(score: Int?, name: String, onPick: (Int) -> Unit) {
-    // Until the score is stored, or the same as before.
-    var slid by remember(score) { mutableStateOf<Int?>(null) }
+    // While it is on its way.
+    var slid by remember { mutableStateOf<Int?>(null) }
     val shown = slid ?: score
     Row(
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
@@ -92,8 +92,8 @@ internal fun TenPoints(score: Int?, name: String, onPick: (Int) -> Unit) {
             name = name,
             onSlide = { slid = it },
             onPick = {
-                slid = it
-                if (it != score) onPick(it)
+                slid = null
+                onPick(it)
             },
         )
     }
