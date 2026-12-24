@@ -311,10 +311,10 @@ The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` aga
 
 ## AF-RELEASE-06
 
-The packaged desktop app, started with `--smoke-test` on a virtual display, draws Home and exits with code 0. With `--smoke-test=live`, it also loads Discover's first Chart from AniList.
+The packaged desktop app, started with `--smoke-test` on a virtual display, draws Home and exits with code 0, with its AOT cache in use. With `--smoke-test=live`, it also loads Discover's first Chart from AniList. In a release, it starts from the unpacked `.deb`, `.rpm` and `.tar.gz` too.
 
-- Fix: read the app's output for the error; for a missing java.* or jdk.* class, add the module that `:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt.
-- Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify` and in `ciRelease`.
+- Fix: read the app's output for the error; for a missing java.* or jdk.* class, add the module that `:app:desktop:suggestRuntimeModules` lists to RUNTIME_MODULES in DesktopPackaging.kt; for an AOT cache that can't be used, build the package again and find what changed its files or their timestamps.
+- Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `verify` and in `ciRelease`, and `checkDesktopPackages` (`scripts/ci/desktop-packages.sh`), in `ciRelease`.
 - Why: [adr/0049-desktop-testing.md](adr/0049-desktop-testing.md)
 
 ## AF-RELEASE-07
@@ -340,6 +340,14 @@ AniList's live schema accepts every AniList operation and fragment.
 - Fix: add a row for it to the table, with what the app needs it for.
 - Checked by: `checkPermissions` in `:app:android`, on the release variant's merged manifest.
 - Why: [adr/0018-no-telemetry.md](adr/0018-no-telemetry.md)
+
+## AF-RELEASE-10
+
+The packaged desktop app of a release draws Home within 1.5 s of its start, as the median of five starts.
+
+- Fix: compare the job summaries of earlier runs to find the change that made the start slower, and make it faster; when only this run is slow, run it again.
+- Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `ciRelease`; in `verify` it only writes the time to the job summary.
+- Why: [adr/0077-performance-budget.md](adr/0077-performance-budget.md)
 
 ## AF-CI-01
 

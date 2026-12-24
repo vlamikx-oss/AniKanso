@@ -13,7 +13,8 @@ A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.de
    Commits since the last tag. Read the store file: the stores show at most 500 characters, so the script keeps the
    first lines that fit. Shorten or reword it by hand if you like; it's a plain file.
 3. Commit with `chore(release): <versionName>` (git-cliff leaves this commit out), and tag it `v<versionName>`.
-4. Try it locally with the signing variables set: `./gradlew ciRelease`.
+4. Try it locally with the signing variables set: `./gradlew ciRelease`. It needs a display (see
+   [Desktop packages](#desktop-packages)).
 5. Push the commit and the tag. The tag starts `.github/workflows/release.yml`, which first runs the smoke test on an
    emulator (below), then `ciRelease` with the signing secrets, attests the files' build provenance, and creates the
    GitHub Release with git-cliff's notes for the version (`scripts/ci/publish-release.sh`). docs/CI.md lists the
@@ -64,6 +65,21 @@ packaging uses `JAVA_HOME` instead, if that is a full JDK 25 or newer. Otherwise
 `'jpackage' is missing` and names the JDK: set `JAVA_HOME` to a JDK 25. Building the `.deb` needs `dpkg-deb` and
 `fakeroot`, the `.rpm` needs `rpmbuild`; each package task fails without its tool, the app folder and `.tar.gz` don't.
 
+**AOT cache.** The app folder holds `lib/app/app.aot`, a cache of the classes that a start loads, already linked, so the
+app opens faster (ADR-0077). Packaging makes it: it starts the packaged app once, with
+`compose.aot.training-run`, which the app treats as `--smoke-test`. That start uses empty temporary folders, sends no
+request and ends once Home is drawn.
+
+- **Packaging locally needs a display.** In a desktop session the window opens for a moment. Without one, on a server
+  or in a container, put the tasks behind `scripts/ci/gradle-with-display.sh`, as CI does:
+  `scripts/ci/gradle-with-display.sh ciAssemble`. It needs `xvfb-run` and `dbus-run-session`.
+- **The cache fits only the files it was made with.** The JVM refuses it when a JAR or its timestamp isn't the one of
+  the training run, and the app then starts without it, only slower. So copy an app folder with its timestamps
+  (`cp -a`).
+- **Every packaged file is dated 2020-01-01.** `jpackage` copies the app folder into the `.deb` and the `.rpm` with new
+  timestamps. So packaging gives all files that one date before the training run, and has `dpkg-deb` and `rpmbuild` set
+  it again, through `SOURCE_DATE_EPOCH`. The `.tar.gz` keeps the timestamps as they are.
+
 **Installing.** `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm` puts the app in `/opt/anikanso`
 and `AniKanso` in the launcher. The `.rpm` doesn't list the X11 libraries the app needs, which every desktop has; on
 a minimal system, install `libXi libXtst libXrender libXext libX11 fontconfig freetype mesa-libGL` (ADR-0045).
@@ -76,15 +92,22 @@ printf '[Desktop Entry]\nType=Application\nName=AniKanso\nExec=%s/AniKanso/bin/A
     "$PWD" "$PWD" >~/.local/share/applications/anikanso.desktop
 ```
 
-**Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it twice under `xvfb-run`
-(`scripts/ci/desktop-smoke.sh`), each time with empty data, config and cache folders under `app/desktop/build/smoke/`:
+**Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it six times under `xvfb-run`
+(`scripts/ci/desktop-smoke.sh`), each time with empty data, config and cache folders under `app/desktop/build/smoke/`,
+and with `-XX:AOTMode=on`, so an AOT cache that the JVM refuses fails the start:
 
-- With `--smoke-test`, the app prints how long it took to draw Home and exits. It sends no request.
-- With `--smoke-test=live`, it then loads Discover's first Chart from AniList before it exits, which tries the bundled
-  runtime's TLS. While AniList isn't answering, this start is skipped with a warning, as the Android smoke test is.
+- Five times with `--smoke-test`: the app prints how long it took to draw Home and exits. It sends no request. The
+  median goes to the job summary. In `ciRelease`, a median over 1.5 s fails with `[AF-RELEASE-10]`; elsewhere it fails
+  nothing, because shared runners vary by about a third.
+- Once with `--smoke-test=live`: it then loads Discover's first Chart from AniList before it exits, which tries the
+  bundled runtime's TLS. While AniList isn't answering, this start is skipped with a warning, as the Android smoke
+  test is.
   `ciRelease` runs the task too, and never skips it.
 
-Anything else fails with `[AF-RELEASE-06]` and the app's output: most often a Java module missing from the bundled
+`ciRelease` also starts the app once from each of the three packages, unpacked (`checkDesktopPackages`,
+`scripts/ci/desktop-packages.sh`), to prove that the cache works there. It needs `dpkg-deb`, `rpm2cpio` and `cpio`.
+
+Any other failure prints `[AF-RELEASE-06]` and the app's output: most often a Java module missing from the bundled
 runtime, which only the packaged app shows. Run
 `./gradlew :app:desktop:suggestRuntimeModules` after adding a library, and add what it lists to `RUNTIME_MODULES` in
 `DesktopPackaging.kt`. It needs `dbus-run-session`, for a D-Bus session of its own.

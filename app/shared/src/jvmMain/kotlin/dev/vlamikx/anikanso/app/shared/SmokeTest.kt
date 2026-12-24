@@ -3,10 +3,15 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import kotlinx.coroutines.flow.first
+import java.io.IOException
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.deleteRecursively
 import kotlin.time.Duration
 
 /** What a start of the packaged app by `scripts/ci/desktop-smoke.sh` checks before the app exits by itself. */
@@ -19,6 +24,25 @@ enum class SmokeTest {
      * shipped, with its TLS, its HTTP client and the parsing of the answer (ADR-0077).
      */
     Live,
+}
+
+/**
+ * Empty folders for one start of the app, as a new user's, which are deleted when the process exits. The start that
+ * trains the AOT cache gets them, because nothing outside the app can give it folders of its own (ADR-0077).
+ */
+@OptIn(ExperimentalPathApi::class)
+fun throwawayAppDirs(): AppDirs {
+    val root = createTempDirectory("anikanso-")
+    Runtime.getRuntime().addShutdownHook(
+        Thread {
+            try {
+                root.deleteRecursively()
+            } catch (_: IOException) {
+                // Windows keeps files that are still open. A few left in the temporary folder must not fail the exit.
+            }
+        },
+    )
+    return AppDirs(data = root.resolve("data"), config = root.resolve("config"), cache = root.resolve("cache"))
 }
 
 /** The line every smoke test prints once Home is drawn. `scripts/ci/desktop-smoke.sh` looks for it: change both. */

@@ -52,11 +52,12 @@ jobs:
       - run: scripts/ci/release-keystore.sh
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-      # The desktop smoke test in `ciRelease` runs in a D-Bus session.
+      # The desktop app is started while it is packaged and tested, in a D-Bus session. The .rpm is unpacked with cpio.
       - run: scripts/ci/install-keyring.sh
       # Checks the tag against version.properties, then writes build/release/android/ and build/release/desktop/. The
       # desktop packages need fakeroot and rpm, which the runner has, and bundle the runtime of the JDK above (S15).
-      - run: ./gradlew ciRelease
+      # The virtual display is for the training run of the desktop's AOT cache.
+      - run: scripts/ci/gradle-with-display.sh ciRelease
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlin.io.path.listDirectoryEntries
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,6 +37,15 @@ class SmokeTestTest {
     fun `the lines are the ones the script looks for`() {
         assertEquals("anikanso: smoke test: Home drawn in 812 ms", homeDrawnLine(812.milliseconds))
         assertEquals("anikanso: smoke test: the first Chart loaded with 15 titles", chartLoadedLine(15))
+    }
+
+    @Test
+    fun `each training start gets empty folders of its own`() {
+        val first = throwawayAppDirs()
+        val second = throwawayAppDirs()
+
+        assertEquals(6, listOf(first, second).flatMap { listOf(it.data, it.config, it.cache) }.distinct().size)
+        assertTrue(first.data.parent.listDirectoryEntries().isEmpty())
     }
 
     @Test
