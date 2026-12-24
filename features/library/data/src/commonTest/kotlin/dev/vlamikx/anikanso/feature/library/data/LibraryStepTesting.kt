@@ -8,7 +8,9 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
+import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
@@ -33,6 +35,7 @@ internal class StepTest(
     val database: AppDatabase,
     val pendingEdits: PendingEditStore,
     val actions: LibraryEntryActionsImpl,
+    val outbox: LibraryOutboxImpl,
 ) {
     fun answerChunk(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
         remote.enqueueChunk(Result.success(LibraryChunk(entries.toList(), hasNext)))
@@ -42,6 +45,28 @@ internal class StepTest(
 
     suspend fun storedEntry(mediaId: Int): LibraryEntryEntity =
         checkNotNull(database.libraryEditWriteDao().entry(mediaId)) { "$mediaId isn't stored." }.entry
+
+    /** AniList has these entries when the Outbox looks. */
+    fun answerEntriesOf(vararg entries: RemoteLibraryEntry) = remote.enqueueEntriesOf(
+        Result.success(FoundEntries(entries.toList(), entries.map { it.entry.mediaId }.toSet())),
+    )
+
+    /** The base and the value of each pending field. */
+    suspend fun pendingEdit(mediaId: Int): Map<PendingField, Pair<String?, String>> =
+        database.libraryEditWriteDao().pending(mediaId).associate { it.field to (it.base to it.value) }
+
+    /** Edits the entry, as the edit sheet does. */
+    suspend fun edit(mediaId: Int, change: LibraryEntryEntity.() -> LibraryEntryEntity) {
+        val lists = database.libraryEditWriteDao().customLists(mediaId).toSet()
+        pendingEdits.save(EditableEntry(storedEntry(mediaId).change(), lists))
+    }
+
+    /** Adds an entry that AniList doesn't have. */
+    suspend fun add(mediaId: Int, status: MediaListStatus = MediaListStatus.PLANNING) {
+        val media = libraryEntry(mediaId).media
+        database.catalogueDao().upsert(media = listOf(media))
+        pendingEdits.add(newEntry(mediaId, status), media)
+    }
 
     /** Runs a Sync that finds these anime and no manga. */
     suspend fun fetchAll(vararg anime: RemoteLibraryEntry) {
@@ -53,7 +78,8 @@ internal class StepTest(
 
 internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTest {
     val clock = testClock()
-    val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+    val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+    val database = inMemoryAppDatabase(dispatchers)
     val remote = ScriptedLibraryRemoteDataSource(clock)
     val store = LibraryStore(database)
     val step = LibrarySyncStep(
@@ -66,7 +92,9 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
         database.viewerWriteDao().replace(viewer(id = 7))
         val pendingEdits = PendingEditStore(database, clock)
         val actions = LibraryEntryActionsImpl(database, pendingEdits, clock, TestTimeZoneProvider)
-        StepTest(step, remote, database, pendingEdits, actions).test()
+        val sender = OutboxSender(remote, SentEditStore(database, store, pendingEdits, clock))
+        val outbox = LibraryOutboxImpl(database, sender, dispatchers)
+        StepTest(step, remote, database, pendingEdits, actions, outbox).test()
     } finally {
         database.close()
     }

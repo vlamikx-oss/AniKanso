@@ -130,14 +130,20 @@ class LibraryDaoTest {
     @Test
     fun anEntryHasOnePendingEditHoweverManyFieldsItChanged() = runLibraryTest { database ->
         val dao = database.libraryDao()
-        assertEquals(PendingEditCount(count = 0, oldestEditedAt = null), dao.pendingEdits().first())
+        assertEquals(
+            PendingEditCount(count = 0, oldestEditedAt = null, lastEditedAt = null),
+            dao.pendingEdits().first(),
+        )
 
         val later = TestStart + 1.minutes
         val status = testPendingEdit.copy(field = PendingField.STATUS, value = "\"COMPLETED\"", editedAt = later)
         val deleted = PendingEditEntity(mediaId = 2, PendingField.DELETED, base = "{}", value = "true", later)
         database.libraryEditWriteDao().upsertPending(listOf(status, testPendingEdit, deleted))
 
-        assertEquals(PendingEditCount(count = 2, oldestEditedAt = TestStart), dao.pendingEdits().first())
+        assertEquals(
+            PendingEditCount(count = 2, oldestEditedAt = TestStart, lastEditedAt = later),
+            dao.pendingEdits().first(),
+        )
     }
 
     private fun List<LibraryEntryWithMedia>.ids(): Set<Int> = map { it.entry.mediaId }.toSet()

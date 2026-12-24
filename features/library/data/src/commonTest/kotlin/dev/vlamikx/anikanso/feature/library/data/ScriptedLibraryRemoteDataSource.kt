@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.library.data
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaType
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
@@ -20,6 +21,8 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
     private val chunkAnswers = ArrayDeque<Result<LibraryChunk>>()
     private val entriesOfAnswers = ArrayDeque<Result<FoundEntries>>()
     private val pageAnswers = ArrayDeque<Result<LibraryPage>>()
+    private val saveAnswers = ArrayDeque<Result<RemoteLibraryEntry>>()
+    private val deleteAnswers = ArrayDeque<Result<Unit>>()
     private val recorded = mutableListOf<Call>()
 
     /** How long every answer takes. */
@@ -43,11 +46,23 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         pageAnswers += answer
     }
 
+    /** Queues [answer] for the next call of [save] that has none yet. */
+    fun enqueueSave(answer: Result<RemoteLibraryEntry>) {
+        saveAnswers += answer
+    }
+
+    /** Queues [answer] for the next call of [delete] that has none yet. */
+    fun enqueueDelete(answer: Result<Unit>) {
+        deleteAnswers += answer
+    }
+
     /** Forgets the answers that no call took. */
     fun dropAnswers() {
         chunkAnswers.clear()
         entriesOfAnswers.clear()
         pageAnswers.clear()
+        saveAnswers.clear()
+        deleteAnswers.clear()
     }
 
     override suspend fun chunk(viewerId: Int, type: MediaType, chunk: Int, lane: Lane): Result<LibraryChunk> {
@@ -68,6 +83,19 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         return checkNotNull(pageAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
+    override suspend fun save(edit: EntrySave, lane: Lane): Result<RemoteLibraryEntry> {
+        val values = EntryFields.filter { it.key in edit.fields }.associate { it.key to it.read(edit.entry) }
+        recorded += Call.Save(edit.entryId, edit.entry.entry.mediaId, values, lane, clock.now())
+        delay(answersAfter)
+        return checkNotNull(saveAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+    }
+
+    override suspend fun delete(entryId: Int, lane: Lane): Result<Unit> {
+        recorded += Call.Delete(entryId, lane, clock.now())
+        delay(answersAfter)
+        return checkNotNull(deleteAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+    }
+
     /** One call: which method, with what, and when by the test clock. */
     sealed interface Call {
         data class Chunk(val viewerId: Int, val type: MediaType, val chunk: Int, val lane: Lane, val at: Instant) : Call
@@ -75,6 +103,17 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         data class EntriesOf(val viewerId: Int, val mediaIds: List<Int>, val lane: Lane, val at: Instant) : Call
 
         data class Page(val viewerId: Int, val page: Int, val lane: Lane, val at: Instant) : Call
+
+        /** [fields] is what is sent of the entry, as JSON. */
+        data class Save(
+            val entryId: Int?,
+            val mediaId: Int,
+            val fields: Map<PendingField, String>,
+            val lane: Lane,
+            val at: Instant,
+        ) : Call
+
+        data class Delete(val entryId: Int, val lane: Lane, val at: Instant) : Call
     }
 
     companion object {
