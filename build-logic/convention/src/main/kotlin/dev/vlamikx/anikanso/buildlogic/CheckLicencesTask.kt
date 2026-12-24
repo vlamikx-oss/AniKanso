@@ -139,7 +139,8 @@ internal fun noticeViolations(
         AgentRule.BUILD_03.message(
             what = "the library $library has no copyright notice, which its licence asks for",
             where = "${textsFolder.substringBeforeLast('/')}/$NOTICES_FILE",
-            fix = "copy the notice from the licence in the library's artifact or repository, never from memory, and add " +
+            fix =
+            "copy the notice from the licence in the library's artifact or repository, never from memory, and add " +
                 "it there with its source; when that licence states none, the notice is null",
         )
     }
