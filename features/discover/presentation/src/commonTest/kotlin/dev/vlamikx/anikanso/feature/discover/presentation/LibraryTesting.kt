@@ -8,7 +8,9 @@ import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
+import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
+import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 
@@ -17,11 +19,13 @@ internal fun TestScope.libraryOf(
     repository: FakeDiscoverRepository,
     session: Session = FakeSession(),
     actions: LibraryEntryActions = FakeLibraryEntryActions(),
+    outbox: LibraryOutbox = FakeLibraryOutbox(),
     messages: AppMessages = AppMessages {},
 ) = DiscoverLibrary(
     session,
     repository,
     actions,
+    outbox,
     messages,
     TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
 )

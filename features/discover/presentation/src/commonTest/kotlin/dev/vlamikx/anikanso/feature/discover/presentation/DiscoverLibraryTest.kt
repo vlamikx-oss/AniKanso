@@ -7,6 +7,7 @@ import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaSeason
+import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.SessionState
@@ -21,8 +22,11 @@ import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.added_to_planning
+import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
+import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions.Removal
+import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +43,7 @@ class DiscoverLibraryTest {
     private val repository = FakeDiscoverRepository()
     private val settings = FakeDeviceSettings()
     private val actions = FakeLibraryEntryActions()
+    private val outbox = FakeLibraryOutbox()
     private val session = FakeSession()
     private val posted = mutableListOf<AppMessage>()
 
@@ -74,6 +79,25 @@ class DiscoverLibraryTest {
         runCurrent()
         assertEquals(listOf<Removal>(Removal.Removed(1, undoable = false)), actions.removals)
     }
+
+    /** Then the entry isn't the one that was added, and the Outbox says so itself. */
+    @Test
+    fun theUndoIsNoLongerOfferedOnceAniListTurnsOutToHaveTheTitle() = runViewModelTest {
+        library().addToPlanning(mediaId = 1, title = "Title 1")
+        runCurrent()
+        val offer = checkNotNull(posted.single().owner)
+
+        outbox.events.emit(alreadyThere(mediaId = 2))
+        runCurrent()
+        assertEquals(true, offer.isActive)
+
+        outbox.events.emit(alreadyThere(mediaId = 1))
+        runCurrent()
+        assertEquals(false, offer.isActive)
+    }
+
+    private fun alreadyThere(mediaId: Int) =
+        OutboxEvent.AlreadyThere(mediaId, MediaTitle("Title", english = null, native = null), object : SetAside {})
 
     /** Undo would take out an entry that this didn't add. */
     @Test
@@ -127,5 +151,5 @@ class DiscoverLibraryTest {
         assertEquals(listOf(2 to MediaListStatus.PLANNING), actions.added.drop(before))
     }
 
-    private fun TestScope.library() = libraryOf(repository, session, actions) { posted += it }
+    private fun TestScope.library() = libraryOf(repository, session, actions, outbox) { posted += it }
 }
