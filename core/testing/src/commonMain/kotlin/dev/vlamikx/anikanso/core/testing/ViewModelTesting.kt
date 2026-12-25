@@ -34,10 +34,13 @@ import kotlinx.coroutines.test.setMain
 // Replacing the main dispatcher is how every coroutine test of a ViewModel works. The API has been experimental
 // since kotlinx-coroutines 1.6 and is kept inside this module.
 @OptIn(ExperimentalCoroutinesApi::class)
-fun runViewModelTest(testBody: suspend TestScope.() -> Unit): TestResult = runTest {
-    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+fun runViewModelTest(testBody: suspend TestScope.() -> Unit): TestResult {
+    // Around `runTest`, not inside it: after the body, `runTest` still runs what the ViewModels have left to do. With the
+    // main dispatcher already put back, that work would go on in the platform's main thread, during the next test.
+    Dispatchers.setMain(StandardTestDispatcher())
     try {
-        testBody()
+        // It takes its scheduler from the main dispatcher.
+        return runTest(testBody = testBody)
     } finally {
         Dispatchers.resetMain()
     }
