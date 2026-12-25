@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.app.shared
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -38,6 +39,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.navigation3.runtime.NavKey
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
@@ -243,6 +246,40 @@ class AppNavigationTest {
 
         goBack()
         awaitScreen("discover-screen")
+    }
+
+    @Test
+    fun `Ctrl and F searches the Library, and going back leaves the search before the screen`() = runComposeUiTest {
+        val graph = sampleGraph()
+        val escape = DirectNavigationEventInput()
+        setContent {
+            val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+            DisposableEffect(dispatcher) {
+                dispatcher?.addInput(escape)
+                onDispose { dispatcher?.removeInput(escape) }
+            }
+            App(graph)
+        }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-library").performClick()
+        awaitScreen("library-screen")
+        // Nothing else fetches the Library here.
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+        onNodeWithTag("library-search-field").assertIsFocused().performTextInput("zzz")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithText("No anime matches ‘zzz’").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // As the desktop's window does on Escape, and Android on back.
+        runOnIdle { escape.backCompleted() }
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("library-search-field").fetchSemanticsNodes().isEmpty()
+        }
+        awaitScreen("library-screen")
+        runOnIdle { escape.backCompleted() }
+        awaitScreen("home-screen")
     }
 
     @Test
