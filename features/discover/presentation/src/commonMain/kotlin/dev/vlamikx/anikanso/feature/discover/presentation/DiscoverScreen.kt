@@ -80,7 +80,9 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
                     LandingRowItem(
                         shown = shown,
                         onRetry = { onEvent(DiscoverEvent.Retry(shown.row)) },
+                        library = state.library,
                         onSeeAll = { onEvent(DiscoverEvent.SeeAllClicked(shown.row)) },
+                        onMenu = onEvent,
                     )
                 }
             }
@@ -155,10 +157,14 @@ internal fun DiscoverFailedPreview() {
 
 /** Every row of [type], in the state of the first one: they load at the same time, and an outage fails them all. */
 @Composable
-private fun DiscoverPreview(content: RowContent, type: MediaType = MediaType.ANIME) {
+internal fun DiscoverPreview(content: RowContent, type: MediaType = MediaType.ANIME, library: ViewerLibrary? = null) {
     AniKansoPreview {
         DiscoverScreen(
-            state = DiscoverState(type, LandingRow.of(type).map { ShownRow(it, content) }.toImmutableList()),
+            state = DiscoverState(
+                type = type,
+                rows = LandingRow.of(type).map { ShownRow(it, content) }.toImmutableList(),
+                library = library,
+            ),
             onEvent = {},
         )
     }

@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.discover.domain
 import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
@@ -28,6 +29,9 @@ interface DiscoverRepository {
 
     /** The language to show the names of characters and staff in: the Viewer's, or a Guest's. */
     val staffNameLanguage: Flow<StaffNameLanguage>
+
+    /** The status of each title in the Viewer's Library, by the id of its media. A Guest has none. */
+    val libraryStatuses: Flow<Map<Int, MediaListStatus>>
 
     /**
      * The titles of [row], in order. What is stored shows at once, and a collection fetches the first page of the list

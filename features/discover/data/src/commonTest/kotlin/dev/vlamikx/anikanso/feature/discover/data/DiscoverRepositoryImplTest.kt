@@ -10,6 +10,9 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
+import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
+import dev.vlamikx.anikanso.core.database.LibraryEntryRows
+import dev.vlamikx.anikanso.core.database.LibraryMediaEntity
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.datastore.Setting
@@ -18,6 +21,7 @@ import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
@@ -40,6 +44,7 @@ import dev.vlamikx.anikanso.feature.discover.data.ScriptedDiscoverRemoteDataSour
 import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
@@ -152,6 +157,20 @@ class DiscoverRepositoryImplTest {
 
         assertEquals(TitleLanguage.NATIVE, assertIs<Cached.Content<RowTitles>>(settledRow()).value.titleLanguage)
         assertEquals(1, remote.calls.size)
+    }
+
+    @Test
+    fun theStatusesAreThoseOfTheLibraryByTheirMedia() = runRepositoryTest {
+        assertEquals(emptyMap(), repository.libraryStatuses.first())
+
+        database.libraryWriteDao().upsert(
+            listOf(libraryRows(1, MediaListStatus.PLANNING), libraryRows(2, MediaListStatus.CURRENT)),
+        )
+
+        assertEquals(
+            mapOf(1 to MediaListStatus.PLANNING, 2 to MediaListStatus.CURRENT),
+            repository.libraryStatuses.first(),
+        )
     }
 
     @Test
@@ -512,6 +531,8 @@ class DiscoverRepositoryImplTest {
             SearchFilters(excludedGenres = setOf("Drama")) to "genre_not=Drama|sort=POPULARITY",
             SearchFilters(excludedTags = setOf("Food")) to "sort=POPULARITY|tag_not=Food",
             SearchFilters(country = Country.TAIWAN) to "country=TW|sort=POPULARITY",
+            SearchFilters(library = LibraryFilter.ONLY) to "library=ONLY|sort=POPULARITY",
+            SearchFilters(library = LibraryFilter.HIDE) to "library=HIDE|sort=POPULARITY",
             SearchFilters(
                 formats = setOf(MediaFormat.TV),
                 statuses = setOf(MediaStatus.FINISHED),
@@ -811,6 +832,35 @@ private val thisSeason = Season(MediaSeason.WINTER, 2026)
 
 /** More steps than a list takes to be replaced on the test's dispatcher. */
 private const val STEPS_TO_SETTLE = 1_000
+
+/** What the Library has about an entry with no more than a [status]. */
+private fun libraryRows(mediaId: Int, status: MediaListStatus) = LibraryEntryRows(
+    entry = LibraryEntryEntity(
+        mediaId = mediaId,
+        entryId = null,
+        status = status,
+        scoreRaw = 0,
+        progress = 0,
+        progressVolumes = 0,
+        rewatches = 0,
+        priority = 0,
+        private = false,
+        notes = null,
+        hiddenFromStatusLists = false,
+        advancedScores = emptyMap(),
+        startedYear = null,
+        startedMonth = null,
+        startedDay = null,
+        completedYear = null,
+        completedMonth = null,
+        completedDay = null,
+        createdAt = null,
+        updatedAt = null,
+    ),
+    media = LibraryMediaEntity(mediaId, synonyms = emptyList(), searchText = ""),
+    genres = emptySet(),
+    customLists = emptySet(),
+)
 
 private val viewer = ViewerEntity(
     id = 1,

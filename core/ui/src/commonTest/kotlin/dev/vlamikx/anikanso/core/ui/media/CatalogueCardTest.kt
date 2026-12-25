@@ -8,21 +8,26 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -91,6 +96,41 @@ class CatalogueCardTest {
 
         assertEquals(listOf("#7", "Lantern"), texts("Lantern").take(2))
         assertEquals(listOf("#100", "Tomoshibi"), texts("Tomoshibi").take(2))
+    }
+
+    @Test
+    fun theStatusComesLastInTheWordOfItsType() = runComposeUiTest {
+        setContent {
+            AniKansoPreview {
+                for (layout in ListLayout.entries) {
+                    CatalogueCard(anime, titleLanguage = null, layout, status = MediaListStatus.CURRENT)
+                }
+                MediaPoster(anime.copy(type = MediaType.MANGA), titleLanguage = null, status = MediaListStatus.CURRENT)
+            }
+        }
+
+        val cards = onAllNodes(hasText("Watching"))
+        cards.assertCountEquals(2)
+        for (card in cards.fetchSemanticsNodes()) {
+            assertEquals("Watching", card.config[SemanticsProperties.Text].last().text)
+        }
+        // The poster says it all in its name, wherever the window cuts it off.
+        onNodeWithContentDescription("Tomoshibi, Average score: 85%, Reading").assertExists()
+    }
+
+    /** Until there is something to open, a click opens the menu. */
+    @Test
+    fun withOnlyAMenuAClickOpensIt() = runComposeUiTest {
+        var picks = 0
+        val menu = persistentListOf(ContextMenuItem("Edit") { picks++ })
+        setContent {
+            AniKansoPreview { CatalogueCard(anime, titleLanguage = null, ListLayout.Compact, contextMenu = menu) }
+        }
+
+        onNodeWithText("Tomoshibi").performClick()
+        onNodeWithText("Edit").performClick()
+
+        assertEquals(1, picks)
     }
 
     @Test

@@ -17,13 +17,14 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * What Discover's landing shows: the [rows] of [type]. There are none until the type has been read from the settings
- * file, which is quick. [refreshing] is while someone waits for newer rows.
+ * file, which is quick. [refreshing] is while someone waits for newer rows. [library] is null for a Guest.
  */
 @Immutable
 internal data class DiscoverState(
     val type: MediaType? = null,
     val rows: ImmutableList<ShownRow> = persistentListOf(),
     val refreshing: Boolean = false,
+    val library: ViewerLibrary? = null,
 )
 
 /** One [row] and what it shows. Each row loads and fails on its own. */

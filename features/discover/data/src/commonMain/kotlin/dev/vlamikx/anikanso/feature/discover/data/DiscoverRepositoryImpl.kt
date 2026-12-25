@@ -27,6 +27,7 @@ import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.datastore.Setting
 import dev.vlamikx.anikanso.core.datastore.SettingsStore
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SearchType
@@ -81,6 +82,10 @@ internal class DiscoverRepositoryImpl(
 
     override val staffNameLanguage: Flow<StaffNameLanguage> =
         options.map { it.staffNameLanguage }.distinctUntilChanged()
+
+    override val libraryStatuses: Flow<Map<Int, MediaListStatus>> = database.libraryDao().statuses()
+        .map { entries -> entries.associate { it.mediaId to it.status } }
+        .distinctUntilChanged()
 
     override val shownType: Flow<MediaType> = settings.value(ShownType)
 
@@ -276,6 +281,7 @@ private fun MediaSearch.label(showAdult: Boolean): String = pagedListLabel(
         "tag" to filters.tags,
         "tag_not" to filters.excludedTags,
         "country" to listOfNotNull(filters.country?.code),
+        "library" to listOfNotNull(filters.library?.name),
         "sort" to listOf(order.name),
     ),
 )

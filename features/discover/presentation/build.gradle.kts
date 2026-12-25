@@ -10,11 +10,17 @@ kotlin {
         commonMain.dependencies {
             // The name of the "Retry" button.
             implementation(project(":core:resources"))
+            // Whether there is a Viewer, whose Library the lists show.
+            implementation(project(":features:auth:api"))
+            // "Edit entry" and "Add to Planning".
+            implementation(project(":features:library:api"))
             // The list layout that a Chart is shown in.
             implementation(project(":features:settings:api"))
             implementation(libs.paging.compose)
         }
         commonTest.dependencies {
+            implementation(project(":features:auth:testing"))
+            implementation(project(":features:library:testing"))
             implementation(project(":features:settings:testing"))
         }
     }

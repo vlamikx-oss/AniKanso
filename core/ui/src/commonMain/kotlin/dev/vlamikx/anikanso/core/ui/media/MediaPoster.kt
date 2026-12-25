@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
@@ -34,24 +35,32 @@ import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.average_score
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_percent
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * A title as a poster, for a row that scrolls sideways: the cover, with AniList's average score on it when there is one,
  * and two lines for the title, which is in [titleLanguage], or in a Guest's when that is null.
  *
- * Without [onClick] the poster does nothing, but the keyboard still reaches it, so that it can walk along the row.
+ * [status] is the one in the Viewer's Library, and shows as a word on the cover. [contextMenu] is what the poster offers
+ * besides.
+ *
+ * Without [onClick] and a menu the poster does nothing, but the keyboard still reaches it, so that it can walk along the row.
  */
 @Composable
 fun MediaPoster(
     media: MediaCard,
     titleLanguage: TitleLanguage?,
     modifier: Modifier = Modifier,
+    status: MediaListStatus? = null,
+    contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     onClick: (() -> Unit)? = null,
 ) {
     // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
@@ -60,16 +69,27 @@ fun MediaPoster(
         media.weightedScore?.let {
             stringResource(Res.string.average_score, stringResource(Res.string.score_percent, it))
         },
+        status?.let { stringResource(it.label(media.type)) },
     ).joinToString()
-    OpenableArea(onClick, modifier.semantics { contentDescription = name }) { Poster(media, titleLanguage) }
+    OpenableArea(onClick, modifier.semantics { contentDescription = name }, contextMenu) {
+        Poster(media, titleLanguage, status)
+    }
 }
 
 @Composable
-private fun Poster(media: MediaCard, titleLanguage: TitleLanguage?) {
+private fun Poster(media: MediaCard, titleLanguage: TitleLanguage?, status: MediaListStatus?) {
     PosterLayout(
         cover = {
             CoverImage(media.cover(), contentDescription = null, Modifier.fillMaxSize(), MaterialTheme.shapes.medium)
             media.weightedScore?.let { AverageScoreBadge(it, Modifier.align(Alignment.BottomStart)) }
+            status?.let {
+                StatusPill(
+                    status = it,
+                    type = media.type,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(BadgeMargin),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         },
         title = { PosterTitle(media.title.shownIn(titleLanguage)) },
     )
@@ -122,7 +142,7 @@ private fun PosterTitle(text: String, modifier: Modifier = Modifier) {
 private fun AverageScoreBadge(score: Int, modifier: Modifier = Modifier) {
     val value = stringResource(Res.string.score_percent, score)
     Surface(
-        modifier = modifier.padding(6.dp),
+        modifier = modifier.padding(BadgeMargin),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -141,7 +161,10 @@ private fun AverageScoreBadge(score: Int, modifier: Modifier = Modifier) {
 internal const val COVER_RATIO = 2f / 3f
 private const val TITLE_LINES = 2
 
-/** Scored, without a score, adult, with a title too long for its lines, and still loading. */
+/** From a badge to the edge of the cover it is on. */
+private val BadgeMargin = 6.dp
+
+/** Scored, without a score, adult, with a title too long for its lines, and still loading. All but one are in the Library. */
 @FormFactorPreviews
 @Composable
 internal fun MediaPosterPreview() {
@@ -150,7 +173,11 @@ internal fun MediaPosterPreview() {
             WrappingRow(Modifier.padding(AniKansoTheme.spacing.medium)) {
                 PreviewItems.forEachIndexed { index, item ->
                     val score = PREVIEW_SCORE.takeIf { index % 2 == 0 || item.media.isAdult }
-                    MediaPoster(item.media.copy(weightedScore = score), titleLanguage = null)
+                    MediaPoster(
+                        media = item.media.copy(weightedScore = score),
+                        titleLanguage = null,
+                        status = item.status.takeIf { index > 0 },
+                    )
                 }
                 MediaPosterPlaceholder()
             }

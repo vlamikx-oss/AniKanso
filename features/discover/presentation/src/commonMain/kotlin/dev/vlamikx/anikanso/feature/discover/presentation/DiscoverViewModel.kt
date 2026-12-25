@@ -34,6 +34,7 @@ internal class DiscoverViewModel(
     private val repository: DiscoverRepository,
     private val clock: Clock,
     private val timeZone: TimeZoneProvider,
+    private val library: DiscoverLibrary,
 ) : ContractViewModel<DiscoverState, DiscoverEvent, DiscoverSideEffect>(DiscoverState()) {
 
     /** What the rows of both types show, so that those of the other one are there at once when the switch goes back. */
@@ -54,6 +55,7 @@ internal class DiscoverViewModel(
     private var refreshFailure: Throwable? = null
 
     init {
+        viewModelScope.launch { library.shown.collect { updateState { copy(library = it) } } }
         viewModelScope.launch { repository.shownType.collect(::showType) }
         viewModelScope.launch {
             repository.showAdult.collect { shown ->
@@ -65,6 +67,10 @@ internal class DiscoverViewModel(
 
     override fun processEvent(event: DiscoverEvent) {
         when (event) {
+            is MediaMenuEvent.EditEntryClicked -> emitSideEffect(OpenEditEntry(event.mediaId))
+
+            is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
+
             is DiscoverEvent.TypePicked -> pick(event.type)
 
             DiscoverEvent.SearchClicked ->
@@ -113,7 +119,7 @@ internal class DiscoverViewModel(
         fetching.clear()
         awaited.clear()
         refreshFailure = null
-        updateState { DiscoverState(type, rowsOf(type)) }
+        updateState { copy(type = type, rows = rowsOf(type), refreshing = false) }
         // Only when the switch went back before the screen showed anything else: it has no change to report then.
         onScreen.filter { it.type == type }.forEach { load(it, refresh = false) }
     }

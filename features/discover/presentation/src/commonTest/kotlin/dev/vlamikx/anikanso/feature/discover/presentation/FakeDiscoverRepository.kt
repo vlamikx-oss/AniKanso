@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
@@ -49,6 +50,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     override val showAdult = MutableStateFlow(false)
     override val titleLanguage = MutableStateFlow(TitleLanguage.ENGLISH)
     override val staffNameLanguage = MutableStateFlow(StaffNameLanguage.ROMAJI_WESTERN)
+    override val libraryStatuses = MutableStateFlow(emptyMap<Int, MediaListStatus>())
 
     override suspend fun setShownType(type: MediaType): Result<Unit> {
         typeFailure?.let { return Result.failure(it) }

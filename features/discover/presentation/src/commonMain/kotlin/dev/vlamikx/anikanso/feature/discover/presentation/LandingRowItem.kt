@@ -31,8 +31,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.core.model.MediaCard
-import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.resources.generated.resources.see_all
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
@@ -48,23 +46,29 @@ import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.ro
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_top_100
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_trending
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.row_upcoming_next_season
-import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * A row of the landing: its title, and the posters, the placeholders or the failure of its list. [onSeeAll] opens the
- * whole list, from the header and from the last tile.
+ * whole list, from the header and from the last tile. A Viewer sees the status of each title in their [library], and picks in
+ * its menu with [onMenu].
  */
 @Composable
-internal fun LandingRowItem(shown: ShownRow, onRetry: () -> Unit, onSeeAll: () -> Unit) {
+internal fun LandingRowItem(
+    shown: ShownRow,
+    library: ViewerLibrary?,
+    onRetry: () -> Unit,
+    onSeeAll: () -> Unit,
+    onMenu: (MediaMenuEvent) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
         Header(stringResource(shown.row.title), onSeeAll)
         when (val content = shown.content) {
             RowContent.Loading -> LoadingPosters()
             is RowContent.Failed -> LoadFailureMessage(content.failure, onRetry, Modifier.heightIn(min = MessageHeight))
-            is RowContent.Loaded -> Posters(content.media, content.titleLanguage, onSeeAll)
+            is RowContent.Loaded -> Posters(content, library, onSeeAll, onMenu)
         }
     }
 }
@@ -87,9 +91,22 @@ private fun Header(title: String, onSeeAll: () -> Unit) {
 }
 
 @Composable
-private fun Posters(media: ImmutableList<MediaCard>, titleLanguage: TitleLanguage, onSeeAll: () -> Unit) {
+private fun Posters(
+    titles: RowContent.Loaded,
+    library: ViewerLibrary?,
+    onSeeAll: () -> Unit,
+    onMenu: (MediaMenuEvent) -> Unit,
+) {
     LazyRow(contentPadding = RowPadding, horizontalArrangement = Arrangement.spacedBy(PosterGap)) {
-        items(media) { MediaPoster(it, titleLanguage, modifier = Modifier.testTag(TestTags.CHART_CARD)) }
+        items(titles.media) { media ->
+            MediaPoster(
+                media = media,
+                titleLanguage = titles.titleLanguage,
+                modifier = Modifier.testTag(TestTags.CHART_CARD),
+                status = library?.statuses?.get(media.id),
+                contextMenu = mediaMenu(media, titles.titleLanguage, library, onMenu),
+            )
+        }
         item { SeeAllTile(onSeeAll) }
     }
 }

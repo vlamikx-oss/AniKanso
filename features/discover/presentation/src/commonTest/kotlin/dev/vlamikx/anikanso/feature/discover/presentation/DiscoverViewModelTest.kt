@@ -354,7 +354,7 @@ class DiscoverViewModelTest {
 
     /** The ViewModel with its row on screen, showing [row]. */
     private fun runDiscoverTest(now: Instant = TestStart, test: suspend TestScope.() -> Unit) = runViewModelTest {
-        viewModel = DiscoverViewModel(repository, testClock(now), TestTimeZoneProvider)
+        viewModel = DiscoverViewModel(repository, testClock(now), TestTimeZoneProvider, libraryOf(repository))
         test()
     }
 

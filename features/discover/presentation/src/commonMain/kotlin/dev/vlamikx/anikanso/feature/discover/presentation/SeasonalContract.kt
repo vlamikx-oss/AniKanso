@@ -17,6 +17,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
  *
  * The titles are those of [chart]. Its Season can be any from [OLDEST_SEASON_YEAR] to [newestYear]. [look] is null until
  * it has been read from the device, which is quick. [refreshing] is while someone waits for newer titles.
+ * [library] is null for a Guest.
  */
 @Immutable
 internal data class SeasonalState(
@@ -24,6 +25,7 @@ internal data class SeasonalState(
     val newestYear: Int,
     val look: ChartLook? = null,
     val refreshing: Boolean = false,
+    val library: ViewerLibrary? = null,
 ) {
     /** The Season before the shown one, or null at the oldest. */
     val previous: Season? get() = chart.season.previous().takeIf { it.year >= OLDEST_SEASON_YEAR }

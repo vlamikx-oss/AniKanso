@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +26,9 @@ class ChartViewModelTest {
 
     private val repository = FakeDiscoverRepository()
     private val settings = FakeDeviceSettings()
-    private val viewModel by lazy { ChartViewModel(Chart.TOP_100_MANGA, repository, settings) }
+    private val viewModel by lazy {
+        ChartViewModel(Chart.TOP_100_MANGA, repository, settings, TestScope().libraryOf(repository))
+    }
 
     @Test
     fun itShowsItsChartInTheListLayoutAndTheTitleLanguage() = runViewModelTest {
