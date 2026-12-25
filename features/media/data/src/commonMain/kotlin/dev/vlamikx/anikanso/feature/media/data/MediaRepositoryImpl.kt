@@ -79,7 +79,13 @@ internal class MediaRepositoryImpl(
                 flowOf(StoredPage.Hidden)
             } else {
                 catalogue.mediaWithDetail(mediaId, showAdult).map { row ->
-                    row?.let { StoredPage.Shown(it.media.toCard(), it.detail?.toTop(it.media.type, showAdult), it.detail?.fetchedAt) }
+                    row?.let {
+                        StoredPage.Shown(
+                            it.media.toCard(),
+                            it.detail?.toTop(it.media.type, showAdult),
+                            it.detail?.fetchedAt,
+                        )
+                    }
                 }
             }
         }.distinctUntilChanged()

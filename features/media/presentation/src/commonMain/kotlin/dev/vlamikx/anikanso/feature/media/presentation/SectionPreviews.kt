@@ -69,7 +69,9 @@ internal fun LinksPreview() {
 private fun CardPreview(card: @Composable () -> Unit) {
     AniKansoPreview {
         Surface(Modifier.fillMaxSize()) {
-            CenteredPane(Modifier.verticalScroll(rememberScrollState())) { Box(Modifier.padding(AniKansoTheme.spacing.medium)) { card() } }
+            CenteredPane(Modifier.verticalScroll(rememberScrollState())) {
+                Box(Modifier.padding(AniKansoTheme.spacing.medium)) { card() }
+            }
         }
     }
 }

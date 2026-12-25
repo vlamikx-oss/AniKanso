@@ -77,8 +77,11 @@ internal fun MediaRoute(
             MediaSideEffect.OpenLogin -> onOpen(LoginKey)
 
             MediaSideEffect.OpenSettings -> onOpen(SettingsKey)
+
             is MediaSideEffect.OpenGenre -> onOpen(GenreSearchKey(sideEffect.type, sideEffect.genre))
+
             is MediaSideEffect.OpenTag -> onOpen(TagSearchKey(sideEffect.type, sideEffect.tag))
+
             is MediaSideEffect.OpenSeason ->
                 onOpen(SeasonalKey(sideEffect.season.season, sideEffect.season.year))
         }

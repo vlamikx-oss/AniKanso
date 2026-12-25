@@ -73,10 +73,12 @@ private class DescriptionParser(
     fun open(name: String, attributes: String) {
         when (name) {
             "br" -> addBreaks(1)
+
             "li" -> {
                 breakLine(1)
                 if (!isHidden) write { append("• ") }
             }
+
             in Paragraphs -> breakLine(2)
         }
         if (name in WithoutEnd) return
@@ -122,7 +124,11 @@ private class DescriptionParser(
 
     private fun write(append: AnnotatedString.Builder.() -> Unit) {
         if (builder.length > 0) {
-            if (pendingBreaks > 0) builder.append("\n".repeat(pendingBreaks)) else if (pendingSpace) builder.append(' ')
+            if (pendingBreaks > 0) {
+                builder.append("\n".repeat(pendingBreaks))
+            } else if (pendingSpace) {
+                builder.append(' ')
+            }
         }
         pendingBreaks = 0
         pendingSpace = false
@@ -160,6 +166,7 @@ private fun String.decodeEntities(): String = if ('&' !in this) {
 /** The character of a code point, or null for one that isn't any. */
 private fun Int.toText(): String? = when (this) {
     in 1..<FIRST_SURROGATE, in LAST_SURROGATE + 1..<FIRST_PAIR -> toChar().toString()
+
     in FIRST_PAIR..LAST_PAIR -> {
         val offset = this - FIRST_PAIR
         charArrayOf(
@@ -167,6 +174,7 @@ private fun Int.toText(): String? = when (this) {
             (FIRST_LOW_SURROGATE + (offset and PAIR_MASK)).toChar(),
         ).concatToString()
     }
+
     else -> null
 }
 

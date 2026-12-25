@@ -61,6 +61,7 @@ internal class MediaViewModel(
             MediaEvent.MinutePassed -> updatePage { copy(now = clock.now(), timeZone = timeZone()) }
 
             MediaEvent.BlurredClicked -> updatePage { copy(revealed = true) }
+
             is MediaEvent.Unfold -> updatePage { copy(unfolded = unfolded.after(event)) }
 
             is MediaEvent.Open -> withPage { opened(event) }
