@@ -82,11 +82,10 @@ internal fun SearchScreen(
     modifier: Modifier = Modifier,
     text: TextFieldState = rememberTextFieldState(),
     focusField: Boolean = true,
-    snackbarHost: @Composable () -> Unit = {},
 ) {
     ReportText(text, onChange = { onEvent(SearchEvent.TextChanged(it)) })
     ScreenScaffold(
-        // Above the on-screen keyboard, which is there from the start. So are the snackbars.
+        // Above the on-screen keyboard, which is there from the start.
         modifier = modifier.fitInside(WindowInsetsRulers.Ime.current).testTag(TestTags.SEARCH_SCREEN),
         topBar = {
             SearchField(
@@ -98,7 +97,6 @@ internal fun SearchScreen(
                 focusOnOpen = focusField,
             )
         },
-        snackbarHost = snackbarHost,
     ) { contentPadding ->
         val direction = LocalLayoutDirection.current
         val sides = PaddingValues(

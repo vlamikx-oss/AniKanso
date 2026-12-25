@@ -96,7 +96,6 @@ internal fun SeasonalScreen(
     state: SeasonalState,
     onEvent: (SeasonalEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(
@@ -107,7 +106,6 @@ internal fun SeasonalScreen(
                 navigationIcon = { BackButton(onClick = { onEvent(SeasonalEvent.BackClicked) }) },
             )
         },
-        snackbarHost = snackbarHost,
     ) { contentPadding ->
         val direction = LocalLayoutDirection.current
         val spacing = AniKansoTheme.spacing

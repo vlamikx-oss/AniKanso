@@ -33,9 +33,6 @@ class DiscoverScreenshotTest : ScreenshotTest() {
     @Test
     fun failed() = capture("DiscoverScreen_Failed") { DiscoverFailedPreview() }
 
-    @Test
-    fun refreshFailed() = capture("DiscoverScreen_RefreshFailed") { DiscoverRefreshFailedPreview() }
-
     private fun capture(name: String, preview: @Composable () -> Unit) =
         captureFormFactors(name, inspectionMode = true) { WithTestCover(preview) }
 }

@@ -161,29 +161,39 @@ fun FilterMenuChip(
     }
     val currentOnClose by rememberUpdatedState(onClose)
     DisposableEffect(Unit) { onDispose { if (open) currentOnClose() } }
+    Box(modifier) {
+        FilterButton(filter, onClick = { open = true }, enabled = enabled)
+        DropdownMenu(expanded = open, onDismissRequest = close) { menu(close) }
+    }
+}
+
+/**
+ * The chip of one [filter] that opens something else than a menu, such as a [GenreAndTagPicker]. It shows the filter as a
+ * [FilterMenuChip] does.
+ */
+@Composable
+fun FilterButton(filter: FilterLabel, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val (icon, name, value) = filter
     val isSet = value != null
-    Box(modifier) {
-        ControlHint(if (value == null) name else stringResource(Res.string.filter_with_value, name, value)) { hint ->
-            FilterChip(
-                selected = isSet,
-                onClick = { open = true },
-                label = {
-                    Text(
-                        text = value ?: name,
-                        modifier = Modifier.widthIn(max = MaxValueWidth).clearAndSetSemantics {},
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                // Material makes it a checkbox, and it opens a menu.
-                modifier = hint.pointerHoverIcon(PointerIcon.Hand).semantics { role = Role.DropdownList },
-                enabled = enabled,
-                leadingIcon = { ChipIcon(icon, filled = isSet) },
-                trailingIcon = { ChipIcon(AppIcons.OpenDropdown) },
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = close) { menu(close) }
+    val hint = if (value == null) name else stringResource(Res.string.filter_with_value, name, value)
+    ControlHint(hint, modifier) { label ->
+        FilterChip(
+            selected = isSet,
+            onClick = onClick,
+            label = {
+                Text(
+                    text = value ?: name,
+                    modifier = Modifier.widthIn(max = MaxValueWidth).clearAndSetSemantics {},
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            // Material makes it a checkbox, and it opens something to pick from.
+            modifier = label.pointerHoverIcon(PointerIcon.Hand).semantics { role = Role.DropdownList },
+            enabled = enabled,
+            leadingIcon = { ChipIcon(icon, filled = isSet) },
+            trailingIcon = { ChipIcon(AppIcons.OpenDropdown) },
+        )
     }
 }
 

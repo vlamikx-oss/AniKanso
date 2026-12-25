@@ -1,7 +1,7 @@
 # 0066. The Outbox: per-field merge, one save per request
 
 Status: accepted (2026-12-12), amended 2026-12-13 by the Verify AniList mutation behaviour with a token ticket,
-2026-12-23 by a Rewatch finished on the device and 2026-12-24 by how a flush runs (all below)
+2026-12-23 by a Rewatch finished on the device and 2026-12-24 by how a flush runs and by how Conflicts end (all below)
 
 ## Context
 AniKanso is offline first (ADR-0065): an edit to a Library entry is written to Room at once and sent to AniList later.
@@ -73,8 +73,6 @@ AniList heard of it, which AniList would not count.
 - **Every 5xx is a temporary failure,** which stops the flush (ADR-0073). One that is neither temporary, nor a refused
   token, nor a validation error, such as an HTTP 403, keeps that one edit for the next flush, and the others are still
   sent. When it is the read that fails so, everything waits.
-- **Conflicts and deletions made elsewhere aren't settled yet.** Until they are, the Viewer's value is sent whatever AniList
-  has, a deletion too, and the edit of an entry that was deleted elsewhere waits.
 - **When no answer comes,** AniList may have taken the save. So a field set back to its old value stays pending then, and
   a new entry that is deleted then waits to be deleted on AniList too. The app knows this only until it ends: after
   that, a Sync brings back what AniList took.
@@ -86,3 +84,24 @@ AniList heard of it, which AniList would not count.
 - **Closing the desktop app's window** hides it at once, and the process stays for up to 5 seconds while edits are sent.
   What is left then goes with the next launch.
 - **Notes are cleared with an empty text,** not with a null, which AniList is only known to take for a date.
+
+## Amendment (2026-12-24): how Conflicts end, and what the Viewer is told
+- **When both changed at the same time, the Viewer's edit wins.** AniList tells its times in whole seconds, its clock
+  too, so the comparison is only that exact.
+- **An entry added on both sides** is compared with no entry. A field that has what every new entry has, such as no score,
+  was nobody's choice there, so the Viewer's value is no Conflict. The status always is somebody's choice.
+- **A deletion isn't lost to the app's own save.** When the entry is deleted here while its save is on the way, AniList can
+  have the save later than the deletion was made. So only a change that this device hasn't heard of counts as one.
+- **A save that got no answer is no Conflict.** AniList may have taken it, even after the Viewer's next edit. So a value
+  that this device sent without hearing back counts as its own, as long as the app runs.
+- **When AniList rejects an edit** of which some fields lost as well, the Viewer is only told that it couldn't be saved.
+- **An entry that the app can't read,** such as one with a status it doesn't know, can't be compared. Its edit is sent as
+  it is.
+- **The app offers to do it again.** When the Viewer's values lost, "Use mine" makes a new edit of them on top of
+  AniList's, except of a field they have edited again. "Add back" adds an entry that was removed elsewhere as a new one,
+  with the Viewer's values. "Remove anyway" deletes an entry that a later change had kept. All three are ordinary Pending
+  edits. What was dropped is kept in the message alone, so it is gone once the message is.
+- **All the Conflicts of a flush are one message,** also when the flush fails after them.
+- **Every snackbar goes through one channel,** `AppMessages` in `core/ui`, and one host in the Composition root. A message
+  shows only while a window is visible and is never stored. One posted while none is counts as dismissed. A failure that
+  is posted again takes the place of the first, and a message about a screen goes when that screen is closed.

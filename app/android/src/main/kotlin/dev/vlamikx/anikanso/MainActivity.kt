@@ -30,8 +30,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val graph = (application as AniKansoApplication).graph
-        deepLinks = AndroidDeepLinks(graph, scheme = BuildConfig.DEEP_LINK_SCHEME, host = BuildConfig.DEEP_LINK_HOST)
-        if (savedInstanceState == null) deepLinks.opened(intent)
+        deepLinks =
+            AndroidDeepLinks(this, graph, scheme = BuildConfig.DEEP_LINK_SCHEME, host = BuildConfig.DEEP_LINK_HOST)
         // The names are string resources, and reading one suspends, so they are read ahead of the helper asking.
         lifecycleScope.launch { shortcuts = namedKeyboardShortcuts() }
         setContent {

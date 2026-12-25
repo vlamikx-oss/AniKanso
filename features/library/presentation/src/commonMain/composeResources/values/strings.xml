@@ -37,4 +37,18 @@
     <!-- Standard and Compact are the two list layouts in Settings: cards, and short rows. -->
     <string name="switch_to_standard">Switch to Standard</string>
     <string name="switch_to_compact">Switch to Compact</string>
+    <!-- Snackbars about edits of the Library that AniList got later. The first argument is a title. -->
+    <string name="newer_kept">%1$s: kept a newer change from another device</string>
+    <plurals name="newer_kept_entries">
+        <item quantity="one">Kept newer changes from another device on %1$d entry</item>
+        <item quantity="other">Kept newer changes from another device on %1$d entries</item>
+    </plurals>
+    <!-- The button of the two above: put back the values that were changed on this device. -->
+    <string name="use_mine">Use mine</string>
+    <string name="removed_elsewhere">%1$s was removed on another device</string>
+    <string name="add_back">Add back</string>
+    <!-- It had been removed on this device. -->
+    <string name="deletion_lost">%1$s was changed on another device, so it was kept</string>
+    <string name="remove_anyway">Remove anyway</string>
+    <string name="edit_rejected">Couldn’t save %1$s</string>
 </resources>

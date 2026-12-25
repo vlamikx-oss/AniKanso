@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Everything a search can filter by, in two queries, because an operation has one top-level field.
+query GenreCollection {
+  GenreCollection
+}
+
+query MediaTagCollection {
+  MediaTagCollection {
+    name
+    category
+    isAdult
+  }
+}

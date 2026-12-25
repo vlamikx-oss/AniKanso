@@ -136,7 +136,8 @@ private fun LibraryEntryFields.toLibraryEntry(): RemoteLibraryEntry? {
             rewatches = repeat ?: 0,
             priority = priority ?: 0,
             private = `private` ?: false,
-            notes = notes,
+            // They are cleared with an empty text. The app has null for that, to compare the two.
+            notes = notes?.ifEmpty { null },
             hiddenFromStatusLists = hiddenFromStatusLists ?: false,
             advancedScores = advancedScores.jsonEntries<Number>().mapValues { (_, score) -> score.toDouble() },
             startedYear = startedAt?.year,

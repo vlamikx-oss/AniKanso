@@ -28,6 +28,9 @@ data class SampleMedia(
     val trending: Int,
 )
 
+/** One of AniList's tags that the sample's titles have, in its [category]. */
+data class SampleTag(val name: String, val category: String, val isAdult: Boolean = false)
+
 /** One episode of the anime [mediaId], aired or coming. */
 data class SampleAiring(val mediaId: Int, val episode: AiringEpisode)
 

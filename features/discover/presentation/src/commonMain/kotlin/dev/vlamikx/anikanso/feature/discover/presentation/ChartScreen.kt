@@ -58,7 +58,6 @@ internal fun ChartScreen(
     state: ChartState,
     onEvent: (ChartEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
 ) {
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.CHART_SCREEN),
@@ -68,7 +67,6 @@ internal fun ChartScreen(
                 navigationIcon = { BackButton(onClick = { onEvent(ChartEvent.BackClicked) }) },
             )
         },
-        snackbarHost = snackbarHost,
     ) { contentPadding ->
         ChartContent(
             titles = titles,

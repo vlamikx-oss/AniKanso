@@ -7,7 +7,7 @@ The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its
 - Write media and people through `CatalogueDao.upsert`. A query that gives out media filters
   `isAdult = 0 OR :showAdult`.
 - Titles, names, scores and `showAdult` follow `ViewerDao.optionValues()`, which has a Guest's too.
-- A single row that goes stale is read through `cached`, with its TTL from `CacheTtl` (ADR-0065).
+- A single row that goes stale is read through `cached`, one of JSON is a `CatalogueSnapshot`: ADR-0065, `CacheTtl`.
 - `library_entry` includes the Viewer's Pending edits: write it through `library`'s stores, never around them (ADR-0066).
 - A paged list of the Catalogue is a `CatalogueList` under a label from `pagedListLabel` (ADR-0054).
 - `PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives

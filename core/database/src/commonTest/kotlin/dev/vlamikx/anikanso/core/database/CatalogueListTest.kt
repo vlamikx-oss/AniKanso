@@ -6,7 +6,9 @@ package dev.vlamikx.anikanso.core.database
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.LoadState
 import androidx.paging.Pager
+import androidx.paging.PagingData
 import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import app.cash.turbine.test
@@ -16,6 +18,7 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.testing.PagedList
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.showPaged
@@ -23,11 +26,14 @@ import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -267,6 +273,110 @@ class CatalogueListTest {
     }
 
     @Test
+    fun mediaThatAreAllOnOnePageNeverLookLikeNone() = runListTest {
+        answers[1] = { Result.success(mediaPage(listOf(1, 2), hasNextPage = false)) }
+
+        assertEquals(listOf(Look.Waiting, Look.Items), looksOf(latePager().flow))
+
+        // Whether that was all is asked of the device alone.
+        assertEquals(listOf(1), requests)
+    }
+
+    @Test
+    fun peopleThatAreAllOnOnePageNeverLookLikeNone() = runListTest {
+        val person = PersonCard(PersonKind.STAFF, 7, PersonName(full = "Someone"))
+        answers[1] = { Result.success(CataloguePage(listOf(CatalogueItem.Person(person)), hasNextPage = false)) }
+
+        assertEquals(listOf(Look.Waiting, Look.Items), looksOf(latePeoplePager().flow))
+
+        assertEquals(listOf(1), requests)
+    }
+
+    @Test
+    fun aListLooksLikeNoneOnceItWasFetchedAndHasNothing() = runListTest {
+        answers[1] = { Result.success(mediaPage(emptyList(), hasNextPage = false)) }
+
+        assertEquals(listOf(Look.Waiting, Look.None), looksOf(latePager().flow))
+
+        assertEquals(listOf(1), requests)
+    }
+
+    /** AniList is asked for none, but may answer with one all the same. The list must not wait for it for ever. */
+    @Test
+    fun aListOfHiddenAdultMediaLooksLikeNone() = runListTest {
+        val hidden = CatalogueItem.Media(card(1).copy(isAdult = true))
+        answers[1] = { Result.success(CataloguePage(listOf(hidden), hasNextPage = false)) }
+
+        assertEquals(listOf(Look.Waiting, Look.None), looksOf(latePager().flow))
+        // Nor when it is opened again from the device.
+        assertEquals(Look.None, looksOf(latePager().flow).last())
+
+        assertEquals(listOf(1), requests)
+    }
+
+    @Test
+    fun aListThatCouldNotBeFetchedNeverLooksLikeNone() = runListTest {
+        answers[1] = { Result.failure(AppError.Network()) }
+
+        assertEquals(listOf(Look.Waiting, Look.Failed), looksOf(latePager().flow))
+    }
+
+    @Test
+    fun aStoredListThatARefreshFindsEmptyEndsUpAsNone() = runListTest {
+        answers[1] = { Result.success(mediaPage(listOf(1, 2), hasNextPage = false)) }
+        open()
+        answers[1] = { Result.success(mediaPage(emptyList(), hasNextPage = false)) }
+
+        scope.showPaged(latePager().flow) {
+            runUntilIdle()
+            assertEquals(Look.Items, look())
+
+            refresh()
+            runUntilIdle()
+
+            assertEquals(Look.None, look())
+        }
+        assertEquals(listOf(1, 1), requests)
+    }
+
+    @Test
+    fun aListOnOnePageEndsWithoutAnotherRequest() = runListTest {
+        answers[1] = { Result.success(mediaPage(listOf(1, 2), hasNextPage = false)) }
+
+        scope.showPaged(latePager().flow) {
+            runUntilIdle()
+            assertEquals(LoadState.NotLoading(endOfPaginationReached = true), loadStates.append)
+
+            // The new list takes the place of the items that are there.
+            refresh()
+            runUntilIdle()
+            assertEquals(listOf(1, 2), items.map { it.media.id })
+            assertEquals(LoadState.NotLoading(endOfPaginationReached = true), loadStates.append)
+        }
+        assertEquals(listOf(1, 1), requests)
+    }
+
+    /**
+     * When Room is quick, Paging may take the request for the page after the new items for one that still runs, and never
+     * hear that they were all. The screen is the same, as long as nothing goes on loading.
+     */
+    @Test
+    fun aListOnOnePageIsNotLoadingForEverWhenRoomIsQuick() = runListTest {
+        answers[1] = { Result.success(mediaPage(listOf(1, 2), hasNextPage = false)) }
+
+        scope.showPaged(pager().flow) {
+            runUntilIdle()
+            scrollToEnd()
+            runUntilIdle()
+
+            assertEquals(listOf(1, 2), items.map { it.media.id })
+            assertIs<LoadState.NotLoading>(loadStates.refresh)
+            assertIs<LoadState.NotLoading>(loadStates.append)
+        }
+        assertEquals(listOf(1), requests)
+    }
+
+    @Test
     fun aRowShowsTheStartOfTheListAndFillsItsFirstPage() = runListTest {
         val answer = CompletableDeferred<Result<CataloguePage>>()
         answers[1] = { answer.await() }
@@ -349,6 +459,33 @@ class CatalogueListTest {
             pagingSourceFactory = { database.pagedListDao().media(LABEL, showAdult = false) },
         )
 
+        /** A [pager] that Room tells late of new items, as it may on a device: after the refresh that stored them. */
+        @OptIn(ExperimentalPagingApi::class)
+        fun latePager() = Pager(
+            config = CataloguePaging,
+            remoteMediator = list().mediator(),
+            pagingSourceFactory = { LateSource(database.pagedListDao().media(LABEL, showAdult = false), scope) },
+        )
+
+        @OptIn(ExperimentalPagingApi::class)
+        fun latePeoplePager() = Pager(
+            config = CataloguePaging,
+            remoteMediator = list().mediator(),
+            pagingSourceFactory = { LateSource(database.pagedListDao().people(LABEL), scope) },
+        )
+
+        /** Everything the screen of [list] would show until it is settled, seen after each step of the scheduler. */
+        suspend fun <T : Any> looksOf(list: Flow<PagingData<T>>): List<Look> {
+            val looks = mutableListOf<Look>()
+            scope.showPaged(list) {
+                repeat(STEPS_TO_SETTLE) {
+                    if (look() != looks.lastOrNull()) looks += look()
+                    yield()
+                }
+            }
+            return looks
+        }
+
         fun row(count: Int = 15, force: Boolean = false) = list().firstMedia(count, showAdult = false, force = force)
 
         /** Opens the list, waits for what it loads and gives the ids that are cached then. */
@@ -387,6 +524,40 @@ class CatalogueListTest {
             CataloguePage(ids.map { CatalogueItem.Media(card(it)) }, hasNextPage)
     }
 }
+
+/** Gives what [room] does, but hears of a change in the database only some steps of the scheduler later. */
+private class LateSource<T : Any>(private val room: PagingSource<Int, T>, scope: TestScope) : PagingSource<Int, T>() {
+    init {
+        room.registerInvalidatedCallback {
+            scope.launch {
+                repeat(STEPS_TOO_LATE) { yield() }
+                invalidate()
+            }
+        }
+        registerInvalidatedCallback { room.invalidate() }
+    }
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> = room.load(params)
+
+    override fun getRefreshKey(state: PagingState<Int, T>): Int? = room.getRefreshKey(state)
+}
+
+/** What a screen makes of a paged list. */
+private enum class Look { Waiting, Items, None, Failed }
+
+/** As a screen tells it: a list has nothing in it once it isn't loading, has ended and shows no items. */
+private fun PagedList<*>.look(): Look = when {
+    items.isNotEmpty() -> Look.Items
+    loadStates.refresh is LoadState.Error -> Look.Failed
+    loadStates.refresh is LoadState.NotLoading && loadStates.append.endOfPaginationReached -> Look.None
+    else -> Look.Waiting
+}
+
+/** More steps than a refresh takes to end after it stored its page. */
+private const val STEPS_TOO_LATE = 100
+
+/** More steps than a list takes to be fetched and shown on the test's dispatcher. */
+private const val STEPS_TO_SETTLE = 1_000
 
 /** Makes every new item of a paged list fail to be stored, after what the same transaction did before it. */
 private suspend fun AppDatabase.failInserts() = useWriterConnection { connection ->

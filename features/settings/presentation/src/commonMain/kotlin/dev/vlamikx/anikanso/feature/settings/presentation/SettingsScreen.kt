@@ -70,11 +70,9 @@ internal fun SettingsScreen(
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
     wallpaper: Color? = ColorSource.Wallpaper.swatchColor(),
-    snackbarHost: @Composable () -> Unit = {},
 ) {
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.SCREEN),
-        snackbarHost = snackbarHost,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.settings_title)) },
