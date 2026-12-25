@@ -20,7 +20,7 @@ class HomeViewModelTest {
         viewModel.test {
             assertEquals(HomeState.Guest, awaitState())
             session.state.value = SessionState.LoggedIn(viewerId = 7)
-            assertEquals(HomeState.Viewer, awaitState())
+            assertEquals(HomeState.Viewer(), awaitState())
             session.state.value = SessionState.Guest
             assertEquals(HomeState.Guest, awaitState())
         }
@@ -29,7 +29,7 @@ class HomeViewModelTest {
     @Test
     fun aViewerWhoseSessionLapsedIsNoGuest() = runViewModelTest {
         HomeViewModel(FakeSession(SessionState.Lapsed(viewerId = 7))).test {
-            assertEquals(HomeState.Viewer, awaitState())
+            assertEquals(HomeState.Viewer(lapsed = true), awaitState())
         }
     }
 

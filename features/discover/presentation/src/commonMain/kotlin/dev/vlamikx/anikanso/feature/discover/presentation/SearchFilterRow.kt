@@ -8,9 +8,12 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -21,9 +24,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.paging.LoadState
+import dev.vlamikx.anikanso.core.designsystem.component.FilterButton
 import dev.vlamikx.anikanso.core.designsystem.component.FilterLabel
 import dev.vlamikx.anikanso.core.designsystem.component.FilterRow
+import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagPicker
 import dev.vlamikx.anikanso.core.designsystem.component.MultiChoiceFilter
+import dev.vlamikx.anikanso.core.designsystem.component.Picks
 import dev.vlamikx.anikanso.core.designsystem.component.SingleChoiceFilter
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
@@ -32,6 +38,9 @@ import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
+import dev.vlamikx.anikanso.core.ui.LoadingMessage
+import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
@@ -45,6 +54,7 @@ import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.co
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_south_korea
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_taiwan
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_country
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_excluded
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_format
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_genres_and_tags
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_sort
@@ -117,7 +127,7 @@ internal fun SearchFilterRow(
             newest = state.newestYear,
             onApply = { from, to -> pick(filters.copy(fromYear = from, toYear = to)) },
         )
-        GenreAndTagFilter(filters, pick, scrollToIt = showGenres)
+        GenreAndTagFilter(state, onEvent, scrollToIt = showGenres)
         SingleChoiceFilter(
             filter = FilterLabel(
                 AppIcons.Country,
@@ -133,11 +143,11 @@ internal fun SearchFilterRow(
 }
 
 /**
- * The genres and the tags that a title must have. The menu has the picked ones alone, to turn them off again. With
- * [scrollToIt] the row scrolls to it when it opens, but not again when the screen comes back.
+ * The genres and the tags that a title must have, and those it must not, from a picker. With [scrollToIt] the row scrolls
+ * to its chip when it opens, but not again when the screen comes back.
  */
 @Composable
-private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) -> Unit, scrollToIt: Boolean) {
+private fun GenreAndTagFilter(state: SearchState, onEvent: (SearchEvent) -> Unit, scrollToIt: Boolean) {
     val place = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val margin = with(LocalDensity.current) { AniKansoTheme.spacing.medium.toPx() }
@@ -150,28 +160,70 @@ private fun GenreAndTagFilter(filters: SearchFilters, onPick: (SearchFilters) ->
         place.bringIntoView(Rect(-margin, 0f, size.width + margin, size.height.toFloat()))
         isShown = true
     }
-    val picks = filters.genres.map { GenreOrTag(it, isTag = false) } + filters.tags.map { GenreOrTag(it, isTag = true) }
-    MultiChoiceFilter(
+    // Still open once the device has been turned.
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val filters = state.filters
+    val included = filters.genres.toList() + filters.tags
+    val excluded = (filters.excludedGenres + filters.excludedTags).map {
+        stringResource(Res.string.filter_excluded, it)
+    }
+    FilterButton(
         filter = FilterLabel(
             AppIcons.GenresAndTags,
             stringResource(Res.string.filter_genres_and_tags),
-            joined(picks) { it.name },
+            joined(included + excluded) { it },
         ),
-        options = picks.toImmutableList(),
-        selected = picks.toSet(),
-        onApply = { kept ->
-            val (tags, genres) = kept.partition { it.isTag }
-            onPick(filters.copy(genres = genres.names(), tags = tags.names()))
-        },
-        label = { it.name },
+        onClick = { isOpen = true },
         modifier = Modifier.bringIntoViewRequester(place).onSizeChanged { size = it },
     )
+    if (isOpen) {
+        SearchGenrePicker(
+            state = state,
+            onEvent = onEvent,
+            onClose = { picked ->
+                isOpen = false
+                if (picked != filters) onEvent(SearchEvent.FiltersPicked(picked))
+            },
+        )
+    }
 }
 
-/** A genre and a tag may share a name. */
-private data class GenreOrTag(val name: String, val isTag: Boolean)
+/** The picker on the genres and the tags of the filters. [onClose] gets the filters with what was picked. */
+@Composable
+private fun SearchGenrePicker(state: SearchState, onEvent: (SearchEvent) -> Unit, onClose: (SearchFilters) -> Unit) {
+    val currentOnEvent by rememberUpdatedState(onEvent)
+    SideEffect(Unit) { currentOnEvent(SearchEvent.GenresAndTagsNeeded) }
+    val wait by LocalAniListCountdown.current.collectAsState(initial = null)
+    val content = state.genresAndTags
+    val filters = state.filters
+    GenreAndTagPicker(
+        options = (content as? GenresAndTagsState.Loaded)?.options,
+        genres = Picks(filters.genres, filters.excludedGenres),
+        tags = Picks(filters.tags, filters.excludedTags),
+        onClose = { genres, tags ->
+            onClose(
+                filters.copy(
+                    genres = genres.included,
+                    tags = tags.included,
+                    excludedGenres = genres.excluded,
+                    excludedTags = tags.excluded,
+                ),
+            )
+        },
+        instead = when {
+            content is GenresAndTagsState.Failed -> (
+                {
+                    LoadFailureMessage(content.failure, onRetry = { onEvent(SearchEvent.GenresAndTagsNeeded) })
+                }
+                )
 
-private fun List<GenreOrTag>.names(): Set<String> = mapTo(mutableSetOf()) { it.name }
+            // With the time that is left.
+            wait != null -> ({ LoadingMessage() })
+
+            else -> null
+        },
+    )
+}
 
 /** All of [values] in words, or null when there is none. */
 @Composable
@@ -228,4 +280,10 @@ internal fun SearchFilteredEmptyPreview() {
 }
 
 private val PreviewFilters =
-    SearchFilters(formats = setOf(MediaFormat.TV), fromYear = 2010, toYear = 2019, genres = setOf("Slice of Life"))
+    SearchFilters(
+        formats = setOf(MediaFormat.TV),
+        fromYear = 2010,
+        toYear = 2019,
+        genres = setOf("Slice of Life"),
+        excludedGenres = setOf("Horror"),
+    )

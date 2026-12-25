@@ -47,6 +47,9 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
     /** AniList has answered the edit of the media [mediaId], and the answer is stored. */
     fun answered(mediaId: Int) = unanswered.update { it - mediaId }
 
+    /** The Viewer leaves. What they sent says nothing about the next one's Library. */
+    fun forgetUnanswered() = unanswered.update { emptyMap() }
+
     /**
      * Stores [edited] in place of the entry of the same media, which has to be there. A field that is back at what
      * AniList has isn't pending any more, unless AniList may have taken the edit without the app hearing of it.

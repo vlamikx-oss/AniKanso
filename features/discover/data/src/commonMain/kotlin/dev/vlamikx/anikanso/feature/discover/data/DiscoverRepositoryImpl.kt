@@ -11,6 +11,7 @@ import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.map
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.common.mapValue
 import dev.vlamikx.anikanso.core.database.AppDatabase
@@ -18,6 +19,7 @@ import dev.vlamikx.anikanso.core.database.CacheTtl
 import dev.vlamikx.anikanso.core.database.CatalogueList
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.database.CataloguePaging
+import dev.vlamikx.anikanso.core.database.CatalogueSnapshot
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.pagedListLabel
 import dev.vlamikx.anikanso.core.database.toCard
@@ -31,6 +33,7 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
+import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
@@ -65,6 +68,7 @@ internal class DiscoverRepositoryImpl(
     private val settings: SettingsStore,
     private val clock: Clock,
     private val timeZone: TimeZoneProvider,
+    dispatchers: DispatcherProvider,
 ) : DiscoverRepository {
 
     private val options = database.viewerDao().optionValues()
@@ -140,6 +144,25 @@ internal class DiscoverRepositoryImpl(
                 .pages(onRefreshed) { database.pagedListDao().people(label) }
         }
         .map { found -> found.map { SearchResult.Person(it.position, it.person.toCard()) } }
+
+    private val genresAndTags = CatalogueSnapshot(
+        key = "genres-tags",
+        serializer = StoredGenresAndTags.serializer(),
+        ttl = CacheTtl.GenresAndTags,
+        database = database,
+        clock = clock,
+        dispatchers = dispatchers,
+    )
+
+    override fun genresAndTags(): Flow<Cached<GenresAndTags>> =
+        combine(genresAndTags.value { fetchGenresAndTags() }, showAdult) { stored, showAdult ->
+            stored.mapValue { it.shown(showAdult) }
+        }
+
+    private suspend fun fetchGenresAndTags(): Result<StoredGenresAndTags> = remote.genres().fold(
+        onSuccess = { genres -> remote.tags().map { StoredGenresAndTags(genres, it) } },
+        onFailure = { Result.failure(it) },
+    )
 
     /**
      * The [pages] of the list with or without adult media, whichever is shown. A screen keeps the items it has until
@@ -242,7 +265,9 @@ private fun MediaSearch.label(showAdult: Boolean): String = pagedListLabel(
         "from" to listOfNotNull(filters.fromYear?.toString()),
         "to" to listOfNotNull(filters.toYear?.toString()),
         "genre" to filters.genres,
+        "genre_not" to filters.excludedGenres,
         "tag" to filters.tags,
+        "tag_not" to filters.excludedTags,
         "country" to listOfNotNull(filters.country?.code),
         "sort" to listOf(order.name),
     ),

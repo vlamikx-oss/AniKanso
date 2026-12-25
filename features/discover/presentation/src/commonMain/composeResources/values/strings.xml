@@ -41,6 +41,8 @@
     <string name="filter_country">Country</string>
     <!-- Several values of one filter, such as "TV, Movie". -->
     <string name="filter_values_joined">%1$s, %2$s</string>
+    <!-- A genre that the results must not have, among those they must have: the minus sign before its name. -->
+    <string name="filter_excluded">−%1$s</string>
     <!-- What comes first in the results. -->
     <string name="sort_relevance">Relevance</string>
     <string name="sort_popularity">Popularity</string>

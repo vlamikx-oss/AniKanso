@@ -124,7 +124,7 @@ private fun QueryField(text: TextFieldState, placeholder: String, onSearch: () -
 }
 
 @Composable
-private fun ClearButton(onClick: () -> Unit) {
+internal fun ClearButton(onClick: () -> Unit) {
     ControlHint(stringResource(Res.string.clear)) { label ->
         IconButton(onClick = onClick, modifier = label.pointerHoverIcon(PointerIcon.Hand)) {
             Icon(AppIcons.Clear.painter(), contentDescription = null)

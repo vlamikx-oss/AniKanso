@@ -96,6 +96,7 @@ lists keep `PagingData` out of the State (ADR-0054).
   the last one went, through `Sync` in `core/common` (ADR-0067, ADR-0072).
   `SyncTriggers`, beside it, starts the ones nobody asks for: at launch, on returning to the app, after 6 hours on the
   desktop, and when the network returns after a failed one (ADR-0071, ADR-0072).
+  A logout ends each `ViewerWork`, such as the running Sync, and then wipes the Viewer's data (ADR-0069).
   `BackgroundWork` runs the first Sync after a login. It also starts and stops each `BackgroundJob` with the Session
   (ADR-0069). On Android, `SyncJob` is one: it syncs every 6 hours through WorkManager, whose workers the dependency
   graph makes (ADR-0072).

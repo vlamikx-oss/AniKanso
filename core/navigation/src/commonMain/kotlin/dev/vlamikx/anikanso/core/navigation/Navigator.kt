@@ -108,8 +108,16 @@ class Navigator internal constructor(
         if (opened < 0) navigate(key) else while (backStack.lastIndex > opened) backStack.removeAt(backStack.lastIndex)
     }
 
-    private fun closeAllAboveDestination() {
-        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    /** Closes every screen above every destination's own, and shows the first destination, as at a logout. */
+    fun startOver() {
+        backStacks.forEach { it.closeAllAboveDestination() }
+        current = 0
+    }
+
+    private fun closeAllAboveDestination() = backStack.closeAllAboveDestination()
+
+    private fun NavBackStack<NavKey>.closeAllAboveDestination() {
+        while (size > 1) removeAt(lastIndex)
     }
 }
 

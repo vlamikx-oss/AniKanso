@@ -13,10 +13,12 @@ kotlin {
             api(project(":core:common"))
             // `api`, because the card tables take and give out `MediaCard` and `PersonCard`.
             api(project(":core:model"))
+            // `api`, because a snapshot is read and written with the serializer of what it holds.
+            api(libs.kotlinx.serialization.core)
             // `api`, because a DAO gives out Paging's `PagingSource` (ADR-0054).
             api(libs.room3.paging)
             implementation(libs.kermit)
-            // The columns that hold JSON.
+            // The columns and the snapshots that hold JSON.
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {

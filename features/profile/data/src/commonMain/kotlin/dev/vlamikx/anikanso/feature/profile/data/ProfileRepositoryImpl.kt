@@ -8,9 +8,10 @@ import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.mapValue
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CacheTtl
-import dev.vlamikx.anikanso.core.database.SnapshotEntity
+import dev.vlamikx.anikanso.core.database.StoredSnapshot
 import dev.vlamikx.anikanso.core.database.VIEWER_STATS_KEY
 import dev.vlamikx.anikanso.core.database.cached
+import dev.vlamikx.anikanso.core.database.storedSnapshot
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
@@ -22,13 +23,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 /** The Viewer from the row that a Sync keeps, and their Stats from the snapshot that this fills from [remote]. */
 @ContributesBinding(AppScope::class)
@@ -51,7 +49,7 @@ internal class ProfileRepositoryImpl(
             if (viewerId == null) flowOf(Cached.Loading) else cachedStats(refresh)
         }.distinctUntilChanged()
 
-    override fun storedStats(): Flow<Stats?> = snapshot().map { it?.stats }
+    override fun storedStats(): Flow<Stats?> = snapshot().map { it?.value }
 
     private fun cachedStats(refresh: Boolean): Flow<Cached<Stats>> = cached(
         row = snapshot(),
@@ -60,26 +58,13 @@ internal class ProfileRepositoryImpl(
         clock = clock,
         force = refresh,
         fetch = { remote.stats().map { store(it) } },
-    ).map { row -> row.mapValue { it.stats } }
+    ).map { row -> row.mapValue { it.value } }
 
     private suspend fun store(fetched: ViewerStats) {
-        val json = withContext(dispatchers.default) { StatsJson.encodeToString(fetched.stats) }
+        val json = withContext(dispatchers.default) { Json.encodeToString(fetched.stats) }
         database.statsWriteDao().replace(fetched.viewerId, json, clock.now())
     }
 
-    private fun snapshot(): Flow<StoredStats?> = database.snapshotDao().snapshot(VIEWER_STATS_KEY)
-        .map { it?.toStoredStats() }
-        .distinctUntilChanged()
-        .flowOn(dispatchers.default)
+    private fun snapshot(): Flow<StoredSnapshot<Stats>?> =
+        database.snapshotDao().storedSnapshot(VIEWER_STATS_KEY, Stats.serializer(), dispatchers.default)
 }
-
-private data class StoredStats(val stats: Stats, val fetchedAt: Instant)
-
-/** Null for what an older version of the app stored in a way this one can't read, so it counts as never fetched. */
-private fun SnapshotEntity.toStoredStats(): StoredStats? = try {
-    StoredStats(StatsJson.decodeFromString<Stats>(json), fetchedAt)
-} catch (_: SerializationException) {
-    null
-}
-
-private val StatsJson = Json { ignoreUnknownKeys = true }

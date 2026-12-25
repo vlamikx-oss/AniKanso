@@ -29,6 +29,7 @@
     <string name="filter_genres_and_tags">Genres &amp; Tags</string>
     <string name="filter_country">Land</string>
     <string name="filter_values_joined">%1$s, %2$s</string>
+    <string name="filter_excluded">−%1$s</string>
     <string name="sort_relevance">Relevanz</string>
     <string name="sort_popularity">Beliebtheit</string>
     <string name="sort_score">Wertung</string>

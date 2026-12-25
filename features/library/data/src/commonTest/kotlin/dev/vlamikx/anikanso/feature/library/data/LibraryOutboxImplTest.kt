@@ -505,6 +505,42 @@ class LibraryOutboxImplTest {
     }
 
     @Test
+    fun aCancelledFlushSendsNothingMore() = runStepTest {
+        fetchAll(first, second)
+        actions.incrementProgress(1)
+        actions.incrementProgress(2)
+        remote.answersAfter = 1.seconds
+        answerEntriesOf(first, second)
+        remote.enqueueSave(Result.success(first.saved { copy(progress = 4) }))
+        coroutineScope {
+            val flush = async { outbox.flush() }
+            delay(1.5.seconds)
+
+            outbox.cancelRunning()
+
+            assertEquals(FlushOutcome.NotLoggedIn, flush.await())
+        }
+        delay(1.minutes)
+        assertEquals(1, saves().size)
+        assertEquals(setOf(1, 2), waitingMedia().toSet())
+    }
+
+    /** The next Viewer's Library has the same media, and what this one sent isn't theirs. */
+    @Test
+    fun cancellingForgetsWhatWasSentWithoutAnAnswer() = runStepTest {
+        fetchAll(first)
+        actions.incrementProgress(1)
+        answerEntriesOf(first)
+        remote.enqueueSave(Result.failure(AppError.Network()))
+        assertEquals(FlushOutcome.Offline, outbox.flush())
+        assertEquals(1, pendingEdits.unansweredTries(1).size)
+
+        outbox.cancelRunning()
+
+        assertEquals(emptySet(), pendingEdits.unansweredTries(1))
+    }
+
+    @Test
     fun aSyncThatAskedBeforeTheSaveDoesNotUndoIt() = runStepTest {
         fetchAll(first, second)
         actions.incrementProgress(1)

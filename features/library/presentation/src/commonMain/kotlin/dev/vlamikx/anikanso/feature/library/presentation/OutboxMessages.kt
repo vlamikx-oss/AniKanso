@@ -10,12 +10,14 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
+import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageAction
 import dev.vlamikx.anikanso.core.ui.MessageSource
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.MessagesPreview
+import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.api.SetAside
@@ -43,11 +45,14 @@ internal class OutboxMessages(
     private val outbox: LibraryOutbox,
     private val repository: LibraryRepository,
     private val messages: AppMessages,
+    private val session: Session,
 ) : MessageSource {
 
     override suspend fun postMessages() = coroutineScope {
         outbox.events.collect { event ->
-            messages.post(event.toMessage(repository.titleLanguage.first()) { launch { bringBack(it) } })
+            val message = event.toMessage(repository.titleLanguage.first()) { launch { bringBack(it) } }
+            // "Sync and log out" ends the Session right after its flush. A Guest has nothing to bring back.
+            if (session.state.value.viewerIdOrNull != null) messages.post(message)
         }
     }
 

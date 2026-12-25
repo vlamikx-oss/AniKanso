@@ -27,9 +27,9 @@ needs in a stable composable here, so an API change touches one module; a Featur
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
 - `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
   `IconValue`, `StatTile` and `IconToggle` are built on them. Pull-to-refresh is `RefreshBox`, not Material's.
-- One of a few options: `ChoiceChips`; filters: `FilterRow` and the chips beside it. In place of a top bar:
-  `SearchField`. In place of content: `StateMessage`, `Placeholder`, `LoadMoreFailure`, `LoginCard`, `LoginPage` around
-  it, `LapsedBanner`, and `core/ui`'s `LoadFailureMessage` and `LoadingMessage`. A bottom sheet: `ModalSheet`.
+- One of a few options: `ChoiceChips`; filters: `FilterRow`, the chips beside it and `GenreAndTagPicker`. In place of a
+  top bar: `SearchField`. A bottom sheet: `ModalSheet`. In place of content: `StateMessage`, `Placeholder`,
+  `LoadMoreFailure`, `LoginCard`, `LoginPage`, `LapsedBanner`, `core/ui`'s `LoadFailureMessage` and `LoadingMessage`.
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The
   keyboard shortcuts live in `core/ui`, and the desktop menu bar shows the same ones.
 

@@ -6,6 +6,8 @@ package dev.vlamikx.anikanso.feature.library.data
 import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.common.ViewerWork
+import dev.vlamikx.anikanso.core.common.cancelChildrenAndJoin
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
@@ -15,8 +17,10 @@ import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,15 +41,18 @@ import kotlinx.coroutines.sync.withLock
 
 /** The Outbox over the Pending edits in the database. It keeps flushes to one at a time, and [sender] does each. */
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
+@ContributesBinding(AppScope::class, binding = binding<LibraryOutbox>())
+@ContributesIntoSet(AppScope::class, binding = binding<ViewerWork>())
 @Inject
 internal class LibraryOutboxImpl(
     database: AppDatabase,
     private val sender: OutboxSender,
     private val setAside: SetAsideEdits,
     removals: UndoableRemovals,
+    private val pendingEdits: PendingEditStore,
     dispatchers: DispatcherProvider,
-) : LibraryOutbox {
+) : LibraryOutbox,
+    ViewerWork {
 
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override val pending: Flow<PendingEdits?> = removals.mediaIds
@@ -87,6 +94,15 @@ internal class LibraryOutboxImpl(
             }
         }
         return flush.outcome.await()
+    }
+
+    /** Ends the running flush, for whoever waits for it as if nobody were logged in. */
+    override suspend fun cancelRunning() = mutex.withLock {
+        // The flush may want the mutex too. It is cancelled, so it gives up waiting for it.
+        scope.cancelChildrenAndJoin()
+        running?.outcome?.complete(FlushOutcome.NotLoggedIn)
+        running = null
+        pendingEdits.forgetUnanswered()
     }
 
     override suspend fun bringBack(what: SetAside) = setAside.bringBack(what)

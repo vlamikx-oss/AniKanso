@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.core.ui.AppMessages
+import dev.vlamikx.anikanso.feature.auth.api.LogOutKey
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metro.AppScope
@@ -25,6 +26,7 @@ internal class SettingsEntryInstaller(private val messages: AppMessages) : Entry
                 messages = messages,
                 onBack = navigator::back,
                 onLogIn = { navigator.navigate(LoginKey) },
+                onLogOut = { navigator.navigate(LogOutKey) },
             )
         }
     }

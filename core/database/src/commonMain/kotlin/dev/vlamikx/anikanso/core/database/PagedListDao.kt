@@ -53,6 +53,18 @@ interface PagedListDao {
     )
     fun firstMedia(label: String, count: Int, showAdult: Boolean): Flow<List<FirstMedia>>
 
+    /** Whether a list has anything to show. Adult media don't count unless [showAdult]. */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM paged_list_item AS item
+            LEFT JOIN media ON item.kind = 'MEDIA' AND media.id = item.id
+            WHERE item.label = :label AND (item.kind != 'MEDIA' OR media.isAdult = 0 OR :showAdult)
+        )
+        """,
+    )
+    suspend fun showsAnything(label: String, showAdult: Boolean): Boolean
+
     /** The position after the last item of a list. */
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM paged_list_item WHERE label = :label")
     suspend fun nextPosition(label: String): Int
