@@ -12,7 +12,11 @@ enum class MediaFormat { TV, TV_SHORT, MOVIE, SPECIAL, OVA, ONA, MUSIC, MANGA, N
 /** Whether a media is out yet. A Library entry's status is [MediaListStatus]. */
 enum class MediaStatus { FINISHED, RELEASING, NOT_YET_RELEASED, CANCELLED, HIATUS }
 
-/** The season an anime starts in, in the order of the year. */
+/**
+ * The season an anime starts in, in the order of the year.
+ *
+ * Its name is in the links to a Season, `/season/{season}/{year}`, so renaming one breaks the links already shared.
+ */
 enum class MediaSeason { WINTER, SPRING, SUMMER, FALL }
 
 /** The status of a Library entry. */

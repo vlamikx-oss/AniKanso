@@ -16,13 +16,14 @@ internal data class MediaSearch(
     val order: MediaOrder,
 )
 
-/** What AniList can sort a search by. The names are in the labels of stored lists, so they never change. */
+/** What AniList can sort a search or a Season by. The names are in the labels of stored lists, so they never change. */
 internal enum class MediaOrder {
     RELEVANCE,
     POPULARITY,
     SCORE,
     TRENDING,
     NEWEST,
+    START_DATE,
     TITLE_ROMAJI,
     TITLE_ENGLISH,
     TITLE_NATIVE,
@@ -31,18 +32,16 @@ internal enum class MediaOrder {
 /** The order of this sort for someone who reads titles in [language]. */
 internal fun SearchSort.order(language: TitleLanguage): MediaOrder = when (this) {
     SearchSort.RELEVANCE -> MediaOrder.RELEVANCE
-
     SearchSort.POPULARITY -> MediaOrder.POPULARITY
-
     SearchSort.SCORE -> MediaOrder.SCORE
-
     SearchSort.TRENDING -> MediaOrder.TRENDING
-
     SearchSort.NEWEST -> MediaOrder.NEWEST
+    SearchSort.TITLE -> titleOrder(language)
+}
 
-    SearchSort.TITLE -> when (language) {
-        TitleLanguage.ROMAJI, TitleLanguage.ROMAJI_STYLISED -> MediaOrder.TITLE_ROMAJI
-        TitleLanguage.ENGLISH, TitleLanguage.ENGLISH_STYLISED -> MediaOrder.TITLE_ENGLISH
-        TitleLanguage.NATIVE, TitleLanguage.NATIVE_STYLISED -> MediaOrder.TITLE_NATIVE
-    }
+/** From A to Z in [language]. */
+internal fun titleOrder(language: TitleLanguage): MediaOrder = when (language) {
+    TitleLanguage.ROMAJI, TitleLanguage.ROMAJI_STYLISED -> MediaOrder.TITLE_ROMAJI
+    TitleLanguage.ENGLISH, TitleLanguage.ENGLISH_STYLISED -> MediaOrder.TITLE_ENGLISH
+    TitleLanguage.NATIVE, TitleLanguage.NATIVE_STYLISED -> MediaOrder.TITLE_NATIVE
 }

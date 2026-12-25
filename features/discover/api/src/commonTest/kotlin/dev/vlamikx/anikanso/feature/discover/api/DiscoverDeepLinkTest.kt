@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.discover.api
 
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
@@ -43,6 +44,24 @@ class DiscoverDeepLinkTest {
             assertEquals(ChartKey(chart), codec.decode(path))
         }
         assertNull(codec.decode("/chart/TOP_10"))
+    }
+
+    @Test
+    fun aSeasonHasItsPublishedPath() {
+        val paths = mapOf(
+            "/season/WINTER/2027" to SeasonalKey(MediaSeason.WINTER, 2027),
+            "/season/SPRING/1998" to SeasonalKey(MediaSeason.SPRING, 1998),
+            "/season/SUMMER/2026" to SeasonalKey(MediaSeason.SUMMER, 2026),
+            "/season/FALL/1940" to SeasonalKey(MediaSeason.FALL, 1940),
+        )
+
+        for ((path, key) in paths) {
+            assertEquals(path, codec.encode(key))
+            assertEquals(key, codec.decode(path))
+        }
+        assertNull(codec.decode("/season/AUTUMN/2026"))
+        assertNull(codec.decode("/season/FALL"))
+        assertNull(codec.decode("/season/FALL/soon"))
     }
 
     @Test

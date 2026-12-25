@@ -78,6 +78,7 @@
     <string name="waiting_to_sync_line">Diese Änderungen sind auf diesem Gerät gespeichert. AniKanso sendet sie, sobald AniList erreichbar ist.</string>
     <string name="sync_now">Jetzt synchronisieren</string>
     <string name="log_in">Anmelden</string>
+    <string name="log_out">Abmelden</string>
     <string name="refresh_failed">Aktualisieren fehlgeschlagen</string>
     <string name="refresh_failed_offline">Aktualisieren fehlgeschlagen. Du bist offline</string>
     <string name="refresh_failed_not_answering">Aktualisieren fehlgeschlagen. AniList antwortet nicht</string>

@@ -12,7 +12,6 @@ import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.inLane
@@ -33,8 +32,8 @@ internal class ApolloDiscoverRemoteDataSource(private val client: ApolloClient) 
     override suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> =
         fetch(chart.query(page, showAdult), lane) { it.toCataloguePage() }
 
-    override suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> =
-        fetch(season.query(page, showAdult), lane) { it.toCataloguePage() }
+    override suspend fun season(list: SeasonList, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> =
+        fetch(list.query(page, showAdult), lane) { it.toCataloguePage() }
 
     override suspend fun searchMedia(
         search: MediaSearch,

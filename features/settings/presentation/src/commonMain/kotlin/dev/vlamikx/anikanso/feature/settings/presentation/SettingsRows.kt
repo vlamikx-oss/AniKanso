@@ -182,6 +182,12 @@ internal fun LinkRow(label: String, onClick: () -> Unit, modifier: Modifier = Mo
     ) { Text(label) }
 }
 
+/** A row that does something in the app. */
+@Composable
+internal fun ActionRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ListItem(modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) { Text(label) }
+}
+
 /** A fact that a tap copies. [copyLabel] tells a screen reader so. */
 @Composable
 internal fun CopyRow(

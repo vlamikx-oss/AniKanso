@@ -12,6 +12,12 @@ data class Season(val season: MediaSeason, val year: Int) {
         else -> Season(MediaSeason.entries[season.ordinal + 1], year)
     }
 
+    /** The Season before this one: before winter comes the last year's fall. */
+    fun previous(): Season = when (season) {
+        MediaSeason.WINTER -> Season(MediaSeason.FALL, year - 1)
+        else -> Season(MediaSeason.entries[season.ordinal - 1], year)
+    }
+
     companion object {
         /** The Season that [month] of [year] is in, January being 1: winter is January to March, and so on. */
         fun of(year: Int, month: Int): Season = Season(MediaSeason.entries[(month - 1) / MONTHS], year)

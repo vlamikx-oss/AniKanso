@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.discover.api
 
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.zacsweers.metro.AppScope
@@ -29,6 +30,14 @@ data object DiscoverKey : NavKey
 @Serializable
 @SerialName("chart")
 data class ChartKey(val chart: Chart) : NavKey
+
+/**
+ * The anime of one Season. Deep link: `/season/{season}/{year}`, with the season's name, such as `/season/FALL/2026`. A
+ * year that has no Seasons to pick opens on the nearest one that has.
+ */
+@Serializable
+@SerialName("season")
+data class SeasonalKey(val season: MediaSeason, val year: Int) : NavKey
 
 /** The search, which opens on [type]. Deep link: `/search/{type}`, with the name of the type, such as `/search/ANIME`. */
 @Serializable
@@ -58,6 +67,7 @@ object DiscoverNavKeySerializers {
         polymorphic(NavKey::class) {
             subclass(DiscoverKey::class, DiscoverKey.serializer())
             subclass(ChartKey::class, ChartKey.serializer())
+            subclass(SeasonalKey::class, SeasonalKey.serializer())
             subclass(SearchKey::class, SearchKey.serializer())
             subclass(GenreSearchKey::class, GenreSearchKey.serializer())
             subclass(TagSearchKey::class, TagSearchKey.serializer())

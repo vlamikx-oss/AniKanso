@@ -20,6 +20,7 @@ import dev.vlamikx.anikanso.core.database.CatalogueList
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.database.CataloguePaging
 import dev.vlamikx.anikanso.core.database.CatalogueSnapshot
+import dev.vlamikx.anikanso.core.database.PagedMedia
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.pagedListLabel
 import dev.vlamikx.anikanso.core.database.toCard
@@ -29,7 +30,6 @@ import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SearchType
-import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
@@ -39,6 +39,9 @@ import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
+import dev.vlamikx.anikanso.feature.discover.domain.currentSeason
+import dev.vlamikx.anikanso.feature.discover.domain.season
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -51,8 +54,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.datetime.number
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /**
@@ -101,7 +102,20 @@ internal class DiscoverRepositoryImpl(
             chartList(chart, showAdult).pages(onRefreshed) {
                 database.pagedListDao().media(chart.label(showAdult), showAdult)
             }
-        }.map { titles -> titles.map { RankedTitle(rank = it.position + 1, media = it.media.toCard()) } }
+        }.map(::ranked)
+
+    /** Another title language is another order from A to Z, and so another list. */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override fun season(
+        chart: SeasonalChart,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<RankedTitle>> = pagesByAdult { showAdult ->
+        titleLanguage.map { chart.list(it) }.distinctUntilChanged().flatMapLatest { list ->
+            seasonList(list, showAdult).pages(onRefreshed) {
+                database.pagedListDao().media(list.label(showAdult), showAdult)
+            }
+        }
+    }.map(::ranked)
 
     override fun search(
         request: SearchRequest,
@@ -193,26 +207,16 @@ internal class DiscoverRepositoryImpl(
         Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
             .flow
 
-    private fun LandingRow.list(showAdult: Boolean): CatalogueList = when (this) {
-        LandingRow.POPULAR_THIS_SEASON -> seasonList(currentSeason(), showAdult)
-
-        LandingRow.UPCOMING_NEXT_SEASON -> seasonList(currentSeason().next(), showAdult)
-
-        // Every row by name, so that a new one has to say where its titles come from.
-        LandingRow.TRENDING_ANIME, LandingRow.POPULAR_ANIME, LandingRow.TOP_100_ANIME, LandingRow.TRENDING_MANGA,
-        LandingRow.POPULAR_MANGA, LandingRow.POPULAR_MANHWA, LandingRow.TOP_100_MANGA,
-        -> chartList(checkNotNull(chart), showAdult)
-    }
-
-    private fun currentSeason(): Season {
-        val today = clock.now().toLocalDateTime(timeZone()).date
-        return Season.of(today.year, today.month.number)
+    /** The row of a Season is the start of its chart as that opens, whose order is the same in every title language. */
+    private fun LandingRow.list(showAdult: Boolean): CatalogueList {
+        val season = season(currentSeason(clock, timeZone)) ?: return chartList(checkNotNull(chart), showAdult)
+        return seasonList(SeasonalChart(season).list(TitleLanguage.ROMAJI), showAdult)
     }
 
     private fun chartList(chart: Chart, showAdult: Boolean) =
         list(chart.label(showAdult), chart.length) { page -> remote.chart(chart, page, showAdult) }
 
-    private fun seasonList(season: Season, showAdult: Boolean) =
+    private fun seasonList(season: SeasonList, showAdult: Boolean) =
         list(season.label(showAdult)) { page -> remote.season(season, page, showAdult) }
 
     private fun list(label: String, length: Int? = null, fetch: suspend (page: Int) -> Result<CataloguePage>) =
@@ -222,6 +226,9 @@ internal class DiscoverRepositoryImpl(
             CatalogueList(label, CacheTtl.Charts, database, clock, maxItems = length, fetch = fetch)
         }
 }
+
+private fun ranked(titles: PagingData<PagedMedia>): PagingData<RankedTitle> =
+    titles.map { RankedTitle(rank = it.position + 1, media = it.media.toCard()) }
 
 /** So that the empty list of [PagingData.empty] doesn't read as one that has nothing in it. */
 private val StillLoading = LoadStates(
@@ -248,10 +255,10 @@ private fun Chart.label(showAdult: Boolean): String = pagedListLabel(
 )
 
 /** It says the formats and the sort too: a Season in others is another list. */
-private fun Season.label(showAdult: Boolean): String = pagedListLabel(
-    base = "season:$year:$season",
+private fun SeasonList.label(showAdult: Boolean): String = pagedListLabel(
+    base = "season:${season.year}:${season.season}",
     showAdult = showAdult,
-    filters = mapOf("format" to SeasonFormats.map { it.name }, "sort" to listOf("POPULARITY")),
+    filters = mapOf("format" to formats.map { it.name }, "sort" to listOf(order.name)),
 )
 
 /** The filters and the order are in the label, so a search with others is another list. */
