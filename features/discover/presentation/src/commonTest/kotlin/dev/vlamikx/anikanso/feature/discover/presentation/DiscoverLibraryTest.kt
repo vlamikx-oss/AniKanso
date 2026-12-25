@@ -23,9 +23,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.added_to_planning
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
-import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
-import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions.Removal
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentMapOf
@@ -73,11 +71,12 @@ class DiscoverLibraryTest {
 
         assertEquals(listOf(1 to MediaListStatus.PLANNING), actions.added)
         assertEquals(MessageText.Plain(Res.string.added_to_planning, listOf("Title 1")), posted.single().text)
-        assertEquals(emptyList(), actions.removals)
+        assertEquals(emptyList(), actions.undoneAdds)
 
         posted.single().action?.run()
         runCurrent()
-        assertEquals(listOf<Removal>(Removal.Removed(1, undoable = false)), actions.removals)
+        assertEquals(listOf(1), actions.undoneAdds)
+        assertEquals(emptyList(), actions.removals)
     }
 
     /** Then the entry isn't the one that was added, and the Outbox says so itself. */
@@ -97,7 +96,7 @@ class DiscoverLibraryTest {
     }
 
     private fun alreadyThere(mediaId: Int) =
-        OutboxEvent.AlreadyThere(mediaId, MediaTitle("Title", english = null, native = null), object : SetAside {})
+        OutboxEvent.AlreadyThere(mediaId, MediaTitle("Title", english = null, native = null), mine = null)
 
     /** Undo would take out an entry that this didn't add. */
     @Test

@@ -76,7 +76,7 @@ private fun OutboxEvent.toMessage(language: TitleLanguage, bringBack: (SetAside)
 
         is OutboxEvent.AlreadyThere -> AppMessage(
             text = MessageText.Plain(Res.string.already_there, about(title)),
-            action = MessageAction(Res.string.use_mine) { bringBack(mine) },
+            action = mine?.let { MessageAction(Res.string.use_mine) { bringBack(it) } },
         )
 
         is OutboxEvent.RemovedElsewhere -> AppMessage(

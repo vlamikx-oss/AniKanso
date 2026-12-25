@@ -33,6 +33,13 @@ internal sealed interface OutgoingEdit {
         override val mediaId: Int get() = entry.entry.mediaId
         override val entryId: Int? get() = entry.entry.entryId
         val fields: Set<PendingField> get() = edits.map { it.field }.toSet()
+
+        /** Whether this adds an entry that the device knew nothing of. */
+        val isAnAdd: Boolean get() = edits.any { it.isOfAnAdd }
+
+        /** Whether [aniLists] is what this add makes. If not, it may be another device's. */
+        fun made(aniLists: RemoteLibraryEntry): Boolean = isAnAdd &&
+            EditableEntry(aniLists.entry, aniLists.customLists).isJust(edits.associate { it.field to it.value })
     }
 
     /** The entry was deleted at [editedAt]. AniList last changed it at [knownUpdatedAt], as far as this device knows. */
@@ -107,6 +114,7 @@ internal class SentEditStore(
         }
         replaceSent(sent, merge, aniLists, has::get)
         store.write(viewerId, listOf(aniLists), sync = null)
+        if (!merge.unseen && sent.made(aniLists)) aniLists.entry.entryId?.let(pendingEdits::addedHere)
     }
 
     /**
@@ -196,7 +204,8 @@ internal class SentEditStore(
             // Deleted meanwhile. An entry that AniList didn't have then left no Pending edit, and now it has it.
             val editedAt = waiting[PendingField.DELETED]?.editedAt ?: clock.now()
             // The Viewer took back their add, and doesn't know of an entry that AniList had before it.
-            val base = if (merge.unseen) null else DeletedEntry.of(there).toJson()
+            val isUnseen = merge.unseen || (sent.isAnAdd && !sent.made(aniLists))
+            val base = if (isUnseen) null else DeletedEntry.of(there).toJson()
             listOf(PendingEditEntity(sent.mediaId, PendingField.DELETED, base, value = "true", editedAt))
         } else {
             EntryFields.filter { it.read(current) != it.read(sent.entry) }.map { field ->

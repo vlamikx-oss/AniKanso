@@ -118,10 +118,14 @@ last Sync. An add went over such an entry when that one was older, as any later 
 to change it, so this amends "An entry added on both sides":
 - **AniList's entry wins every Conflict with an add,** however old it is. A field that has what every new entry has is
   still no Conflict. When the status loses, so does what a status fills in: the progress, the count and the dates.
-- **The Viewer is told** that the title was already in the Library, once per title. "Use mine" puts their values on top.
+- **The Viewer is told** that the title was already in the Library, once per title, also when both entries say the same.
+  When values of theirs lost, "Use mine" puts those on top.
 - **An add is known by its missing base,** not by the missing entry id: a Sync before the flush brings the id.
 - **Removing what was only added here never deletes AniList's entry.** If a Sync or a flush has found that one meanwhile,
   it comes back, and the message about a lost deletion offers "Remove anyway".
+- **An undo of an add deletes only the entry that this add made.** That is known when AniList had none just before, and
+  answered with what was added and no more. Any other entry may be another device's, so it stays. The app remembers the
+  ones it made until it ends, which is longer than an undo is offered.
 - **When the app can't read the entry that is there,** the add is dropped like a rejected edit, not sent.
 - **An add that got no answer isn't such an entry** when AniList has just what was sent. The app knows that only until it
   ends. After that, a value edited since then can lose too, and the Viewer is told.

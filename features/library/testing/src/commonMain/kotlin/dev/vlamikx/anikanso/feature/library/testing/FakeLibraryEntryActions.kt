@@ -25,6 +25,7 @@ class FakeLibraryEntryActions : LibraryEntryActions {
 
     private val recorded = mutableListOf<Int>()
     private val recordedAdds = mutableListOf<Pair<Int, MediaListStatus>>()
+    private val recordedUndoneAdds = mutableListOf<Int>()
     private val recordedRemovals = mutableListOf<Removal>()
 
     /** The media of every +1 so far, the oldest first. */
@@ -32,6 +33,9 @@ class FakeLibraryEntryActions : LibraryEntryActions {
 
     /** The media added so far, each with its status, the oldest first. */
     val added: List<Pair<Int, MediaListStatus>> get() = recordedAdds.toList()
+
+    /** The media whose add was undone so far, the oldest first. */
+    val undoneAdds: List<Int> get() = recordedUndoneAdds.toList()
 
     /** What happened to removed entries so far, the oldest first. */
     val removals: List<Removal> get() = recordedRemovals.toList()
@@ -45,6 +49,10 @@ class FakeLibraryEntryActions : LibraryEntryActions {
         recordedAdds += mediaId to status
         if (adds) onAdd(mediaId, status)
         return adds
+    }
+
+    override suspend fun undoAdd(mediaId: Int) {
+        recordedUndoneAdds += mediaId
     }
 
     override suspend fun remove(mediaId: Int, undoable: Boolean) {

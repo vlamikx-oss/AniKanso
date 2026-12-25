@@ -75,7 +75,7 @@ internal class DiscoverLibrary(
 
     /**
      * Adds the media [mediaId] as Planning, says so with its [title], and offers to undo it. The offer ends once AniList
-     * turns out to have had an entry of it: that one stays, and an undo would delete it.
+     * turns out to have had an entry of it: that one stays, and the Outbox says so.
      */
     fun addToPlanning(mediaId: Int, title: String) = launchLogged("Adding a title failed") {
         // It may have been added elsewhere since the menu opened. Then there is nothing to say, or to undo.
@@ -88,7 +88,7 @@ internal class DiscoverLibrary(
                 text = MessageText.Plain(Res.string.added_to_planning, listOf(title)),
                 action = MessageAction(SharedRes.string.undo) {
                     offer.cancel()
-                    launchLogged("Undoing an addition failed") { actions.remove(mediaId) }
+                    launchLogged("Undoing an addition failed") { actions.undoAdd(mediaId) }
                 },
                 owner = offer,
                 onDismiss = { offer.cancel() },
