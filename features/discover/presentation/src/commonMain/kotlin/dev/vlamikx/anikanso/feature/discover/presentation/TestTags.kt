@@ -15,8 +15,13 @@ internal object TestTags {
 
     const val CHART_SCREEN = "discover-chart-screen"
 
-    /** Each title of a whole Chart. */
+    /** Each title of a whole Chart, or of a Season. */
     const val CHART_TITLE = "discover-chart-title"
+
+    const val SEASONAL_SCREEN = "discover-seasonal-screen"
+
+    /** Where any Season can be picked. */
+    const val SEASON_DIALOG = "discover-season-dialog"
 
     /** The field on the landing that opens the search. */
     const val OPEN_SEARCH = "discover-open-search"

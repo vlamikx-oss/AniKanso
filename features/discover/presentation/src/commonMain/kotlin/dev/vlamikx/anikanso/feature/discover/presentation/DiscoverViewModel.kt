@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.ui.LoadFailure
@@ -13,6 +14,8 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
+import dev.vlamikx.anikanso.feature.discover.domain.currentSeason
+import dev.vlamikx.anikanso.feature.discover.domain.season
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -21,13 +24,17 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /** Discover's landing. A row asks [repository] for its titles when it comes on screen, and follows them from then on. */
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
 @Inject
-internal class DiscoverViewModel(private val repository: DiscoverRepository) :
-    ContractViewModel<DiscoverState, DiscoverEvent, DiscoverSideEffect>(DiscoverState()) {
+internal class DiscoverViewModel(
+    private val repository: DiscoverRepository,
+    private val clock: Clock,
+    private val timeZone: TimeZoneProvider,
+) : ContractViewModel<DiscoverState, DiscoverEvent, DiscoverSideEffect>(DiscoverState()) {
 
     /** What the rows of both types show, so that those of the other one are there at once when the switch goes back. */
     private val contents = mutableMapOf<LandingRow, KeptContent>()
@@ -78,7 +85,17 @@ internal class DiscoverViewModel(private val repository: DiscoverRepository) :
                 updateState { copy(refreshing = awaited.isNotEmpty()) }
             }
 
-            is DiscoverEvent.SeeAllClicked -> emitSideEffect(DiscoverSideEffect.OpenChart(event.chart))
+            is DiscoverEvent.SeeAllClicked -> emitSideEffect(event.row.wholeList())
+        }
+    }
+
+    /** Opens what this row is the start of: a Chart, or the Season it shows today. */
+    private fun LandingRow.wholeList(): DiscoverSideEffect {
+        val season = season(currentSeason(clock, timeZone))
+        return if (season == null) {
+            DiscoverSideEffect.OpenChart(checkNotNull(chart))
+        } else {
+            DiscoverSideEffect.OpenSeason(season)
         }
     }
 

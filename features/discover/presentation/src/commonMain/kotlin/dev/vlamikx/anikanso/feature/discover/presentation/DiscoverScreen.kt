@@ -80,8 +80,7 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
                     LandingRowItem(
                         shown = shown,
                         onRetry = { onEvent(DiscoverEvent.Retry(shown.row)) },
-                        // The screen of a whole Season isn't there yet.
-                        onSeeAll = shown.row.chart?.let { chart -> { onEvent(DiscoverEvent.SeeAllClicked(chart)) } },
+                        onSeeAll = { onEvent(DiscoverEvent.SeeAllClicked(shown.row)) },
                     )
                 }
             }

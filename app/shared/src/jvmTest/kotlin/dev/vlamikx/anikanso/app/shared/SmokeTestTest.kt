@@ -20,6 +20,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -101,6 +102,9 @@ class SmokeTestTest {
         override fun row(row: LandingRow, refresh: Boolean) = flowOf(*states)
 
         override fun chart(chart: Chart, onRefreshed: (Throwable?) -> Unit) = emptyFlow<PagingData<RankedTitle>>()
+
+        override fun season(chart: SeasonalChart, onRefreshed: (Throwable?) -> Unit) =
+            emptyFlow<PagingData<RankedTitle>>()
 
         override fun search(request: SearchRequest, onRefreshed: (Throwable?) -> Unit) =
             emptyFlow<PagingData<SearchResult>>()
