@@ -25,9 +25,6 @@ class SearchScreenshotTest : ScreenshotTest() {
     fun filteredEmpty() = capture("SearchScreen_FilteredEmpty") { SearchFilteredEmptyPreview() }
 
     @Test
-    fun years() = capture("SearchYearLists") { YearListsPreview() }
-
-    @Test
     fun people() = capture("SearchScreen_People") { SearchPeoplePreview() }
 
     @Test

@@ -11,6 +11,8 @@
     <string name="navigate_back">Back</string>
     <!-- Load the current screen's content again, as a keyboard shortcut does. -->
     <string name="refresh">Refresh</string>
+    <!-- Find something in what the current screen shows. Opens a text field. -->
+    <string name="search">Search</string>
     <!-- The modifier keys, as a keyboard shortcut is written, such as "Ctrl+R". -->
     <string name="key_ctrl">Ctrl</string>
     <string name="key_alt">Alt</string>

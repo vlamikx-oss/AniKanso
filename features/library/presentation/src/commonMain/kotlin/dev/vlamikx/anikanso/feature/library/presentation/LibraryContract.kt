@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
@@ -36,6 +37,8 @@ internal sealed interface LibraryState {
         val refreshing: Boolean = false,
         /** How many changes AniList doesn't have, once one has waited a minute. */
         val waitingChanges: Int = 0,
+        /** The open search, whose field and chips are in the place of the switch. Null while it is closed. */
+        val search: LibrarySearchState? = null,
     ) : LibraryState
 }
 
@@ -58,6 +61,9 @@ internal sealed interface LibraryContent {
         val selected: LibraryTab,
         val items: ImmutableList<LibraryItem>,
     ) : LibraryContent
+
+    /** The [items] that [search] finds, in place of the tabs. */
+    data class Found(val search: LibrarySearch, val items: ImmutableList<LibraryItem>) : LibraryContent
 }
 
 /** What the user can do in the Library. */

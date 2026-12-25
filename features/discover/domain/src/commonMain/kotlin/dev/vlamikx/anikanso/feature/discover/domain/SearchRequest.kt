@@ -7,6 +7,7 @@ import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.formats
 
 /** What a search asks for. [of] makes one, and leaves out what makes no difference. */
 data class SearchRequest(
@@ -70,22 +71,6 @@ enum class SearchSort {
     /** This sort, or the most popular first where there is no [query] to be relevant to. */
     fun usedFor(query: String): SearchSort = if (this == RELEVANCE && query.isEmpty()) POPULARITY else this
 }
-
-/** The formats that a media of this type can have. */
-val MediaType.formats: List<MediaFormat>
-    get() = when (this) {
-        MediaType.ANIME -> listOf(
-            MediaFormat.TV,
-            MediaFormat.TV_SHORT,
-            MediaFormat.MOVIE,
-            MediaFormat.SPECIAL,
-            MediaFormat.OVA,
-            MediaFormat.ONA,
-            MediaFormat.MUSIC,
-        )
-
-        MediaType.MANGA -> listOf(MediaFormat.MANGA, MediaFormat.NOVEL, MediaFormat.ONE_SHOT)
-    }
 
 /** The type of media that a search for this finds, or null when it finds people. */
 val SearchType.mediaType: MediaType?

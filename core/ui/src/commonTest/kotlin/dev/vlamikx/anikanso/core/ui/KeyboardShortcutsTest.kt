@@ -200,7 +200,7 @@ class KeyboardShortcutsTest {
         }
         waitForIdle()
 
-        assertEquals(listOf("Alt+←", "Ctrl+R", "Ctrl+,", "Ctrl+1", "Ctrl+9"), labels)
+        assertEquals(listOf("Alt+←", "Ctrl+R", "Ctrl+F", "Ctrl+,", "Ctrl+1", "Ctrl+9"), labels)
     }
 
     @Test
