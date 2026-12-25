@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
@@ -17,11 +18,12 @@ import dev.zacsweers.metro.Inject
 /** Adds the Profile screen. It takes the whole window, however wide. */
 @ContributesIntoSet(AppScope::class)
 @Inject
-internal class ProfileEntryInstaller : EntryInstaller {
+internal class ProfileEntryInstaller(private val messages: AppMessages) : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
         entry<ProfileKey> {
             ProfileRoute(
+                messages = messages,
                 onOpenSettings = { navigator.navigate(SettingsKey) },
                 onLogIn = { navigator.navigate(LoginKey) },
             )

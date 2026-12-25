@@ -80,21 +80,11 @@ internal class SettingsViewModel(
         when (event) {
             is SettingsEvent.OptionPicked -> save(event.option)
 
-            is SettingsEvent.BlurAdultCoversSwitched ->
-                keep("blur of adult covers") { deviceSettings.setBlurAdultCovers(event.on) }
+            is SettingsEvent.SettingPicked -> keep(event)
 
             SettingsEvent.MoreOnAniListClicked -> emitSideEffect(SettingsSideEffect.OpenPage(ANILIST_SETTINGS))
 
-            is SettingsEvent.ThemePicked -> keep("theme") { repository.setTheme(event.theme) }
-
-            is SettingsEvent.ColorPicked -> keep("colour") { repository.setColor(event.color) }
-
-            is SettingsEvent.PureBlackSwitched -> keep("Pure black") { repository.setPureBlack(event.on) }
-
-            is SettingsEvent.ListLayoutPicked -> keep("list layout") { deviceSettings.setListLayout(event.layout) }
-
-            is SettingsEvent.VoiceActorLanguagePicked ->
-                keep("voice actor language") { deviceSettings.setVoiceActorLanguage(event.language) }
+            SettingsEvent.LogOutClicked -> emitSideEffect(SettingsSideEffect.OpenLogOut)
 
             SettingsEvent.VersionClicked -> emitSideEffect(SettingsSideEffect.CopyVersion(about.version))
 
@@ -108,6 +98,22 @@ internal class SettingsViewModel(
 
             SettingsEvent.BackClicked -> emitSideEffect(SettingsSideEffect.GoBack)
         }
+    }
+
+    private fun keep(pick: SettingsEvent.SettingPicked) = when (pick) {
+        is SettingsEvent.ThemePicked -> keep("theme") { repository.setTheme(pick.theme) }
+
+        is SettingsEvent.ColorPicked -> keep("colour") { repository.setColor(pick.color) }
+
+        is SettingsEvent.PureBlackSwitched -> keep("Pure black") { repository.setPureBlack(pick.on) }
+
+        is SettingsEvent.ListLayoutPicked -> keep("list layout") { deviceSettings.setListLayout(pick.layout) }
+
+        is SettingsEvent.VoiceActorLanguagePicked ->
+            keep("voice actor language") { deviceSettings.setVoiceActorLanguage(pick.language) }
+
+        is SettingsEvent.BlurAdultCoversSwitched ->
+            keep("blur of adult covers") { deviceSettings.setBlurAdultCovers(pick.on) }
     }
 
     private fun keep(name: String, write: suspend () -> Result<Unit>) {

@@ -115,6 +115,8 @@ class SettingsViewModelTest {
             assertEquals(SettingsSideEffect.OpenLogin, awaitSideEffect())
             viewModel.onEvent(SettingsEvent.LicencesClicked)
             assertEquals(SettingsSideEffect.OpenLicences, awaitSideEffect())
+            viewModel.onEvent(SettingsEvent.LogOutClicked)
+            assertEquals(SettingsSideEffect.OpenLogOut, awaitSideEffect())
             viewModel.onEvent(SettingsEvent.BackClicked)
             assertEquals(SettingsSideEffect.GoBack, awaitSideEffect())
         }

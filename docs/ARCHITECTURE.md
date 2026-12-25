@@ -96,6 +96,7 @@ lists keep `PagingData` out of the State (ADR-0054).
   the last one went, through `Sync` in `core/common` (ADR-0067, ADR-0072).
   `SyncTriggers`, beside it, starts the ones nobody asks for: at launch, on returning to the app, after 6 hours on the
   desktop, and when the network returns after a failed one (ADR-0071, ADR-0072).
+  A logout ends each `ViewerWork`, such as the running Sync, and then wipes the Viewer's data (ADR-0069).
   `BackgroundWork` runs the first Sync after a login. It also starts and stops each `BackgroundJob` with the Session
   (ADR-0069). On Android, `SyncJob` is one: it syncs every 6 hours through WorkManager, whose workers the dependency
   graph makes (ADR-0072).
@@ -110,6 +111,10 @@ lists keep `PagingData` out of the State (ADR-0054).
   (ADR-0066). `SyncTriggers` starts one 3 seconds after the last edit, when the app goes to the background and when the
   network returns; every Sync starts with one. On Android `OutboxJob` sends what the app couldn't, and the desktop app
   takes up to 5 seconds for it once its window is closed (ADR-0071, ADR-0072).
+- **Messages:** every snackbar goes through `AppMessages` in `core/ui`. The Composition root shows them one after another
+  over every screen, and drops them while no window is visible. A Feature that has something to say without a screen
+  contributes a `MessageSource`: `library`'s tells what became of the edits that lost to a change made elsewhere
+  (ADR-0066). `SyncRunner` says why a Sync that a person asked for failed (ADR-0072).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
   `core/ui`'s `LoadFailure` turns the error into one of the three reasons a screen gives. Its `LoadingMessage` counts down
   while AniList asks the app to wait (ADR-0073).

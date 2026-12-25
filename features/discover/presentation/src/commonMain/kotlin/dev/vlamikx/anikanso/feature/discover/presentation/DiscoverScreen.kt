@@ -10,10 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +18,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -37,37 +32,27 @@ import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.core.resources.generated.resources.retry
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
-import dev.vlamikx.anikanso.core.ui.refreshMessage
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * Discover's landing: the field that opens the search, the switch between anime and manga, and the rows of the one it is
  * set to. Pulling down or Ctrl+R fetches the rows on screen again.
  */
 @Composable
-internal fun DiscoverScreen(
-    state: DiscoverState,
-    onEvent: (DiscoverEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
-) {
+internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Unit, modifier: Modifier = Modifier) {
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(DiscoverEvent.Refresh) }
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.SCREEN),
         topBar = { OpenSearchField(onClick = { onEvent(DiscoverEvent.SearchClicked) }) },
-        snackbarHost = snackbarHost,
     ) { contentPadding ->
         RefreshBox(
             refreshing = state.refreshing,
@@ -169,33 +154,13 @@ internal fun DiscoverFailedPreview() {
     DiscoverPreview(RowContent.Failed(LoadFailure.Other))
 }
 
-@FormFactorPreviews
-@Composable
-internal fun DiscoverRefreshFailedPreview() {
-    DiscoverPreview(RowContent.Loaded(PreviewMedia, TitleLanguage.ROMAJI)) {
-        Snackbar(
-            modifier = Modifier.padding(12.dp),
-            action = {
-                TextButton(onClick = {}) {
-                    Text(stringResource(SharedRes.string.retry), color = SnackbarDefaults.actionColor)
-                }
-            },
-        ) { Text(stringResource(LoadFailure.Offline.refreshMessage)) }
-    }
-}
-
 /** Every row of [type], in the state of the first one: they load at the same time, and an outage fails them all. */
 @Composable
-private fun DiscoverPreview(
-    content: RowContent,
-    type: MediaType = MediaType.ANIME,
-    snackbarHost: @Composable () -> Unit = {},
-) {
+private fun DiscoverPreview(content: RowContent, type: MediaType = MediaType.ANIME) {
     AniKansoPreview {
         DiscoverScreen(
             state = DiscoverState(type, LandingRow.of(type).map { ShownRow(it, content) }.toImmutableList()),
             onEvent = {},
-            snackbarHost = snackbarHost,
         )
     }
 }

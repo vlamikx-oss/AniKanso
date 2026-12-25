@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagOptions
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
@@ -21,7 +22,8 @@ import dev.vlamikx.anikanso.feature.discover.domain.mediaType
  * The results are those of [request]. [query] follows the field when the typing stops, and is empty while the field
  * has too little to search for. The [filters] and the [sort] are for anime and manga: people have none, and the ones that
  * are set stay for the way back. [look] is null until it has been read from the device, which is quick. [refreshing] is
- * while someone waits for newer results. [newestYear] is the last one to filter by.
+ * while someone waits for newer results. [newestYear] is the last one to filter by, and [genresAndTags] what the picker
+ * offers.
  */
 @Immutable
 internal data class SearchState(
@@ -32,6 +34,7 @@ internal data class SearchState(
     val sort: SearchSort = SearchSort.RELEVANCE,
     val look: SearchLook? = null,
     val refreshing: Boolean = false,
+    val genresAndTags: GenresAndTagsState = GenresAndTagsState.Loading,
 ) {
     /** What is searched for, or null while there is nothing to search for. */
     val request: SearchRequest? get() = SearchRequest.of(type, query, filters, sort)
@@ -48,6 +51,18 @@ internal data class SearchLook(
     val nameLanguage: StaffNameLanguage,
 )
 
+/** What there is to pick from in the picker of genres and tags. */
+@Immutable
+internal sealed interface GenresAndTagsState {
+    /** Nothing is stored yet, and it's being fetched, or nobody has opened the picker. */
+    data object Loading : GenresAndTagsState
+
+    /** Nothing is stored, and it couldn't be fetched. */
+    data class Failed(val failure: LoadFailure) : GenresAndTagsState
+
+    data class Loaded(val options: GenreAndTagOptions) : GenresAndTagsState
+}
+
 /** What the search reports to its ViewModel. */
 internal sealed interface SearchEvent {
 
@@ -60,6 +75,9 @@ internal sealed interface SearchEvent {
     data class TypePicked(val type: SearchType) : SearchEvent
 
     data class FiltersPicked(val filters: SearchFilters) : SearchEvent
+
+    /** The picker of genres and tags shows, or someone tries again there: it needs something to pick from. */
+    data object GenresAndTagsNeeded : SearchEvent
 
     data class SortPicked(val sort: SearchSort) : SearchEvent
 

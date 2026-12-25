@@ -12,4 +12,7 @@ class HomeScreenshotTest : ScreenshotTest() {
 
     @Test
     fun guest() = captureFormFactors("HomeScreen_Guest") { HomeGuestPreview() }
+
+    @Test
+    fun lapsed() = captureFormFactors("HomeScreen_Lapsed") { HomeLapsedPreview() }
 }

@@ -28,6 +28,10 @@ class SampleData(val startedAt: Instant, timeZone: TimeZone) {
     /** Every anime, then every manga. */
     val media: List<SampleMedia> = catalogue.anime + catalogue.manga
 
+    /** Every genre and tag that a search can filter by: the titles have each of them. */
+    val genres: List<String> = media.flatMap { it.card.genres }.distinct().sorted()
+    val tags: List<SampleTag> = TagOfGenre.values + Protagonists + AdultTag
+
     /** The last and the next episodes of every airing anime, by the time they air. */
     val airingSchedule: List<SampleAiring> = catalogue.airingSchedule
 
