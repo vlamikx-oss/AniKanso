@@ -10,4 +10,5 @@ package dev.vlamikx.anikanso.feature.library.presentation
 internal object TestTags {
     const val SCREEN = "library-screen"
     const val EDIT_ENTRY = "library-edit-entry"
+    const val SEARCH_FIELD = "library-search-field"
 }

@@ -50,4 +50,17 @@
     <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>
     <string name="adult_hidden_line">Schalte sie in den Einstellungen ein</string>
     <string name="open_settings">Einstellungen</string>
+    <string name="search_anime">Deine Anime durchsuchen</string>
+    <string name="search_manga">Deine Manga durchsuchen</string>
+    <string name="filter_status">Status</string>
+    <string name="filter_format">Format</string>
+    <string name="filter_airing">Ausstrahlung</string>
+    <string name="filter_genres">Genres</string>
+    <string name="found_in_every_status">%1$d in allen Status</string>
+    <string name="found_count">%1$d gefunden</string>
+    <string name="no_anime_matches_query">Kein Anime passt zu „%1$s“</string>
+    <string name="no_manga_matches_query">Kein Manga passt zu „%1$s“</string>
+    <string name="no_anime_matches_filters">Kein Anime passt zu diesen Filtern</string>
+    <string name="no_manga_matches_filters">Kein Manga passt zu diesen Filtern</string>
+    <string name="clear_search">Zurücksetzen</string>
 </resources>

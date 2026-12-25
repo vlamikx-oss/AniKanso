@@ -70,4 +70,22 @@
     <string name="adult_hidden">Adult content is hidden</string>
     <string name="adult_hidden_line">Turn it on in Settings</string>
     <string name="open_settings">Settings</string>
+    <!-- In the field that searches the Library while it is empty. -->
+    <string name="search_anime">Search your anime</string>
+    <string name="search_manga">Search your manga</string>
+    <!-- What the search is filtered by, each the name of a button that opens a menu. "Status" is the user's own, such as "Watching". -->
+    <string name="filter_status">Status</string>
+    <string name="filter_format">Format</string>
+    <!-- Whether an anime is still airing, or a manga still being published. -->
+    <string name="filter_airing">Airing status</string>
+    <string name="filter_genres">Genres</string>
+    <!-- How many titles were found. The first says that the search looks beyond the list that was open, and shows until some statuses are picked. -->
+    <string name="found_in_every_status">%1$d in every status</string>
+    <string name="found_count">%1$d found</string>
+    <!-- Nothing was found by what was typed, or by the filters alone. Below it is the button "Clear". -->
+    <string name="no_anime_matches_query">No anime matches ‘%1$s’</string>
+    <string name="no_manga_matches_query">No manga matches ‘%1$s’</string>
+    <string name="no_anime_matches_filters">No anime matches these filters</string>
+    <string name="no_manga_matches_filters">No manga matches these filters</string>
+    <string name="clear_search">Clear</string>
 </resources>

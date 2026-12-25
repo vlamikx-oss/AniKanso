@@ -23,9 +23,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -257,6 +259,64 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `Ctrl and F searches the Library, and going back leaves the search before the screen`() = runComposeUiTest {
+        val graph = sampleGraph()
+        val escape = DirectNavigationEventInput()
+        setContent {
+            val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+            DisposableEffect(dispatcher) {
+                dispatcher?.addInput(escape)
+                onDispose { dispatcher?.removeInput(escape) }
+            }
+            App(graph)
+        }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-library").performClick()
+        awaitScreen("library-screen")
+        // Nothing else fetches the Library here.
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+        onNodeWithTag("library-search-field").assertIsFocused().performTextInput("zzz")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithText("No anime matches ‘zzz’").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // As the desktop's window does on Escape, and Android on back.
+        runOnIdle { escape.backCompleted() }
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("library-search-field").fetchSemanticsNodes().isEmpty()
+        }
+        awaitScreen("library-screen")
+        runOnIdle { escape.backCompleted() }
+        awaitScreen("home-screen")
+    }
+
+    @Test
+    fun `See all on a Season opens it, and back leaves it however many Seasons were stepped through`() =
+        runComposeUiTest {
+            val graph = sampleGraph()
+            setContent { App(graph) }
+            awaitScreen("home-screen")
+            onNodeWithTag("app-discover").performClick()
+            awaitScreen("discover-screen")
+
+            // The second row is this season's.
+            onAllNodesWithText("See all")[1].performClick()
+            awaitScreen("discover-seasonal-screen")
+            awaitTitles()
+            repeat(2) { onNodeWithContentDescription("Next season").performClick() }
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithText("No anime for", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithContentDescription("Previous season").performClick()
+            awaitTitles()
+
+            goBack()
+            awaitScreen("discover-screen")
+        }
+
+    @Test
     fun `a message stays over every destination, and its button closes it`() = runComposeUiTest {
         val graph = sampleGraph()
         setContent { App(graph) }
@@ -398,6 +458,10 @@ class AppNavigationTest {
         image.toPixelMap()[image.width - 1, image.height - 1].toArgb() == color.toArgb()
     }
 
+    private fun ComposeUiTest.awaitTitles() = waitUntil(timeoutMillis = 10_000) {
+        onAllNodesWithTag("discover-chart-title").fetchSemanticsNodes().isNotEmpty()
+    }
+
     private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
@@ -406,7 +470,8 @@ class AppNavigationTest {
         withKeyDown(Key.CtrlLeft) { pressKey(Key.Comma) }
     }
 
-    private fun ComposeUiTest.goBack() = onRoot().performKeyInput {
+    /** The tooltip of a button that was just clicked is a root of its own, after the screen's. */
+    private fun ComposeUiTest.goBack() = onAllNodes(isRoot()).onFirst().performKeyInput {
         withKeyDown(Key.AltLeft) { pressKey(Key.DirectionLeft) }
     }
 
@@ -427,6 +492,7 @@ private val ScreenTags = listOf(
     "library-screen",
     "discover-screen",
     "discover-search-screen",
+    "discover-seasonal-screen",
     "profile-screen",
     "settings-screen",
     "login-screen",

@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
@@ -60,7 +61,9 @@ internal class LibraryViewModel(
             session.state.onEach { updateState { after(it, clock.now()) } }
                 .map { it.viewerIdOrNull }
                 .distinctUntilChanged()
-                .collectLatest { viewerId -> if (viewerId != null) followLibrary() }
+                .collectLatest { viewerId ->
+                    if (viewerId != null) followLibrary() else openPage.onSearchEvent(LibrarySearchEvent.Closed)
+                }
         }
     }
 
@@ -72,11 +75,11 @@ internal class LibraryViewModel(
 
             is LibraryEvent.SortPicked -> keep { openPage.pick(event.key) }
 
+            is LibrarySearchEvent -> openPage.onSearchEvent(event)
+
             is LibraryEvent.LayoutPicked -> keep { deviceSettings.setListLayout(event.layout) }
 
-            is LibraryEvent.TitleClicked -> emitSideEffect(LibrarySideEffect.OpenMedia(event.mediaId))
-
-            is LibraryEvent.EditClicked -> emitSideEffect(LibrarySideEffect.OpenEditEntry(event.mediaId))
+            is LibraryEvent.Opening -> emitSideEffect(event.sideEffect())
 
             is LibraryEvent.PlusOneClicked -> plusOne(event.mediaId)
 
@@ -89,18 +92,13 @@ internal class LibraryViewModel(
 
             LibraryEvent.Retry -> syncNow()
 
-            LibraryEvent.LogInClicked -> emitSideEffect(LibrarySideEffect.OpenLogin)
-
-            LibraryEvent.BrowseDiscoverClicked -> emitSideEffect(LibrarySideEffect.OpenDiscover)
-
             LibraryEvent.MinutePassed -> updatePage { copy(now = clock.now()) }
         }
     }
 
     private fun plusOne(mediaId: Int) {
         // Its row may be gone from the tab once it is completed.
-        val content = (currentState as? LibraryState.Viewer)?.content as? LibraryContent.Loaded
-        val item = content?.items?.firstOrNull { it.media.id == mediaId }
+        val item = (currentState as? LibraryState.Viewer)?.content?.items?.firstOrNull { it.media.id == mediaId }
         viewModelScope.launch {
             val result = edits.plusOne(mediaId)
             if (result is IncrementResult.Completed && item != null) {
@@ -126,6 +124,7 @@ internal class LibraryViewModel(
 
     private suspend fun followLibrary() = coroutineScope {
         launch { edits.waiting.collect { updatePage { copy(waitingChanges = it) } } }
+        launch { openPage.searchStates.collect { updatePage { copy(search = it) } } }
         combine(
             openPage.pages,
             sync.status,
@@ -137,7 +136,7 @@ internal class LibraryViewModel(
                     type = open.type,
                     sort = open.sort,
                     layout = layout,
-                    content = open.page.toContent(status, session is SessionState.Lapsed),
+                    content = open.page.toContent(open.searched, status, session is SessionState.Lapsed),
                 )
             }
         }.collect {}
@@ -174,8 +173,11 @@ private fun LibraryState.after(session: SessionState, now: Instant): LibraryStat
         else -> next
     }
 
-/** What there is to show of this page, which is null until a Sync has fetched the Library once. */
-private fun LibraryPage?.toContent(sync: SyncStatus, lapsed: Boolean): LibraryContent {
+/**
+ * What there is to show of this page, which is null until a Sync has fetched the Library once. With [searched], it is what
+ * that finds.
+ */
+private fun LibraryPage?.toContent(searched: LibrarySearch?, sync: SyncStatus, lapsed: Boolean): LibraryContent {
     if (this == null) {
         return when {
             lapsed -> LibraryContent.Failed(canRetry = false)
@@ -183,8 +185,16 @@ private fun LibraryPage?.toContent(sync: SyncStatus, lapsed: Boolean): LibraryCo
             else -> LibraryContent.Failed(canRetry = true)
         }
     }
+    if (searched != null) return LibraryContent.Found(searched, items().toImmutableList())
     val open = selected ?: return LibraryContent.Empty
     return LibraryContent.Loaded(tabs.toImmutableList(), open, items().toImmutableList())
+}
+
+private fun LibraryEvent.Opening.sideEffect(): LibrarySideEffect = when (this) {
+    is LibraryEvent.TitleClicked -> LibrarySideEffect.OpenMedia(mediaId)
+    is LibraryEvent.EditClicked -> LibrarySideEffect.OpenEditEntry(mediaId)
+    LibraryEvent.LogInClicked -> LibrarySideEffect.OpenLogin
+    LibraryEvent.BrowseDiscoverClicked -> LibrarySideEffect.OpenDiscover
 }
 
 private fun LibraryPage.items(): List<LibraryItem> = rows.map { row ->
@@ -196,7 +206,7 @@ private fun LibraryPage.items(): List<LibraryItem> = rows.map { row ->
         scoreFormat = scoreFormat,
         titleLanguage = titleLanguage,
         airedEpisodes = row.airedEpisodes,
-        // A status tab says it for all of its rows, except one that has left it.
+        // A status tab says it for all of its rows, except one that has left it. A search finds every status.
         showStatus = selected != LibraryTab.Status(row.status),
     )
 }

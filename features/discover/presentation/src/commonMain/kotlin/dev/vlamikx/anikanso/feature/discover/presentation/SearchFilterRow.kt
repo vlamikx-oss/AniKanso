@@ -31,6 +31,8 @@ import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagPicker
 import dev.vlamikx.anikanso.core.designsystem.component.MultiChoiceFilter
 import dev.vlamikx.anikanso.core.designsystem.component.Picks
 import dev.vlamikx.anikanso.core.designsystem.component.SingleChoiceFilter
+import dev.vlamikx.anikanso.core.designsystem.component.YearFilter
+import dev.vlamikx.anikanso.core.designsystem.component.filterValue
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -38,6 +40,7 @@ import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.formats
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
@@ -46,7 +49,6 @@ import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
-import dev.vlamikx.anikanso.feature.discover.domain.formats
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_china
@@ -54,12 +56,10 @@ import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.co
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_south_korea
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_taiwan
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_country
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_excluded
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_format
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_genres_and_tags
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_sort
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_status
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_values_joined
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.sort_newest
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.sort_popularity
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.sort_relevance
@@ -103,7 +103,7 @@ internal fun SearchFilterRow(
             filter = FilterLabel(
                 AppIcons.Format,
                 stringResource(Res.string.filter_format),
-                joined(type.formats.filter { it in filters.formats }) { stringResource(it.label) },
+                filterValue(type.formats.filter { it in filters.formats }) { stringResource(it.label) },
             ),
             options = type.formats.toImmutableList(),
             selected = filters.formats,
@@ -114,7 +114,7 @@ internal fun SearchFilterRow(
             filter = FilterLabel(
                 AppIcons.ReleaseStatus,
                 stringResource(Res.string.filter_status),
-                joined(Statuses.filter { it in filters.statuses }) { stringResource(it.label) },
+                filterValue(Statuses.filter { it in filters.statuses }) { stringResource(it.label) },
             ),
             options = Statuses,
             selected = filters.statuses,
@@ -163,15 +163,11 @@ private fun GenreAndTagFilter(state: SearchState, onEvent: (SearchEvent) -> Unit
     // Still open once the device has been turned.
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val filters = state.filters
-    val included = filters.genres.toList() + filters.tags
-    val excluded = (filters.excludedGenres + filters.excludedTags).map {
-        stringResource(Res.string.filter_excluded, it)
-    }
     FilterButton(
         filter = FilterLabel(
             AppIcons.GenresAndTags,
             stringResource(Res.string.filter_genres_and_tags),
-            joined(included + excluded) { it },
+            filterValue(filters.genrePicks, filters.tagPicks),
         ),
         onClick = { isOpen = true },
         modifier = Modifier.bringIntoViewRequester(place).onSizeChanged { size = it },
@@ -198,8 +194,8 @@ private fun SearchGenrePicker(state: SearchState, onEvent: (SearchEvent) -> Unit
     val filters = state.filters
     GenreAndTagPicker(
         options = (content as? GenresAndTagsState.Loaded)?.options,
-        genres = Picks(filters.genres, filters.excludedGenres),
-        tags = Picks(filters.tags, filters.excludedTags),
+        genres = filters.genrePicks,
+        tags = filters.tagPicks,
         onClose = { genres, tags ->
             onClose(
                 filters.copy(
@@ -225,10 +221,8 @@ private fun SearchGenrePicker(state: SearchState, onEvent: (SearchEvent) -> Unit
     )
 }
 
-/** All of [values] in words, or null when there is none. */
-@Composable
-private fun <T> joined(values: List<T>, word: @Composable (T) -> String): String? =
-    values.map { word(it) }.reduceOrNull { all, next -> stringResource(Res.string.filter_values_joined, all, next) }
+private val SearchFilters.genrePicks: Picks get() = Picks(genres, excludedGenres)
+private val SearchFilters.tagPicks: Picks get() = Picks(tags, excludedTags)
 
 private val Sorts = SearchSort.entries.toImmutableList()
 private val Statuses = MediaStatus.entries.toImmutableList()

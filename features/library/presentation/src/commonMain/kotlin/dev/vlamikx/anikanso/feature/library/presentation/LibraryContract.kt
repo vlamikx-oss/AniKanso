@@ -7,11 +7,13 @@ import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.time.Instant
 
 /** What the Library shows, which depends on who is using the app. */
@@ -36,12 +38,17 @@ internal sealed interface LibraryState {
         val refreshing: Boolean = false,
         /** How many changes AniList doesn't have, once one has waited a minute. */
         val waitingChanges: Int = 0,
+        /** The open search, whose field and chips are in the place of the switch. Null while it is closed. */
+        val search: LibrarySearchState? = null,
     ) : LibraryState
 }
 
 /** What is under the switch. */
 @Immutable
 internal sealed interface LibraryContent {
+
+    /** The rows that show. */
+    val items: ImmutableList<LibraryItem> get() = persistentListOf()
 
     /** The Library has never been fetched, and that is being done or about to be. */
     data object Loading : LibraryContent
@@ -56,8 +63,11 @@ internal sealed interface LibraryContent {
     data class Loaded(
         val tabs: ImmutableList<TabCount>,
         val selected: LibraryTab,
-        val items: ImmutableList<LibraryItem>,
+        override val items: ImmutableList<LibraryItem>,
     ) : LibraryContent
+
+    /** The [items] that [search] finds, in place of the tabs. */
+    data class Found(val search: LibrarySearch, override val items: ImmutableList<LibraryItem>) : LibraryContent
 }
 
 /** What the user can do in the Library. */
@@ -73,9 +83,12 @@ internal sealed interface LibraryEvent {
     /** Draws every list of the app in this [layout]. */
     data class LayoutPicked(val layout: ListLayout) : LibraryEvent
 
-    data class TitleClicked(val mediaId: Int) : LibraryEvent
+    /** Opens another screen, and changes nothing here. */
+    sealed interface Opening : LibraryEvent
 
-    data class EditClicked(val mediaId: Int) : LibraryEvent
+    data class TitleClicked(val mediaId: Int) : Opening
+
+    data class EditClicked(val mediaId: Int) : Opening
 
     /** One more episode or chapter. */
     data class PlusOneClicked(val mediaId: Int) : LibraryEvent
@@ -86,9 +99,9 @@ internal sealed interface LibraryEvent {
     /** Sync now, after the Library couldn't be loaded. */
     data object Retry : LibraryEvent
 
-    data object LogInClicked : LibraryEvent
+    data object LogInClicked : Opening
 
-    data object BrowseDiscoverClicked : LibraryEvent
+    data object BrowseDiscoverClicked : Opening
 
     /**
      * The Library came on screen. [picks] is how many times it has been picked in the navigation bar or rail: the same

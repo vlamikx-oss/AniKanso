@@ -21,4 +21,7 @@ class SearchScreenshotTest : ScreenshotTest() {
 
     @Test
     fun filterMenus() = captureFormFactors("FilterMenus") { FilterMenusPreview() }
+
+    @Test
+    fun years() = captureFormFactors("YearFilter_Years") { YearListsPreview() }
 }

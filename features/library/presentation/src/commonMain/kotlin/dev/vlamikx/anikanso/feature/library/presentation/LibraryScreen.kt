@@ -7,14 +7,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fitInside
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -22,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.WindowInsetsRulers
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,29 +54,44 @@ import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.WaitingChanges
 import dev.vlamikx.anikanso.core.ui.media.CompactItem
 import dev.vlamikx.anikanso.core.ui.media.CompactItemPlaceholder
+import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.media.StandardItem
 import dev.vlamikx.anikanso.core.ui.media.StandardItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.browse_discover
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.clear_search
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.edit_entry
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_anime
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_manga
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_tab
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.found_count
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.found_in_every_status
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.guest_line
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.guest_title
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.library_title
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.load_failed
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_anime_matches_filters
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_anime_matches_query
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_manga_matches_filters
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_manga_matches_query
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /** The Library: the Viewer's anime or manga in tabs, or the login card for a Guest. */
 @Composable
-internal fun LibraryScreen(state: LibraryState, onEvent: (LibraryEvent) -> Unit, modifier: Modifier = Modifier) {
+internal fun LibraryScreen(
+    state: LibraryState,
+    onEvent: (LibraryEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    searchText: TextFieldState = rememberSearchText(state),
+) {
     when (state) {
         LibraryState.Guest -> GuestLibrary(onEvent, modifier.testTag(TestTags.SCREEN))
-        is LibraryState.Viewer -> ViewerLibrary(state, onEvent, modifier.testTag(TestTags.SCREEN))
+        is LibraryState.Viewer -> ViewerLibrary(state, searchText, onEvent, modifier.testTag(TestTags.SCREEN))
     }
 }
 
@@ -90,32 +112,40 @@ private fun GuestLibrary(onEvent: (LibraryEvent) -> Unit, modifier: Modifier = M
     }
 }
 
-/** The switch, the lapsed banner and the tabs stay in place over the rows. Pulling down or Ctrl+R starts a Sync. */
+/**
+ * What is typed in the search of this [state]. Each search starts empty, also when Android has kept the text of one that
+ * was open as the app ended.
+ */
+@Composable
+private fun rememberSearchText(state: LibraryState): TextFieldState =
+    key((state as? LibraryState.Viewer)?.search?.openedAt) { rememberTextFieldState() }
+
+/**
+ * The switch or the search, the lapsed banner and the tabs stay in place over the rows. Pulling down or Ctrl+R starts a
+ * Sync.
+ */
 @OptIn(ExperimentalMaterial3Api::class) // `TopAppBar`, as above.
 @Composable
 private fun ViewerLibrary(
     state: LibraryState.Viewer,
+    searchText: TextFieldState,
     onEvent: (LibraryEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(LibraryEvent.Refresh) }
     ScreenScaffold(
-        modifier = modifier,
+        // Above the on-screen keyboard of the search.
+        modifier = if (state.search == null) modifier else modifier.fitInside(WindowInsetsRulers.Ime.current),
         topBar = {
             Column {
-                TopAppBar(
-                    title = { TypeSwitch(state.type, onPick = { onEvent(LibraryEvent.TypePicked(it)) }) },
-                    actions = {
-                        WaitingChanges(
-                            count = state.waitingChanges,
-                            lapsed = state.lapsed,
-                            onSyncNow = { onEvent(LibraryEvent.Refresh) },
-                            onLogIn = { onEvent(LibraryEvent.LogInClicked) },
-                        )
-                        SortMenu(state.sort, onPick = { onEvent(LibraryEvent.SortPicked(it)) })
-                        LayoutToggle(state.layout, onPick = { onEvent(LibraryEvent.LayoutPicked(it)) })
-                    },
-                )
+                if (state.search != null && state.type != null) {
+                    // So is what else it keeps, such as an open picker.
+                    key(state.search.openedAt) {
+                        LibrarySearchBar(state.type, state.search, searchText, onEvent)
+                    }
+                } else {
+                    LibraryTopBar(state, onEvent)
+                }
                 if (state.lapsed) {
                     CenteredPane {
                         LapsedBanner(
@@ -140,13 +170,45 @@ private fun ViewerLibrary(
             onRefresh = { onEvent(LibraryEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {
-            Content(state, onEvent, contentPadding)
+            Content(
+                state = state,
+                onEvent = onEvent,
+                onClearSearch = {
+                    searchText.clearText()
+                    onEvent(LibrarySearchEvent.Cleared)
+                },
+                contentPadding = contentPadding,
+            )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class) // `TopAppBar`, as above.
 @Composable
-private fun Content(state: LibraryState.Viewer, onEvent: (LibraryEvent) -> Unit, contentPadding: PaddingValues) {
+private fun LibraryTopBar(state: LibraryState.Viewer, onEvent: (LibraryEvent) -> Unit) {
+    TopAppBar(
+        title = { TypeSwitch(state.type, onPick = { onEvent(LibraryEvent.TypePicked(it)) }) },
+        actions = {
+            WaitingChanges(
+                count = state.waitingChanges,
+                lapsed = state.lapsed,
+                onSyncNow = { onEvent(LibraryEvent.Refresh) },
+                onLogIn = { onEvent(LibraryEvent.LogInClicked) },
+            )
+            SearchButton(onClick = { onEvent(LibrarySearchEvent.Opened) })
+            SortMenu(state.sort, onPick = { onEvent(LibraryEvent.SortPicked(it)) })
+            LayoutToggle(state.layout, onPick = { onEvent(LibraryEvent.LayoutPicked(it)) })
+        },
+    )
+}
+
+@Composable
+private fun Content(
+    state: LibraryState.Viewer,
+    onEvent: (LibraryEvent) -> Unit,
+    onClearSearch: () -> Unit,
+    contentPadding: PaddingValues,
+) {
     when (val content = state.content) {
         LibraryContent.Loading -> LoadingRows(state.layout, contentPadding)
 
@@ -173,17 +235,50 @@ private fun Content(state: LibraryState.Viewer, onEvent: (LibraryEvent) -> Unit,
             Message(content.selected.icon, stringResource(Res.string.empty_tab), contentPadding)
         } else {
             // Each tab starts at its top, and so does each sort.
-            key(state.type, content.selected, state.sort) { Rows(content, state, onEvent, contentPadding) }
+            key(state.type, content.selected, state.sort) { Rows(content.items, state, onEvent, contentPadding) }
+        }
+
+        is LibraryContent.Found -> if (content.items.isEmpty()) {
+            Message(
+                icon = AppIcons.Search,
+                title = content.search.nothingFound(state.type),
+                contentPadding = contentPadding,
+                action = LabeledAction(stringResource(Res.string.clear_search), onClearSearch),
+            )
+        } else {
+            // So does each search.
+            key(content.search, state.sort) {
+                Rows(content.items, state, onEvent, contentPadding, count = content.countText())
+            }
         }
     }
 }
 
+/** That this search finds nothing in the Library of the [type]: by its query, or by the filters when it has none. */
+@Composable
+private fun LibrarySearch.nothingFound(type: MediaType?): String {
+    val isManga = type == MediaType.MANGA
+    return if (query.isEmpty()) {
+        stringResource(if (isManga) Res.string.no_manga_matches_filters else Res.string.no_anime_matches_filters)
+    } else {
+        stringResource(if (isManga) Res.string.no_manga_matches_query else Res.string.no_anime_matches_query, query)
+    }
+}
+
+/** How many were found, and until some statuses are picked, that they may have any. */
+@Composable
+private fun LibraryContent.Found.countText(): String {
+    val everyStatus = search.filters.statuses.isEmpty()
+    return stringResource(if (everyStatus) Res.string.found_in_every_status else Res.string.found_count, items.size)
+}
+
 @Composable
 private fun Rows(
-    content: LibraryContent.Loaded,
+    rows: ImmutableList<LibraryItem>,
     state: LibraryState.Viewer,
     onEvent: (LibraryEvent) -> Unit,
     contentPadding: PaddingValues,
+    count: String? = null,
 ) {
     val editLabel = stringResource(Res.string.edit_entry)
     AdaptiveGrid(
@@ -191,7 +286,16 @@ private fun Rows(
         state = rememberLazyGridState(),
         contentPadding = contentPadding + PaddingValues(AniKansoTheme.spacing.medium),
     ) {
-        items(content.items, key = { it.media.id }) { item ->
+        if (count != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = count,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+        items(rows, key = { it.media.id }) { item ->
             val open = { onEvent(LibraryEvent.TitleClicked(item.media.id)) }
             val plusOne = { onEvent(LibraryEvent.PlusOneClicked(item.media.id)) }
             val menu = persistentListOf(

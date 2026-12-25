@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
@@ -59,8 +60,8 @@ internal sealed interface DiscoverEvent {
     /** Fetch the rows on screen again, however new they are. */
     data object Refresh : DiscoverEvent
 
-    /** Open all of the [chart] that a row is the start of. */
-    data class SeeAllClicked(val chart: Chart) : DiscoverEvent
+    /** Open all of the list that [row] is the start of. */
+    data class SeeAllClicked(val row: LandingRow) : DiscoverEvent
 }
 
 internal sealed interface DiscoverSideEffect {
@@ -69,6 +70,8 @@ internal sealed interface DiscoverSideEffect {
     data class RefreshFailed(val failure: LoadFailure) : DiscoverSideEffect
 
     data class OpenChart(val chart: Chart) : DiscoverSideEffect
+
+    data class OpenSeason(val season: Season) : DiscoverSideEffect
 
     data class OpenSearch(val type: SearchType) : DiscoverSideEffect
 }
