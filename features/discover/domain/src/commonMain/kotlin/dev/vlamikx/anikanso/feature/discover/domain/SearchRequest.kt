@@ -57,7 +57,10 @@ data class SearchFilters(
 /** The countries that AniList's titles come from, by its [code] for each. */
 enum class Country(val code: String) { JAPAN("JP"), SOUTH_KOREA("KR"), CHINA("CN"), TAIWAN("TW") }
 
-/** Which titles of the Viewer's Library a search finds. The names are in the labels of stored lists, so they never change. */
+/**
+ * Which titles of the Viewer's Library a search finds. The names are in the labels of stored lists, so they never
+ * change.
+ */
 enum class LibraryFilter {
     /** No others. */
     ONLY,

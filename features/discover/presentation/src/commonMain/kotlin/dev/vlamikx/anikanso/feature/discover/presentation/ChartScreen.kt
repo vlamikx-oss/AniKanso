@@ -85,7 +85,10 @@ internal fun ChartScreen(
     }
 }
 
-/** How a grid of titles shows. The [margin] is around them, inside the window's insets. [ranked] ones are numbered. */
+/**
+ * How a grid of titles shows. The [margin] is around them, inside the window's insets. [ranked] ones are numbered.
+ * [library] is null for a Guest.
+ */
 @Immutable
 internal class ChartGrid(
     val look: ChartLook?,

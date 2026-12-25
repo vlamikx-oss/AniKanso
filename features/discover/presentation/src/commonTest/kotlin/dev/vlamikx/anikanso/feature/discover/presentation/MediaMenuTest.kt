@@ -29,6 +29,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -37,7 +38,7 @@ import kotlin.test.assertEquals
 class MediaMenuTest {
 
     private val events = mutableListOf<DiscoverEvent>()
-    private val viewer = ViewerLibrary(mapOf(1 to MediaListStatus.CURRENT))
+    private val viewer = ViewerLibrary(persistentMapOf(1 to MediaListStatus.CURRENT))
 
     @Test
     fun theKeyboardAloneOpensTheSheetOfATitle() = runComposeUiTest {
@@ -76,6 +77,17 @@ class MediaMenuTest {
         }
 
         assertEquals(MediaMenuEvent.AddToPlanningClicked(mediaId = 2, title = "Title 2"), events.last())
+    }
+
+    /** It may be in the Library on AniList, with a status that this would replace. */
+    @Test
+    fun noTitleIsAddedBeforeTheLibraryIsFetched() = runComposeUiTest {
+        show(viewer.copy(isFetched = false))
+
+        onNodeWithContentDescription("Title 2").performTouchInput { longClick() }
+
+        onNodeWithText("Edit entry").assertExists()
+        onNodeWithText("Add to Planning").assertDoesNotExist()
     }
 
     @Test

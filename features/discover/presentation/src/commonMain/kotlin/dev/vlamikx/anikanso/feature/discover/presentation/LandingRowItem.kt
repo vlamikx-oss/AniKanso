@@ -52,8 +52,8 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * A row of the landing: its title, and the posters, the placeholders or the failure of its list. [onSeeAll] opens the
- * whole list, from the header and from the last tile. A Viewer sees the status of each title in their [library], and picks in
- * its menu with [onMenu].
+ * whole list, from the header and from the last tile. A Viewer sees the status of each title in their [library], and
+ * picks in its menu with [onMenu].
  */
 @Composable
 internal fun LandingRowItem(

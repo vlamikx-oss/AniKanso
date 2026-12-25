@@ -8,7 +8,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // The name of the "Retry" button.
+            // The names of the buttons that other Features have too, such as "Retry" and "Undo".
             implementation(project(":core:resources"))
             // Whether there is a Viewer, whose Library the lists show.
             implementation(project(":features:auth:api"))

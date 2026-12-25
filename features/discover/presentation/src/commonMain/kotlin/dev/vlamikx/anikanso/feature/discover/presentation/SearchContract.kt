@@ -25,8 +25,8 @@ import dev.vlamikx.anikanso.feature.discover.domain.mediaType
  * while someone waits for newer results. [newestYear] is the last one to filter by, and [genresAndTags] what the picker
  * offers. [library] is null for a Guest.
  *
- * Without [canFilterByLibrary] the filter for the Library is hidden and does nothing. It stays set for when the Viewer has
- * logged in again.
+ * Without [canFilterByLibrary] the filter for the Library is hidden and does nothing. It stays set for when the Viewer
+ * has logged in again.
  */
 @Immutable
 internal data class SearchState(

@@ -83,7 +83,10 @@ internal fun Results(
     }
 }
 
-/** What a search found: titles as cards, which [media] draws, characters and staff as portraits, or studios as lines of text. */
+/**
+ * What a search found: titles as cards, which [media] draws, characters and staff as portraits, or studios as lines of
+ * text.
+ */
 @Composable
 private fun ResultGrid(
     results: LazyPagingItems<SearchResult>,

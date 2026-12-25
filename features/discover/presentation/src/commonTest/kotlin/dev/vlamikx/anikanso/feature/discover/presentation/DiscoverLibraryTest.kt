@@ -17,12 +17,14 @@ import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.added_to_planning
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions.Removal
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -42,17 +44,17 @@ class DiscoverLibraryTest {
 
     @Test
     fun aViewerAndALapsedOneHaveTheirStatusesAndAGuestNone() = runViewModelTest {
-        repository.libraryStatuses.value = mapOf(1 to MediaListStatus.CURRENT)
+        repository.libraryStatuses.value = LibraryStatuses(mapOf(1 to MediaListStatus.CURRENT), isFetched = true)
 
         library().shown.test {
             assertEquals(null, awaitItem())
 
             session.state.value = SessionState.LoggedIn(viewerId = 7)
-            assertEquals(ViewerLibrary(mapOf(1 to MediaListStatus.CURRENT)), awaitItem())
+            assertEquals(ViewerLibrary(persistentMapOf(1 to MediaListStatus.CURRENT)), awaitItem())
 
             session.state.value = SessionState.Lapsed(viewerId = 7)
-            repository.libraryStatuses.value = mapOf(1 to MediaListStatus.COMPLETED)
-            assertEquals(ViewerLibrary(mapOf(1 to MediaListStatus.COMPLETED)), awaitItem())
+            repository.libraryStatuses.value = LibraryStatuses(mapOf(1 to MediaListStatus.COMPLETED), isFetched = true)
+            assertEquals(ViewerLibrary(persistentMapOf(1 to MediaListStatus.COMPLETED)), awaitItem())
 
             session.state.value = SessionState.Guest
             assertEquals(null, awaitItem())
@@ -87,7 +89,7 @@ class DiscoverLibraryTest {
     @Test
     fun everyScreenShowsTheStatusesAndDoesWhatIsPickedInTheMenu() = runViewModelTest {
         session.state.value = SessionState.LoggedIn(viewerId = 7)
-        repository.libraryStatuses.value = mapOf(1 to MediaListStatus.PAUSED)
+        repository.libraryStatuses.value = LibraryStatuses(mapOf(1 to MediaListStatus.PAUSED), isFetched = true)
         val library = library()
         val season = SeasonalChart(Season(MediaSeason.WINTER, 2026))
 
@@ -114,7 +116,7 @@ class DiscoverLibraryTest {
         library: (State) -> ViewerLibrary?,
     ) {
         runCurrent()
-        assertEquals(ViewerLibrary(mapOf(1 to MediaListStatus.PAUSED)), library(viewModel.state.value))
+        assertEquals(ViewerLibrary(persistentMapOf(1 to MediaListStatus.PAUSED)), library(viewModel.state.value))
 
         viewModel.onEvent(MediaMenuEvent.EditEntryClicked(mediaId = 1))
         assertEquals(OpenEditEntry(mediaId = 1), viewModel.sideEffects.first())

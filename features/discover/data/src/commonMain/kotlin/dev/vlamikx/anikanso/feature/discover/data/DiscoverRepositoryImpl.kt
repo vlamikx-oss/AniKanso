@@ -27,7 +27,6 @@ import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.datastore.Setting
 import dev.vlamikx.anikanso.core.datastore.SettingsStore
 import dev.vlamikx.anikanso.core.model.Chart
-import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SearchType
@@ -36,6 +35,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
@@ -83,9 +83,13 @@ internal class DiscoverRepositoryImpl(
     override val staffNameLanguage: Flow<StaffNameLanguage> =
         options.map { it.staffNameLanguage }.distinctUntilChanged()
 
-    override val libraryStatuses: Flow<Map<Int, MediaListStatus>> = database.libraryDao().statuses()
-        .map { entries -> entries.associate { it.mediaId to it.status } }
-        .distinctUntilChanged()
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override val libraryStatuses: Flow<LibraryStatuses> = database.libraryDao().run {
+        // The statuses are read after that is known, so they never miss some that the first fetch stored.
+        sync().map { it != null }.distinctUntilChanged().flatMapLatest { isFetched ->
+            statuses().map { entries -> LibraryStatuses(entries.associate { it.mediaId to it.status }, isFetched) }
+        }
+    }.distinctUntilChanged()
 
     override val shownType: Flow<MediaType> = settings.value(ShownType)
 

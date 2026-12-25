@@ -26,8 +26,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * AniList also answers a Guest who filters by the Library, with every title. So such a search goes out with the Viewer's
- * token, or not at all.
+ * AniList also answers a Guest who filters by the Library, with every title. So such a search goes out with the
+ * Viewer's token, or not at all.
  */
 class LibraryFilterOnTheWireTest {
 

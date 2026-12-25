@@ -21,8 +21,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The [status] of a title in the Viewer's Library, as a word on a pill of this [color]. It is for the lists of the
- * Catalogue: a word needs no hint, so a long press on it opens the menu of the title. Where the word doesn't fit, it gets
- * smaller.
+ * Catalogue: a word needs no hint, so a long press on it opens the menu of the title. Where the word doesn't fit, it
+ * gets smaller.
  */
 @Composable
 internal fun StatusPill(

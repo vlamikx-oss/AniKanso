@@ -73,6 +73,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -264,7 +265,8 @@ class SearchScreenTest {
     /** A card, unlike the portrait of a person, has the status and the menu. */
     @Test
     fun aFoundTitleShowsItsStatusAndHasTheMenu() = runPagedUiTest {
-        show(state(SearchType.ANIME, "title").copy(library = ViewerLibrary(mapOf(1 to MediaListStatus.PAUSED))))
+        val library = ViewerLibrary(persistentMapOf(1 to MediaListStatus.PAUSED))
+        show(state(SearchType.ANIME, "title").copy(library = library))
         events.clear()
 
         onNode(hasText("Title 1") and hasText("Paused")).performClick()

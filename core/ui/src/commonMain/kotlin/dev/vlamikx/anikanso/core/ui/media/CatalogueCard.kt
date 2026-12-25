@@ -52,7 +52,8 @@ import org.jetbrains.compose.resources.stringResource
  * [status] is the one in the Viewer's Library, and shows as a word on a pill. [contextMenu] is what the item offers
  * besides.
  *
- * Without [onClick] and a menu it does nothing, but the keyboard still reaches it, so that it can walk through the list.
+ * Without [onClick] and a menu it does nothing, but the keyboard still reaches it, so that it can walk through the
+ * list.
  */
 @Composable
 fun CatalogueCard(

@@ -22,6 +22,7 @@ import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -34,8 +35,8 @@ import kotlinx.coroutines.launch
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
- * The Viewer's Library for every screen of Discover. It lives as long as the app, so that a title can still be taken out
- * again after its screen has closed.
+ * The Viewer's Library for every screen of Discover. It lives as long as the app, so that a title can still be taken
+ * out again after its screen has closed.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -54,7 +55,11 @@ internal class DiscoverLibrary(
         .map { it.viewerIdOrNull }
         .distinctUntilChanged()
         .flatMapLatest { viewerId ->
-            if (viewerId == null) flowOf(null) else repository.libraryStatuses.map(::ViewerLibrary)
+            if (viewerId == null) {
+                flowOf(null)
+            } else {
+                repository.libraryStatuses.map { ViewerLibrary(it.byMedia.toImmutableMap(), it.isFetched) }
+            }
         }
 
     /** Whether AniList can filter by it now, which takes a login that it still accepts. */

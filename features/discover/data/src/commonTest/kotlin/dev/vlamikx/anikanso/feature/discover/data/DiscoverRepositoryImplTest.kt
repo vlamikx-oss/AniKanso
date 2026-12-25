@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.LibraryEntryRows
 import dev.vlamikx.anikanso.core.database.LibraryMediaEntity
+import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.datastore.Setting
@@ -45,6 +46,7 @@ import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
@@ -161,16 +163,17 @@ class DiscoverRepositoryImplTest {
 
     @Test
     fun theStatusesAreThoseOfTheLibraryByTheirMedia() = runRepositoryTest {
-        assertEquals(emptyMap(), repository.libraryStatuses.first())
+        assertEquals(LibraryStatuses(emptyMap(), isFetched = false), repository.libraryStatuses.first())
 
         database.libraryWriteDao().upsert(
             listOf(libraryRows(1, MediaListStatus.PLANNING), libraryRows(2, MediaListStatus.CURRENT)),
         )
 
-        assertEquals(
-            mapOf(1 to MediaListStatus.PLANNING, 2 to MediaListStatus.CURRENT),
-            repository.libraryStatuses.first(),
-        )
+        val statuses = mapOf(1 to MediaListStatus.PLANNING, 2 to MediaListStatus.CURRENT)
+        assertEquals(LibraryStatuses(statuses, isFetched = false), repository.libraryStatuses.first())
+
+        database.libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
+        assertEquals(LibraryStatuses(statuses, isFetched = true), repository.libraryStatuses.first())
     }
 
     @Test

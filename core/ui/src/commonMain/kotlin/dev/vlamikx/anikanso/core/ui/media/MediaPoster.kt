@@ -49,10 +49,11 @@ import org.jetbrains.compose.resources.stringResource
  * A title as a poster, for a row that scrolls sideways: the cover, with AniList's average score on it when there is one,
  * and two lines for the title, which is in [titleLanguage], or in a Guest's when that is null.
  *
- * [status] is the one in the Viewer's Library, and shows as a word on the cover. [contextMenu] is what the poster offers
- * besides.
+ * [status] is the one in the Viewer's Library, and shows as a word on the cover. [contextMenu] is what the poster
+ * offers besides.
  *
- * Without [onClick] and a menu the poster does nothing, but the keyboard still reaches it, so that it can walk along the row.
+ * Without [onClick] and a menu the poster does nothing, but the keyboard still reaches it, so that it can walk along
+ * the row.
  */
 @Composable
 fun MediaPoster(
@@ -164,7 +165,10 @@ private const val TITLE_LINES = 2
 /** From a badge to the edge of the cover it is on. */
 private val BadgeMargin = 6.dp
 
-/** Scored, without a score, adult, with a title too long for its lines, and still loading. All but one are in the Library. */
+/**
+ * Scored, without a score, adult, with a title too long for its lines, and still loading. All but one are in the
+ * Library.
+ */
 @FormFactorPreviews
 @Composable
 internal fun MediaPosterPreview() {

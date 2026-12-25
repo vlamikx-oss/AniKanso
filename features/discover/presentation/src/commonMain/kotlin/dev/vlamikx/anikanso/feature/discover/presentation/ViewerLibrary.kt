@@ -14,13 +14,17 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.edit_entry
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.add_to_planning
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
-/** What Discover's lists show of the Viewer's Library: the status of each title in it, by the id of its media. */
+/**
+ * What Discover's lists show of the Viewer's Library: the status of each title in it, by the id of its media. Until it
+ * [isFetched] nobody knows whether another title is in it too.
+ */
 @Immutable
-internal data class ViewerLibrary(val statuses: Map<Int, MediaListStatus>)
+internal data class ViewerLibrary(val statuses: ImmutableMap<Int, MediaListStatus>, val isFetched: Boolean = true)
 
 /** What a Viewer picks in the menu of a title, on every screen of Discover that has titles. */
 internal sealed interface MediaMenuEvent :
@@ -43,7 +47,10 @@ internal data class OpenEditEntry(val mediaId: Int) :
     SeasonalSideEffect,
     SearchSideEffect
 
-/** The menu of [media], which only a Viewer has: a Guest's [library] is null. */
+/**
+ * The menu of [media], which only a Viewer has: a Guest's [library] is null. It adds a title only once the Library is
+ * fetched, or it could replace the status, and Undo the whole entry, that AniList has.
+ */
 @Composable
 internal fun mediaMenu(
     media: MediaCard,
@@ -55,7 +62,7 @@ internal fun mediaMenu(
     val edit = ContextMenuItem(stringResource(SharedRes.string.edit_entry)) {
         onEvent(MediaMenuEvent.EditEntryClicked(media.id))
     }
-    if (media.id in library.statuses) return persistentListOf(edit)
+    if (media.id in library.statuses || !library.isFetched) return persistentListOf(edit)
     val add = ContextMenuItem(stringResource(Res.string.add_to_planning)) {
         onEvent(MediaMenuEvent.AddToPlanningClicked(media.id, media.title.shownIn(titleLanguage)))
     }

@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.Flow
 interface LibraryStatusQueries {
 
     /**
-     * The status of every entry, in no order. The ones of adult media are there too, because it gives out no card: a list
-     * leaves those out itself.
+     * The status of every entry, in no order. The ones of adult media are there too, because it gives out no card: a
+     * list leaves those out itself.
      */
     @Query("SELECT mediaId, status FROM library_entry")
     fun statuses(): Flow<List<EntryStatus>>

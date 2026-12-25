@@ -26,6 +26,8 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableMap
 
 // What only a Viewer sees of Discover. The previews beside each screen are a Guest's.
 
@@ -62,8 +64,9 @@ internal fun SearchViewerPreview() {
 }
 
 /**
- * The menu of a title outside the Library and of one in it, on a menu's surface: a preview can't draw a menu that is open.
- * Under them is each state of the filter, whose place is at the end of its row, which a phone shows only after scrolling.
+ * The menu of a title outside the Library and of one in it, on a menu's surface: a preview can't draw a menu that is
+ * open. Under them is each state of the filter, whose place is at the end of its row, which a phone shows only after
+ * scrolling.
  */
 @FormFactorPreviews
 @Composable
@@ -74,7 +77,7 @@ internal fun ViewerMenusPreview() {
                 modifier = Modifier.padding(AniKansoTheme.spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
             ) {
-                for (statuses in listOf(emptyMap(), PreviewLibrary.statuses)) {
+                for (statuses in listOf(persistentMapOf(), PreviewLibrary.statuses)) {
                     Surface(
                         shape = MenuDefaults.shape,
                         color = MenuDefaults.containerColor,
@@ -105,5 +108,5 @@ private val PreviewLibrary = ViewerLibrary(
         MediaListStatus.PLANNING,
         MediaListStatus.PAUSED,
         MediaListStatus.DROPPED,
-    ).withIndex().associate { (index, status) -> PreviewMedia[index].id to status },
+    ).withIndex().associate { (index, status) -> PreviewMedia[index].id to status }.toImmutableMap(),
 )

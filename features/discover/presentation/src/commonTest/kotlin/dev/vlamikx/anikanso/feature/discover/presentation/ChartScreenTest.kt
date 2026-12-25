@@ -39,6 +39,7 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -78,7 +79,7 @@ class ChartScreenTest {
 
     @Test
     fun aTitleShowsItsStatusAndHasTheMenu() = runPagedUiTest {
-        val library = ViewerLibrary(mapOf(1 to MediaListStatus.DROPPED))
+        val library = ViewerLibrary(persistentMapOf(1 to MediaListStatus.DROPPED))
         show(ChartState(Chart.POPULAR_ANIME, look, library = library))
         events.clear()
 
