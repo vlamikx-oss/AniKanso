@@ -6,9 +6,7 @@ package dev.vlamikx.anikanso.feature.discover.data
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
-import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.Season
 
 /**
  * What the discover Feature asks AniList for. [ApolloDiscoverRemoteDataSource] asks it,
@@ -24,8 +22,8 @@ internal interface DiscoverRemoteDataSource {
      */
     suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane = Lane.Now): Result<CataloguePage>
 
-    /** Page [page] of the anime of [season] in [SeasonFormats], the most popular first. The rest is as for [chart]. */
-    suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane = Lane.Now): Result<CataloguePage>
+    /** Page [page] of the anime that [list] has. The rest is as for [chart]. */
+    suspend fun season(list: SeasonList, page: Int, showAdult: Boolean, lane: Lane = Lane.Now): Result<CataloguePage>
 
     /** Page [page] of the media that [search] finds. The rest is as for [chart]. */
     suspend fun searchMedia(
@@ -44,13 +42,3 @@ internal interface DiscoverRemoteDataSource {
     /** Every tag, the adult ones too. */
     suspend fun tags(lane: Lane = Lane.Now): Result<List<StoredTag>>
 }
-
-/** The formats a Season is made of: every one an anime has but music videos. */
-internal val SeasonFormats = listOf(
-    MediaFormat.TV,
-    MediaFormat.TV_SHORT,
-    MediaFormat.MOVIE,
-    MediaFormat.OVA,
-    MediaFormat.ONA,
-    MediaFormat.SPECIAL,
-)

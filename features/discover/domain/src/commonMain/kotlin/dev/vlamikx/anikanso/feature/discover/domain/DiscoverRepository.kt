@@ -47,6 +47,12 @@ interface DiscoverRepository {
     fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit = {}): Flow<PagingData<RankedTitle>>
 
     /**
+     * All of the seasonal [chart], a page at a time. As it is by default it opens on what a row on the landing has stored
+     * of that Season. In other formats or another order it is another list. The rest is as for [chart].
+     */
+    fun season(chart: SeasonalChart, onRefreshed: (failure: Throwable?) -> Unit = {}): Flow<PagingData<RankedTitle>>
+
+    /**
      * What AniList finds for [request], a page at a time. The same search again shows what it found from the device, and
      * asks AniList again when that is old. How the words are spaced and their case make no other search. A Guest finds no
      * adult media. [onRefreshed] is as for [chart].
