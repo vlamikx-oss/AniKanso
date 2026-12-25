@@ -47,7 +47,7 @@ class TestJvmTest {
         // SIGSTOP and SIGTERM, which a stopped process never handles, are not on Windows. CI runs this on Linux.
         assumeTrue(System.getProperty("os.name") == "Linux")
 
-        val output = run(STOP, timeout = "java.time.Duration.ofSeconds(5)").buildAndFail().output
+        val output = run(STOP, timeout = "Duration.ofSeconds(5)").buildAndFail().output
 
         assertContains(output, "of :test didn't end at the task's timeout. Killing it.")
         assertContains(output, "Timeout has been exceeded")
@@ -68,6 +68,7 @@ class TestJvmTest {
             .joinToString { "\"${File(it).invariantSeparatorsPath}\"" }
         file("build.gradle.kts").writeText(
             """
+            import java.time.Duration
             plugins {
                 java
                 id("anikanso.test.jvm")
