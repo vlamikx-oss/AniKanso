@@ -23,6 +23,8 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -169,9 +171,9 @@ internal class MediaViewModel(
     }
 }
 
-private fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
+internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
     MediaEvent.SynopsisToggled -> copy(synopsis = !synopsis)
-    is MediaEvent.SpoilerClicked -> copy(spoilers = spoilers + event.index)
+    is MediaEvent.SpoilerClicked -> copy(spoilers = (spoilers + event.index).toImmutableSet())
     MediaEvent.AllTagsToggled -> copy(allTags = !allTags)
     MediaEvent.SpoilerTagsToggled -> copy(spoilerTags = !spoilerTags)
 }
@@ -187,7 +189,7 @@ private val MediaState.Page.loadedTop: MediaTop? get() = (top as? TopContent.Loa
 
 /** What stays open when [page] comes after this one. The spoilers of another synopsis have other numbers. */
 private fun MediaState.Page.unfoldedFor(page: MediaPage.Shown): Unfolded =
-    if (page.top?.description == loadedTop?.description) unfolded else unfolded.copy(spoilers = emptySet())
+    if (page.top?.description == loadedTop?.description) unfolded else unfolded.copy(spoilers = persistentSetOf())
 
 /** The page of this title on AniList's own site. */
 private fun MediaCard.aniListUrl(): String = when (type) {

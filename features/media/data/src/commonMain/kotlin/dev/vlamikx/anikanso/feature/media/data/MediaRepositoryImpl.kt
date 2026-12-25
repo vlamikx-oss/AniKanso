@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.database.cached
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PartialDate
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
@@ -78,7 +79,7 @@ internal class MediaRepositoryImpl(
                 flowOf(StoredPage.Hidden)
             } else {
                 catalogue.mediaWithDetail(mediaId, showAdult).map { row ->
-                    row?.let { StoredPage.Shown(it.media.toCard(), it.detail?.toTop(showAdult), it.detail?.fetchedAt) }
+                    row?.let { StoredPage.Shown(it.media.toCard(), it.detail?.toTop(it.media.type, showAdult), it.detail?.fetchedAt) }
                 }
             }
         }.distinctUntilChanged()
@@ -127,7 +128,7 @@ private fun StoredPage.toPage(titleLanguage: TitleLanguage): MediaPage = when (t
     is StoredPage.Shown -> MediaPage.Shown(media, titleLanguage, top)
 }
 
-private fun MediaDetailEntity.toTop(showAdult: Boolean) = MediaTop(
+private fun MediaDetailEntity.toTop(type: MediaType, showAdult: Boolean) = MediaTop(
     bannerImage = bannerImage,
     duration = duration,
     meanScore = meanScore,
@@ -137,7 +138,8 @@ private fun MediaDetailEntity.toTop(showAdult: Boolean) = MediaTop(
     trailer = trailer(),
     startDate = partialDate(startYear, startMonth, startDay),
     endDate = partialDate(endYear, endMonth, endDay),
-    season = season?.let { season -> seasonYear?.let { Season(season, it) } },
+    // Only anime have Seasons, whatever AniList says of a manga.
+    season = season?.takeIf { type == MediaType.ANIME }?.let { season -> seasonYear?.let { Season(season, it) } },
     studios = studios.filter { it.isMain }.map { it.name },
     producers = studios.filterNot { it.isMain }.map { it.name },
     source = source,
@@ -145,10 +147,14 @@ private fun MediaDetailEntity.toTop(showAdult: Boolean) = MediaTop(
     tags = tags.filter { showAdult || !it.isAdult }
         .sortedByDescending { it.rank ?: 0 }
         .map { MediaTag(it.name, it.rank, it.description, isSpoiler = it.isMediaSpoiler || it.isGeneralSpoiler) },
-    links = externalLinks.filterNot { it.isDisabled }
+    links = externalLinks.filter { !it.isDisabled && it.url.isWebAddress() }
         .sortedByDescending { it.isStreaming }
         .map { MediaLink(it.url, it.site, it.language) },
 )
+
+/** Anything else, such as `intent:`, could make the device do something else than open a page. */
+private fun String.isWebAddress(): Boolean =
+    startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
 
 /** Null for a site that the app knows no address of. */
 private fun MediaDetailEntity.trailer(): Trailer? {

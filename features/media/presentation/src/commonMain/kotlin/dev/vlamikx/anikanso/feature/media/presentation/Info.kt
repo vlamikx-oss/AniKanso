@@ -98,7 +98,7 @@ private fun infoRows(page: MediaState.Page, top: MediaTop, onOpenSeason: () -> U
         row(Res.string.info_next_airing, nextAiring(page)),
         row(Res.string.info_start_date, top.startDate?.inWords()),
         row(Res.string.info_end_date, top.endDate?.inWords()),
-        row(Res.string.info_season, top.season?.takeIf { isAnime }?.inWords(), onOpenSeason),
+        row(Res.string.info_season, top.season?.inWords(), onOpenSeason),
         row(Res.string.info_studios, top.studios.inOneLine()),
         row(Res.string.info_producers, top.producers.inOneLine()),
         row(Res.string.info_source, top.source?.let { stringResource(it.label) }),

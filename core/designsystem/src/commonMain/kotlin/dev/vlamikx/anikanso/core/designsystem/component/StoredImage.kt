@@ -7,8 +7,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * A picture AniList stores, at one or more sizes, for [CoverImage] to draw. A null URL is a size, or a whole picture,
- * that AniList doesn't have.
+ * A picture AniList stores or links to, at one or more sizes, for [CoverImage] to draw. A null URL is a size, or a whole
+ * picture, that AniList doesn't have.
  */
 @Immutable
 class StoredImage private constructor(

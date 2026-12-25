@@ -10,15 +10,20 @@ import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** By the user's region: Java knows no setting of its own for it. An "a" in the pattern is AM or PM. */
+/** By the user's region: Java knows no setting of its own for it. */
 @Composable
 @ReadOnlyComposable
-actual fun uses24HourClock(): Boolean {
+actual fun uses24HourClock(): Boolean = uses24HourClock(Locale.getDefault(Locale.Category.FORMAT))
+
+/** "h" and "K" count the hours of half a day. Text in quotes, such as the "h" of "14 h 30", is no part of the pattern. */
+internal fun uses24HourClock(locale: Locale): Boolean {
     val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(
         null,
         FormatStyle.SHORT,
         IsoChronology.INSTANCE,
-        Locale.getDefault(Locale.Category.FORMAT),
+        locale,
     )
-    return 'a' !in pattern
+    return pattern.replace(Quoted, "").none { it == 'h' || it == 'K' }
 }
+
+private val Quoted = Regex("'[^']*'")

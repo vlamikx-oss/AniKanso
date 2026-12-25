@@ -10,6 +10,8 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
@@ -55,7 +57,7 @@ internal data class Unfolded(
     /** Whether the synopsis has all of its lines. */
     val synopsis: Boolean = false,
     /** The spoilers in the synopsis that are shown, counted from 0. */
-    val spoilers: Set<Int> = emptySet(),
+    val spoilers: ImmutableSet<Int> = persistentSetOf(),
     /** Whether every tag shows, and not only the first ones. Those that are spoilers go by [spoilerTags]. */
     val allTags: Boolean = false,
     val spoilerTags: Boolean = false,

@@ -283,6 +283,22 @@ class MediaRepositoryImplTest {
     }
 
     @Test
+    fun aMangaHasNoSeason() = runMediaTest {
+        val manga = card.copy(type = MediaType.MANGA)
+        visit(top.copy(card = manga, season = MediaSeason.SPRING, seasonYear = 2026))
+
+        assertNull(storedTop()?.season)
+    }
+
+    @Test
+    fun aLinkIsAPageOnTheWeb() = runMediaTest {
+        val urls = listOf("intent://x", "HTTPS://example.com/", "http://example.com/")
+        visit(top.copy(externalLinks = urls.map { link("Site", isStreaming = false).copy(url = it) }))
+
+        assertEquals(urls.drop(1), storedTop()?.links?.map { it.url })
+    }
+
+    @Test
     fun aTrailerIsAPageOfYouTubeOrDailymotion() = runMediaTest {
         val urls = mapOf(
             "youtube" to "https://www.youtube.com/watch?v=t",

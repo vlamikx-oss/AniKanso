@@ -10,6 +10,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** What becomes of HTML in the shapes AniList sends it in. */
 class DescriptionParserTest {
@@ -121,6 +123,21 @@ class DescriptionParserTest {
 
         assertEquals("a b c d", text.text)
         assertEquals(listOf("d" to "HTTP://d.e/"), text.links())
+    }
+
+    /** A tag that never ends is text, however long it is. */
+    @Test
+    fun aLongTagWithoutItsEndIsText() {
+        val html = "a <b " + "c".repeat(100_000)
+
+        assertEquals(html, parse(html).text)
+    }
+
+    @Test
+    fun aDescriptionOfOnlyAPictureHasNoText() {
+        assertFalse(hasDescriptionText("<p><img src='https://example.com/a.png'><br></p> "))
+        assertTrue(hasDescriptionText("<p><span class='markdown_spoiler'><span>a</span></span></p>"))
+        assertTrue(hasDescriptionText("a"))
     }
 
     private fun parse(html: String, revealed: Set<Int> = emptySet()): AnnotatedString =

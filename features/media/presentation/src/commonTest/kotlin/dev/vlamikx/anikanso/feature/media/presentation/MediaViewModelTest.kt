@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -188,13 +189,13 @@ class MediaViewModelTest {
         viewModel.onEvent(MediaEvent.SpoilerTagsToggled)
         repository.page.emit(fresh.copy(refreshing = true))
         runCurrent()
-        val all = Unfolded(synopsis = true, spoilers = setOf(1), allTags = true, spoilerTags = true)
+        val all = Unfolded(synopsis = true, spoilers = persistentSetOf(1), allTags = true, spoilerTags = true)
         assertEquals(page.copy(unfolded = all), viewModel.state.value)
 
         viewModel.onEvent(MediaEvent.SynopsisToggled)
         viewModel.onEvent(MediaEvent.AllTagsToggled)
         viewModel.onEvent(MediaEvent.SpoilerTagsToggled)
-        assertEquals(page.copy(unfolded = Unfolded(spoilers = setOf(1))), viewModel.state.value)
+        assertEquals(page.copy(unfolded = Unfolded(spoilers = persistentSetOf(1))), viewModel.state.value)
     }
 
     @Test

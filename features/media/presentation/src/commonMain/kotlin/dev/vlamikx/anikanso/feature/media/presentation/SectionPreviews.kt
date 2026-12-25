@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import kotlinx.collections.immutable.persistentSetOf
 
 // Each card alone, because the whole page is longer than a window. They scroll as the page does.
 
@@ -29,7 +30,7 @@ internal fun SynopsisPreview() {
 @FormFactorPreviews
 @Composable
 internal fun SynopsisUnfoldedPreview() {
-    val page = PreviewPage.copy(unfolded = Unfolded(synopsis = true, spoilers = setOf(0)))
+    val page = PreviewPage.copy(unfolded = Unfolded(synopsis = true, spoilers = persistentSetOf(0)))
     CardPreview { SynopsisCard(page, PreviewTop, onEvent = {}) }
 }
 

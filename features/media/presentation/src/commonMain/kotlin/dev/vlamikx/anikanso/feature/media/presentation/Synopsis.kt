@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +36,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.description.DescriptionText
+import dev.vlamikx.anikanso.core.ui.description.hasDescriptionText
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
@@ -53,7 +53,7 @@ internal fun SynopsisCard(
     onEvent: (MediaEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val description = top.description?.takeIf { it.isNotBlank() }
+    val description = remember(top.description) { top.description?.takeIf(::hasDescriptionText) }
     val genres = page.media.genres
     val trailer = top.trailer
     if (description == null && genres.isEmpty() && trailer == null) return
@@ -78,7 +78,6 @@ private fun Synopsis(html: String, unfolded: Unfolded, onEvent: (MediaEvent) -> 
             revealedSpoilers = unfolded.spoilers,
             onRevealSpoiler = { onEvent(MediaEvent.SpoilerClicked(it)) },
             onOpenLink = { onEvent(MediaEvent.LinkClicked(it)) },
-            modifier = Modifier.testTag(TestTags.SYNOPSIS),
             maxLines = if (isWhole) Int.MAX_VALUE else SHORT_LINES,
             // The whole text never says that it is longer.
             onTextLayout = { if (!isWhole) isLonger = it.hasVisualOverflow },

@@ -81,7 +81,7 @@ internal fun WrappingRowPreview() {
                         persistentListOf(
                             LabeledValue("Format", "TV"),
                             LabeledValue("Episodes", "28"),
-                            LabeledValue("Season", "Fall 2023"),
+                            LabeledValue("Season", "Fall 2023", onClick = {}),
                             LabeledValue("Source", "Manga"),
                         ),
                         modifier = Modifier.fillRemainingWidth(),

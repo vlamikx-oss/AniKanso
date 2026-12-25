@@ -14,5 +14,4 @@ internal object TestTags {
     const val COVER = "media-cover"
 
     const val BANNER = "media-banner"
-    const val SYNOPSIS = "media-synopsis"
 }

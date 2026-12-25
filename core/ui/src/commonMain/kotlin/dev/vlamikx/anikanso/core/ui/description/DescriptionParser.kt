@@ -171,7 +171,7 @@ private fun Int.toText(): String? = when (this) {
 }
 
 /** A comment, or a tag: whether it closes, its name and its attributes. */
-private val Tag = Regex("""<!--[\s\S]*?-->|<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>""")
+private val Tag = Regex("""<!--[\s\S]*?-->|<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*+)>""")
 private const val SLASH = 1
 private const val NAME = 2
 private const val ATTRIBUTES = 3
@@ -221,3 +221,7 @@ private const val FIRST_PAIR = 0x10000
 private const val LAST_PAIR = 0x10FFFF
 private const val PAIR_BITS = 10
 private const val PAIR_MASK = 0x3FF
+
+/** Whether AniList's [html] has any text to show, a spoiler included. One that is only a picture has none. */
+fun hasDescriptionText(html: String): Boolean =
+    parseDescription(html, linkStyles = null, onOpenLink = {}, appendSpoiler = { append("?") }).isNotEmpty()

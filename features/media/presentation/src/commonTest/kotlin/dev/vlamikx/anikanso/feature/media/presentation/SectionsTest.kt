@@ -141,7 +141,7 @@ class SectionsTest {
             volumes = 1,
             nextAiringEpisode = null,
         )
-        show(MediaTop(null, null, null, null, null, season = Season(MediaSeason.WINTER, 2026)), media = manga)
+        show(MediaTop(null, null, null, null, null), media = manga)
 
         for (shown in listOf("34 chapters", "1 volume", "Publishing")) onNodeWithText(shown).assertExists()
         val unknown = listOf(
@@ -283,13 +283,7 @@ class SectionsTest {
     /** As the ViewModel does. */
     private fun onEvent(event: MediaEvent) {
         events += event
-        unfolded = when (event) {
-            MediaEvent.SynopsisToggled -> unfolded.copy(synopsis = !unfolded.synopsis)
-            is MediaEvent.SpoilerClicked -> unfolded.copy(spoilers = unfolded.spoilers + event.index)
-            MediaEvent.AllTagsToggled -> unfolded.copy(allTags = !unfolded.allTags)
-            MediaEvent.SpoilerTagsToggled -> unfolded.copy(spoilerTags = !unfolded.spoilerTags)
-            else -> unfolded
-        }
+        if (event is MediaEvent.Unfold) unfolded = unfolded.after(event)
     }
 }
 
