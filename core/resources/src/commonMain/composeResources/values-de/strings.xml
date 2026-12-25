@@ -81,6 +81,9 @@
     <string name="refresh_failed">Aktualisieren fehlgeschlagen</string>
     <string name="refresh_failed_offline">Aktualisieren fehlgeschlagen. Du bist offline</string>
     <string name="refresh_failed_not_answering">Aktualisieren fehlgeschlagen. AniList antwortet nicht</string>
+    <string name="sync_failed">Synchronisieren fehlgeschlagen</string>
+    <string name="sync_failed_offline">Synchronisieren fehlgeschlagen. Du bist offline</string>
+    <string name="sync_failed_not_answering">Synchronisieren fehlgeschlagen. AniList antwortet nicht</string>
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>
 </resources>

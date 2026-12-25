@@ -24,6 +24,12 @@ interface LibraryOutbox {
      * that runs already (ADR-0073). Whoever stops waiting doesn't stop the flush.
      */
     suspend fun flush(someoneWaits: Boolean = false): FlushOutcome
+
+    /**
+     * Does again what the Viewer wanted, as a new edit on top of what AniList has now: the values that lost, the entry
+     * that was removed elsewhere, or the removal. It does nothing once another Viewer, or nobody, is logged in.
+     */
+    suspend fun bringBack(what: SetAside)
 }
 
 /**
@@ -55,4 +61,19 @@ sealed interface OutboxEvent {
 
     /** AniList refused the Viewer's edit of this media, so its entry is again as AniList has it. */
     data class Rejected(val mediaId: Int, val title: MediaTitle) : OutboxEvent
+
+    /**
+     * Fields that the Viewer changed here were changed later on another device, and AniList's values stay. The [titles]
+     * are those of the entries, each once. There is one such event for a whole flush.
+     */
+    data class NewerKept(val titles: List<MediaTitle>, val mine: SetAside) : OutboxEvent
+
+    /** The [entry] was edited here, and it was removed on another device. So it is gone here too. */
+    data class RemovedElsewhere(val mediaId: Int, val title: MediaTitle, val entry: SetAside) : OutboxEvent
+
+    /** The Viewer removed the entry of this media here. It was changed later on another device, so it is back. */
+    data class DeletionLost(val mediaId: Int, val title: MediaTitle, val deletion: SetAside) : OutboxEvent
 }
+
+/** What the Viewer did and the Outbox dropped, for [LibraryOutbox.bringBack]. Only the Outbox can read it. */
+interface SetAside

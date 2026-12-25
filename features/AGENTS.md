@@ -16,8 +16,8 @@ One folder per Feature, with four Layer modules. `features/settings/` is the sma
 - `testing`: fakes of the `api`, made once another module's test needs one (`[AF-ARCH-09]`).
 
 **The Contract pattern.** One ViewModel per entry (ADR-0011) extends `core/ui`'s `ContractViewModel`, with an immutable
-State (`[AF-UI-03]`). The Screen is stateless, State in and `(Event) -> Unit` out; previews and tests render it, not the
-Route. The Route collects the side effects once (`[AF-UI-02]`): one-off instructions. Data that must survive is State.
+State (`[AF-UI-03]`). The Screen is stateless, State in and `(Event) -> Unit` out; previews and tests render it.
+The Route collects the side effects once (`[AF-UI-02]`) and posts snackbars to `AppMessages`. Data to keep is State.
 
 **The Offline sample** (ADR-0070). `ApolloXxxRemoteDataSource` and `SampleXxxRemoteDataSource` implement `data`'s
 `XxxRemoteDataSource` with `@Inject` alone. This class binds one; without it the sample fails (`[AF-NET-02]`):

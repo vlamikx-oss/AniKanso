@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
@@ -41,6 +42,8 @@ import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
@@ -54,6 +57,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -240,6 +244,28 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `a message stays over every destination, and its button closes it`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        var retries = 0
+
+        graph.appMessages.post(syncFailedMessage(LoadFailure.Offline) { retries++ })
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().size == 1 }
+        // It would time out while the screens change.
+        mainClock.autoAdvance = false
+        onNodeWithTag("app-library").performClick()
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithTag("library-screen").assertExists()
+        onNodeWithText(SYNC_FAILED).assertIsDisplayed()
+        onNodeWithText("Retry").performClick()
+        mainClock.autoAdvance = true
+
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, retries)
+    }
+
+    @Test
     fun `a link to a genre opens the search with it, and one to a tag with that`() = runComposeUiTest {
         val graph = sampleGraph()
         val links = Channel<NavKey>(Channel.BUFFERED)
@@ -304,6 +330,8 @@ class AppNavigationTest {
 
 /** More than it takes to open a screen. */
 private const val MAX_FRAMES = 60
+
+private const val SYNC_FAILED = "Couldn’t sync. You’re offline"
 
 private val ScreenTags = listOf(
     "home-screen",

@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -131,14 +132,7 @@ fun App(
                     BoxWithConstraints {
                         NavDisplay(
                             entries = navigator.navEntries(
-                                entryDecorators = {
-                                    listOf(
-                                        rememberSaveableStateHolderNavEntryDecorator(),
-                                        // Gives each entry its own ViewModels, and clears them when the entry leaves
-                                        // its back stack.
-                                        rememberViewModelStoreNavEntryDecorator(),
-                                    )
-                                },
+                                entryDecorators = { entryDecorators() },
                                 entryProvider = entryProvider,
                             ),
                             onBack = navigator::back,
@@ -153,6 +147,7 @@ fun App(
                                 ),
                             ),
                         )
+                        MessageHost(graph.appMessages)
                     }
                 }
             }
@@ -186,6 +181,13 @@ private fun StartOverAtLogout(session: Session, navigator: Navigator) {
         }
     }
 }
+
+@Composable
+private fun entryDecorators(): List<NavEntryDecorator<NavKey>> = listOf(
+    rememberSaveableStateHolderNavEntryDecorator(),
+    // Gives each entry its own ViewModels, and clears them when the entry leaves its back stack.
+    rememberViewModelStoreNavEntryDecorator(),
+)
 
 /** What the user picked for how the app looks, in the design system's names. */
 @Immutable

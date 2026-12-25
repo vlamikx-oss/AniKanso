@@ -31,14 +31,24 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
     private val library = database.libraryWriteDao()
     private val dao = database.libraryEditWriteDao()
 
-    /** The media whose edit was sent, and nobody knows whether AniList took it: no answer came, or none yet. */
-    private val unanswered = MutableStateFlow(emptySet<Int>())
+    /**
+     * The media whose edit was sent, and nobody knows whether AniList took it: no answer came, or none yet. Each has the
+     * values of every such try, as JSON.
+     */
+    private val unanswered = MutableStateFlow(emptyMap<Int, Set<Map<PendingField, String>>>())
 
-    /** The Pending edit of the media [mediaId] is about to be sent. */
-    fun sending(mediaId: Int) = unanswered.update { it + mediaId }
+    /** The Pending edit of the media [mediaId] is about to be sent, with these [values]. */
+    fun sending(mediaId: Int, values: Map<PendingField, String>) =
+        unanswered.update { it + (mediaId to unansweredTries(mediaId) + setOf(values)) }
+
+    /** What was sent of the media [mediaId], try by try, since AniList last answered. It may have any of them. */
+    fun unansweredTries(mediaId: Int): Set<Map<PendingField, String>> = unanswered.value[mediaId].orEmpty()
 
     /** AniList has answered the edit of the media [mediaId], and the answer is stored. */
     fun answered(mediaId: Int) = unanswered.update { it - mediaId }
+
+    /** The Viewer leaves. What they sent says nothing about the next one's Library. */
+    fun forgetUnanswered() = unanswered.update { emptyMap() }
 
     /**
      * Stores [edited] in place of the entry of the same media, which has to be there. A field that is back at what
@@ -127,8 +137,10 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
  * Whether the [edit] of a new entry only says what every new one has. Such a field isn't the Viewer's choice, and another
  * device may have added the entry too, with more in it.
  */
-private fun EditableEntry.leavesOut(edit: PendingEditEntity): Boolean =
-    edit.field != PendingField.STATUS && edit.value == NewEntry.getValue(edit.field)
+private fun EditableEntry.leavesOut(edit: PendingEditEntity): Boolean = edit.value == newEntrysValue(edit.field)
+
+/** What every new entry has in this [field], as JSON, or null for the status: that is always somebody's choice. */
+internal fun newEntrysValue(field: PendingField): String? = if (field == PendingField.STATUS) null else NewEntry[field]
 
 private val NewEntry: Map<PendingField, String> = newEntry(mediaId = 0, MediaListStatus.PLANNING).let { new ->
     EntryFields.associate { it.key to it.read(new) }

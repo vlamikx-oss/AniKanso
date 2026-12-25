@@ -12,9 +12,16 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.common.SyncStep
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res
+import dev.vlamikx.anikanso.core.resources.generated.resources.retry
+import dev.vlamikx.anikanso.core.resources.generated.resources.sync_failed
+import dev.vlamikx.anikanso.core.resources.generated.resources.sync_failed_not_answering
+import dev.vlamikx.anikanso.core.resources.generated.resources.sync_failed_offline
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.core.ui.AppMessage
+import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -42,6 +49,9 @@ class SyncRunnerTest {
     /** The order of each step that started, in turn. */
     private val started = mutableListOf<Int>()
 
+    /** Every message so far. */
+    private val posted = mutableListOf<AppMessage>()
+
     private val first = FakeStep(order = 10)
     private val second = FakeStep(order = 20)
     private val third = FakeStep(order = 30)
@@ -52,7 +62,13 @@ class SyncRunnerTest {
     private fun TestScope.runner(
         steps: Set<SyncStep> = setOf(third, first, second),
         session: FakeSession = this@SyncRunnerTest.session,
-    ) = SyncRunner(steps, session, testClock(), TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+    ) = SyncRunner(
+        steps,
+        session,
+        { posted += it },
+        testClock(),
+        TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+    )
 
     @Test
     fun theStepsRunByTheirOrder() = runTest {
@@ -302,6 +318,59 @@ class SyncRunnerTest {
         runner.cancelRunning()
 
         assertEquals(SyncStatus(), runner.status.value)
+    }
+
+    @Test
+    fun aPersonsFailedSyncSaysWhyAndRetrySyncsAgain() = runTest {
+        val texts = mapOf(
+            offline to Res.string.sync_failed_offline,
+            TemporaryFailure(Reason.NotAnswering) to Res.string.sync_failed_not_answering,
+            rejected to Res.string.sync_failed,
+        )
+        val runner = runner(setOf(first))
+        for ((outcome, text) in texts) {
+            posted.clear()
+            first.contexts.clear()
+            first.answers += outcome
+
+            runner.syncNow()
+
+            assertEquals(MessageText.Plain(text), posted.single().text)
+            assertEquals(Res.string.retry, posted.single().action?.label)
+
+            posted.single().action?.run()
+            delay(2.minutes)
+            assertEquals(listOf(true, true), first.contexts.map { it.startedByPerson })
+            assertEquals(1, posted.size, "the second one didn't fail")
+        }
+    }
+
+    @Test
+    fun everyOtherSyncFailsSilently() = runTest {
+        val runner = runner(setOf(first))
+        for (trigger in listOf(SyncTrigger.Automatic, SyncTrigger.Login)) {
+            first.answers += offline
+            runner.sync(trigger)
+        }
+        // The lapsed banner says it.
+        first.answers += SyncOutcome.TokenRefused
+        runner.syncNow()
+        session.state.value = SessionState.Guest
+        runner.syncNow()
+
+        assertEquals(emptyList(), posted)
+    }
+
+    @Test
+    fun peopleWhoShareASyncAreToldOnce() = runTest {
+        first.answers += listOf(SyncOutcome.Done, offline)
+        val runner = runner(setOf(first))
+        launch { runner.sync(SyncTrigger.Automatic) }
+        delay(30.seconds)
+
+        List(2) { async { runner.syncNow() } }.awaitAll()
+
+        assertEquals(1, posted.size)
     }
 
     /** Takes a minute and ends with the next of [answers], or Done when there is none. */

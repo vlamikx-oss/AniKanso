@@ -72,6 +72,8 @@ class ApolloLibraryRemoteDataSourceTest {
             priority = null,
             `private` = null,
             hiddenFromStatusLists = null,
+            // What it has once they are cleared.
+            notes = "",
             // What AniList sends for a Viewer without any.
             customLists = null,
             advancedScores = emptyList<Any>(),

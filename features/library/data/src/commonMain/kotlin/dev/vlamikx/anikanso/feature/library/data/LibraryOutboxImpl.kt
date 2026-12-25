@@ -14,6 +14,7 @@ import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
+import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.ContributesIntoSet
@@ -44,6 +45,8 @@ import kotlinx.coroutines.sync.withLock
 internal class LibraryOutboxImpl(
     database: AppDatabase,
     private val sender: OutboxSender,
+    private val setAside: SetAsideEdits,
+    private val pendingEdits: PendingEditStore,
     dispatchers: DispatcherProvider,
 ) : LibraryOutbox,
     ViewerWork {
@@ -94,7 +97,10 @@ internal class LibraryOutboxImpl(
         scope.cancelChildrenAndJoin()
         running?.outcome?.complete(FlushOutcome.NotLoggedIn)
         running = null
+        pendingEdits.forgetUnanswered()
     }
+
+    override suspend fun bringBack(what: SetAside) = setAside.bringBack(what)
 
     /** Its request may be waiting for a turn that Later doesn't get for long. Sending one twice does no harm. */
     private fun Flush.restartInNow() {
@@ -108,7 +114,7 @@ internal class LibraryOutboxImpl(
 
     private suspend fun run(flush: Flush, lane: Lane) {
         do {
-            val outcome = outcomeOf(lane)
+            val outcome = outcomeOf(flush, lane)
             val ended = mutex.withLock {
                 // Whoever asked just now may have edited something after the last look at what waits, or may know that
                 // the network is back.
@@ -116,6 +122,7 @@ internal class LibraryOutboxImpl(
                 flush.askedAgain = false
                 if (!again) {
                     running = null
+                    flush.conflicts?.let(mutableEvents::tryEmit)
                     flush.outcome.complete(outcome)
                 }
                 !again
@@ -123,12 +130,12 @@ internal class LibraryOutboxImpl(
         } while (!ended)
     }
 
-    private suspend fun outcomeOf(lane: Lane): FlushOutcome {
+    private suspend fun outcomeOf(flush: Flush, lane: Lane): FlushOutcome {
         // It stays so when something inside the flush cancels it, such as a timeout. The Outbox has to go on then too.
         var outcome = FlushOutcome.SomeLeft
         coroutineScope {
             launch {
-                outcome = runSuspendCatching { sender.send(lane, mutableEvents::emit) }.getOrElse {
+                outcome = runSuspendCatching { sender.send(lane) { tell(flush, it) } }.getOrElse {
                     log.e(it) { "A flush failed" }
                     FlushOutcome.SomeLeft
                 }
@@ -137,12 +144,35 @@ internal class LibraryOutboxImpl(
         return outcome
     }
 
+    /** The Conflicts wait for the end of the [flush], to be told together. */
+    private fun tell(flush: Flush, event: OutboxEvent) {
+        if (event is OutboxEvent.NewerKept) {
+            flush.conflicts = flush.conflicts?.plus(event) ?: event
+        } else {
+            mutableEvents.tryEmit(event)
+        }
+    }
+
     /** One flush, for everyone who waits for its [outcome]. */
     private class Flush(var lane: Lane) {
         val outcome = CompletableDeferred<FlushOutcome>()
         var job: Job? = null
         var askedAgain = false
+
+        /** Every Conflict so far that the Viewer lost. */
+        var conflicts: OutboxEvent.NewerKept? = null
     }
+}
+
+/** Both as one. An entry can lose twice in a flush, and then its later values count. */
+private fun OutboxEvent.NewerKept.plus(next: OutboxEvent.NewerKept): OutboxEvent.NewerKept {
+    val before = mine as LostValues
+    val after = next.mine as LostValues
+    val values = (before.values.keys + after.values.keys).associateWith { mediaId ->
+        before.values[mediaId].orEmpty() + after.values[mediaId].orEmpty()
+    }
+    val newTitles = if (before.values.keys.containsAll(after.values.keys)) emptyList() else next.titles
+    return OutboxEvent.NewerKept(titles + newTitles, after.copy(values = values))
 }
 
 /** After these, someone who asked during the flush gets another one. */

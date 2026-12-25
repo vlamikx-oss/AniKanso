@@ -29,6 +29,8 @@ internal class FakeLibraryRepository : LibraryRepository {
 
     val rows = MutableStateFlow<List<LibraryRow>?>(null)
 
+    override val titleLanguage = MutableStateFlow(TitleLanguage.ENGLISH)
+
     override fun page(type: MediaType, tab: LibraryTab?, sort: LibrarySort, held: List<Int>?): Flow<LibraryPage?> =
         rows.map { all ->
             all?.filter { it.media.type == type }?.let { ofType ->

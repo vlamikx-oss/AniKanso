@@ -111,6 +111,10 @@ lists keep `PagingData` out of the State (ADR-0054).
   (ADR-0066). `SyncTriggers` starts one 3 seconds after the last edit, when the app goes to the background and when the
   network returns; every Sync starts with one. On Android `OutboxJob` sends what the app couldn't, and the desktop app
   takes up to 5 seconds for it once its window is closed (ADR-0071, ADR-0072).
+- **Messages:** every snackbar goes through `AppMessages` in `core/ui`. The Composition root shows them one after another
+  over every screen, and drops them while no window is visible. A Feature that has something to say without a screen
+  contributes a `MessageSource`: `library`'s tells what became of the edits that lost to a change made elsewhere
+  (ADR-0066). `SyncRunner` says why a Sync that a person asked for failed (ADR-0072).
 - **Errors:** repositories return `Result` with an `AppError`; cancellation is never swallowed (ADR-0059).
   `core/ui`'s `LoadFailure` turns the error into one of the three reasons a screen gives. Its `LoadingMessage` counts down
   while AniList asks the app to wait (ADR-0073).

@@ -173,3 +173,5 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
 - **AniList skips its Approve page** for a user who approved the app before, and documents no parameter that forces it. A
   login after a logout then goes straight to the account that the browser is logged in to.
 - **In the Offline sample** a logout leaves a Guest, and a login needs no page: it returns at once.
+- **"Sync and log out" waits for the Outbox alone.** Edits that lost a Conflict in that last flush no longer wait
+  (ADR-0066), so the logout goes on. The offer to bring them back goes with the Viewer, like every message about them.
