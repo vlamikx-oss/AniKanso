@@ -47,6 +47,9 @@ interface AppGraphBase : ViewModelGraph {
     /** Runs what goes on by itself while a Viewer is logged in. The entry point of each platform starts it. */
     val backgroundWork: BackgroundWork
 
+    /** What every Feature has to say in a snackbar. */
+    val appMessages: AppMessageQueue
+
     /** The Settings that several Features read, such as whether adult covers are blurred. */
     val deviceSettings: DeviceSettings
 

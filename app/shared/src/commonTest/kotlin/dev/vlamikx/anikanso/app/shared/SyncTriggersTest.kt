@@ -349,7 +349,7 @@ class SyncTriggersTest {
         val step = OneSecondStep()
         val connectivity = FakeConnectivity()
         val outbox = FakeLibraryOutbox()
-        val runner = SyncRunner(setOf(step), session, clock, dispatchers)
+        val runner = SyncRunner(setOf(step), session, {}, clock, dispatchers)
         private val triggers = SyncTriggers({ runner }, { connectivity }, { outbox }, clock, dispatchers)
 
         /** How many Syncs have started. */

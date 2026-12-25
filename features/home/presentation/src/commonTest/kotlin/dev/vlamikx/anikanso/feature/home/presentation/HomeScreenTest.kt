@@ -50,9 +50,23 @@ class HomeScreenTest {
 
     @Test
     fun aViewerIsNotAskedToLogIn() = runComposeUiTest {
-        show(HomeState.Viewer)
+        show(HomeState.Viewer())
 
         onNodeWithTag("home-guest-card").assertDoesNotExist()
+        onNodeWithText("Log in").assertDoesNotExist()
+    }
+
+    @Test
+    fun aViewerWhoseSessionLapsedReachesTheLoginWithTheKeyboard() = runComposeUiTest {
+        show(HomeState.Viewer(lapsed = true))
+        onNodeWithText("AniList logged you out. Log in to sync your changes").assertIsDisplayed()
+
+        onRoot().performKeyInput {
+            pressKey(Key.Tab)
+            pressKey(Key.Enter)
+        }
+
+        assertEquals(listOf<HomeEvent>(HomeEvent.LogInClicked), events)
     }
 
     private fun ComposeUiTest.show(state: HomeState) = setContent {

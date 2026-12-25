@@ -15,3 +15,11 @@ sealed interface SessionState {
     /** The login of [viewerId] ran out or was refused. Their Library stays on the device; nothing is sent for them. */
     data class Lapsed(val viewerId: Int) : SessionState
 }
+
+/** Whose data is on the device, or null for a Guest. */
+val SessionState.viewerIdOrNull: Int?
+    get() = when (this) {
+        SessionState.Guest -> null
+        is SessionState.LoggedIn -> viewerId
+        is SessionState.Lapsed -> viewerId
+    }

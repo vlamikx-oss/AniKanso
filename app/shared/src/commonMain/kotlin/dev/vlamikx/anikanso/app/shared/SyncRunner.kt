@@ -11,12 +11,18 @@ import dev.vlamikx.anikanso.core.common.SyncContext
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.common.SyncStep
+import dev.vlamikx.anikanso.core.common.ViewerWork
+import dev.vlamikx.anikanso.core.common.cancelChildrenAndJoin
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.common.toSyncOutcome
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.ui.AppMessages
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.ExposeImplBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -52,14 +58,17 @@ enum class SyncTrigger {
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class, binding = binding<Sync>())
+@ContributesIntoSet(AppScope::class, binding = binding<ViewerWork>())
 @ExposeImplBinding
 @Inject
 class SyncRunner(
     steps: Set<SyncStep>,
     private val session: Session,
+    private val messages: AppMessages,
     private val clock: Clock,
     dispatchers: DispatcherProvider,
-) : Sync {
+) : Sync,
+    ViewerWork {
 
     private val steps = steps.sortedBy { it.order }
 
@@ -104,6 +113,19 @@ class SyncRunner(
         return booking.outcome.await()
     }
 
+    /**
+     * Ends the running Sync and drops the one booked after it. Whoever waits for them gets null, as when nobody is logged
+     * in. The next Viewer's [status] starts anew.
+     */
+    override suspend fun cancelRunning() = mutex.withLock {
+        // The Sync may want the mutex too. It is cancelled, so it gives up waiting for it.
+        scope.cancelChildrenAndJoin()
+        listOfNotNull(running, followUp).forEach { it.outcome.complete(null) }
+        running = null
+        followUp = null
+        mutableStatus.value = SyncStatus()
+    }
+
     /** Runs [first], then the follow-ups booked meanwhile, until there is none. */
     private suspend fun runFrom(first: Booking) {
         var booking: Booking? = first
@@ -116,6 +138,7 @@ class SyncRunner(
                     followUp = null
                 }
             }
+            if (SyncTrigger.Person in booking.triggers) outcome?.toFailure()?.let(::tell)
             booking.outcome.complete(outcome)
             booking = next
         }
@@ -179,10 +202,25 @@ class SyncRunner(
         else -> SyncStatus(running, lastOutcome = outcome, lastFinishedAt = clock.now())
     }
 
+    /** Every other Sync fails silently, and the next trigger tries again. */
+    private fun tell(failure: LoadFailure) = messages.post(syncFailedMessage(failure) { scope.launch { syncNow() } })
+
     /** One Sync, running or about to, for everyone who waits for its [outcome]. */
     private class Booking(trigger: SyncTrigger) {
         val triggers = mutableSetOf(trigger)
         val outcome = CompletableDeferred<SyncOutcome?>()
+    }
+}
+
+/** Why it failed, or null when there is nothing to say: a refused token has the lapsed banner for that. */
+private fun SyncOutcome.toFailure(): LoadFailure? = when (this) {
+    SyncOutcome.Done, SyncOutcome.TokenRefused -> null
+
+    is SyncOutcome.Rejected -> LoadFailure.Other
+
+    is SyncOutcome.TemporaryFailure -> when (reason) {
+        SyncOutcome.TemporaryFailure.Reason.Offline -> LoadFailure.Offline
+        SyncOutcome.TemporaryFailure.Reason.NotAnswering -> LoadFailure.NotAnswering
     }
 }
 

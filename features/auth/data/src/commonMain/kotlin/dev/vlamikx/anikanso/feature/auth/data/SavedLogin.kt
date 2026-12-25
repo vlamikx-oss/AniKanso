@@ -71,6 +71,13 @@ internal class SavedLogin(private val store: SessionStore, private val keyring: 
         }.map { place }.onFailure { if (place == TokenPlace.Keyring) keyring.delete() }
     }
 
+    /** Deletes the token and whose it was. The key that encrypted them stays, for the next login. */
+    suspend fun delete(): Result<Unit> = store.edit { saved ->
+        saved -= Token
+        saved -= ViewerId
+        saved -= ExpiresAt
+    }.also { keyring.delete() }
+
     /** Deletes the token and keeps the Viewer's id. Without the file's word the keyring is never asked again. */
     suspend fun forgetToken(): Result<Unit> = store.edit { saved ->
         saved -= Token

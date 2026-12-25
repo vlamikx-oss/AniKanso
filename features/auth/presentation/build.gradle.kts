@@ -10,8 +10,11 @@ kotlin {
         commonMain.dependencies {
             // What a failed request says.
             implementation(project(":core:resources"))
+            // The changes that a logout would lose, and "Sync and log out".
+            implementation(project(":features:library:api"))
         }
         commonTest.dependencies {
+            implementation(project(":features:library:testing"))
             implementation(project(":features:auth:testing"))
         }
         androidMain.dependencies {

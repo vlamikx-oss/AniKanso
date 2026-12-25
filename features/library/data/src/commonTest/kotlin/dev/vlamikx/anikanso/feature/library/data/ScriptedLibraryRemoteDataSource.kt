@@ -25,6 +25,9 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
     private val deleteAnswers = ArrayDeque<Result<Unit>>()
     private val recorded = mutableListOf<Call>()
 
+    /** The clock that AniList's times are from. */
+    val serverClock = FakeServerClock()
+
     /** How long every answer takes. */
     var answersAfter: Duration = Duration.ZERO
 
