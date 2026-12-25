@@ -12,8 +12,8 @@ internal sealed interface HomeState {
     /** Nobody is logged in: the login card. */
     data object Guest : HomeState
 
-    /** The Viewer's page, also while their Session is lapsed. It has only its title so far. */
-    data object Viewer : HomeState
+    /** The Viewer's page, also while their Session is [lapsed]. It has only its title and the lapsed banner so far. */
+    data class Viewer(val lapsed: Boolean = false) : HomeState
 }
 
 /** What the user can do on Home. */

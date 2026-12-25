@@ -26,6 +26,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.resources.generated.resources.log_out
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.blur_adult_covers
@@ -54,6 +55,7 @@ import dev.vlamikx.anikanso.feature.settings.presentation.generated.resources.ti
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res as CoreRes
 
 /**
  * Who is logged in, and what they chose on AniList. "Blur adult covers" is a Setting of this device, so it can be changed
@@ -107,6 +109,8 @@ internal fun AccountSection(viewer: ViewerState, blurAdultCovers: Boolean, onEve
             label = stringResource(Res.string.more_on_anilist),
             onClick = { onEvent(SettingsEvent.MoreOnAniListClicked) },
         )
+        // Also offline and in a lapsed Session: it needs nothing from AniList.
+        ActionRow(label = stringResource(CoreRes.string.log_out), onClick = { onEvent(SettingsEvent.LogOutClicked) })
     }
 }
 

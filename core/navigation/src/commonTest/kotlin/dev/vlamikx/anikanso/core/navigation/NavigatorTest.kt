@@ -80,6 +80,21 @@ class NavigatorTest {
     }
 
     @Test
+    fun startingOverClosesEveryScreenAndShowsTheFirstDestination() {
+        navigator.navigate(Page("title"))
+        navigator.switchTo(library)
+        navigator.switchTo(profile)
+        navigator.navigate(Page("settings"))
+        navigator.navigate(Page("logout"))
+
+        navigator.startOver()
+
+        assertEquals(home, navigator.destination)
+        assertEquals(destinations.map { listOf(it) }, navigator.backStacks.map { it.toList() })
+        assertFalse(navigator.canGoBack)
+    }
+
+    @Test
     fun switchingKeepsEachBackStack() {
         navigator.navigate(Page("title"))
         navigator.switchTo(profile)

@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -160,6 +161,56 @@ class LoginViewModelTest {
             assertEquals(LoginState.Waiting, awaitState())
             assertEquals(page(login = 2), awaitSideEffect())
         }
+    }
+
+    @Test
+    fun aLoginThatNeedsNoPageOpensNone() = runViewModelTest {
+        repository.onResume = { session.state.value = SessionState.LoggedIn(7) }
+        val viewModel = viewModel()
+        viewModel.test {
+            assertEquals(LoginState.Waiting, awaitState())
+
+            viewModel.onEvent(LoginEvent.Resumed(seenBefore = false))
+
+            assertEquals(LoginSideEffect.Close, awaitSideEffect())
+        }
+    }
+
+    @Test
+    fun someoneElsesChangesAreLostOnlyOnceTheUserAgrees() = runViewModelTest {
+        val changes = OthersPendingEdits("kanso_reader", count = 3, "yuki_watches")
+        repository.othersPendingEdits = changes
+        val viewModel = viewModel()
+        viewModel.test {
+            opensPage(viewModel, login = 1)
+            waitingLogin.arrived(approval(login = 1))
+            assertEquals(LoginState.LoggingIn, awaitState())
+            assertEquals(LoginState.Asking(changes), awaitState())
+
+            viewModel.onEvent(LoginEvent.LogInAnywayClicked)
+
+            assertEquals(LoginState.LoggingIn, awaitState())
+            repository.answer.complete(Result.success(Unit))
+            assertEquals(LoginSideEffect.Close, awaitSideEffect())
+        }
+    }
+
+    @Test
+    fun whoeverDoesNotAgreeLeavesTheLogin() = runViewModelTest {
+        val changes = OthersPendingEdits("kanso_reader", count = 3, "yuki_watches")
+        repository.othersPendingEdits = changes
+        val viewModel = viewModel()
+        viewModel.test {
+            opensPage(viewModel, login = 1)
+            waitingLogin.arrived(approval(login = 1))
+            assertEquals(LoginState.LoggingIn, awaitState())
+            assertEquals(LoginState.Asking(changes), awaitState())
+
+            viewModel.onEvent(LoginEvent.CancelClicked)
+
+            assertEquals(LoginSideEffect.Close, awaitSideEffect())
+        }
+        assertEquals(SessionState.Guest, session.state.value)
     }
 
     @Test

@@ -38,5 +38,6 @@ internal class HomeViewModel(session: Session) :
 
 private fun stateFor(session: SessionState): HomeState = when (session) {
     SessionState.Guest -> HomeState.Guest
-    is SessionState.LoggedIn, is SessionState.Lapsed -> HomeState.Viewer
+    is SessionState.LoggedIn -> HomeState.Viewer()
+    is SessionState.Lapsed -> HomeState.Viewer(lapsed = true)
 }
