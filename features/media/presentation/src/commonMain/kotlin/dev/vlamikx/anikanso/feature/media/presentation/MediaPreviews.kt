@@ -123,7 +123,7 @@ private const val PREVIEW_SYNOPSIS = "<p>A post office at the end of a pier send
     "<b>nobody</b> there knows who built it.<br><br>The one who did is <span class='markdown_spoiler'><span>the " +
     "clerk's own grandchild</span></span>, as the last letter says. Until it arrives, there are a hundred others to " +
     "carry, each from someone who never got to say what they meant, and each with a lamp to light on the way.<br><br>" +
-    "(Source: <a href=\"https://example.com/\">The Pier Gazette</a>)</p>"
+    "(Source: <a href='https://example.com/'>The Pier Gazette</a>)</p>"
 
 private val PreviewTags = listOf(
     "Iyashikei", "Female Protagonist", "Time Manipulation", "Work", "Rural", "Tragedy", "Coastal", "Ensemble Cast",

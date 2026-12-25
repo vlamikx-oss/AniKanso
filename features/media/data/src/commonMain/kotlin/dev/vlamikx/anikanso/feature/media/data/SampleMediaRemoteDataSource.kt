@@ -65,10 +65,10 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
             "<b>everybody</b> has an opinion on how it ends."
         if (card.id % 2 != 0) return "$start</p>"
         return "$start Some say that the lamp at the end of the pier goes out, and some that it was never lit. A few " +
-            "have written long letters about it, which the post office keeps in a drawer of its own.</p>\n" +
+            "have written long letters about it, which the post office keeps in a drawer of its own.</p>" +
             "<p>In the last chapter, <span class='markdown_spoiler'><span>the lamp turns out to be the moon, as " +
-            "<a href=\"https://example.com/moon\">the keeper</a> knew all along</span></span>.</p>\n" +
-            "<p>(Source: <a href=\"https://example.com/\">The Pier Gazette</a>)</p>"
+            "<a href='https://example.com/moon'>the keeper</a> knew all along</span></span>.</p>" +
+            "<p>(Source: <a href='https://example.com/'>The Pier Gazette</a>)</p>"
     }
 
     /** Two of three have one, on one site or the other. There is no still, as the sample has no pictures. */

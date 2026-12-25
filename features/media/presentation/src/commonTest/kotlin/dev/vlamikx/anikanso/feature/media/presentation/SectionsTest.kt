@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -79,7 +80,10 @@ class SectionsTest {
         onNodeWithContentDescription("Watch the trailer").performClick()
 
         assertEquals(
-            listOf(MediaEvent.GenreClicked("Drama"), MediaEvent.LinkClicked("https://www.youtube.com/watch?v=t")),
+            listOf<MediaEvent>(
+                MediaEvent.GenreClicked("Drama"),
+                MediaEvent.LinkClicked("https://www.youtube.com/watch?v=t"),
+            ),
             events,
         )
     }
@@ -116,7 +120,8 @@ class SectionsTest {
             "Synonyms" to "One, Two",
         )
         val tops = rows.map { (label, value) ->
-            onNodeWithText(value, substring = value.endsWith(", ")).assertExists()
+            // The hero has the English title too.
+            onAllNodesWithText(value, substring = value.endsWith(", ")).onLast().assertExists()
             onNodeWithText(label).fetchSemanticsNode().positionInRoot.y
         }
         assertEquals(tops.sorted().distinct(), tops)
@@ -205,7 +210,7 @@ class SectionsTest {
         onNodeWithText("Stream").performScrollTo().performClick()
         onNodeWithText("Official Site · Japanese").performScrollTo().performClick()
 
-        assertEquals(Links.map { MediaEvent.LinkClicked(it.url) }, events)
+        assertEquals(Links.map<MediaLink, MediaEvent> { MediaEvent.LinkClicked(it.url) }, events)
     }
 
     @Test
@@ -245,7 +250,7 @@ class SectionsTest {
         }
 
         val first = listOf(MediaEvent.SpoilerClicked(0), MediaEvent.LinkClicked("https://example.com/mia"))
-        assertEquals(first + rest, events)
+        assertEquals<List<MediaEvent>>(first + rest, events)
     }
 
     private fun ComposeUiTest.press(key: Key) {

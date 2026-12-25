@@ -79,7 +79,7 @@ class DescriptionTextTest {
         waitForIdle()
 
         assertTrue(checkNotNull(layout).hasVisualOverflow)
-        assertEquals(2, layout?.lineCount)
+        assertEquals(2, layout.lineCount)
     }
 
     private fun ComposeUiTest.press(key: Key) {
@@ -109,4 +109,4 @@ class DescriptionTextTest {
 }
 
 private const val SPOILER_HTML = "<p>It was <span class='markdown_spoiler'><span>the clerk</span></span>, says " +
-    "<a href=\"https://example.com/mia\">Mia</a>.</p>"
+    "<a href='https://example.com/mia'>Mia</a>.</p>"

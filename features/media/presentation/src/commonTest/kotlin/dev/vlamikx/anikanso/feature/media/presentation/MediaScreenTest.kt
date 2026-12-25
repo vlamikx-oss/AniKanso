@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
@@ -60,7 +62,7 @@ class MediaScreenTest {
     fun theHeroAndEachNumberSayWhatTheyAre() = runComposeUiTest {
         show(page)
 
-        onNodeWithText("Lantern").assertIsDisplayed()
+        onNode(hasText("Lantern") and isHeading()).assertIsDisplayed()
         onNodeWithText("TV\u00A0· 12 episodes\u00A0· Airing").assertIsDisplayed()
         val tiles = mapOf(
             "Ep 7 in 2d 4h" to "Episode 7 airs in 2d 4h",
@@ -265,7 +267,7 @@ class MediaScreenTest {
         show(page, fontScale = 2f)
 
         val cover = onNodeWithTag("media-cover").getUnclippedBoundsInRoot()
-        val title = onNodeWithText("Lantern").getUnclippedBoundsInRoot()
+        val title = onNode(hasText("Lantern") and isHeading()).getUnclippedBoundsInRoot()
         assertTrue(title.top >= cover.bottom)
         assertEquals(cover.left, title.left)
     }

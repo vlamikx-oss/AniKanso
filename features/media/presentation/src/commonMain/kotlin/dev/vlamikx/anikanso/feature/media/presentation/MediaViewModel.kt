@@ -59,14 +59,9 @@ internal class MediaViewModel(
             MediaEvent.MinutePassed -> updatePage { copy(now = clock.now(), timeZone = timeZone()) }
 
             MediaEvent.BlurredClicked -> updatePage { copy(revealed = true) }
-            MediaEvent.SynopsisToggled -> unfold { copy(synopsis = !synopsis) }
-            is MediaEvent.SpoilerClicked -> unfold { copy(spoilers = spoilers + event.index) }
-            MediaEvent.AllTagsToggled -> unfold { copy(allTags = !allTags) }
-            MediaEvent.SpoilerTagsToggled -> unfold { copy(spoilerTags = !spoilerTags) }
-            is MediaEvent.GenreClicked -> withPage { MediaSideEffect.OpenGenre(media.type, event.genre) }
-            is MediaEvent.TagClicked -> withPage { MediaSideEffect.OpenTag(media.type, event.tag) }
-            MediaEvent.SeasonClicked -> withPage { loadedTop?.season?.let { MediaSideEffect.OpenSeason(it) } }
-            is MediaEvent.LinkClicked -> emitSideEffect(MediaSideEffect.OpenPage(event.url))
+            is MediaEvent.Unfold -> updatePage { copy(unfolded = unfolded.after(event)) }
+
+            is MediaEvent.Open -> withPage { opened(event) }
 
             MediaEvent.BackClicked -> emitSideEffect(MediaSideEffect.GoBack)
 
@@ -162,8 +157,6 @@ internal class MediaViewModel(
         (currentState as? MediaState.Page)?.sideEffect()?.let { emitSideEffect(it) }
     }
 
-    private fun unfold(change: Unfolded.() -> Unfolded) = updatePage { copy(unfolded = unfolded.change()) }
-
     private fun updatePage(reducer: MediaState.Page.() -> MediaState.Page) =
         updateState { if (this is MediaState.Page) reducer() else this }
 
@@ -174,6 +167,20 @@ internal class MediaViewModel(
     fun interface Factory : ManualViewModelAssistedFactory {
         fun create(mediaId: Int): MediaViewModel
     }
+}
+
+private fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
+    MediaEvent.SynopsisToggled -> copy(synopsis = !synopsis)
+    is MediaEvent.SpoilerClicked -> copy(spoilers = spoilers + event.index)
+    MediaEvent.AllTagsToggled -> copy(allTags = !allTags)
+    MediaEvent.SpoilerTagsToggled -> copy(spoilerTags = !spoilerTags)
+}
+
+private fun MediaState.Page.opened(event: MediaEvent.Open): MediaSideEffect? = when (event) {
+    is MediaEvent.GenreClicked -> MediaSideEffect.OpenGenre(media.type, event.genre)
+    is MediaEvent.TagClicked -> MediaSideEffect.OpenTag(media.type, event.tag)
+    MediaEvent.SeasonClicked -> loadedTop?.season?.let { MediaSideEffect.OpenSeason(it) }
+    is MediaEvent.LinkClicked -> MediaSideEffect.OpenPage(event.url)
 }
 
 private val MediaState.Page.loadedTop: MediaTop? get() = (top as? TopContent.Loaded)?.top

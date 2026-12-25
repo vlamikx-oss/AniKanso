@@ -20,7 +20,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 
 /** One part of the page, on a card, under its [title] if it has one. */
 @Composable

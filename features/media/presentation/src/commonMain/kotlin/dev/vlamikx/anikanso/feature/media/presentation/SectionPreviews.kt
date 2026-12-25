@@ -6,6 +6,8 @@ package dev.vlamikx.anikanso.feature.media.presentation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,7 +16,7 @@ import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 
-// Each card alone, because the whole page is longer than a window.
+// Each card alone, because the whole page is longer than a window. They scroll as the page does.
 
 /** Its first lines, with the spoiler hidden. */
 @FormFactorPreviews
@@ -66,7 +68,7 @@ internal fun LinksPreview() {
 private fun CardPreview(card: @Composable () -> Unit) {
     AniKansoPreview {
         Surface(Modifier.fillMaxSize()) {
-            CenteredPane { Box(Modifier.padding(AniKansoTheme.spacing.medium)) { card() } }
+            CenteredPane(Modifier.verticalScroll(rememberScrollState())) { Box(Modifier.padding(AniKansoTheme.spacing.medium)) { card() } }
         }
     }
 }

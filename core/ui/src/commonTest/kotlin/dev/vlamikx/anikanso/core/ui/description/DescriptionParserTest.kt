@@ -18,7 +18,7 @@ class DescriptionParserTest {
     fun boldAndItalicAndLinksStay() {
         val text = parse(
             "<p><strong>Bounty:</strong> 30, <b>so</b> <em>far</em> and <i>on</i>, says " +
-                "<a href=\"https://anilist.co/character/40/Luffy-Monkey\">Luffy</a>. </p>",
+                "<a href='https://anilist.co/character/40/Luffy-Monkey'>Luffy</a>. </p>",
         )
 
         assertEquals("Bounty: 30, so far and on, says Luffy.", text.text)
@@ -39,24 +39,25 @@ class DescriptionParserTest {
 
     @Test
     fun linesBreakWhereAniListBreaksThemWithOneEmptyLineAtMost() {
+        // A "|" is a line break, on both sides.
         val cases = mapOf(
-            "one<br>two" to "one\ntwo",
-            "one<br />\ntwo" to "one\ntwo",
-            "one<br><br><br />\n<br>two" to "one\n\ntwo",
-            "<p>one</p>\n<p>two</p>" to "one\n\ntwo",
-            "<p>one<br></p><p><br>two</p>" to "one\n\ntwo",
-            "<ul>\n<li>one</li>\n<li>two</li>\n</ul>\nthree" to "• one\n• two\n\nthree",
-            "<h1>one</h1>two" to "one\n\ntwo",
-            "<br><p> one\n  two </p><br>" to "one two",
+            "one<br>two" to "one|two",
+            "one<br />|two" to "one|two",
+            "one<br><br><br />|<br>two" to "one||two",
+            "<p>one</p>|<p>two</p>" to "one||two",
+            "<p>one<br></p><p><br>two</p>" to "one||two",
+            "<ul>|<li>one</li>|<li>two</li>|</ul>|three" to "• one|• two||three",
+            "<h1>one</h1>two" to "one||two",
+            "<br><p> one|  two </p><br>" to "one two",
         )
-        for ((html, text) in cases) assertEquals(text, parse(html).text, html)
+        for ((html, text) in cases) assertEquals(text, parse(html.replace("|", "\n")).text.replace("\n", "|"), html)
     }
 
     @Test
     fun picturesAndWhatIsNotTextAreLeftOut() {
         val text = parse(
-            "one <img src='https://example.com/a.png' alt=\"a > b\">two<!-- <b>no</b> --> " +
-                "<a href=\"https://example.com/\"><img src=\"b.png\"></a>three",
+            "one <img src='https://example.com/a.png' alt='a > b'>two<!-- <b>no</b> --> " +
+                "<a href='https://example.com/'><img src='b.png'></a>three",
         )
 
         assertEquals("one two three", text.text)
@@ -70,23 +71,23 @@ class DescriptionParserTest {
                 "&#039;&#x2019;&rsquo; &lt;b&gt; &hellip; &#128512; &unknown; &#0; R&D",
         )
 
-        assertEquals("\"Tom & Mia\" '’’ <b> … \uD83D\uDE00 &unknown; &#0; R&D", text.text)
+        assertEquals(""""Tom & Mia" '’’ <b> … 😀 &unknown; &#0; R&D""", text.text)
     }
 
     @Test
     fun aSpoilerIsHiddenUntilItIsRevealed() {
         val html = "<p>Fruit: <span class='markdown_spoiler'><span>" +
-            "<strong>Nika</strong><br />\na god</span></span>.</p>\n" +
-            "<p><span class=\"markdown_spoiler\"><span> He is <a href=\"https://anilist.co/character/1\">Lakan</a>" +
+            "<strong>Nika</strong><br /> a god</span></span>.</p> " +
+            "<p><span class='markdown_spoiler'><span> He is <a href='https://anilist.co/character/1'>Lakan</a>" +
             "</span></span></p>"
 
-        assertEquals("Fruit: [0].\n\n[1]", parse(html).text)
+        assertEquals("Fruit: [0]. [1]", parse(html).inOneLine())
         assertEquals(emptyList(), parse(html).links())
         val first = parse(html, revealed = setOf(0))
-        assertEquals("Fruit: Nika\na god.\n\n[1]", first.text)
+        assertEquals("Fruit: Nika a god. [1]", first.inOneLine())
         assertEquals(listOf("Nika"), first.styled { it.fontWeight == FontWeight.Bold })
         val both = parse(html, revealed = setOf(0, 1))
-        assertEquals("Fruit: Nika\na god.\n\nHe is Lakan", both.text)
+        assertEquals("Fruit: Nika a god. He is Lakan", both.inOneLine())
         assertEquals(listOf("Lakan" to "https://anilist.co/character/1"), both.links())
     }
 
@@ -124,6 +125,8 @@ class DescriptionParserTest {
 
     private fun parse(html: String, revealed: Set<Int> = emptySet()): AnnotatedString =
         parseDescription(html, linkStyles = null, onOpenLink = {}, revealed) { append("[$it]") }
+
+    private fun AnnotatedString.inOneLine(): String = text.replace(Regex("\\n+"), " ")
 
     private fun AnnotatedString.styled(matches: (SpanStyle) -> Boolean): List<String> =
         spanStyles.filter { matches(it.item) }.sortedBy { it.start }.map { text.substring(it.start, it.end) }

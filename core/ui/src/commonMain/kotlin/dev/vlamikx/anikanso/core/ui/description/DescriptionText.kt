@@ -176,6 +176,6 @@ internal fun DescriptionTextPreview() {
 }
 
 private const val PREVIEW_HTML = "<p>A post office at the end of a pier sends letters to <i>the past</i>, and " +
-    "<b>nobody</b> there knows who built it.<br><br><br />\nThe one who did is " +
+    "<b>nobody</b> there knows who built it.<br><br><br />The one who did is " +
     "<span class='markdown_spoiler'><span>the clerk&#039;s own grandchild</span></span>, as the last letter says.</p>" +
-    "<p>(Source: <a href=\"https://example.com/\">The Pier Gazette</a>)</p>"
+    "<p>(Source: <a href='https://example.com/'>The Pier Gazette</a>)</p>"

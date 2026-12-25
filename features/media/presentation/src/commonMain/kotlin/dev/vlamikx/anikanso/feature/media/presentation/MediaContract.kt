@@ -89,24 +89,30 @@ internal sealed interface MediaEvent {
     /** Show the blurred pictures sharp. */
     data object BlurredClicked : MediaEvent
 
+    /** Shows or hides a part of the page. */
+    sealed interface Unfold : MediaEvent
+
     /** Show all of the synopsis, or only its first lines again. */
-    data object SynopsisToggled : MediaEvent
+    data object SynopsisToggled : Unfold
 
     /** Show the spoiler [index] of the synopsis, counted from 0. */
-    data class SpoilerClicked(val index: Int) : MediaEvent
+    data class SpoilerClicked(val index: Int) : Unfold
 
-    data object AllTagsToggled : MediaEvent
+    data object AllTagsToggled : Unfold
 
-    data object SpoilerTagsToggled : MediaEvent
+    data object SpoilerTagsToggled : Unfold
 
-    data class GenreClicked(val genre: String) : MediaEvent
+    /** Opens something the page names. */
+    sealed interface Open : MediaEvent
 
-    data class TagClicked(val tag: String) : MediaEvent
+    data class GenreClicked(val genre: String) : Open
 
-    data object SeasonClicked : MediaEvent
+    data class TagClicked(val tag: String) : Open
+
+    data object SeasonClicked : Open
 
     /** The trailer, a link in the synopsis or one to another site. */
-    data class LinkClicked(val url: String) : MediaEvent
+    data class LinkClicked(val url: String) : Open
 
     data object BackClicked : MediaEvent
 

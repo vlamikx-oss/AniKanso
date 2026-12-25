@@ -180,7 +180,7 @@ private val Address = Regex("""\bhref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))"
 private val Entity = Regex("&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);")
 
 /** A space that doesn't break is no white space here, as in HTML. */
-private val WhiteSpace = Regex("[ \\t\\r\\n]+")
+private val WhiteSpace = Regex("""[ \t\r\n]+""")
 
 /** The class of a spoiler. */
 private const val SPOILER = "markdown_spoiler"

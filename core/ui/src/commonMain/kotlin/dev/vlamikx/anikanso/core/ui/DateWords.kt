@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import dev.vlamikx.anikanso.core.model.PartialDate
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.date_day
@@ -41,6 +42,7 @@ fun LocalTime.inWords(is24Hour: Boolean = uses24HourClock()): String {
 
 /** Whether the device shows the time with 24 hours. */
 @Composable
+@ReadOnlyComposable
 expect fun uses24HourClock(): Boolean
 
 private const val HALF_DAY = 12

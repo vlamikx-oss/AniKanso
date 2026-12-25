@@ -6,6 +6,9 @@ package dev.vlamikx.anikanso.core.designsystem.component
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,15 +42,22 @@ fun LabeledValues(items: ImmutableList<LabeledValue>, modifier: Modifier = Modif
         modifier = modifier,
     ) {
         items.forEach { item ->
+            // Room for a finger, which the rows around it would take. The label keeps beside the value.
+            val row = if (item.onClick == null) {
+                Modifier
+            } else {
+                Modifier.heightIn(min = LocalMinimumInteractiveComponentSize.current).wrapContentHeight()
+            }
             Text(
                 text = item.label,
+                modifier = row,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = item.value,
                 modifier = item.onClick?.let { onClick ->
-                    Modifier
+                    row
                         .clip(MaterialTheme.shapes.extraSmall)
                         .pointerHoverIcon(PointerIcon.Hand)
                         .clickable(role = Role.Button, onClick = onClick)
