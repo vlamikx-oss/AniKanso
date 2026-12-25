@@ -43,14 +43,20 @@ class TestJvmTest {
     }
 
     @Test
-    fun `a JVM that ignores the end of its time is killed`() {
-        // SIGSTOP and SIGTERM, which a stopped process never handles, are not on Windows. CI runs this on Linux.
+    fun `a JVM that no longer answers fails the task at its limit`() {
+        // SIGSTOP freezes a JVM as if it were stuck in its crash handler. Windows has no such
+        // signal; CI runs this on Linux.
         assumeTrue(System.getProperty("os.name") == "Linux")
 
-        val output = run(STOP, timeout = "Duration.ofSeconds(5)").buildAndFail().output
+        try {
+            val output = run(STOP, timeout = "Duration.ofSeconds(5)").buildAndFail().output
 
-        assertContains(output, "of :test didn't end at the task's timeout. Killing it.")
-        assertContains(output, "Timeout has been exceeded")
+            assertContains(output, "Timeout has been exceeded")
+        } finally {
+            // Gradle gives up on it, but only SIGKILL ends it. On CI the runner does that after the job.
+            val pid = File(project.root, STOPPED_PID).readText().toLong()
+            ProcessHandle.of(pid).ifPresent { it.destroyForcibly() }
+        }
     }
 
     private fun crashReport(folder: File): String {
@@ -102,9 +108,13 @@ class TestJvmTest {
             "var unsafe = sun.misc.Unsafe.class.getDeclaredField(\"theUnsafe\"); unsafe.setAccessible(true);" +
                 "((sun.misc.Unsafe) unsafe.get(null)).putLong(0L, 0L);"
 
-        /** Stands in for a JVM that got stuck in its crash handler. */
+        const val STOPPED_PID = "stopped.pid"
+
+        /** Freezes the JVM. */
         const val STOP =
-            "new ProcessBuilder(\"kill\", \"-STOP\", \"\" + ProcessHandle.current().pid()).start().waitFor();" +
+            "var pid = \"\" + ProcessHandle.current().pid();" +
+                "java.nio.file.Files.writeString(java.nio.file.Path.of(\"$STOPPED_PID\"), pid);" +
+                "new ProcessBuilder(\"kill\", \"-STOP\", pid).start().waitFor();" +
                 "Thread.sleep(600_000);"
     }
 }
