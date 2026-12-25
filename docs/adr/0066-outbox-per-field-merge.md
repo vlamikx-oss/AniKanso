@@ -111,3 +111,17 @@ AniList heard of it, which AniList would not count.
 The edit sheet takes back what a status pick filled in when the Viewer picks another in the same opening. A completed
 entry that was set to Rewatching by mistake and back to Completed keeps its count here. If AniList has heard of the
 Rewatch meanwhile, it would add 1. So that is a third case in which the count is sent: the one it had before.
+
+## Amendment (2026-12-25): an add never replaces an entry that nobody here has seen
+The device may not know of an entry that AniList has: the Library was never fetched, or another device added it since the
+last Sync. An add went over such an entry when that one was older, as any later edit does. But the Viewer hadn't chosen
+to change it, so this amends "An entry added on both sides":
+- **AniList's entry wins every Conflict with an add,** however old it is. A field that has what every new entry has is
+  still no Conflict. When the status loses, so does what a status fills in: the progress, the count and the dates.
+- **The Viewer is told** that the title was already in the Library, once per title. "Use mine" puts their values on top.
+- **An add is known by its missing base,** not by the missing entry id: a Sync before the flush brings the id.
+- **Removing what was only added here never deletes AniList's entry.** If a Sync or a flush has found that one meanwhile,
+  it comes back, and the message about a lost deletion offers "Remove anyway".
+- **When the app can't read the entry that is there,** the add is dropped like a rejected edit, not sent.
+- **An add that got no answer isn't such an entry** when AniList has just what was sent. The app knows that only until it
+  ends. After that, a value edited since then can lose too, and the Viewer is told.

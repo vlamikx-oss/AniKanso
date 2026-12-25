@@ -31,6 +31,7 @@
         <item quantity="one">Bei %1$d Eintrag wurden neuere Änderungen von einem anderen Gerät behalten</item>
         <item quantity="other">Bei %1$d Einträgen wurden neuere Änderungen von einem anderen Gerät behalten</item>
     </plurals>
+    <string name="already_there">%1$s war schon in deiner Bibliothek</string>
     <string name="use_mine">Meine verwenden</string>
     <string name="removed_elsewhere">%1$s wurde auf einem anderen Gerät entfernt</string>
     <string name="add_back">Wieder hinzufügen</string>

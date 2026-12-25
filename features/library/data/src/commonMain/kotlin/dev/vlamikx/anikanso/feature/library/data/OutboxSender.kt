@@ -64,30 +64,48 @@ internal class OutboxSender(
             val aniLists = found.entries.onePerMedia().firstOrNull { it.entry.mediaId == mediaId }
             return when (val edit = store.next(mediaId)) {
                 null -> EntryEnd.Passed
-
-                is OutgoingEdit.Deletion -> {
-                    val entryId = aniLists?.entry?.entryId ?: edit.entryId
-                    when {
-                        entryId == null || mediaId !in found.mediaIds -> end { store.deleted(viewerId, edit) }
-                        aniLists != null && edit.losesTo(aniLists, clockOffset) -> keep(edit, aniLists)
-                        else -> delete(edit, entryId, aniLists)
-                    }
-                }
-
-                is OutgoingEdit.Change ->
-                    if (edit.entryId != null && mediaId !in found.mediaIds) {
-                        removedElsewhere(edit)
-                    } else {
-                        change(edit, aniLists)
-                    }
+                is OutgoingEdit.Deletion -> send(edit, aniLists, isThere = mediaId in found.mediaIds)
+                is OutgoingEdit.Change -> send(edit, aniLists, isThere = mediaId in found.mediaIds)
             }
+        }
+
+        /** AniList has an entry if [isThere], which is null in [aniLists] when the app can't read it. */
+        private suspend fun send(
+            edit: OutgoingEdit.Deletion,
+            aniLists: RemoteLibraryEntry?,
+            isThere: Boolean,
+        ): EntryEnd {
+            val entryId = aniLists?.entry?.entryId ?: edit.entryId
+            return when {
+                entryId == null || !isThere -> end { store.deleted(viewerId, edit) }
+                aniLists != null && edit.losesTo(aniLists, clockOffset) -> keep(edit, aniLists)
+                else -> delete(edit, entryId, aniLists)
+            }
+        }
+
+        private suspend fun send(
+            edit: OutgoingEdit.Change,
+            aniLists: RemoteLibraryEntry?,
+            isThere: Boolean,
+        ): EntryEnd = when {
+            edit.entryId != null && !isThere -> removedElsewhere(edit)
+
+            // The app can't read the one that is there, and the Viewer knows nothing of it. So it stays.
+            edit.entryId == null && isThere && aniLists == null -> reject(edit, Merge(edit.fields), aniLists)
+
+            else -> change(edit, aniLists)
         }
 
         private suspend fun change(edit: OutgoingEdit.Change, aniLists: RemoteLibraryEntry?): EntryEnd {
             // There is nothing to compare with in a new entry, nor in one that the app can't read.
             val merge = aniLists?.let { edit.mergeWith(it, clockOffset) } ?: Merge(edit.fields)
             val lost = merge.lost.takeIf { it.isNotEmpty() }?.let {
-                OutboxEvent.NewerKept(listOf(edit.media.title), LostValues(viewerId, mapOf(edit.mediaId to it)))
+                val mine = LostValues(viewerId, mapOf(edit.mediaId to it))
+                if (merge.unseen) {
+                    OutboxEvent.AlreadyThere(edit.mediaId, edit.media.title, mine)
+                } else {
+                    OutboxEvent.NewerKept(listOf(edit.media.title), mine)
+                }
             }
             if (aniLists != null && merge.sent.isEmpty()) {
                 return end(lost) { store.changed(viewerId, edit, merge, aniLists) }
@@ -101,9 +119,7 @@ internal class OutboxSender(
 
                         error is AppError.Validation -> {
                             error.logged("A change")
-                            end(OutboxEvent.Rejected(edit.mediaId, edit.media.title)) {
-                                store.rejected(viewerId, edit, aniLists)
-                            }
+                            reject(edit, merge, aniLists)
                         }
 
                         else -> passedOrStopped(error)
@@ -111,6 +127,11 @@ internal class OutboxSender(
                 },
             )
         }
+
+        private suspend fun reject(edit: OutgoingEdit.Change, merge: Merge, aniLists: RemoteLibraryEntry?): EntryEnd =
+            end(OutboxEvent.Rejected(edit.mediaId, edit.media.title)) {
+                store.rejected(viewerId, edit, merge, aniLists)
+            }
 
         /** Adding it back isn't what the Viewer asked for, so that is only offered. */
         private suspend fun removedElsewhere(edit: OutgoingEdit.Change): EntryEnd {

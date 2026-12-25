@@ -360,7 +360,7 @@ class LibraryOutboxImplTest {
 
         pendingEdits.delete(2)
 
-        answerEntriesOf(second)
+        answerEntriesOf(second.saved { newEntry(2, MediaListStatus.PLANNING).entry.copy(entryId = entryId) })
         remote.enqueueDelete(Result.success(Unit))
         assertEquals(FlushOutcome.Done, flush())
         assertEquals(ENTRY_IDS + 2, deletes().single().entryId)

@@ -43,7 +43,9 @@
         <item quantity="one">Kept newer changes from another device on %1$d entry</item>
         <item quantity="other">Kept newer changes from another device on %1$d entries</item>
     </plurals>
-    <!-- The button of the two above: put back the values that were changed on this device. -->
+    <!-- It was just added on this device, and had been added on another one. -->
+    <string name="already_there">%1$s was already in your Library</string>
+    <!-- The button of the three above: put back the values that were changed on this device. -->
     <string name="use_mine">Use mine</string>
     <string name="removed_elsewhere">%1$s was removed on another device</string>
     <string name="add_back">Add back</string>
