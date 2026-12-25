@@ -11,4 +11,17 @@
     <string name="filter_with_value">%1$s: %2$s</string>
     <string name="clear_filters_short">Zurücksetzen</string>
     <string name="clear_filters">Filter zurücksetzen</string>
+    <string name="picker_genres_and_tags">Genres &amp; Tags</string>
+    <string name="picker_genres">Genres</string>
+    <string name="picker_tags">Tags</string>
+    <string name="picker_filter_genres">Genres filtern</string>
+    <string name="picker_filter_tags">Tags filtern</string>
+    <string name="picker_hint">Tippen: einschließen → ausschließen → aus</string>
+    <string name="picker_include">einschließen</string>
+    <string name="picker_exclude">ausschließen</string>
+    <string name="picker_turn_off">ausschalten</string>
+    <string name="picker_included">Eingeschlossen</string>
+    <string name="picker_excluded">Ausgeschlossen</string>
+    <string name="picker_no_matches">Keine Treffer</string>
+    <string name="picker_done">Fertig</string>
 </resources>

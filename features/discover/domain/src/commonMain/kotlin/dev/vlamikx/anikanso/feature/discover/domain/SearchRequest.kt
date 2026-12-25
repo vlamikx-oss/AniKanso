@@ -40,6 +40,9 @@ data class SearchFilters(
     /** They have every one of these, by AniList's English names. */
     val genres: Set<String> = emptySet(),
     val tags: Set<String> = emptySet(),
+    /** They have none of these. */
+    val excludedGenres: Set<String> = emptySet(),
+    val excludedTags: Set<String> = emptySet(),
     val country: Country? = null,
 ) {
     val isEmpty: Boolean get() = this == SearchFilters()

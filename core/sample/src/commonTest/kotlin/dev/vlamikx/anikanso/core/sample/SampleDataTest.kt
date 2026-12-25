@@ -63,6 +63,13 @@ class SampleDataTest {
     }
 
     @Test
+    fun theTagsAreThoseOfTheTitlesAndOneIsAdult() {
+        assertEquals(sample.media.flatMap { it.tags }.toSet(), sample.tags.map { it.name }.toSet())
+        assertEquals(sample.tags.distinctBy { it.name }, sample.tags)
+        assertEquals(1, sample.tags.count { it.isAdult })
+    }
+
+    @Test
     fun everyDiscoverRowFillsAScreen() {
         val anime = ofType(MediaType.ANIME)
         val manga = ofType(MediaType.MANGA)
