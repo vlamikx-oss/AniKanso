@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.PersonCard
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlin.time.Clock
@@ -121,8 +122,9 @@ class CatalogueList(
             override suspend fun load(loadType: LoadType, state: PagingState<Int, T>): MediatorResult {
                 val result = when (loadType) {
                     LoadType.REFRESH -> refreshAndReport(onRefreshed)
+                        .fold(onSuccess = { databaseAccess { endedEmpty() } }, onFailure = { Result.failure(it) })
 
-                    LoadType.APPEND -> if (state.isEmpty()) databaseAccess { reachedEnd() } else append()
+                    LoadType.APPEND -> if (state.isEmpty()) databaseAccess { endedEmpty() } else append()
 
                     // A list starts at its first page.
                     LoadType.PREPEND -> Result.success(true)
@@ -189,6 +191,17 @@ class CatalogueList(
     /** Whether what is cached is the whole list. A list that was never fetched, or was deleted, isn't. */
     private suspend fun reachedEnd(): Boolean = keys.remoteKey(label)?.let { it.nextPage == null } ?: false
 
+    /**
+     * Whether the whole list is cached and has nothing to show. The screen hears of the end at once, but of new items
+     * only when Room has read them. So while it still shows none, an end without this would tell it that there are
+     * none. With its items on screen, the list is asked for its next page, and says then that it has ended.
+     */
+    private suspend fun endedEmpty(): Boolean {
+        if (!reachedEnd()) return false
+        val showAdult = database.viewerDao().optionValues().first().displayAdultContent
+        return !lists.showsAnything(label, showAdult)
+    }
+
     private suspend fun store(items: List<CatalogueItem>, start: Int) {
         database.catalogueDao().upsert(
             media = items.filterIsInstance<CatalogueItem.Media>().map { it.card },
@@ -210,7 +223,7 @@ class CatalogueList(
 private const val FIRST_PAGE = 1
 
 /** Runs [block] on the database. Its failure becomes an [AppError], as every repository promises. */
-private suspend fun <T> databaseAccess(block: suspend () -> T): Result<T> =
+internal suspend fun <T> databaseAccess(block: suspend () -> T): Result<T> =
     runSuspendCatching { block() }.mapFailure { AppError.Unknown(it) }
 
 private val log = Logger.withTag("CatalogueList")

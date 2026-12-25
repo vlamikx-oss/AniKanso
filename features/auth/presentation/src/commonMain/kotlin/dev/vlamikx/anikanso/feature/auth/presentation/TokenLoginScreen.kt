@@ -113,6 +113,13 @@ internal fun TokenLoginScreen(
             }
         }
     }
+    if (state.asksAbout != null) {
+        DifferentViewerDialog(
+            changes = state.asksAbout,
+            onLogIn = { onEvent(TokenLoginEvent.LogInAnywayClicked) },
+            onCancel = { onEvent(TokenLoginEvent.CancelClicked) },
+        )
+    }
 }
 
 @Composable

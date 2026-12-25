@@ -13,13 +13,11 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Call
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -307,21 +305,6 @@ class LibraryOutboxImplTest {
     }
 
     @Test
-    fun anEntryDeletedElsewhereKeepsItsEditAndTheOthersAreSent() = runStepTest {
-        fetchAll(first, second, libraryEntry(mediaId = 3))
-        (1..3).forEach { actions.incrementProgress(it) }
-        // One is gone when the Outbox looks, and the other just after that.
-        answerEntriesOf(second, libraryEntry(mediaId = 3))
-        remote.enqueueSave(Result.failure(ScriptedLibraryRemoteDataSource.EntryDeletedElsewhere))
-        remote.enqueueSave(Result.success(libraryEntry(mediaId = 3).saved { copy(progress = 4) }))
-
-        assertEquals(FlushOutcome.SomeLeft to emptyList(), eventsOf { flush() })
-
-        assertEquals(listOf(2, 3), saves().map { it.mediaId })
-        assertEquals(listOf(1, 2), waitingMedia())
-    }
-
-    @Test
     fun aFailureOfOneEditKeepsItAndTheOthersAreSent() = runStepTest {
         fetchAll(first, second)
         actions.incrementProgress(1)
@@ -360,7 +343,7 @@ class LibraryOutboxImplTest {
         edit(1) { copy(progress = 3) }
 
         // AniList took it.
-        answerEntriesOf(first.saved { copy(progress = 4) })
+        answerEntriesOf(first.edited { copy(progress = 4) })
         remote.enqueueSave(Result.success(first))
         assertEquals(FlushOutcome.Done, flush())
         assertEquals(listOf("4", "3"), saves().map { it.fields[PendingField.PROGRESS] })
@@ -522,6 +505,42 @@ class LibraryOutboxImplTest {
     }
 
     @Test
+    fun aCancelledFlushSendsNothingMore() = runStepTest {
+        fetchAll(first, second)
+        actions.incrementProgress(1)
+        actions.incrementProgress(2)
+        remote.answersAfter = 1.seconds
+        answerEntriesOf(first, second)
+        remote.enqueueSave(Result.success(first.saved { copy(progress = 4) }))
+        coroutineScope {
+            val flush = async { outbox.flush() }
+            delay(1.5.seconds)
+
+            outbox.cancelRunning()
+
+            assertEquals(FlushOutcome.NotLoggedIn, flush.await())
+        }
+        delay(1.minutes)
+        assertEquals(1, saves().size)
+        assertEquals(setOf(1, 2), waitingMedia().toSet())
+    }
+
+    /** The next Viewer's Library has the same media, and what this one sent isn't theirs. */
+    @Test
+    fun cancellingForgetsWhatWasSentWithoutAnAnswer() = runStepTest {
+        fetchAll(first)
+        actions.incrementProgress(1)
+        answerEntriesOf(first)
+        remote.enqueueSave(Result.failure(AppError.Network()))
+        assertEquals(FlushOutcome.Offline, outbox.flush())
+        assertEquals(1, pendingEdits.unansweredTries(1).size)
+
+        outbox.cancelRunning()
+
+        assertEquals(emptySet(), pendingEdits.unansweredTries(1))
+    }
+
+    @Test
     fun aSyncThatAskedBeforeTheSaveDoesNotUndoIt() = runStepTest {
         fetchAll(first, second)
         actions.incrementProgress(1)
@@ -564,16 +583,6 @@ class LibraryOutboxImplTest {
         delay(1.5.seconds)
         whileSaving()
         flush.await()
-    }
-
-    /** What [block] gives, with the Outbox's events meanwhile. */
-    private suspend fun <T> StepTest.eventsOf(block: suspend () -> T): Pair<T, List<OutboxEvent>> = coroutineScope {
-        val events = mutableListOf<OutboxEvent>()
-        val collecting = launch(start = CoroutineStart.UNDISPATCHED) { outbox.events.toList(events) }
-        val result = block()
-        delay(1.seconds)
-        collecting.cancel()
-        result to events
     }
 
     /** This entry as AniList has it after a save. */

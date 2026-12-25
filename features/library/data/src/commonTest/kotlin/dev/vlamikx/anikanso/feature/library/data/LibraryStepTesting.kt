@@ -12,14 +12,23 @@ import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.network.ServerClock
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** A Sync that the app started by itself. */
 internal val background =
@@ -37,6 +46,8 @@ internal class StepTest(
     val actions: LibraryEntryActionsImpl,
     val outbox: LibraryOutboxImpl,
 ) {
+    val serverClock: FakeServerClock get() = remote.serverClock
+
     fun answerChunk(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
         remote.enqueueChunk(Result.success(LibraryChunk(entries.toList(), hasNext)))
 
@@ -68,6 +79,16 @@ internal class StepTest(
         pendingEdits.add(newEntry(mediaId, status), media)
     }
 
+    /** What [block] gives, with the Outbox's events meanwhile. */
+    suspend fun <T> eventsOf(block: suspend () -> T): Pair<T, List<OutboxEvent>> = coroutineScope {
+        val events = mutableListOf<OutboxEvent>()
+        val collecting = launch(start = CoroutineStart.UNDISPATCHED) { outbox.events.toList(events) }
+        val result = block()
+        delay(1.seconds)
+        collecting.cancel()
+        result to events
+    }
+
     /** Runs a Sync that finds these anime and no manga. */
     suspend fun fetchAll(vararg anime: RemoteLibraryEntry) {
         answerChunk(*anime)
@@ -92,12 +113,18 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
         database.viewerWriteDao().replace(viewer(id = 7))
         val pendingEdits = PendingEditStore(database, clock)
         val actions = LibraryEntryActionsImpl(database, pendingEdits, clock, TestTimeZoneProvider)
-        val sender = OutboxSender(remote, SentEditStore(database, store, pendingEdits, clock))
-        val outbox = LibraryOutboxImpl(database, sender, dispatchers)
+        val sender = OutboxSender(remote, SentEditStore(database, store, pendingEdits, clock), remote.serverClock)
+        val setAside = SetAsideEdits(database, pendingEdits, clock)
+        val outbox = LibraryOutboxImpl(database, sender, setAside, pendingEdits, dispatchers)
         StepTest(step, remote, database, pendingEdits, actions, outbox).test()
     } finally {
         database.close()
     }
+}
+
+/** AniList's clock, which goes with the device's until a test sets another [offset]. */
+internal class FakeServerClock : ServerClock {
+    override var offset: Duration? = Duration.ZERO
 }
 
 internal suspend fun AppDatabase.storedIds(type: MediaType): Set<Int> =

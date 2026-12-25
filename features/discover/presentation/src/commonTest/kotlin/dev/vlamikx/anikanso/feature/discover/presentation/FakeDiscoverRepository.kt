@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
+import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
@@ -91,6 +92,13 @@ internal class FakeDiscoverRepository : DiscoverRepository {
             if (!seasonsAnswer) awaitCancellation()
         }
         .onCompletion { openSeasons -= chart }
+
+    /** What a search can filter by, and how often it was asked for. */
+    val genresAndTags = MutableSharedFlow<Cached<GenresAndTags>>(replay = 1)
+    var genreLoads = 0
+        private set
+
+    override fun genresAndTags(): Flow<Cached<GenresAndTags>> = genresAndTags.onStart { genreLoads++ }
 
     /** The searches whose results were asked for, in order. */
     val searches = mutableListOf<SearchRequest>()

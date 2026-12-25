@@ -3,14 +3,10 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,12 +16,12 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
-import dev.vlamikx.anikanso.core.ui.offerRetry
+import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonSort
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
-import kotlinx.coroutines.launch
 
 /**
  * Connects the seasonal chart, which opens on [season], to its ViewModel, and reloads the titles, goes back or says what
@@ -33,6 +29,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun SeasonalRoute(
+    messages: AppMessages,
     season: Season,
     onBack: () -> Unit,
     onOpenMedia: (Int) -> Unit,
@@ -45,11 +42,6 @@ internal fun SeasonalRoute(
     SideEffect { shown = state.chart }
 
     val titles = viewModel.titles.collectAsLazyPagingItems()
-    val snackbars = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-
-    // "Retry" is for the chart that failed.
-    SideEffect(state.chart) { snackbars.currentSnackbarData?.dismiss() }
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
@@ -57,10 +49,13 @@ internal fun SeasonalRoute(
 
             SeasonalSideEffect.ReloadTitles -> titles.refresh()
 
-            // Launched, so that a snackbar that is showing doesn't hold back the side effects after it.
-            is SeasonalSideEffect.RefreshFailed -> scope.launch {
-                if (snackbars.offerRetry(sideEffect.failure)) viewModel.onEvent(SeasonalEvent.Refresh)
-            }
+            is SeasonalSideEffect.RefreshFailed ->
+                messages.post(
+                    // "Retry" is for the chart that failed.
+                    refreshFailedMessage(sideEffect.failure, viewModel.whileShown()) {
+                        viewModel.onEvent(SeasonalEvent.Refresh)
+                    },
+                )
 
             SeasonalSideEffect.GoBack -> onBack()
         }
@@ -71,7 +66,6 @@ internal fun SeasonalRoute(
         state = state,
         onEvent = viewModel::onEvent,
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbars) },
     )
 }
 

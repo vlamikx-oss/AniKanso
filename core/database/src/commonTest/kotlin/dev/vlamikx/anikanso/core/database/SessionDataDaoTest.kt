@@ -4,7 +4,6 @@
 package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.useReaderConnection
-import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
@@ -84,12 +83,9 @@ class SessionDataDaoTest {
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
         libraryEditWriteDao().upsertPending(listOf(testPendingEdit))
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
-        addCatalogueSnapshot()
-    }
-
-    /** No Feature writes a snapshot of the Catalogue's yet, so there is no DAO for it. */
-    private suspend fun AppDatabase.addCatalogueSnapshot() = useWriterConnection { connection ->
-        connection.usePrepared("INSERT INTO snapshot VALUES ('genres-tags', '{}', 0, 0)") { it.step() }
+        snapshotDao().upsert(
+            SnapshotEntity("genres-tags", json = "{}", fetchedAt = TestStart, lastOpenedAt = TestStart),
+        )
     }
 
     private val adultMedia = fullMedia.copy(id = 22, isAdult = true)

@@ -175,6 +175,19 @@ class SeasonalViewModelTest {
         assertEquals(SeasonalSideEffect.OpenMedia(7), viewModel.sideEffects.first())
     }
 
+    /** Else its "Retry" would refresh another Season than the one it is about. */
+    @Test
+    fun whatIsSaidAboutAChartGoesWithIt() = runSeasonalTest {
+        val said = viewModel.whileShown()
+        viewModel.onEvent(SeasonalEvent.Refresh)
+        runCurrent()
+        assertEquals(true, said.isActive)
+
+        viewModel.onEvent(SeasonalEvent.NextClicked)
+        runCurrent()
+        assertEquals(true, said.isCompleted)
+    }
+
     @Test
     fun whatIsShownIsKeptWhileTheAppIsAway() {
         val charts = listOf(

@@ -46,14 +46,13 @@ internal fun MediaScreen(
     onEvent: (MediaEvent) -> Unit,
     modifier: Modifier = Modifier,
     canShare: Boolean = true,
-    snackbarHost: @Composable () -> Unit = {},
 ) {
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(MediaEvent.Refresh) }
     CoverTheme((state as? MediaState.Page)?.media?.coverColor()) {
         when (state) {
             MediaState.Opening -> Box(modifier.fillMaxSize())
-            is MediaState.Page -> DetailsPage(state, onEvent, canShare, modifier.testTag(TestTags.SCREEN), snackbarHost)
-            else -> WithoutPage(state, onEvent, modifier.testTag(TestTags.SCREEN), snackbarHost)
+            is MediaState.Page -> DetailsPage(state, onEvent, canShare, modifier.testTag(TestTags.SCREEN))
+            else -> WithoutPage(state, onEvent, modifier.testTag(TestTags.SCREEN))
         }
     }
 }
@@ -65,9 +64,8 @@ private fun DetailsPage(
     onEvent: (MediaEvent) -> Unit,
     canShare: Boolean,
     modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
 ) {
-    ScreenScaffold(modifier = modifier, topBar = {}, snackbarHost = snackbarHost) { contentPadding ->
+    ScreenScaffold(modifier = modifier, topBar = {}) { contentPadding ->
         BannerBar(
             onEvent = onEvent,
             canShare = canShare,
@@ -103,12 +101,7 @@ private fun DetailsPage(
 // `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WithoutPage(
-    state: MediaState,
-    onEvent: (MediaEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
-) {
+private fun WithoutPage(state: MediaState, onEvent: (MediaEvent) -> Unit, modifier: Modifier = Modifier) {
     ScreenScaffold(
         modifier = modifier,
         topBar = {
@@ -117,7 +110,6 @@ private fun WithoutPage(
                 navigationIcon = { BackButton(onClick = { onEvent(MediaEvent.BackClicked) }) },
             )
         },
-        snackbarHost = snackbarHost,
     ) { contentPadding ->
         val inside = Modifier.padding(contentPadding)
         when (state) {

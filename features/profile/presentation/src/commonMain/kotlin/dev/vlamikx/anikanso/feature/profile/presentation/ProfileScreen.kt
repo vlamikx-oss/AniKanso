@@ -40,15 +40,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Profile: the Viewer's page, or the login card for a Guest. */
 @Composable
-internal fun ProfileScreen(
-    state: ProfileState,
-    onEvent: (ProfileEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
-) {
+internal fun ProfileScreen(state: ProfileState, onEvent: (ProfileEvent) -> Unit, modifier: Modifier = Modifier) {
     when (state) {
         ProfileState.Guest -> GuestProfile(onEvent, modifier.testTag(TestTags.SCREEN))
-        is ProfileState.Viewer -> ViewerProfile(state, onEvent, modifier.testTag(TestTags.SCREEN), snackbarHost)
+        is ProfileState.Viewer -> ViewerProfile(state, onEvent, modifier.testTag(TestTags.SCREEN))
     }
 }
 
@@ -76,14 +71,9 @@ private fun GuestProfile(onEvent: (ProfileEvent) -> Unit, modifier: Modifier = M
 
 /** The banner, which reaches the top of the window, over the cards. Pulling down or Ctrl+R fetches the Stats again. */
 @Composable
-private fun ViewerProfile(
-    state: ProfileState.Viewer,
-    onEvent: (ProfileEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
-) {
+private fun ViewerProfile(state: ProfileState.Viewer, onEvent: (ProfileEvent) -> Unit, modifier: Modifier = Modifier) {
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(ProfileEvent.Refresh) }
-    ScreenScaffold(modifier = modifier, topBar = {}, snackbarHost = snackbarHost) { contentPadding ->
+    ScreenScaffold(modifier = modifier, topBar = {}) { contentPadding ->
         RefreshBox(
             refreshing = state.refreshing,
             onRefresh = { onEvent(ProfileEvent.Refresh) },

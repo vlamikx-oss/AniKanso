@@ -58,4 +58,10 @@ interface DiscoverRepository {
      * adult media. [onRefreshed] is as for [chart].
      */
     fun search(request: SearchRequest, onRefreshed: (failure: Throwable?) -> Unit = {}): Flow<PagingData<SearchResult>>
+
+    /**
+     * What a search can filter by. It is fetched the first time and kept on the device for a week, so what is stored shows
+     * at once. A Guest, or a Viewer with adult content off, gets no adult ones. A failure is an `AppError`.
+     */
+    fun genresAndTags(): Flow<Cached<GenresAndTags>>
 }

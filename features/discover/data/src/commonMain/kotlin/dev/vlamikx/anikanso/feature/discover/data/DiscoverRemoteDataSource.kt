@@ -35,4 +35,10 @@ internal interface DiscoverRemoteDataSource {
 
     /** Page [page] of the characters, staff or studios that match [query], the best match first. */
     suspend fun searchPeople(kind: PersonKind, query: String, page: Int, lane: Lane = Lane.Now): Result<CataloguePage>
+
+    /** The names of every genre, the adult one too. */
+    suspend fun genres(lane: Lane = Lane.Now): Result<List<String>>
+
+    /** Every tag, the adult ones too. */
+    suspend fun tags(lane: Lane = Lane.Now): Result<List<StoredTag>>
 }

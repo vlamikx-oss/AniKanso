@@ -3,7 +3,7 @@
 
 plugins {
     id("anikanso.kmp.compose")
-    // The background jobs are Android code, and so is what a bug report says of an Android device.
+    // The background jobs and the deep links are Android code, and so is what a bug report says of an Android device.
     id("anikanso.android.hosttest")
     id("anikanso.metro")
 }

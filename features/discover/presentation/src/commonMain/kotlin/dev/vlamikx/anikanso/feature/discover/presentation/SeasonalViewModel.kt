@@ -24,9 +24,11 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -92,6 +94,12 @@ internal class SeasonalViewModel(
 
     private fun step(to: SeasonalState.() -> Season?) = to(currentState)?.let { season ->
         show { copy(season = season) }
+    }
+
+    /** Ends when another chart takes the place of the shown one, or the screen leaves its back stack. */
+    fun whileShown(): Job {
+        val shown = currentState.chart
+        return viewModelScope.launch { state.first { it.chart != shown } }
     }
 
     /** Shows the chart after [change]. A refresh of the one before it is over, and the same one again is no change. */

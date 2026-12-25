@@ -3,12 +3,19 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
@@ -17,6 +24,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,18 +43,24 @@ import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.runBlocking
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** The whole app on the Offline sample: its destinations, and the back stack each one keeps. */
@@ -123,11 +137,71 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `Log out asks first, then leaves a Guest on Home and closes every other screen`() = runComposeUiTest {
+        val graph = sampleGraph()
+        // Settings has an account once the Viewer is in the database.
+        runBlocking { graph.syncRunner.syncNow() }
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+        onNodeWithTag("discover-open-search").performClick()
+        awaitScreen("discover-search-screen")
+        openSettings()
+        awaitScreen("settings-screen")
+        awaitText("Log out")
+
+        onNodeWithText("Log out").performScrollTo().performClick()
+        awaitText("Log out?")
+        onNodeWithText("Cancel").performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Log out?").fetchSemanticsNodes().isEmpty() }
+        assertIs<SessionState.LoggedIn>(graph.session.state.value)
+
+        onNodeWithText("Log out").performScrollTo().performClick()
+        awaitText("Log out?")
+        // The row behind the dialog says the same.
+        onAllNodesWithText("Log out").onLast().performClick()
+
+        awaitScreen("home-screen")
+        onNodeWithTag("home-guest-card").assertExists()
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen("profile-screen")
+    }
+
+    @Test
+    fun `a logout that ended after the app was left closes the screens it is restored with`() = runComposeUiTest {
+        val graph = sampleGraph()
+        // What the system does around the process's end: it saves the registry, and a new one starts from that.
+        var registry by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
+        setContent {
+            registry?.let { CompositionLocalProvider(LocalSaveableStateRegistry provides it) { App(graph) } }
+        }
+        awaitScreen("home-screen")
+        openSettings()
+        awaitScreen("settings-screen")
+
+        val saved = runOnIdle { registry?.performSave().also { registry = null } }
+        waitForIdle()
+        runBlocking { graph.loginRepository.logOut() }
+        runOnIdle { registry = SaveableStateRegistry(saved) { true } }
+
+        awaitScreen("home-screen")
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen("profile-screen")
+    }
+
+    @Test
     fun `a login in the Offline sample returns at once to where it was opened`() = runComposeUiTest {
         val graph = sampleGraph()
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
         awaitScreen("home-screen")
+        runBlocking { graph.loginRepository.logOut() }
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("home-guest-card").fetchSemanticsNodes().isNotEmpty()
+        }
 
         onNodeWithTag("app-library").performClick()
         awaitScreen("library-screen")
@@ -143,6 +217,7 @@ class AppNavigationTest {
         mainClock.autoAdvance = true
 
         awaitScreen("library-screen")
+        assertIs<SessionState.LoggedIn>(graph.session.state.value)
     }
 
     @Test
@@ -216,6 +291,28 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `a message stays over every destination, and its button closes it`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        var retries = 0
+
+        graph.appMessages.post(syncFailedMessage(LoadFailure.Offline) { retries++ })
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().size == 1 }
+        // It would time out while the screens change.
+        mainClock.autoAdvance = false
+        onNodeWithTag("app-library").performClick()
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithTag("library-screen").assertExists()
+        onNodeWithText(SYNC_FAILED).assertIsDisplayed()
+        onNodeWithText("Retry").performClick()
+        mainClock.autoAdvance = true
+
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, retries)
+    }
+
+    @Test
     fun `a link to a genre opens the search with it, and one to a tag with that`() = runComposeUiTest {
         val graph = sampleGraph()
         val links = Channel<NavKey>(Channel.BUFFERED)
@@ -263,6 +360,10 @@ class AppNavigationTest {
         onAllNodesWithTag("discover-chart-title").fetchSemanticsNodes().isNotEmpty()
     }
 
+    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
+        onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
     private fun ComposeUiTest.openSettings() = onRoot().performKeyInput {
         withKeyDown(Key.CtrlLeft) { pressKey(Key.Comma) }
     }
@@ -281,6 +382,8 @@ class AppNavigationTest {
 
 /** More than it takes to open a screen. */
 private const val MAX_FRAMES = 60
+
+private const val SYNC_FAILED = "Couldn’t sync. You’re offline"
 
 private val ScreenTags = listOf(
     "home-screen",

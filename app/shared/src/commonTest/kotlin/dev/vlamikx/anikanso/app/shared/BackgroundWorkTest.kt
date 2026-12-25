@@ -10,7 +10,9 @@ import dev.vlamikx.anikanso.core.common.SyncStep
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.core.ui.MessageSource
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -83,6 +85,22 @@ class BackgroundWorkTest {
         }
     }
 
+    @Test
+    fun messageSourcesRunWhoeverUsesTheApp() = runTest {
+        val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+        var running = 0
+        val source = MessageSource {
+            running++
+            awaitCancellation()
+        }
+        val runner = SyncRunner(emptySet(), FakeSession(), {}, testClock(), dispatchers)
+
+        BackgroundWork(FakeSession(), { runner }, { emptySet() }, { setOf(source) }, dispatchers).start(backgroundScope)
+        delay(1.seconds)
+
+        assertEquals(1, running)
+    }
+
     private fun workTest(session: FakeSession, test: suspend (FakeSession, FakeJob, FakeStep) -> Unit): TestResult =
         runTest { workTestIn(this, session, test) }
 
@@ -95,8 +113,8 @@ class BackgroundWorkTest {
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(scope.testScheduler))
         val job = FakeJob()
         val step = FakeStep()
-        val runner = SyncRunner(setOf(step), session, scope.testClock(), dispatchers)
-        BackgroundWork(session, { runner }, { setOf(job) }, dispatchers).start(scope.backgroundScope)
+        val runner = SyncRunner(setOf(step), session, {}, scope.testClock(), dispatchers)
+        BackgroundWork(session, { runner }, { setOf(job) }, { emptySet() }, dispatchers).start(scope.backgroundScope)
         delay(1.seconds)
         test(session, job, step)
     }
