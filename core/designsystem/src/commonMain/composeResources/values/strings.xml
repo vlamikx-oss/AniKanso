@@ -39,4 +39,17 @@
     <string name="picker_no_matches">No matches</string>
     <!-- The button that closes the window. -->
     <string name="picker_done">Done</string>
+    <!-- Several values of one filter, such as "TV, Movie". -->
+    <string name="filter_values_joined">%1$s, %2$s</string>
+    <!-- A genre that titles must not have, among those they must have: the minus sign before its name. -->
+    <string name="filter_excluded">−%1$s</string>
+    <!-- The filter by the years that titles started in, the headings of its two lists of years, and what is picked in them. -->
+    <string name="filter_year">Year</string>
+    <string name="year_from">From</string>
+    <string name="year_to">To</string>
+    <string name="year_since">From %1$d</string>
+    <string name="year_until">Until %1$d</string>
+    <string name="year_range">%1$d–%2$d</string>
+    <!-- In those lists, the choice that doesn’t filter. -->
+    <string name="any">Any</string>
 </resources>

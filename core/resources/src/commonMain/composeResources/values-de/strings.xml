@@ -8,6 +8,7 @@
     <string name="anilist_wait">AniList bittet uns zu warten · %1$s</string>
     <string name="navigate_back">Zurück</string>
     <string name="refresh">Aktualisieren</string>
+    <string name="search">Suchen</string>
     <string name="key_ctrl">Strg</string>
     <string name="key_alt">Alt</string>
     <string name="key_shift">Umschalt</string>

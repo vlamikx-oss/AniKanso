@@ -22,6 +22,7 @@ class NamedShortcutsTest {
                 NamedShortcut("Settings", KeyboardShortcut(Key.Comma, ctrl = true)),
                 NamedShortcut("Back", KeyboardShortcut(Key.DirectionLeft, alt = true)),
                 NamedShortcut("Refresh", KeyboardShortcut(Key.R, ctrl = true)),
+                NamedShortcut("Search", KeyboardShortcut(Key.F, ctrl = true)),
             ),
             namedKeyboardShortcuts(),
         )

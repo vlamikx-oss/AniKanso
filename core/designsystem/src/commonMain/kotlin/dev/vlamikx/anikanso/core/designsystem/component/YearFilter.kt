@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.feature.discover.presentation
+package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,20 +38,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.vlamikx.anikanso.core.designsystem.component.FilterLabel
-import dev.vlamikx.anikanso.core.designsystem.component.FilterMenuChip
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.Res
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.any
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.filter_year
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_from
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_range
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_since
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_to
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_until
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_year
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_from
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_range
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_since
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_to
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_until
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -60,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
  * beyond the other one takes that along.
  */
 @Composable
-internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?, to: Int?) -> Unit) {
+fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?, to: Int?) -> Unit) {
     var first by remember(from, to) { mutableStateOf(from) }
     var last by remember(from, to) { mutableStateOf(to) }
     FilterMenuChip(
