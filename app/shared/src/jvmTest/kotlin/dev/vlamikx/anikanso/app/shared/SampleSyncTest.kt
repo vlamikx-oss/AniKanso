@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
+import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
@@ -27,11 +28,18 @@ import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.ExposeImplBinding
+import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import dev.zacsweers.metro.createGraphFactory
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -215,6 +223,19 @@ private suspend fun AppDatabase.customLists(): List<String> = useReaderConnectio
     }
 }
 
+/** A job in the background that only records whether it was started and stopped. */
+@SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<BackgroundJob>())
+@ExposeImplBinding
+@Inject
+internal class RecordedJob : BackgroundJob {
+    val calls = MutableStateFlow(emptyList<String>())
+
+    override fun start() = calls.update { it + "start" }
+
+    override fun stop() = calls.update { it + "stop" }
+}
+
 /** The desktop's graph, which also gives out its database. */
 @DependencyGraph(AppScope::class)
 internal interface SampleGraph : AppGraphBase {
@@ -230,6 +251,10 @@ internal interface SampleGraph : AppGraphBase {
     val profileRepository: ProfileRepository
 
     val viewerOptions: ViewerOptions
+
+    val loginRepository: LoginRepository
+
+    val recordedJob: RecordedJob
 
     @DependencyGraph.Factory
     fun interface Factory {

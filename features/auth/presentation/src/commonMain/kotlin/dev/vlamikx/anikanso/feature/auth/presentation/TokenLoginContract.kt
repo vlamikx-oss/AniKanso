@@ -4,12 +4,18 @@
 package dev.vlamikx.anikanso.feature.auth.presentation
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 
 // A debug build logs all of these, so none of them may show a token.
 
 /** The desktop's login: what stands under the field for the token, and whether AniList is being asked. */
 @Immutable
-internal data class TokenLoginState(val isLoggingIn: Boolean = false, val problem: TokenLoginProblem? = null)
+internal data class TokenLoginState(
+    val isLoggingIn: Boolean = false,
+    val problem: TokenLoginProblem? = null,
+    /** Someone else's Pending edits that the login would delete, which the user is asked about first. */
+    val asksAbout: OthersPendingEdits? = null,
+)
 
 /** Why nobody is logged in. */
 internal enum class TokenLoginProblem {
@@ -40,6 +46,12 @@ internal sealed interface TokenLoginEvent {
     class LogInClicked(val paste: String) : TokenLoginEvent {
         override fun toString(): String = "LogInClicked"
     }
+
+    /** Log in, though it deletes the changes the user was asked about. */
+    data object LogInAnywayClicked : TokenLoginEvent
+
+    /** Don't log in as someone else. */
+    data object CancelClicked : TokenLoginEvent
 
     data object BackClicked : TokenLoginEvent
 }

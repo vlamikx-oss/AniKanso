@@ -22,6 +22,14 @@ import kotlinx.serialization.modules.polymorphic
 @SerialName("login")
 data object LoginKey : NavKey
 
+/**
+ * The question whether to log out, a dialog over the screen it was opened from. It closes itself for a Guest. A logout
+ * leads to Home. Deep link: `/logout`.
+ */
+@Serializable
+@SerialName("logout")
+data object LogOutKey : NavKey
+
 /** Registers this Feature's keys. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -31,6 +39,7 @@ object AuthNavKeySerializers {
     fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(LoginKey::class, LoginKey.serializer())
+            subclass(LogOutKey::class, LogOutKey.serializer())
         }
     }
 }

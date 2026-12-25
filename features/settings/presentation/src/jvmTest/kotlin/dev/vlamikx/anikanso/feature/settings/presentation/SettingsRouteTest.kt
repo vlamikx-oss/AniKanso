@@ -60,7 +60,7 @@ class SettingsRouteTest {
         setContent {
             CompositionLocalProvider(LocalClipboard provides clipboard) {
                 AniKansoTheme(colorSource = ColorSource.Vermilion) {
-                    SettingsRoute({ messages += it }, onBack = {}, onLogIn = {}, viewModel = viewModel)
+                    SettingsRoute({ messages += it }, onBack = {}, onLogIn = {}, onLogOut = {}, viewModel = viewModel)
                 }
             }
         }
