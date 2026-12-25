@@ -223,7 +223,7 @@ class CatalogueList(
 private const val FIRST_PAGE = 1
 
 /** Runs [block] on the database. Its failure becomes an [AppError], as every repository promises. */
-private suspend fun <T> databaseAccess(block: suspend () -> T): Result<T> =
+internal suspend fun <T> databaseAccess(block: suspend () -> T): Result<T> =
     runSuspendCatching { block() }.mapFailure { AppError.Unknown(it) }
 
 private val log = Logger.withTag("CatalogueList")

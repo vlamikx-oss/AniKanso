@@ -6,6 +6,9 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagOptions
+import dev.vlamikx.anikanso.core.designsystem.component.TagGroup
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
@@ -20,11 +23,14 @@ import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
+import dev.vlamikx.anikanso.feature.discover.domain.TagCategory
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -418,6 +424,54 @@ class SearchViewModelTest {
         assertEquals(SearchSideEffect.ReloadResults, viewModel.sideEffects.first())
     }
 
+    @Test
+    fun theGenresAndTagsAreAskedForOnceAndWhenThePickerOpens() = runTestedViewModel {
+        runCurrent()
+        assertEquals(0, repository.genreLoads)
+
+        viewModel.onEvent(SearchEvent.GenresAndTagsNeeded)
+        runCurrent()
+        // Closed and opened again before they are there.
+        viewModel.onEvent(SearchEvent.GenresAndTagsNeeded)
+        repository.genresAndTags.emit(Cached.Content(Found, refreshing = false))
+        runCurrent()
+        viewModel.onEvent(SearchEvent.GenresAndTagsNeeded)
+        runCurrent()
+
+        assertEquals(1, repository.genreLoads)
+        val options = GenreAndTagOptions(
+            genres = persistentListOf("Comedy", "Drama"),
+            // Only the first dash is between two categories.
+            tags = persistentListOf(TagGroup("Theme · Sci-Fi-Mecha", persistentListOf("Real Robot"))),
+        )
+        assertEquals(GenresAndTagsState.Loaded(options), viewModel.state.value.genresAndTags)
+    }
+
+    @Test
+    fun genresThatFailAreAskedForAgain() = runTestedViewModel {
+        viewModel.onEvent(SearchEvent.GenresAndTagsNeeded)
+        repository.genresAndTags.emit(Cached.Failed(AppError.Network()))
+        runCurrent()
+        assertEquals(GenresAndTagsState.Failed(LoadFailure.Offline), viewModel.state.value.genresAndTags)
+
+        viewModel.onEvent(SearchEvent.GenresAndTagsNeeded)
+        repository.genresAndTags.emit(Cached.Loading)
+        runCurrent()
+
+        assertEquals(2, repository.genreLoads)
+        assertEquals(GenresAndTagsState.Loading, viewModel.state.value.genresAndTags)
+    }
+
+    @Test
+    fun whatIsExcludedIsAFilterToo() = runSearchTest {
+        val filters = SearchFilters(excludedGenres = setOf("Drama"), excludedTags = setOf("Food"))
+        viewModel.onEvent(SearchEvent.FiltersPicked(filters))
+        runCurrent()
+
+        assertEquals(listOf(media(filters = filters, sort = SearchSort.POPULARITY)), repository.searches)
+        assertEquals(true, viewModel.state.value.isFiltered)
+    }
+
     /** In the test's time zone the year is over: next year is the one after the year that UTC still has. */
     @Test
     fun theYearsEndWithTheNextOneWhereTheDeviceIs() {
@@ -439,6 +493,8 @@ class SearchViewModelTest {
                     toYear = 2004,
                     genres = setOf("Drama", "Slice of Life"),
                     tags = setOf("Food"),
+                    excludedGenres = setOf("Horror"),
+                    excludedTags = setOf("Ghost", "Space"),
                     country = Country.CHINA,
                 ),
                 SearchSort.TITLE,
@@ -477,5 +533,9 @@ class SearchViewModelTest {
     private companion object {
         val earlier = SearchResult.Media(0, media(7))
         val Tv = SearchFilters(formats = setOf(MediaFormat.TV))
+        val Found = GenresAndTags(
+            genres = listOf("Comedy", "Drama"),
+            tags = listOf(TagCategory("Theme-Sci-Fi-Mecha", listOf("Real Robot"))),
+        )
     }
 }

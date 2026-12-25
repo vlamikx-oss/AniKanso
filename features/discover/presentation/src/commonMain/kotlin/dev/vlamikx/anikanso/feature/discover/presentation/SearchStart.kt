@@ -37,6 +37,8 @@ internal data class SearchStart(
                     listOfNotNull(filters.toYear?.toString()),
                     filters.genres.toList(),
                     filters.tags.toList(),
+                    filters.excludedGenres.toList(),
+                    filters.excludedTags.toList(),
                     listOfNotNull(filters.country?.name),
                 )
             },
@@ -53,6 +55,8 @@ internal data class SearchStart(
                         toYear = parts.next().singleOrNull()?.toInt(),
                         genres = parts.next().toSet(),
                         tags = parts.next().toSet(),
+                        excludedGenres = parts.next().toSet(),
+                        excludedTags = parts.next().toSet(),
                         country = parts.next().singleOrNull()?.let(Country::valueOf),
                     ),
                 )

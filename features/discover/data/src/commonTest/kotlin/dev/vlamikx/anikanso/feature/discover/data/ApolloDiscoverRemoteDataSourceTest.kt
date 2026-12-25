@@ -30,7 +30,9 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
 import dev.vlamikx.anikanso.feature.discover.data.graphql.CharacterSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.GenreCollectionQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
+import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaTagCollectionQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
 import dev.vlamikx.anikanso.feature.discover.domain.Country
@@ -179,6 +181,10 @@ class ApolloDiscoverRemoteDataSourceTest {
             SearchFilters(genres = setOf("Drama", "Slice of Life")) to
                 all.copy(genres = Optional.present(listOf("Drama", "Slice of Life"))),
             SearchFilters(tags = setOf("Food")) to all.copy(tags = Optional.present(listOf("Food"))),
+            SearchFilters(excludedGenres = setOf("Drama")) to
+                all.copy(excludedGenres = Optional.present(listOf("Drama"))),
+            SearchFilters(excludedTags = setOf("Food")) to
+                all.copy(excludedTags = Optional.present(listOf("Food"))),
             SearchFilters(country = Country.JAPAN) to all.copy(country = Optional.present("JP")),
             SearchFilters(country = Country.SOUTH_KOREA) to all.copy(country = Optional.present("KR")),
             SearchFilters(country = Country.CHINA) to all.copy(country = Optional.present("CN")),
@@ -266,6 +272,34 @@ class ApolloDiscoverRemoteDataSourceTest {
     }
 
     @Test
+    fun givesTheGenresAndTheTagsThatAniListHas() = runTest {
+        val client = ApolloClient.Builder().networkTransport(MapTestNetworkTransport()).build()
+        val remote = ApolloDiscoverRemoteDataSource(client)
+        client.registerTestResponse(GenreCollectionQuery(), GenreCollectionQuery.Data(listOf("Action", null, "Drama")))
+        val tags = listOf(tag("Food", "Theme-Arts", isAdult = false), null, tag("Unsorted", null, isAdult = null))
+        client.registerTestResponse(MediaTagCollectionQuery(), MediaTagCollectionQuery.Data(tags))
+
+        assertEquals(listOf("Action", "Drama"), remote.genres().getOrThrow())
+        assertEquals(
+            // One that AniList says nothing about is adult to be safe.
+            listOf(StoredTag("Food", "Theme-Arts", isAdult = false), StoredTag("Unsorted", "", isAdult = true)),
+            remote.tags().getOrThrow(),
+        )
+    }
+
+    /** They would be kept for a week. */
+    @Test
+    fun noGenresOrTagsAtAllIsAFailure() = runTest {
+        val client = ApolloClient.Builder().networkTransport(MapTestNetworkTransport()).build()
+        val remote = ApolloDiscoverRemoteDataSource(client)
+        client.registerTestResponse(GenreCollectionQuery(), GenreCollectionQuery.Data(emptyList()))
+        client.registerTestResponse(MediaTagCollectionQuery(), MediaTagCollectionQuery.Data(null))
+
+        assertIs<AppError.Unknown>(remote.genres().exceptionOrNull())
+        assertIs<AppError.Unknown>(remote.tags().exceptionOrNull())
+    }
+
+    @Test
     fun failsWithAnAppError() = runTest {
         val client = ApolloClient.Builder().networkTransport(QueueTestNetworkTransport()).build()
         client.enqueueTestNetworkError()
@@ -283,6 +317,9 @@ class ApolloDiscoverRemoteDataSourceTest {
 
         assertEquals(true, answer.isSuccess, "$search")
     }
+
+    private fun tag(name: String, category: String?, isAdult: Boolean?) =
+        MediaTagCollectionQuery.MediaTagCollection(name, category, isAdult)
 
     private fun trending(page: Int, isAdult: Optional<Boolean?>) =
         query(MediaType.ANIME, listOf(MediaSort.TRENDING_DESC, MediaSort.POPULARITY_DESC))
