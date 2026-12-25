@@ -12,12 +12,20 @@ import dev.vlamikx.anikanso.core.model.AiringEpisode
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaSeason
+import dev.vlamikx.anikanso.core.model.MediaSource
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.media.domain.MediaLink
+import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.Trailer
+import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -86,7 +94,7 @@ internal fun MediaPreview(state: MediaState) {
     AniKansoPreview { MediaScreen(state, onEvent = {}) }
 }
 
-private val PreviewNow = Instant.fromEpochSeconds(1_800_000_000)
+internal val PreviewNow = Instant.fromEpochSeconds(1_800_000_000)
 
 /** Never loaded: the screenshot test draws a picture of its own instead. */
 private const val PREVIEW_URL = "https://example.com/picture.png"
@@ -94,25 +102,64 @@ private const val PREVIEW_URL = "https://example.com/picture.png"
 private const val PREVIEW_LONG_TITLE =
     "The Lighthouse Keeper Who Was Reborn as the Only Postbox in a Village That Sends No Letters"
 
-private val PreviewMedia = MediaCard(
+internal val PreviewMedia = MediaCard(
     id = 1,
     type = MediaType.ANIME,
     format = MediaFormat.TV,
     status = MediaStatus.RELEASING,
     isAdult = false,
-    title = MediaTitle(romaji = "Tomoshibi no Yūbinkyoku", english = "The Lantern Post Office", native = null),
+    title = MediaTitle(romaji = "Tomoshibi no Yūbinkyoku", english = "The Lantern Post Office", native = "灯火の郵便局"),
     cover = MediaCover(medium = PREVIEW_URL, large = PREVIEW_URL, extraLarge = PREVIEW_URL, color = "#1a78bb"),
     episodes = 12,
     chapters = null,
     volumes = null,
     startYear = 2027,
     weightedScore = 84,
-    genres = listOf("Drama"),
+    genres = listOf("Drama", "Mystery", "Slice of Life"),
     nextAiringEpisode = AiringEpisode(episode = 7, airingAt = PreviewNow + 2.days + 4.hours),
 )
 
-private val PreviewTop =
-    MediaTop(bannerImage = PREVIEW_URL, duration = 24, meanScore = 85, popularity = 125_312, favourites = 3_649)
+private const val PREVIEW_SYNOPSIS = "<p>A post office at the end of a pier sends letters to <i>the past</i>, and " +
+    "<b>nobody</b> there knows who built it.<br><br>The one who did is <span class='markdown_spoiler'><span>the " +
+    "clerk's own grandchild</span></span>, as the last letter says. Until it arrives, there are a hundred others to " +
+    "carry, each from someone who never got to say what they meant, and each with a lamp to light on the way.<br><br>" +
+    "(Source: <a href=\"https://example.com/\">The Pier Gazette</a>)</p>"
 
-private val PreviewPage =
-    MediaState.Page(PreviewMedia, TitleLanguage.ENGLISH, TopContent.Loaded(PreviewTop), now = PreviewNow)
+private val PreviewTags = listOf(
+    "Iyashikei", "Female Protagonist", "Time Manipulation", "Work", "Rural", "Tragedy", "Coastal", "Ensemble Cast",
+    "Philosophy", "Episodic", "Primarily Adult Cast", "Found Family", "Lost Letters", "Secret Identity",
+).mapIndexed { index, name ->
+    MediaTag(name, rank = 97 - 3 * index, description = "About it.", isSpoiler = index > 11)
+}
+
+internal val PreviewTop = MediaTop(
+    bannerImage = PREVIEW_URL,
+    duration = 24,
+    meanScore = 85,
+    popularity = 125_312,
+    favourites = 3_649,
+    description = PREVIEW_SYNOPSIS,
+    trailer = Trailer("https://example.com/", PREVIEW_URL),
+    startDate = PartialDate(2026, month = 11, day = 28),
+    endDate = PartialDate(2027, month = 2),
+    season = Season(MediaSeason.FALL, 2026),
+    studios = listOf("Studio Pier"),
+    producers = listOf("Harbour Pictures", "Lamplight Music", "Seven Tides"),
+    source = MediaSource.LIGHT_NOVEL,
+    synonyms = listOf("Post Office at the End of the Pier", "Tomopos"),
+    tags = PreviewTags,
+    links = listOf(
+        MediaLink("https://example.com/", "Crunchyroll", language = null),
+        MediaLink("https://example.com/", "Netflix", language = "English"),
+        MediaLink("https://example.com/", "Official Site", language = "Japanese"),
+        MediaLink("https://example.com/", "Twitter", language = "Japanese"),
+    ),
+)
+
+internal val PreviewPage = MediaState.Page(
+    media = PreviewMedia,
+    titleLanguage = TitleLanguage.ENGLISH,
+    top = TopContent.Loaded(PreviewTop),
+    now = PreviewNow,
+    timeZone = TimeZone.UTC,
+)

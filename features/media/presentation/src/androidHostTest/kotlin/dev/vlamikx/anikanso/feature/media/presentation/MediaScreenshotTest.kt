@@ -48,6 +48,21 @@ class MediaScreenshotTest : ScreenshotTest() {
     @Test
     fun hiddenFromViewer() = capture("MediaScreen_HiddenFromViewer") { MediaHiddenFromViewerPreview() }
 
+    @Test
+    fun synopsis() = capture("SynopsisCard") { SynopsisPreview() }
+
+    @Test
+    fun synopsisUnfolded() = capture("SynopsisCard_Unfolded") { SynopsisUnfoldedPreview() }
+
+    @Test
+    fun info() = capture("InfoCard") { InfoPreview() }
+
+    @Test
+    fun infoTags() = capture("InfoCard_Tags") { InfoTagsPreview() }
+
+    @Test
+    fun links() = capture("LinksCard") { LinksPreview() }
+
     private fun capture(name: String, preview: @Composable () -> Unit) =
         captureFormFactors(name, inspectionMode = true) { WithTestCover(preview) }
 }

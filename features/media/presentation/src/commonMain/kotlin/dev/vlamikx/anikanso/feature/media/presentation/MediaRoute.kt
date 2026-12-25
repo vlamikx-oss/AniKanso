@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
@@ -32,6 +34,9 @@ internal fun MediaRoute(
     onBack: () -> Unit,
     onLogIn: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenGenre: (MediaType, String) -> Unit,
+    onOpenTag: (MediaType, String) -> Unit,
+    onOpenSeason: (Season) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MediaViewModel = assistedMetroViewModel<MediaViewModel, MediaViewModel.Factory> { create(mediaId) },
 ) {
@@ -72,6 +77,9 @@ internal fun MediaRoute(
             MediaSideEffect.OpenLogin -> onLogIn()
 
             MediaSideEffect.OpenSettings -> onOpenSettings()
+            is MediaSideEffect.OpenGenre -> onOpenGenre(sideEffect.type, sideEffect.genre)
+            is MediaSideEffect.OpenTag -> onOpenTag(sideEffect.type, sideEffect.tag)
+            is MediaSideEffect.OpenSeason -> onOpenSeason(sideEffect.season)
         }
     }
 

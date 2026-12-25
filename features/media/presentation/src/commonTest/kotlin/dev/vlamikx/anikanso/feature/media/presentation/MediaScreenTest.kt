@@ -35,6 +35,7 @@ import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.TestTimeZone
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import kotlin.test.Test
@@ -47,7 +48,13 @@ import kotlin.time.Duration.Companion.days
 class MediaScreenTest {
 
     private val events = mutableListOf<MediaEvent>()
-    private val page = MediaState.Page(testMedia, TitleLanguage.ENGLISH, TopContent.Loaded(testTop), now = TestStart)
+    private val page = MediaState.Page(
+        media = testMedia,
+        titleLanguage = TitleLanguage.ENGLISH,
+        top = TopContent.Loaded(testTop),
+        now = TestStart,
+        timeZone = TestTimeZone,
+    )
 
     @Test
     fun theHeroAndEachNumberSayWhatTheyAre() = runComposeUiTest {

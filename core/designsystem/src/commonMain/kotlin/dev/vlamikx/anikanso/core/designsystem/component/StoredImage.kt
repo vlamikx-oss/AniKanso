@@ -44,6 +44,10 @@ class StoredImage private constructor(
         fun portrait(medium: String?, large: String?): StoredImage =
             StoredImage(sizes(MEDIUM to medium, LARGE to large), color = null, isAdult = false)
 
+        /** The still of a title's trailer, in the [color] of its cover. */
+        fun trailer(url: String?, color: Color?, isAdult: Boolean): StoredImage =
+            StoredImage(sizes(TRAILER to url), color, isAdult)
+
         private fun sizes(vararg urls: Pair<Int, String?>): List<StoredSize> =
             urls.mapNotNull { (widthPx, url) -> url?.let { StoredSize(widthPx, it) } }
     }
@@ -57,3 +61,6 @@ private const val MEDIUM = 100
 private const val LARGE = 230
 private const val EXTRA_LARGE = 460
 private const val BANNER = 1900
+
+// The width of the still YouTube has of every video.
+private const val TRAILER = 480

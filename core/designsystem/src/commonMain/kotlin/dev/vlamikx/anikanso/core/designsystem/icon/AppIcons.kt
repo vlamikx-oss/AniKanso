@@ -89,6 +89,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_pause_c
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_pause_circle_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_person
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_person_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_arrow
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_arrow_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_circle
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_circle_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_public
@@ -251,6 +253,9 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     HideToken(Res.drawable.symbol_visibility_off, Res.drawable.symbol_visibility_off_fill),
     Copy(Res.drawable.symbol_content_copy, Res.drawable.symbol_content_copy_fill),
     OpenInBrowser(Res.drawable.symbol_open_in_new, Res.drawable.symbol_open_in_new_fill),
+
+    /** Starts a trailer. The status Watching is [Watching]. */
+    Play(Res.drawable.symbol_play_arrow, Res.drawable.symbol_play_arrow_fill),
 
     /** Hands a link to another app. */
     Share(Res.drawable.symbol_share, Res.drawable.symbol_share_fill),

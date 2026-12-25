@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
 import dev.vlamikx.anikanso.core.resources.generated.resources.log_in
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
@@ -28,6 +30,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.media.coverColor
+import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.adult_hidden
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.adult_hidden_line
@@ -81,7 +84,7 @@ private fun DetailsPage(
                         MediaHero(page, onReveal = { onEvent(MediaEvent.BlurredClicked) })
                         StatStrip(page)
                         when (val top = page.top) {
-                            is TopContent.Loaded -> Unit
+                            is TopContent.Loaded -> Sections(page, top.top, onEvent)
 
                             TopContent.Loading -> LoadingMessage()
 
@@ -94,6 +97,20 @@ private fun DetailsPage(
                 }
             }
         }
+    }
+}
+
+/** What the request for the top of the page brought, below its numbers. */
+@Composable
+private fun Sections(page: MediaState.Page, top: MediaTop, onEvent: (MediaEvent) -> Unit) {
+    val spacing = AniKansoTheme.spacing
+    Column(
+        modifier = Modifier.padding(start = spacing.medium, end = spacing.medium, bottom = spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+    ) {
+        SynopsisCard(page, top, onEvent)
+        InfoCard(page, top, onEvent)
+        LinksCard(top.links, onEvent)
     }
 }
 

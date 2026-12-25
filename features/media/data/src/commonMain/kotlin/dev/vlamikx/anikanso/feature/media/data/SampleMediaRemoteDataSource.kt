@@ -34,8 +34,7 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
         return FetchedTop(
             card = card,
             synonyms = listOfNotNull(card.title.english?.let { "$it: The Sample" }),
-            description = "An invented story about <i>${card.title.romaji}</i>.<br><br>Nobody has ever seen it, and " +
-                "<b>everybody</b> has an opinion on how it ends.",
+            description = description(),
             startDate = FetchedDate(
                 year = card.startYear,
                 month = season?.let { it.season.ordinal * MONTHS_PER_SEASON + 1 },
@@ -53,24 +52,56 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
             meanScore = card.weightedScore?.let { it + 1 },
             popularity = popularity,
             favourites = popularity / FOLLOWERS_PER_FAVOURITE,
-            tags = tags.mapIndexed { index, name -> tag(index, name) },
+            trailer = trailer(),
+            tags = tags(),
             studios = if (isAnime) studios() else emptyList(),
-            externalLinks = listOf(
-                StoredLink("https://example.com/", "Example", isStreaming = isAnime, "Japanese", isDisabled = false),
-            ),
+            externalLinks = links(),
         )
     }
 
-    /** The last one is a spoiler. */
-    private fun SampleMedia.tag(index: Int, name: String) = StoredTag(
-        id = SampleData.FIRST_ID + index,
-        name = name,
-        rank = BEST_RANK - index * RANK_STEP,
-        description = "An invented tag.",
-        isMediaSpoiler = index == tags.lastIndex,
-        isGeneralSpoiler = false,
-        isAdult = false,
-    )
+    /** Every second one is long, with a spoiler and links. */
+    private fun SampleMedia.description(): String {
+        val start = "<p>An invented story about <i>${card.title.romaji}</i>.<br><br>Nobody has ever seen it, and " +
+            "<b>everybody</b> has an opinion on how it ends."
+        if (card.id % 2 != 0) return "$start</p>"
+        return "$start Some say that the lamp at the end of the pier goes out, and some that it was never lit. A few " +
+            "have written long letters about it, which the post office keeps in a drawer of its own.</p>\n" +
+            "<p>In the last chapter, <span class='markdown_spoiler'><span>the lamp turns out to be the moon, as " +
+            "<a href=\"https://example.com/moon\">the keeper</a> knew all along</span></span>.</p>\n" +
+            "<p>(Source: <a href=\"https://example.com/\">The Pier Gazette</a>)</p>"
+    }
+
+    /** Two of three have one, on one site or the other. There is no still, as the sample has no pictures. */
+    private fun SampleMedia.trailer(): FetchedTrailer? = when (card.id % TRAILER_KINDS) {
+        0 -> FetchedTrailer("sample", "youtube", thumbnail = null)
+        1 -> FetchedTrailer("sample", "dailymotion", thumbnail = null)
+        else -> null
+    }
+
+    /** The last one of its own is a spoiler. Every second title has all the others too, the adult one included. */
+    private fun SampleMedia.tags(): List<StoredTag> {
+        val names = if (card.id % 2 == 0) (tags + sample.tags.map { it.name }).distinct() else tags
+        return names.mapIndexed { index, name ->
+            StoredTag(
+                id = SampleData.FIRST_ID + index,
+                name = name,
+                rank = BEST_RANK - index * RANK_STEP,
+                description = "An invented description of what “$name” means.",
+                isMediaSpoiler = index == tags.lastIndex,
+                isGeneralSpoiler = index == names.lastIndex,
+                isAdult = sample.tags.any { it.name == name && it.isAdult },
+            )
+        }
+    }
+
+    private fun SampleMedia.links(): List<StoredLink> {
+        val site = StoredLink("https://example.com/", "Official Site", false, "Japanese", isDisabled = false)
+        val gone = StoredLink("https://example.com/gone", "Gone", true, language = null, isDisabled = true)
+        val streams = listOf("Sample Stream" to null, "Another Stream" to "English").map { (name, language) ->
+            StoredLink("https://example.com/watch", name, isStreaming = true, language, isDisabled = false)
+        }
+        return listOf(site, gone) + streams
+    }
 
     private fun SampleMedia.studios(): List<StoredStudio> = listOf(true, false).map { isMain ->
         val studio = sample.studios.of(if (isMain) card.id else card.id + 1)
@@ -87,4 +118,5 @@ private const val MOVIE_MINUTES = 90
 private const val MOVIE_MINUTES_SPREAD = 40
 private const val FOLLOWERS_PER_FAVOURITE = 35
 private const val BEST_RANK = 97
-private const val RANK_STEP = 7
+private const val RANK_STEP = 4
+private const val TRAILER_KINDS = 3

@@ -95,6 +95,18 @@ class ApolloMediaRemoteDataSourceTest {
     }
 
     @Test
+    fun trimsTheTabAtTheEndOfSomeTrailers() = runTest {
+        answer(
+            empty.copy(trailer = MediaTopQuery.Trailer("t\t", "youtube", "https://i.ytimg.com/vi/t\t/hqdefault.jpg")),
+        )
+
+        assertEquals(
+            FetchedTrailer("t", "youtube", "https://i.ytimg.com/vi/t/hqdefault.jpg"),
+            remote.top(1).getOrThrow().trailer,
+        )
+    }
+
+    @Test
     fun aMediaThatAniListLeavesOutIsNotFound() = runTest {
         val unknownType = empty.copy(mediaCardFields = cardFields.copy(type = ApiMediaType.UNKNOWN__))
         for (media in listOf(null, unknownType)) {
