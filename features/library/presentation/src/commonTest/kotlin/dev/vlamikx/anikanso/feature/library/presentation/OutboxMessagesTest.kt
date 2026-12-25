@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.add_back
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.already_there
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.deletion_lost
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.edit_rejected
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.newer_kept
@@ -55,6 +56,11 @@ class OutboxMessagesTest {
             Triple(
                 OutboxEvent.NewerKept(List(3) { this@OutboxMessagesTest.frieren }, setAside),
                 MessageText.Counted(Res.plurals.newer_kept_entries, 3),
+                Res.string.use_mine,
+            ),
+            Triple(
+                OutboxEvent.AlreadyThere(1, this@OutboxMessagesTest.frieren, setAside),
+                MessageText.Plain(Res.string.already_there, frieren),
                 Res.string.use_mine,
             ),
             Triple(
