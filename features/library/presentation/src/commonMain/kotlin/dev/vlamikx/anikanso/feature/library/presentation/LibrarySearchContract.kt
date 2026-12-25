@@ -7,13 +7,15 @@ import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.feature.library.domain.LibraryFilters
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlin.time.Instant
 
 /**
  * The search that is open in the place of the top bar: what its chips are set to, the [genres] they offer and the
- * [newestYear]. The field keeps its text itself.
+ * [newestYear]. The field keeps its text itself, for as long as the search that opened at [openedAt] does.
  */
 @Immutable
 internal data class LibrarySearchState(
+    val openedAt: Instant,
     val newestYear: Int,
     val filters: LibraryFilters = LibraryFilters(),
     val genres: ImmutableList<String> = persistentListOf(),

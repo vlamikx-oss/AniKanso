@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 /** The search over the Library while it is open. It forgets everything once it closes. One belongs to one screen. */
 @Inject
@@ -33,20 +34,20 @@ internal class OpenLibrarySearch(
     private val timeZone: TimeZoneProvider,
 ) {
     /** What the field and the chips have, or null while the search is closed. */
-    private val input = MutableStateFlow<LibrarySearch?>(null)
+    private val input = MutableStateFlow<Input?>(null)
 
     /** The query, once the typing has stopped for a moment. */
     @OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
     private val typedQuery: Flow<String> =
-        input.map { it?.query.orEmpty() }.distinctUntilChanged().transformLatest { query ->
+        input.map { it?.search?.query.orEmpty() }.distinctUntilChanged().transformLatest { query ->
             if (query.isNotEmpty()) delay(TypingPause)
             emit(query)
         }
 
     /** What to find, or null while there is nothing to search for: then the tabs show. */
-    val searches: Flow<LibrarySearch?> = combine(input, typedQuery) { input, typed ->
+    val searches: Flow<LibrarySearch?> = combine(input.map { it?.search }, typedQuery) { search, typed ->
         // An emptied field doesn't wait.
-        input?.copy(query = if (input.query.isEmpty()) "" else typed)?.takeUnless { it.isEmpty }
+        search?.copy(query = if (search.query.isEmpty()) "" else typed)?.takeUnless { it.isEmpty }
     }.distinctUntilChanged()
 
     /** What the open search shows over the Library of the [type], or null while it is closed. */
@@ -57,20 +58,24 @@ internal class OpenLibrarySearch(
         }
         // The field doesn't wait for them.
         return combine(input, genres.onStart { emit(emptyList()) }) { input, found ->
-            input?.let { LibrarySearchState(newestYear(), it.filters, found.toImmutableList()) }
+            input?.let { LibrarySearchState(it.openedAt, newestYear(), it.search.filters, found.toImmutableList()) }
         }.distinctUntilChanged()
     }
 
     fun onEvent(event: LibrarySearchEvent) = when (event) {
-        LibrarySearchEvent.Opened -> input.update { it ?: LibrarySearch() }
-        is LibrarySearchEvent.TextChanged -> input.update { it?.copy(query = event.text.toQuery()) }
-        is LibrarySearchEvent.FiltersPicked -> input.update { it?.copy(filters = event.filters) }
-        LibrarySearchEvent.Cleared -> input.update { it?.let { LibrarySearch() } }
+        LibrarySearchEvent.Opened -> input.update { it ?: Input(LibrarySearch(), clock.now()) }
+        is LibrarySearchEvent.TextChanged -> change { it.copy(query = event.text.toQuery()) }
+        is LibrarySearchEvent.FiltersPicked -> change { it.copy(filters = event.filters) }
+        LibrarySearchEvent.Cleared -> change { LibrarySearch() }
         LibrarySearchEvent.Closed -> input.value = null
     }
 
+    private fun change(change: (LibrarySearch) -> LibrarySearch) = input.update { it?.copy(search = change(it.search)) }
+
     /** What is announced for next year is there already. */
     private fun newestYear(): Int = clock.now().toLocalDateTime(timeZone()).year + 1
+
+    private data class Input(val search: LibrarySearch, val openedAt: Instant)
 }
 
 /** Without the spaces that make no difference, so that typing one isn't another search. */

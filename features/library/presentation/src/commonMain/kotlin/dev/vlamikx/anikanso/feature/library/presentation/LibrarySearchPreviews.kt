@@ -70,7 +70,13 @@ private fun SearchPreview(search: LibrarySearch, found: List<LibraryItem>, type:
 
 @Composable
 private fun SearchPreview(search: LibrarySearch, content: LibraryContent, type: MediaType = MediaType.ANIME) {
-    val bar = LibrarySearchState(newestYear = 2027, search.filters, persistentListOf("Action", "Drama", "Horror"))
+    val bar =
+        LibrarySearchState(
+            PreviewPage.now,
+            newestYear = 2027,
+            search.filters,
+            persistentListOf("Action", "Drama", "Horror"),
+        )
     AniKansoPreview {
         LibraryScreen(
             state = PreviewPage.copy(type = type, search = bar, content = content),

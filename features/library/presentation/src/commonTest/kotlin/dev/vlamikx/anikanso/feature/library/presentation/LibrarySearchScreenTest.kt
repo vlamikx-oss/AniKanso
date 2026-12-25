@@ -4,10 +4,14 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
@@ -52,6 +56,7 @@ import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
 
 /** The Library's search. On the JVM it runs with the desktop renderer, offscreen. */
 @OptIn(ExperimentalTestApi::class)
@@ -137,6 +142,34 @@ class LibrarySearchScreenTest {
 
         onNodeWithText("Search your anime").assertIsDisplayed()
         assertEquals(LibrarySearchEvent.TextChanged(""), events.last())
+    }
+
+    /** Android keeps what was typed when it ends the app, and the search of the new ViewModel is another one. */
+    @Test
+    fun theFieldStartsEmptyAfterAndroidHasRestoredTheApp() = runComposeUiTest {
+        var state by mutableStateOf(page.copy(search = open()))
+        var registry by mutableStateOf(SaveableStateRegistry(restoredValues = null) { true })
+        var isRunning by mutableStateOf(true)
+        setContent {
+            if (isRunning) {
+                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { Library { state } }
+            }
+        }
+        onNodeWithTag(FIELD).performTextInput("title")
+        waitForIdle()
+        val saved = runOnIdle { registry.performSave() }
+        isRunning = false
+        waitForIdle()
+        registry = SaveableStateRegistry(saved) { true }
+        state = page
+        isRunning = true
+        waitForIdle()
+
+        state = page.copy(search = open().copy(openedAt = TestStart + 1.minutes))
+        waitForIdle()
+
+        onNodeWithText("Search your anime").assertIsDisplayed()
+        onNodeWithTag(FIELD).assertIsFocused()
     }
 
     @Test
@@ -247,7 +280,7 @@ class LibrarySearchScreenTest {
     }
 
     private fun open(filters: LibraryFilters = LibraryFilters()) =
-        LibrarySearchState(newestYear = 2027, filters, persistentListOf("Comedy", "Drama", "Horror"))
+        LibrarySearchState(TestStart, newestYear = 2027, filters, persistentListOf("Comedy", "Drama", "Horror"))
 
     private fun found(search: LibrarySearch, vararg items: LibraryItem) =
         LibraryContent.Found(search, persistentListOf(*items))
@@ -277,24 +310,27 @@ class LibrarySearchScreenTest {
     }
 
     private fun ComposeUiTest.show(text: TextFieldState? = null, state: () -> LibraryState) {
-        setContent {
-            val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-            DisposableEffect(dispatcher) {
-                dispatcher?.addInput(escape)
-                onDispose { dispatcher?.removeInput(escape) }
-            }
-            AniKansoTheme(colorSource = ColorSource.Vermilion) {
-                KeyboardShortcutRoot(actions = emptyMap()) {
-                    val onEvent = remember { { event: LibraryEvent -> events += event } }
-                    if (text == null) {
-                        LibraryScreen(state(), onEvent)
-                    } else {
-                        LibraryScreen(state(), onEvent, searchText = text)
-                    }
+        setContent { Library(text, state) }
+        waitForIdle()
+    }
+
+    @Composable
+    private fun Library(text: TextFieldState? = null, state: () -> LibraryState) {
+        val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+        DisposableEffect(dispatcher) {
+            dispatcher?.addInput(escape)
+            onDispose { dispatcher?.removeInput(escape) }
+        }
+        AniKansoTheme(colorSource = ColorSource.Vermilion) {
+            KeyboardShortcutRoot(actions = emptyMap()) {
+                val onEvent = remember { { event: LibraryEvent -> events += event } }
+                if (text == null) {
+                    LibraryScreen(state(), onEvent)
+                } else {
+                    LibraryScreen(state(), onEvent, searchText = text)
                 }
             }
         }
-        waitForIdle()
     }
 
     private companion object {

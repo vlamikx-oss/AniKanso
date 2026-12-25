@@ -105,11 +105,14 @@ class LibrarySearchTest {
     @Test
     fun theFiltersEachNarrowIt() = runSearchTest {
         store(
-            filtered(1, MediaListStatus.CURRENT, MediaFormat.TV, MediaStatus.RELEASING, 2020, "Action", "Drama"),
-            filtered(2, MediaListStatus.PAUSED, MediaFormat.MOVIE, MediaStatus.FINISHED, 2010, "Action"),
-            filtered(3, MediaListStatus.DROPPED, MediaFormat.OVA, MediaStatus.CANCELLED, 1999, "Drama", "Horror"),
+            withStatus(1, MediaListStatus.CURRENT)
+                .about(MediaFormat.TV, MediaStatus.RELEASING, 2020, listOf("Action", "Drama")),
+            withStatus(2, MediaListStatus.PAUSED)
+                .about(MediaFormat.MOVIE, MediaStatus.FINISHED, 2010, listOf("Action")),
+            withStatus(3, MediaListStatus.DROPPED)
+                .about(MediaFormat.OVA, MediaStatus.CANCELLED, 1999, listOf("Drama", "Horror")),
             // Nothing is known about it.
-            filtered(4, MediaListStatus.PLANNING, format = null, airing = null, year = null),
+            withStatus(4, MediaListStatus.PLANNING).about(format = null, airing = null, year = null, emptyList()),
         )
 
         val found = mapOf(
@@ -212,16 +215,11 @@ class LibrarySearchTest {
         return entry.copy(media = entry.media.copy(title = MediaTitle(romaji, english, native)), synonyms = synonyms)
     }
 
-    private fun filtered(
-        mediaId: Int,
-        status: MediaListStatus,
+    private fun RemoteLibraryEntry.about(
         format: MediaFormat?,
         airing: MediaStatus?,
         year: Int?,
-        vararg genres: String,
-    ): RemoteLibraryEntry {
-        val entry = withStatus(mediaId, status)
-        val media = entry.media.copy(format = format, status = airing, startYear = year, genres = genres.toList())
-        return entry.copy(media = media)
-    }
+        genres: List<String>,
+    ): RemoteLibraryEntry =
+        copy(media = media.copy(format = format, status = airing, startYear = year, genres = genres))
 }

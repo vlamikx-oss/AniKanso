@@ -109,10 +109,13 @@ private fun GuestLibrary(onEvent: (LibraryEvent) -> Unit, modifier: Modifier = M
     }
 }
 
-/** What is typed in the search of this [state]. Each search starts empty. */
+/**
+ * What is typed in the search of this [state]. Each search starts empty, also when Android has kept the text of one that
+ * was open as the app ended.
+ */
 @Composable
 private fun rememberSearchText(state: LibraryState): TextFieldState =
-    key((state as? LibraryState.Viewer)?.search != null) { rememberTextFieldState() }
+    key((state as? LibraryState.Viewer)?.search?.openedAt) { rememberTextFieldState() }
 
 /**
  * The switch or the search, the lapsed banner and the tabs stay in place over the rows. Pulling down or Ctrl+R starts a
@@ -133,7 +136,10 @@ private fun ViewerLibrary(
         topBar = {
             Column {
                 if (state.search != null && state.type != null) {
-                    LibrarySearchBar(state.type, state.search, searchText, onEvent)
+                    // So is what else it keeps, such as an open picker.
+                    key(state.search.openedAt) {
+                        LibrarySearchBar(state.type, state.search, searchText, onEvent)
+                    }
                 } else {
                     LibraryTopBar(state, onEvent)
                 }

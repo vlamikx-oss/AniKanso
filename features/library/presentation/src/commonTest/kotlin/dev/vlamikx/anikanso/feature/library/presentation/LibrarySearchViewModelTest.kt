@@ -34,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** The search over the Library. */
 @OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
@@ -55,7 +56,7 @@ class LibrarySearchViewModelTest {
 
         viewModel.send(LibrarySearchEvent.Opened)
 
-        val expected = LibrarySearchState(newestYear = 2027, genres = persistentListOf("Action", "Drama"))
+        val expected = LibrarySearchState(TestStart, newestYear = 2027, genres = persistentListOf("Action", "Drama"))
         assertEquals(expected, viewModel.page.search)
         assertIs<LibraryContent.Loaded>(viewModel.page.content)
 
@@ -137,6 +138,8 @@ class LibrarySearchViewModelTest {
 
         viewModel.send(LibrarySearchEvent.Opened)
 
+        // Another search, for a field that starts empty.
+        assertEquals(TestStart + 1.seconds, viewModel.page.search?.openedAt)
         assertEquals(LibraryFilters(), viewModel.page.search?.filters)
         assertIs<LibraryContent.Loaded>(viewModel.page.content)
     }
