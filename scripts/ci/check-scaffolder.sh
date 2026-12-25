@@ -9,7 +9,8 @@
 #
 #   scripts/ci/check-scaffolder.sh [Gradle arguments for ciCheck]
 #
-# The working tree isn't touched. KEEP=1 keeps the copy for a look afterwards.
+# The working tree isn't touched, but for crash reports of test JVMs in build/reports/crashes/.
+# KEEP=1 keeps the copy for a look afterwards.
 set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)

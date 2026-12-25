@@ -7,7 +7,8 @@
 #
 #   scripts/ci/selftest-rules.sh
 #
-# The working tree isn't touched. KEEP=1 keeps the copy and its build log for a look afterwards.
+# The working tree isn't touched, but for crash reports of test JVMs in build/reports/crashes/.
+# KEEP=1 keeps the copy and its build log for a look afterwards.
 set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)

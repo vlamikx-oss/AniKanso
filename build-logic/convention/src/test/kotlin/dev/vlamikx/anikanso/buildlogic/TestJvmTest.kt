@@ -24,7 +24,7 @@ class TestJvmTest {
         val output = run(CRASH).buildAndFail().output
 
         assertContains(output, "Execution failed for task ':test'")
-        assertContains(crashReport(reports), "Unsafe_PutLong")
+        assertContains(crashReport(reports), "SampleTest.test()")
     }
 
     @Test
@@ -33,7 +33,7 @@ class TestJvmTest {
 
         run(CRASH, "ANIKANSO_CRASH_REPORTS" to elsewhere.path).buildAndFail()
 
-        assertContains(crashReport(elsewhere), "Unsafe_PutLong")
+        assertContains(crashReport(elsewhere), "SampleTest.test()")
     }
 
     @Test
@@ -89,7 +89,7 @@ class TestJvmTest {
             .withProjectDir(project.root)
             .withPluginClasspath()
             .withEnvironment(System.getenv() - "CI" - "ANIKANSO_CRASH_REPORTS" + environment)
-            .withArguments("test", "--configuration-cache")
+            .withArguments("test", "--rerun", "--configuration-cache")
     }
 
     private fun file(path: String) = File(project.root, path).apply { parentFile.mkdirs() }

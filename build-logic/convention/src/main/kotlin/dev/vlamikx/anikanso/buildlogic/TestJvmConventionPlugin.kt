@@ -43,12 +43,15 @@ class TestJvmConventionPlugin : Plugin<Project> {
             jvmArgumentProviders += crashReport
             timeout.set(limit)
             usesService(killer)
-            doFirst(WatchTestJvm(crashReport, killer))
+            doFirst(PrepareTestJvm(crashReport, killer))
         }
     }
 }
 
-/** How long a test task may take on CI. The slowest takes under 4 minutes there, and the job has 60 (docs/CI.md). */
+/**
+ * How long a test task may take on CI. The slowest takes under 4 minutes there, and the job has 60 (docs/CI.md).
+ * `build-logic/convention/build.gradle.kts` has the same limit for its own tests.
+ */
 private val CI_TEST_LIMIT = Duration.ofMinutes(10)
 
 /** How long a JVM that was asked to end gets before it is killed. */
@@ -61,10 +64,8 @@ private const val CRASH_REPORTS_DIR = "build/reports/crashes"
  * Where the JVMs of the test task [taskPath] write their crash reports. The folder is no input of the task, so a
  * checkout elsewhere can reuse its result from the build cache.
  */
-private class CrashReport(
-    @get:Internal val folder: Provider<String>,
-    @get:Internal val taskPath: String,
-) : CommandLineArgumentProvider {
+private class CrashReport(@get:Internal val folder: Provider<String>, @get:Internal val taskPath: String) :
+    CommandLineArgumentProvider {
     /** The argument up to the process ID, which tells this task's JVMs from all others. */
     @get:Internal
     val argumentPrefix: String
@@ -77,10 +78,8 @@ private class CrashReport(
 }
 
 /** Makes the reports' folder, which a JVM doesn't, and has the task's JVMs killed when its timeout can't end them. */
-private class WatchTestJvm(
-    private val crashReport: CrashReport,
-    private val killer: Provider<TestJvmKiller>,
-) : Action<Task> {
+private class PrepareTestJvm(private val crashReport: CrashReport, private val killer: Provider<TestJvmKiller>) :
+    Action<Task> {
     override fun execute(task: Task) {
         File(crashReport.folder.get()).mkdirs()
         val timeout = task.timeout.orNull ?: return
@@ -94,7 +93,9 @@ private class WatchTestJvm(
  * limit. Where the system doesn't show a process's arguments, as on Windows, it finds none, but Gradle's own request
  * ends any process there.
  */
-abstract class TestJvmKiller : BuildService<BuildServiceParameters.None>, AutoCloseable {
+abstract class TestJvmKiller :
+    BuildService<BuildServiceParameters.None>,
+    AutoCloseable {
     private val timer = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "test JVM killer").apply { isDaemon = true }
     }
