@@ -4,23 +4,14 @@
 package dev.vlamikx.anikanso.app.shared
 
 import androidx.room3.useReaderConnection
-import dev.vlamikx.anikanso.core.common.AppDirs
-import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
-import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import java.nio.file.Path
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.createTempDirectory
-import kotlin.io.path.deleteRecursively
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -31,43 +22,33 @@ import kotlin.test.assertTrue
 /** A logout of the Offline sample's Viewer through the app's own dependency graph (ADR-0069), on real Room. */
 class SampleLogOutTest {
 
-    private val folder: Path = createTempDirectory("anikanso-sample-logout")
+    @Test
+    fun `a logout deletes all that a Sync, an edit and Profile stored, and the next login starts anew`() =
+        runSampleTest { graph ->
+            graph.backgroundWork.start(graph.scope)
+            graph.recordedJob.calls.first { it == listOf("start") }
+            graph.syncRunner.syncNow()
+            val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows.first()
+            graph.libraryEntryActions.incrementProgress(row.media.id)
+            graph.profileRepository.stats().filterIsInstance<Cached.Content<*>>().first()
+            for (table in ViewersTables) assertTrue(graph.database.rowsIn(table) > 0, "$table has nothing to delete")
 
-    @AfterTest
-    @OptIn(ExperimentalPathApi::class)
-    fun deleteFolder() {
-        folder.deleteRecursively()
-    }
+            graph.loginRepository.logOut()
+
+            assertEquals(SessionState.Guest, graph.session.state.value)
+            assertContains(graph.recordedJob.calls.value, "stop")
+            for (table in ViewersTables) assertEquals(0, graph.database.rowsIn(table), table)
+            assertNull(graph.libraryOutbox.pending.first())
+            assertNull(graph.syncRunner.syncNow(), "a Guest has nothing to sync")
+
+            graph.loginRepository.resume()
+
+            assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
+            assertNotNull(graph.database.viewerDao().id())
+        }
 
     @Test
-    fun `a logout deletes all that a Sync, an edit and Profile stored, and the next login starts anew`() = runTest {
-        val graph = sampleGraph()
-        graph.backgroundWork.start(backgroundScope)
-        graph.recordedJob.calls.first { it == listOf("start") }
-        graph.syncRunner.syncNow()
-        val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows.first()
-        graph.libraryEntryActions.incrementProgress(row.media.id)
-        graph.profileRepository.stats().filterIsInstance<Cached.Content<*>>().first()
-        for (table in ViewersTables) assertTrue(graph.database.rowsIn(table) > 0, "$table has nothing to delete")
-
-        graph.loginRepository.logOut()
-
-        assertEquals(SessionState.Guest, graph.session.state.value)
-        assertContains(graph.recordedJob.calls.value, "stop")
-        for (table in ViewersTables) assertEquals(0, graph.database.rowsIn(table), table)
-        assertNull(graph.libraryOutbox.pending.first())
-        assertNull(graph.syncRunner.syncNow(), "a Guest has nothing to sync")
-
-        graph.loginRepository.resume()
-
-        assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
-        assertNotNull(graph.database.viewerDao().id())
-        graph.database.close()
-    }
-
-    @Test
-    fun `a logout during a Sync leaves nothing behind`() = runTest {
-        val graph = sampleGraph()
+    fun `a logout during a Sync leaves nothing behind`() = runSampleTest { graph ->
         val sync = async { graph.syncRunner.syncNow() }
         // The Library comes after it, which takes the longest.
         graph.database.viewerDao().viewer().first { it != null }
@@ -76,19 +57,7 @@ class SampleLogOutTest {
 
         sync.await()
         for (table in ViewersTables) assertEquals(0, graph.database.rowsIn(table), table)
-        graph.database.close()
     }
-
-    private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
-        AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-        BuildInfo(
-            debug = false,
-            offlineSample = true,
-            aniListClientId = "1",
-            versionName = "0.1.0",
-            versionCode = 1000,
-        ),
-    )
 }
 
 /** Every table that a logout empties, but the paged lists: nothing here opens one. */
