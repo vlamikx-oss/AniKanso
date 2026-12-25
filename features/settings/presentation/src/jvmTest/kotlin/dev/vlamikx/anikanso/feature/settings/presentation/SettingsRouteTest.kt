@@ -19,22 +19,27 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.ui.AppMessage
+import dev.vlamikx.anikanso.core.ui.load
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** What the desktop does with the version. Android confirms a copy itself. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class SettingsRouteTest {
 
     private val clipboard = FakeClipboard()
+    private val messages = mutableListOf<AppMessage>()
 
     @Test
     fun aTapOnTheVersionCopiesItAndSaysSo() = runComposeUiTest {
         clickVersion()
 
-        waitUntilExactlyOneExists(hasText("Version copied"))
+        waitUntil { messages.isNotEmpty() }
+        assertEquals("Version copied", messages.single().text.load())
         val copied = clipboard.entry?.nativeClipEntry as Transferable
         assertEquals("1.2.0 (1002000)", copied.getTransferData(DataFlavor.stringFlavor))
     }
@@ -46,7 +51,7 @@ class SettingsRouteTest {
 
         waitUntil { clipboard.asked }
         waitForIdle()
-        onNodeWithText("Version copied").assertDoesNotExist()
+        assertTrue(messages.isEmpty())
         onNodeWithText("Version").assertExists()
     }
 
@@ -55,7 +60,7 @@ class SettingsRouteTest {
         setContent {
             CompositionLocalProvider(LocalClipboard provides clipboard) {
                 AniKansoTheme(colorSource = ColorSource.Vermilion) {
-                    SettingsRoute(onBack = {}, onLogIn = {}, viewModel = viewModel)
+                    SettingsRoute({ messages += it }, onBack = {}, onLogIn = {}, viewModel = viewModel)
                 }
             }
         }

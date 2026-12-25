@@ -57,7 +57,6 @@ internal fun ChartScreen(
     state: ChartState,
     onEvent: (ChartEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHost: @Composable () -> Unit = {},
 ) {
     // With no titles the screen itself says that it loads, or why it can't, so there is no refresh to follow.
     val refresh = { if (titles.itemCount > 0) onEvent(ChartEvent.Refresh) else titles.refresh() }
@@ -70,7 +69,6 @@ internal fun ChartScreen(
                 navigationIcon = { BackButton(onClick = { onEvent(ChartEvent.BackClicked) }) },
             )
         },
-        snackbarHost = snackbarHost,
     ) { contentPadding ->
         RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
             // Drawn in the wrong layout first, the list would jump.

@@ -7,6 +7,7 @@ import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
+import dev.vlamikx.anikanso.feature.library.api.SetAside
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,15 @@ class FakeLibraryOutbox : LibraryOutbox {
 
     /** Whether someone waited for it, for every flush so far, the oldest first. */
     val flushes: List<Boolean> get() = recorded.toList()
+
+    private val recordedBack = mutableListOf<SetAside>()
+
+    /** What was to be brought back so far, the oldest first. */
+    val broughtBack: List<SetAside> get() = recordedBack.toList()
+
+    override suspend fun bringBack(what: SetAside) {
+        recordedBack += what
+    }
 
     override suspend fun flush(someoneWaits: Boolean): FlushOutcome {
         recorded += someoneWaits

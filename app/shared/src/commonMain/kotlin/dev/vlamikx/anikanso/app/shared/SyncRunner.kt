@@ -14,6 +14,9 @@ import dev.vlamikx.anikanso.core.common.SyncStep
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.common.toSyncOutcome
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.ui.AppMessages
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -57,6 +60,7 @@ enum class SyncTrigger {
 class SyncRunner(
     steps: Set<SyncStep>,
     private val session: Session,
+    private val messages: AppMessages,
     private val clock: Clock,
     dispatchers: DispatcherProvider,
 ) : Sync {
@@ -116,6 +120,7 @@ class SyncRunner(
                     followUp = null
                 }
             }
+            if (SyncTrigger.Person in booking.triggers) outcome?.toFailure()?.let(::tell)
             booking.outcome.complete(outcome)
             booking = next
         }
@@ -179,10 +184,25 @@ class SyncRunner(
         else -> SyncStatus(running, lastOutcome = outcome, lastFinishedAt = clock.now())
     }
 
+    /** Every other Sync fails silently, and the next trigger tries again. */
+    private fun tell(failure: LoadFailure) = messages.post(syncFailedMessage(failure) { scope.launch { syncNow() } })
+
     /** One Sync, running or about to, for everyone who waits for its [outcome]. */
     private class Booking(trigger: SyncTrigger) {
         val triggers = mutableSetOf(trigger)
         val outcome = CompletableDeferred<SyncOutcome?>()
+    }
+}
+
+/** Why it failed, or null when there is nothing to say: a refused token has the lapsed banner for that. */
+private fun SyncOutcome.toFailure(): LoadFailure? = when (this) {
+    SyncOutcome.Done, SyncOutcome.TokenRefused -> null
+
+    is SyncOutcome.Rejected -> LoadFailure.Other
+
+    is SyncOutcome.TemporaryFailure -> when (reason) {
+        SyncOutcome.TemporaryFailure.Reason.Offline -> LoadFailure.Offline
+        SyncOutcome.TemporaryFailure.Reason.NotAnswering -> LoadFailure.NotAnswering
     }
 }
 

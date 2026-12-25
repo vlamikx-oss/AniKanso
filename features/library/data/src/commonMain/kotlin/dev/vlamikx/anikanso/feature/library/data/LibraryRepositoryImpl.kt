@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
@@ -37,6 +38,9 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
     LibraryRepository {
 
     private val library = database.libraryDao()
+
+    override val titleLanguage: Flow<TitleLanguage> =
+        database.viewerDao().optionValues().map { it.titleLanguage }.distinctUntilChanged()
 
     /** It reads the entries only once there was a full fetch, so an empty page always means an empty Library. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
