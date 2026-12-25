@@ -48,7 +48,7 @@ internal class LibraryOutboxImpl(
     database: AppDatabase,
     private val sender: OutboxSender,
     private val setAside: SetAsideEdits,
-    removals: UndoableRemovals,
+    private val removals: UndoableRemovals,
     private val pendingEdits: PendingEditStore,
     dispatchers: DispatcherProvider,
 ) : LibraryOutbox,
@@ -63,6 +63,8 @@ internal class LibraryOutboxImpl(
             if (oldest == null || last == null) null else PendingEdits(waiting.count, oldest, last)
         }
         .distinctUntilChanged()
+
+    override fun settleRemovals() = removals.settleAll()
 
     private val mutableEvents = MutableSharedFlow<OutboxEvent>(
         // Whoever tells the Viewer never holds up a flush.

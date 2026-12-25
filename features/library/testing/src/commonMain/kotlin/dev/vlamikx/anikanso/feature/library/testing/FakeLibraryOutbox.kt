@@ -18,6 +18,9 @@ class FakeLibraryOutbox : LibraryOutbox {
 
     override val pending = MutableStateFlow<PendingEdits?>(null)
 
+    /** What can still be undone. [settleRemovals] makes it [pending]. */
+    var undoable: PendingEdits? = null
+
     override val events = MutableSharedFlow<OutboxEvent>()
 
     /** How every flush ends. */
@@ -35,6 +38,11 @@ class FakeLibraryOutbox : LibraryOutbox {
 
     /** What was to be brought back so far, the oldest first. */
     val broughtBack: List<SetAside> get() = recordedBack.toList()
+
+    override fun settleRemovals() {
+        undoable?.let { pending.value = it }
+        undoable = null
+    }
 
     override suspend fun bringBack(what: SetAside) {
         recordedBack += what

@@ -4,12 +4,16 @@
 package dev.vlamikx.anikanso.feature.library.api
 
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Changes the Viewer's Library from any Feature. A change is on the device at once, as part of the entry's Pending edit,
  * so it works offline and with a lapsed Session.
  */
 interface LibraryEntryActions {
+
+    /** The media whose removal [undoRemove] can still undo, now and each time that changes. */
+    val undoable: Flow<Set<Int>>
 
     /** Counts one more episode or chapter of the media [mediaId], by the Library's rules, and says what came of it. */
     suspend fun incrementProgress(mediaId: Int): IncrementResult

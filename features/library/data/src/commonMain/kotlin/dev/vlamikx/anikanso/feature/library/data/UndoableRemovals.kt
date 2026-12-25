@@ -43,6 +43,8 @@ internal class UndoableRemovals {
     }
 
     fun settle(mediaId: Int) = held.update { it - mediaId }
+
+    fun settleAll() = held.update { emptyMap() }
 }
 
 /** An entry that the Viewer [viewerId] removed, as it was stored, with the [edits] that waited to be sent. */

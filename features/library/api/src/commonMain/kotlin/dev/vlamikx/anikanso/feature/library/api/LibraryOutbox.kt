@@ -15,6 +15,12 @@ interface LibraryOutbox {
      */
     val pending: Flow<PendingEdits?>
 
+    /**
+     * Ends every offer to undo a removal, so that those removals count as [pending] and are sent. For whoever is about to
+     * ask what becomes of the changes that wait.
+     */
+    fun settleRemovals()
+
     /** What became of an edit that the Viewer should hear of. An event that nobody collects is lost. */
     val events: Flow<OutboxEvent>
 
