@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import java.time.Duration
+
 plugins {
     `kotlin-dsl`
 }
@@ -34,6 +36,12 @@ dependencies {
 
 tasks.test {
     useJUnit()
+    // As TestJvmConventionPlugin does for every other module: this build can't apply its own plugins.
+    val crashReports = providers.environmentVariable("ANIKANSO_CRASH_REPORTS")
+        .orElse(layout.settingsDirectory.dir("../build/reports/crashes").asFile.path)
+    jvmArgumentProviders += CrashReportArguments(crashReports)
+    timeout = providers.environmentVariable("CI").filter(String::toBoolean).map { Duration.ofMinutes(10) }
+    doFirst { File(crashReports.get()).mkdirs() }
     // The throwaway projects of the TestKit builds read the real catalog, as the root project does.
     val catalog = layout.settingsDirectory.file("../gradle/libs.versions.toml").asFile
     inputs.file(catalog).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)
@@ -47,6 +55,12 @@ tasks.test {
     inputs.files(repository.dir("scripts/ci").asFileTree, repository.file(".maestro/smoke.yaml"))
         .withPropertyName("ciScripts").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("anikanso.ciScripts", repository.dir("scripts/ci").asFile.absolutePath)
+}
+
+/** Where a crashed test JVM writes its report. No input, so a checkout elsewhere can reuse the tests' result. */
+class CrashReportArguments(@get:Internal val folder: Provider<String>) : CommandLineArgumentProvider {
+    override fun asArguments() =
+        listOf("-XX:ErrorFile=${folder.get()}/hs_err_build-logic.test_%p.log", "-XX:-CreateCoredumpOnCrash")
 }
 
 gradlePlugin {
@@ -76,6 +90,7 @@ gradlePlugin {
         convention("anikanso.desktop.keyring", "DesktopKeyringConventionPlugin")
         convention("anikanso.bugreport.form", "BugReportFormConventionPlugin")
         convention("anikanso.quality", "QualityConventionPlugin")
+        convention("anikanso.test.jvm", "TestJvmConventionPlugin")
         convention("anikanso.architecture.tests", "ArchitectureTestsConventionPlugin")
     }
 }
