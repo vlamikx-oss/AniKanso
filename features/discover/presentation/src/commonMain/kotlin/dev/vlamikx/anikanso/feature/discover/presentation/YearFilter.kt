@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusProperties
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -44,6 +46,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.feature.discover.domain.OLDEST_SEASON_YEAR
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_year
@@ -76,24 +79,17 @@ internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?,
 
 @Composable
 private fun YearLists(first: Int?, last: Int?, newest: Int, onPick: (first: Int?, last: Int?) -> Unit) {
-    val focusManager = LocalFocusManager.current
+    val years = remember(newest) { listOf(null) + (newest downTo OLDEST_SEASON_YEAR) }
     Row(
         // A menu has up and down only.
-        modifier = Modifier.onKeyEvent { event ->
-            when {
-                event.type != KeyEventType.KeyDown -> false
-                event.key == Key.DirectionRight -> focusManager.moveFocus(FocusDirection.Right)
-                event.key == Key.DirectionLeft -> focusManager.moveFocus(FocusDirection.Left)
-                else -> false
-            }
-        },
+        modifier = Modifier.movesFocus(LeftAndRight),
     ) {
-        YearList(stringResource(Res.string.year_from), first, newest) { picked ->
-            onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_YEAR))
-        }
-        YearList(stringResource(Res.string.year_to), last, newest) { picked ->
+        YearList(stringResource(Res.string.year_from), years, first, onPick = { picked ->
+            onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_SEASON_YEAR))
+        })
+        YearList(stringResource(Res.string.year_to), years, last, onPick = { picked ->
             onPick(first?.coerceAtMost(picked ?: newest), picked)
-        }
+        })
     }
 }
 
@@ -109,21 +105,34 @@ private fun yearsText(from: Int?, to: Int?): String? = when {
     else -> null
 }
 
-/** Every year, the [newest] first, below one that stands for any. It opens where the [picked] one is. */
+/** Moves the focus in the direction of a pressed arrow, for the [arrows] that nothing else around does it for. */
 @Composable
-private fun YearList(name: String, picked: Int?, newest: Int, onPick: (Int?) -> Unit) {
-    val years = remember(newest) { listOf(null) + (newest downTo OLDEST_YEAR) }
+internal fun Modifier.movesFocus(arrows: Map<Key, FocusDirection>): Modifier {
+    val focusManager = LocalFocusManager.current
+    return onKeyEvent { event ->
+        val direction = arrows[event.key].takeIf { event.type == KeyEventType.KeyDown }
+        direction != null && focusManager.moveFocus(direction)
+    }
+}
+
+internal val LeftAndRight = mapOf(Key.DirectionLeft to FocusDirection.Left, Key.DirectionRight to FocusDirection.Right)
+
+/**
+ * The [years] in a list called [name], where null stands for any. It opens where the [picked] one is.
+ * [rowFocus] says where the focus goes from each.
+ */
+@Composable
+internal fun YearList(
+    name: String,
+    years: List<Int?>,
+    picked: Int?,
+    onPick: (Int?) -> Unit,
+    rowFocus: FocusProperties.() -> Unit = {},
+) {
     // A little above it, so that it shows that there are newer ones.
     val opened = rememberLazyListState((years.indexOf(picked) - 1).coerceAtLeast(0))
     Column {
-        Text(
-            text = name,
-            modifier = Modifier
-                .padding(horizontal = AniKansoTheme.spacing.medium, vertical = AniKansoTheme.spacing.small)
-                .semantics { heading() },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelLarge,
-        )
+        ListHeading(name)
         LazyColumn(
             // A menu measures its content before it is laid out, which a lazy list allows only at a fixed size.
             modifier = Modifier.size(YearListWidth, YearListHeight).selectableGroup()
@@ -131,16 +140,35 @@ private fun YearList(name: String, picked: Int?, newest: Int, onPick: (Int?) -> 
             state = opened,
         ) {
             items(years) { year ->
-                YearRow(year?.toString() ?: stringResource(Res.string.any), year == picked, onClick = { onPick(year) })
+                ChoiceRow(
+                    text = year?.toString() ?: stringResource(Res.string.any),
+                    picked = year == picked,
+                    onClick = { onPick(year) },
+                    modifier = Modifier.focusProperties(rowFocus),
+                )
             }
         }
     }
 }
 
+/** The name of a list of choices, above it. */
 @Composable
-private fun YearRow(text: String, picked: Boolean, onClick: () -> Unit) {
-    Row(
+internal fun ListHeading(text: String) {
+    Text(
+        text = text,
         modifier = Modifier
+            .padding(horizontal = AniKansoTheme.spacing.medium, vertical = AniKansoTheme.spacing.small)
+            .semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.labelLarge,
+    )
+}
+
+/** One choice of a list, with a check on the [picked] one. */
+@Composable
+internal fun ChoiceRow(text: String, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .selectable(selected = picked, onClick = onClick, role = Role.RadioButton)
@@ -153,9 +181,6 @@ private fun YearRow(text: String, picked: Boolean, onClick: () -> Unit) {
         }
     }
 }
-
-/** Hardly anything is older, and "Any" as the first year has that too. */
-private const val OLDEST_YEAR = 1940
 
 private val YearListWidth = 136.dp
 
