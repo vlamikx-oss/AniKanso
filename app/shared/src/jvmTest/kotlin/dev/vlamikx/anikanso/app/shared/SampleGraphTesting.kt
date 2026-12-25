@@ -69,9 +69,13 @@ internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSa
 @OptIn(ExperimentalPathApi::class, ExperimentalCoroutinesApi::class)
 private inline fun withSampleGraph(block: (SampleGraph) -> Unit) {
     val folder = createTempDirectory("anikanso-sample")
-    val screens = RecordingMainDispatcher(Dispatchers.Main.immediate)
-    Dispatchers.setMain(screens)
-    try {
+    val main = RecordingMainDispatcher(Dispatchers.Main.immediate)
+    Dispatchers.setMain(main)
+    val cleanUp = AutoCloseable {
+        Dispatchers.resetMain()
+        folder.deleteRecursively()
+    }
+    cleanUp.use {
         val graph = createGraphFactory<SampleGraph.Factory>().create(
             AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
             BuildInfo(
@@ -83,35 +87,33 @@ private inline fun withSampleGraph(block: (SampleGraph) -> Unit) {
             ),
             CoroutineScope(SupervisorJob() + DefaultDispatcherProvider.default),
         )
-        AutoCloseable { graph.stopAndClose(screens.jobs) }.use { block(graph) }
-    } finally {
-        Dispatchers.resetMain()
-        folder.deleteRecursively()
+        AutoCloseable { graph.stopAndClose(main.jobs) }.use { block(graph) }
     }
 }
 
 /**
- * Ends all that the graph does and the [screenJobs], waits for them, and only then closes the database. Room doesn't wait
+ * Ends all that the graph does and the [mainJobs], waits for them, and only then closes the database. Room doesn't wait
  * for a query: it frees the connection under it, which can crash the whole test process. Fails if that takes longer than
  * [limit], and leaves the database open then.
  */
-internal fun SampleGraph.stopAndClose(screenJobs: Collection<Job> = emptyList(), limit: Duration = 10.seconds) =
+internal fun SampleGraph.stopAndClose(mainJobs: Collection<Job> = emptyList(), limit: Duration = 10.seconds) =
     runBlocking {
         // Not a child of this: one that hangs would hold up the failure too.
         val stopping = CoroutineScope(DefaultDispatcherProvider.default).async {
-            screenJobs.endAll()
-            // First what starts other work, then that work, as a logout does.
+            mainJobs.endAll()
+            // First what starts other work. A Sync flushes the Outbox, whose flush would go on without it.
             scope.coroutineContext.job.cancelAndJoin()
             viewerWork.forEach { it.stopScheduled() }
+            syncRunner.cancelRunning()
             viewerWork.forEach { it.cancelRunning() }
             // The database is in memory and has a single connection: whoever gets it knows that no query runs.
             database.useWriterConnection { }
+            database.close()
         }
         if (withTimeoutOrNull(limit) { stopping.await() } == null) {
             stopping.cancel()
             throw AssertionError("The graph was still at work after $limit, so its database wasn't closed.")
         }
-        database.close()
     }
 
 /** Cancels these jobs and waits for them, and so for those that they add meanwhile. */
