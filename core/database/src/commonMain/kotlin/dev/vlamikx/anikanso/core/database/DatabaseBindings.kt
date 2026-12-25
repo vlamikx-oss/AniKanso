@@ -43,7 +43,8 @@ object DatabaseBindings {
 
 /**
  * An empty database that lives in memory and is gone once closed. The offline sample runs on one, and so does a
- * repository test, which then runs against the real queries. A test closes it at its end.
+ * repository test, which then runs against the real queries. A test closes it at its end, once no query can run any more:
+ * Room frees the connection under one that does, which can crash the process.
  */
 fun inMemoryAppDatabase(dispatchers: DispatcherProvider): AppDatabase =
     Room.inMemoryDatabaseBuilder(AppDatabaseConstructor::initialize).buildAppDatabase(dispatchers)

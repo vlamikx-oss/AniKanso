@@ -60,7 +60,7 @@ internal fun runSampleTest(test: suspend TestScope.(SampleGraph) -> Unit): TestR
     withSampleGraph { test(it) }
 }
 
-/** As [runSampleTest], for a test that shows the app. Its screens are gone before the graph is closed. */
+/** As [runSampleTest], for a test that shows the app. The ViewModels of its screens end before the database closes. */
 @OptIn(ExperimentalTestApi::class)
 internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSampleGraph { graph ->
     runComposeUiTest { test(graph) }
