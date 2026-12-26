@@ -28,6 +28,10 @@ class LoginScreenshotTest : ScreenshotTest() {
     @Test
     fun failed() = captureFormFactors("LoginScreen_Failed") { LoginFailedPreview() }
 
+    /** What the login's dialog has in it. The dialog itself is a window of its own, which no golden has. */
+    @Test
+    fun differentViewer() = captureFormFactors("LoginScreen_DifferentViewer") { DifferentViewerPreview() }
+
     @Test
     fun desktopSteps() = captureFormFactors("TokenLoginScreen_Steps") { TokenLoginPreview() }
 

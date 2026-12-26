@@ -128,8 +128,9 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
         val entries = EntryRepositoryImpl(database, remote, edits, dispatchers)
         val sent = SentEditStore(database, store, pendingEdits, removals, clock)
         val sender = OutboxSender(remote, sent, remote.serverClock)
+        val setAside = SetAsideEdits(database, pendingEdits, clock)
         val outbox =
-            LibraryOutboxImpl(database, sender, SetAsideEdits(database, pendingEdits, clock), removals, dispatchers)
+            LibraryOutboxImpl(database, sender, setAside, removals, pendingEdits, dispatchers)
         StepTest(step, remote, database, Editing(pendingEdits, actions, entries), outbox).test()
     } finally {
         database.close()

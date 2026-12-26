@@ -14,7 +14,9 @@ query MediaSearch(
   $startsAfter: FuzzyDateInt
   $startsBefore: FuzzyDateInt
   $genres: [String!]
+  $excludedGenres: [String!]
   $tags: [String!]
+  $excludedTags: [String!]
   $country: CountryCode
   $isAdult: Boolean
 ) {
@@ -31,7 +33,9 @@ query MediaSearch(
       startDate_greater: $startsAfter
       startDate_lesser: $startsBefore
       genre_in: $genres
+      genre_not_in: $excludedGenres
       tag_in: $tags
+      tag_not_in: $excludedTags
       countryOfOrigin: $country
       isAdult: $isAdult
     ) {

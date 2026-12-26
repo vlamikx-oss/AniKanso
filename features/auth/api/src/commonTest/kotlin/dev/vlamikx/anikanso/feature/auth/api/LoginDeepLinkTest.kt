@@ -12,12 +12,14 @@ class LoginDeepLinkTest {
     private val codec = DeepLinkCodec(setOf(AuthNavKeySerializers.provideSerializers()))
 
     @Test
-    fun theKeyEncodesToItsPublishedPath() {
+    fun eachKeyEncodesToItsPublishedPath() {
         assertEquals("/login", codec.encode(LoginKey))
+        assertEquals("/logout", codec.encode(LogOutKey))
     }
 
     @Test
-    fun thePathDecodesToTheKey() {
+    fun eachPathDecodesToItsKey() {
         assertEquals(LoginKey, codec.decode("/login"))
+        assertEquals(LogOutKey, codec.decode("/logout"))
     }
 }

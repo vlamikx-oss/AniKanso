@@ -11,4 +11,26 @@
     <string name="filter_with_value">%1$s: %2$s</string>
     <string name="clear_filters_short">Zurücksetzen</string>
     <string name="clear_filters">Filter zurücksetzen</string>
+    <string name="picker_genres_and_tags">Genres &amp; Tags</string>
+    <string name="picker_genres">Genres</string>
+    <string name="picker_tags">Tags</string>
+    <string name="picker_filter_genres">Genres filtern</string>
+    <string name="picker_filter_tags">Tags filtern</string>
+    <string name="picker_hint">Tippen: einschließen → ausschließen → aus</string>
+    <string name="picker_include">einschließen</string>
+    <string name="picker_exclude">ausschließen</string>
+    <string name="picker_turn_off">ausschalten</string>
+    <string name="picker_included">Eingeschlossen</string>
+    <string name="picker_excluded">Ausgeschlossen</string>
+    <string name="picker_no_matches">Keine Treffer</string>
+    <string name="picker_done">Fertig</string>
+    <string name="filter_values_joined">%1$s, %2$s</string>
+    <string name="filter_excluded">−%1$s</string>
+    <string name="filter_year">Jahr</string>
+    <string name="year_from">Von</string>
+    <string name="year_to">Bis</string>
+    <string name="year_since">Ab %1$d</string>
+    <string name="year_until">Bis %1$d</string>
+    <string name="year_range">%1$d–%2$d</string>
+    <string name="any">Alle</string>
 </resources>

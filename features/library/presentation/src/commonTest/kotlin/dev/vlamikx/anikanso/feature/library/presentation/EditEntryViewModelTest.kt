@@ -33,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
 class EditEntryViewModelTest {
@@ -171,6 +172,18 @@ class EditEntryViewModelTest {
         assertEquals(emptyList(), actions.removals.filterIsInstance<Removal.Settled>())
         newer.onDismiss()
         assertEquals(listOf(Removal.Settled(1)), actions.removals.filterIsInstance<Removal.Settled>())
+    }
+
+    @Test
+    fun theMessageGoesOnceTheRemovalIsSettledElsewhere() = runViewModelTest {
+        openViewModel().onEvent(EditEntryEvent.RemoveClicked)
+        runCurrent()
+        val owner = checkNotNull(posted.single().owner)
+        assertTrue(owner.isActive)
+
+        actions.settleRemove(1)
+        runCurrent()
+        assertTrue(owner.isCompleted)
     }
 
     @Test

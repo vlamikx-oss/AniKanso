@@ -14,6 +14,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySelection
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySettings
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
@@ -47,6 +48,35 @@ internal class FakeLibraryRepository : LibraryRepository {
                 )
             }
         }
+
+    /** Looks for the whole query in the romaji title, and at the statuses and the genres of the filters only. */
+    override fun search(
+        type: MediaType,
+        search: LibrarySearch,
+        sort: LibrarySort,
+        held: List<Int>?,
+    ): Flow<LibraryPage?> = rows.map { all ->
+        all?.filter { it.media.type == type }?.let { ofType ->
+            LibraryPage(
+                tabs = emptyList(),
+                selected = null,
+                rows = held?.mapNotNull { id -> ofType.firstOrNull { it.media.id == id } }
+                    ?: ofType.filter { it.matches(search) }.sortedFor(sort),
+                titleLanguage = TitleLanguage.ENGLISH,
+                scoreFormat = ScoreFormat.POINT_5,
+            )
+        }
+    }
+
+    override fun genres(type: MediaType): Flow<List<String>> = rows.map { all ->
+        all.orEmpty().filter { it.media.type == type }.flatMap { it.media.genres }.distinct().sorted()
+    }
+
+    private fun LibraryRow.matches(search: LibrarySearch): Boolean {
+        val (query, filters) = search
+        return query in media.title.romaji.orEmpty() &&
+            (filters.statuses.isEmpty() || status in filters.statuses) && media.genres.containsAll(filters.genres)
+    }
 
     /** Sorted by score only, the highest first, and otherwise as they are. Reversing works for each. */
     private fun List<LibraryRow>.sortedFor(sort: LibrarySort): List<LibraryRow> {

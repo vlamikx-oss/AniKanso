@@ -52,9 +52,10 @@ fun StandardItem(
     modifier: Modifier = Modifier,
     onPlusOne: (() -> Unit)? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
 ) {
     ItemCard(modifier) {
-        ClickableSurface(onClick, contextMenu = contextMenu) {
+        ClickableSurface(onClick, contextMenu = contextMenu, longPress = longPress) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(ItemGap),
                 horizontalArrangement = Arrangement.spacedBy(ItemGap),

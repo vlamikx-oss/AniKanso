@@ -4,9 +4,9 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,11 +32,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -45,11 +48,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.LabeledAction
@@ -80,6 +82,7 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.ent
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.open_settings
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.remove
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /** What is in the sheet of one title: its entry to edit, or the statuses to add it with. The sheet itself is around it. */
@@ -173,27 +176,51 @@ private fun HeaderLayout(cover: @Composable () -> Unit, words: @Composable Colum
     }
 }
 
-/** The statuses as icons, in the order of the Library's tabs. The one it has shows its word, the others on a hint. */
+/**
+ * The statuses as icons on one line, in the order of the Library's tabs. The one it has shows its word beside its icon.
+ * Where the longest word wouldn't fit there, the word is under the icons, whichever status it is, so that a pick never
+ * changes the layout. The others show theirs on a hint.
+ */
 @Composable
 private fun StatusRow(type: MediaType, selected: MediaListStatus, onPick: (MediaListStatus) -> Unit) {
-    // On a narrow window or with large text, the last ones move to a second line.
-    FlowRow(
+    val words = StatusOrder.associateWith { stringResource(it.label(type)) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    val longestWord = remember(words, measurer, style, density) {
+        with(density) { words.values.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() }
+    }
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = AniKansoTheme.spacing.medium)
-            .padding(top = AniKansoTheme.spacing.medium)
-            .selectableGroup(),
-        horizontalArrangement = SpreadOnOneLine,
-        itemVerticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = AniKansoTheme.spacing.small)
+            .padding(top = AniKansoTheme.spacing.medium),
     ) {
-        for (status in StatusOrder) {
-            StatusOption(status, stringResource(status.label(type)), status == selected, onClick = { onPick(status) })
+        val others = LocalMinimumInteractiveComponentSize.current * (StatusOrder.size - 1)
+        val besideIcon = longestWord + SelectedIconWidth + others <= maxWidth
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for ((status, word) in words) {
+                    StatusOption(status, word, status == selected, showsWord = besideIcon, onClick = { onPick(status) })
+                }
+            }
+            if (!besideIcon) WordUnderIcon(words.getValue(selected), StatusOrder.indexOf(selected))
         }
     }
 }
 
 @Composable
-private fun StatusOption(status: MediaListStatus, word: String, selected: Boolean, onClick: () -> Unit) {
+private fun StatusOption(
+    status: MediaListStatus,
+    word: String,
+    selected: Boolean,
+    showsWord: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     ControlHint(word) { label ->
         Surface(
@@ -205,19 +232,46 @@ private fun StatusOption(status: MediaListStatus, word: String, selected: Boolea
             contentColor = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
         ) {
             Row(
-                modifier = Modifier
-                    .heightIn(min = OptionHeight)
-                    .padding(horizontal = if (selected) SelectedPadding else AniKansoTheme.spacing.small),
-                horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
+                modifier = Modifier.heightIn(min = OptionHeight).padding(horizontal = AniKansoTheme.spacing.small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(status.icon.painter(filled = selected), contentDescription = null)
-                if (selected) {
-                    Text(word, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+                if (selected && showsWord) {
+                    Text(
+                        text = word,
+                        modifier = Modifier.padding(start = WordStart, end = WordEnd).clearAndSetSemantics {},
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             }
         }
     }
+}
+
+/** The [word] of the icon at [index] centred under it, or as close to that as the sheet's edges let it. */
+@Composable
+private fun WordUnderIcon(word: String, index: Int) {
+    val iconSpace = LocalMinimumInteractiveComponentSize.current
+    Text(
+        text = word,
+        modifier = Modifier
+            // The icon's own label says it already.
+            .clearAndSetSemantics {}
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val text = measurable.measure(constraints.copy(minWidth = 0))
+                val width = constraints.maxWidth
+                val space = iconSpace.toPx()
+                val centre = space / 2 + index * (width - space) / (StatusOrder.size - 1)
+                val edge = WordEdge.roundToPx().coerceAtMost((width - text.width) / 2)
+                val x = (centre - text.width / 2f).roundToInt().coerceIn(edge, width - text.width - edge)
+                layout(width, text.height) { text.placeRelative(x, 0) }
+            },
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.labelLarge,
+    )
 }
 
 @Composable
@@ -315,23 +369,17 @@ private fun Loading() {
     }
 }
 
-/** Spreads all the statuses over the width when they fit on one line. On two, they follow each other. */
-private val SpreadOnOneLine = object : Arrangement.Horizontal {
-    override fun Density.arrange(
-        totalSize: Int,
-        sizes: IntArray,
-        layoutDirection: LayoutDirection,
-        outPositions: IntArray,
-    ) {
-        val arrangement = if (sizes.size == StatusOrder.size) Arrangement.SpaceBetween else Arrangement.Start
-        with(arrangement) { arrange(totalSize, sizes, layoutDirection, outPositions) }
-    }
-}
-
 private val HeaderCoverSize = DpSize(48.dp, 68.dp)
 private val RowMargin = 20.dp
 private val OptionHeight = 40.dp
-private val SelectedPadding = 12.dp
+private val WordStart = 4.dp
+private val WordEnd = 4.dp
+
+/** What the selected status takes on the line besides its word: the icon, and the space around both. */
+private val SelectedIconWidth = 48.dp
+
+/** Lines a word under the icons up with the header at the sheet's edges. */
+private val WordEdge = 16.dp
 private val TileHeight = 72.dp
 private val WaitingHeight = 280.dp
 private const val PLACEHOLDER_ROWS = 4

@@ -20,7 +20,8 @@ import kotlinx.coroutines.job
 fun refreshFailedMessage(failure: LoadFailure, viewModel: ViewModel, onRetry: () -> Unit): AppMessage =
     refreshFailedMessage(failure, viewModel.job, onRetry)
 
-internal fun refreshFailedMessage(failure: LoadFailure, owner: Job?, onRetry: () -> Unit) = AppMessage(
+/** The same for less than a screen: it goes when [owner] ends, such as a list that another one took the place of. */
+fun refreshFailedMessage(failure: LoadFailure, owner: Job?, onRetry: () -> Unit): AppMessage = AppMessage(
     text = MessageText.Plain(
         when (failure) {
             LoadFailure.Offline -> Res.string.refresh_failed_offline

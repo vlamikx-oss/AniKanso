@@ -3,9 +3,11 @@
 
 plugins {
     id("anikanso.kmp.compose")
-    // The background jobs are Android code, and so is what a bug report says of an Android device.
+    // The background jobs and the deep links are Android code, and so is what a bug report says of an Android device.
     id("anikanso.android.hosttest")
     id("anikanso.metro")
+    // The licences list, which names every library the app ships.
+    id("anikanso.licences")
 }
 
 kotlin {
@@ -51,6 +53,8 @@ kotlin {
             implementation(libs.navigation3.ui)
         }
         commonTest.dependencies {
+            // Reads the generated licences list back, as the screen does.
+            implementation(appLibs.aboutlibraries.compose.m3)
             // `InMemorySettingsFile`, for the window placement kept across launches, and the test clock.
             implementation(project(":core:testing"))
             implementation(project(":features:auth:testing"))

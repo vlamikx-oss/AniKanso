@@ -11,6 +11,8 @@
     <string name="navigate_back">Back</string>
     <!-- Load the current screen's content again, as a keyboard shortcut does. -->
     <string name="refresh">Refresh</string>
+    <!-- Find something in what the current screen shows. Opens a text field. -->
+    <string name="search">Search</string>
     <!-- The modifier keys, as a keyboard shortcut is written, such as "Ctrl+R". -->
     <string name="key_ctrl">Ctrl</string>
     <string name="key_alt">Alt</string>
@@ -100,6 +102,8 @@
     <string name="sync_now">Sync now</string>
     <!-- In place of “Sync now” while AniList no longer accepts the login. -->
     <string name="log_in">Log in</string>
+    <!-- Log out of the app: the row in the settings, and the button of the question after it. -->
+    <string name="log_out">Log out</string>
     <!-- The user asked for newer content and it couldn't be loaded. What was there before still shows. -->
     <string name="refresh_failed">Couldn’t refresh</string>
     <string name="refresh_failed_offline">Couldn’t refresh. You’re offline</string>

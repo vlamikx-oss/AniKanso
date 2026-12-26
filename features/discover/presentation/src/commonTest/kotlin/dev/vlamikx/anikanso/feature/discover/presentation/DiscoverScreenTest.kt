@@ -31,7 +31,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
-import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
@@ -88,8 +87,13 @@ class DiscoverScreenTest {
     }
 
     @Test
-    fun theHeaderAndTheLastTileOpenTheChart() = runComposeUiTest {
-        show(posters)
+    fun theHeaderAndTheLastTileOpenTheWholeList() = seeAllOpensAllOf(LandingRow.TRENDING_ANIME)
+
+    @Test
+    fun soDoThoseOfASeason() = seeAllOpensAllOf(LandingRow.POPULAR_THIS_SEASON)
+
+    private fun seeAllOpensAllOf(row: LandingRow) = runComposeUiTest {
+        show(posters, row)
         waitForIdle()
         events.clear()
 
@@ -98,15 +102,7 @@ class DiscoverScreenTest {
         onAllNodes(hasScrollToIndexAction())[1].performScrollToIndex(15)
         onAllNodesWithText("See all").onLast().performClick()
 
-        assertEquals(List<DiscoverEvent>(2) { DiscoverEvent.SeeAllClicked(Chart.TRENDING_ANIME) }, events)
-    }
-
-    @Test
-    fun theRowOfASeasonHasNothingToOpenYet() = runComposeUiTest {
-        show(posters, LandingRow.POPULAR_THIS_SEASON)
-
-        onNodeWithText("Popular this season").assertIsDisplayed()
-        onNodeWithText("See all").assertDoesNotExist()
+        assertEquals(List<DiscoverEvent>(2) { DiscoverEvent.SeeAllClicked(row) }, events)
     }
 
     /** AniList can give the same title twice, and a list that has it as the key of two items crashes. */

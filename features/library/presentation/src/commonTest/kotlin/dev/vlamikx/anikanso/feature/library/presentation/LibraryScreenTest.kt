@@ -27,9 +27,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -86,8 +88,8 @@ class LibraryScreenTest {
         show(page)
 
         press(listOf(Key.Tab, Key.Tab, Key.Enter))
-        // Past the sort, the layout and the open tab.
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Enter))
+        // Past the search, the sort, the layout and the open tab.
+        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
         press(listOf(Key.Tab, Key.Enter))
@@ -107,14 +109,19 @@ class LibraryScreenTest {
     }
 
     @Test
-    fun theMenuOfARowOpensItsEntry() {
+    fun aLongPressOrTheMenuOfARowOpensItsEntry() {
         for (layout in ListLayout.entries) {
             events.clear()
             runComposeUiTest {
                 show(page.copy(layout = layout))
+                val edit = LibraryEvent.EditClicked(mediaId = 1)
                 onNodeWithText("Title 1").performTouchInput { longClick() }
+                onNodeWithText("Edit entry").assertDoesNotExist()
+                assertEquals(listOf<LibraryEvent>(edit), events)
+
+                onNodeWithText("Title 1").performMouseInput { rightClick() }
                 onNodeWithText("Edit entry").performClick()
-                assertEquals(listOf<LibraryEvent>(LibraryEvent.EditClicked(mediaId = 1)), events)
+                assertEquals(listOf<LibraryEvent>(edit, edit), events)
             }
         }
     }
@@ -123,7 +130,7 @@ class LibraryScreenTest {
     fun theKeyboardAloneSortsAndSwitchesTheLayout() = runComposeUiTest {
         show(page.copy(sort = LibrarySort(LibrarySortKey.TITLE, reversed = true)))
 
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Enter))
+        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Enter))
         onNode(hasText("Title") and hasText("Z–A")).assertIsSelected()
         onNodeWithText("Last updated").assertIsNotSelected()
         // The menu is a window of its own, which has the keyboard while it is open.
@@ -193,8 +200,8 @@ class LibraryScreenTest {
     fun theArrowKeysReachTheRowsOutsideTheWindow() = runComposeUiTest {
         show(page)
 
-        // Past the two halves of the switch, the sort, the layout and the three tabs.
-        repeat(8) { press(listOf(Key.Tab)) }
+        // Past the two halves of the switch, the search, the sort, the layout and the three tabs.
+        repeat(9) { press(listOf(Key.Tab)) }
         repeat(14) { press(listOf(Key.DirectionDown)) }
 
         onNodeWithText("Title 15", substring = true).assertIsFocused().assertIsDisplayed()
@@ -259,7 +266,7 @@ class LibraryScreenTest {
         show(page.copy(content = LibraryContent.Failed(canRetry = true)))
         onNodeWithText("Couldn’t load your Library").assertIsDisplayed()
 
-        press(List(5) { Key.Tab } + Key.Enter)
+        press(List(6) { Key.Tab } + Key.Enter)
 
         assertEquals(listOf<LibraryEvent>(LibraryEvent.Retry), events)
     }
@@ -269,7 +276,7 @@ class LibraryScreenTest {
         show(page.copy(type = MediaType.MANGA, content = LibraryContent.Empty))
         onNodeWithText("No manga in your Library yet").assertIsDisplayed()
 
-        press(List(5) { Key.Tab } + Key.Enter)
+        press(List(6) { Key.Tab } + Key.Enter)
 
         assertEquals(listOf<LibraryEvent>(LibraryEvent.BrowseDiscoverClicked), events)
     }
@@ -279,7 +286,7 @@ class LibraryScreenTest {
         show(page.copy(lapsed = true))
         onNodeWithText("Title 1", substring = true).assertIsDisplayed()
 
-        press(List(5) { Key.Tab } + Key.Enter)
+        press(List(6) { Key.Tab } + Key.Enter)
 
         assertEquals(listOf<LibraryEvent>(LibraryEvent.LogInClicked), events)
     }

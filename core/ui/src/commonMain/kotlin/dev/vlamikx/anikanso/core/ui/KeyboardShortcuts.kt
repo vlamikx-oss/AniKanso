@@ -46,6 +46,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.key_ctrl
 import dev.vlamikx.anikanso.core.resources.generated.resources.key_shift
 import dev.vlamikx.anikanso.core.resources.generated.resources.navigate_back
 import dev.vlamikx.anikanso.core.resources.generated.resources.refresh
+import dev.vlamikx.anikanso.core.resources.generated.resources.search
 import dev.vlamikx.anikanso.core.resources.generated.resources.with_shortcut
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -84,7 +85,7 @@ internal val DigitKeys =
  */
 private val KeySymbols: Map<Key, String> =
     DigitKeys.mapIndexed { index, key -> key to "${index + 1}" }.toMap() +
-        mapOf(Key.R to "R", Key.Comma to ",", Key.DirectionLeft to "←")
+        mapOf(Key.R to "R", Key.F to "F", Key.Comma to ",", Key.DirectionLeft to "←")
 
 /**
  * Every keyboard shortcut of the app, defined once here. The key handling, the tooltips that name a shortcut and the
@@ -101,6 +102,9 @@ object AppShortcuts {
     /** Load the current screen's content again. */
     val Refresh = KeyboardShortcut(Key.R, ctrl = true)
 
+    /** Search what the current screen shows. */
+    val Search = KeyboardShortcut(Key.F, ctrl = true)
+
     /** Open the settings, from any screen. */
     val Settings = KeyboardShortcut(Key.Comma, ctrl = true)
 
@@ -115,6 +119,7 @@ object AppShortcuts {
     val ScreenShortcuts: Map<KeyboardShortcut, StringResource> = mapOf(
         Back to Res.string.navigate_back,
         Refresh to Res.string.refresh,
+        Search to Res.string.search,
     )
 }
 

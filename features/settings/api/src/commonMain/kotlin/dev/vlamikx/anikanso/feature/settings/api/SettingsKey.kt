@@ -19,6 +19,11 @@ import kotlinx.serialization.modules.polymorphic
 @SerialName("settings")
 data object SettingsKey : NavKey
 
+/** The licences of AniKanso and of every library it ships. Deep link: `/licences`. */
+@Serializable
+@SerialName("licences")
+data object LicencesKey : NavKey
+
 /** Registers this Feature's keys. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -28,6 +33,7 @@ object SettingsNavKeySerializers {
     fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(SettingsKey::class, SettingsKey.serializer())
+            subclass(LicencesKey::class, LicencesKey.serializer())
         }
     }
 }

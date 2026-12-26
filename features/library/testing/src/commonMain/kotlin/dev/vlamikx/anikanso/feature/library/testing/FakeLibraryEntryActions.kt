@@ -6,9 +6,13 @@ package dev.vlamikx.anikanso.feature.library.testing
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Records what was asked for, and changes nothing. */
 class FakeLibraryEntryActions : LibraryEntryActions {
+
+    override val undoable = MutableStateFlow(emptySet<Int>())
 
     /** What every +1 comes to. */
     var result: IncrementResult = IncrementResult.Progressed
@@ -42,14 +46,17 @@ class FakeLibraryEntryActions : LibraryEntryActions {
 
     override suspend fun remove(mediaId: Int, undoable: Boolean) {
         recordedRemovals += Removal.Removed(mediaId, undoable)
+        if (undoable) this.undoable.update { it + mediaId }
     }
 
     override suspend fun undoRemove(mediaId: Int) {
         recordedRemovals += Removal.Undone(mediaId)
+        undoable.update { it - mediaId }
     }
 
     override fun settleRemove(mediaId: Int) {
         recordedRemovals += Removal.Settled(mediaId)
+        undoable.update { it - mediaId }
     }
 
     /** One call about the removal of an entry. */

@@ -7,7 +7,8 @@
 #
 #   scripts/ci/selftest-rules.sh
 #
-# The working tree isn't touched. KEEP=1 keeps the copy and its build log for a look afterwards.
+# The working tree isn't touched, but for crash reports of test JVMs in build/reports/crashes/.
+# KEEP=1 keeps the copy and its build log for a look afterwards.
 set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -16,6 +17,8 @@ cleanup() {
     if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work and $work-reproducible"; else rm -rf "$work" "$work-reproducible"; fi
 }
 trap cleanup EXIT
+# The copies go with this script, so a crashed test JVM reports to the working tree's folder, which CI uploads.
+export ANIKANSO_CRASH_REPORTS="$repo/build/reports/crashes"
 
 # The tracked and new files, as a commit of the working tree would hold them.
 (cd "$repo" && git ls-files -z --cached --others --exclude-standard) |
@@ -250,6 +253,9 @@ sed 's/^android-minSdk = .*/android-minSdk = "23"/' "$work/gradle/libs.versions.
 mv "$work/catalog.tmp" "$work/gradle/libs.versions.toml"
 expect AF-BUILD-01 "android-minSdk 23 is below the minSdk"
 
+rm "$work/app/shared/aboutlibraries/licenses/MIT.json"
+expect AF-BUILD-03 "as MIT.json"
+
 put features/settings/presentation/src/commonMain/composeResources/values-eo/strings.xml '<resources />'
 expect AF-L10N-01 "Locale 'eo' is translated"
 
@@ -387,7 +393,7 @@ if (cd "$work" && unset SIGNING_STORE_FILE SIGNING_STORE_PASSWORD SIGNING_KEY_AL
     :architecture-tests:test assertModuleGraph checkLocales checkHardcodedStrings \
     checkGraphQlOperations checkRulesDoc :core:database:checkReleasedSchemas \
     :core:network:checkLiveSchema -x :core:network:downloadLiveSchema \
-    :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
+    :app:shared:checkLicences :app:android:checkMinSdkFloor :app:android:checkRelease) >"$log" 2>&1; then
     echo "FAIL  the build passed with every rule broken"
     exit 1
 fi

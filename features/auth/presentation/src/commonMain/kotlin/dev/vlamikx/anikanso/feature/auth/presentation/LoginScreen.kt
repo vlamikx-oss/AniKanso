@@ -60,7 +60,7 @@ internal fun LoginScreen(state: LoginState, onEvent: (LoginEvent) -> Unit, modif
         when (state) {
             LoginState.Waiting -> WaitingMessage(onOpenAgain = { onEvent(LoginEvent.OpenAgainClicked) }, content)
 
-            LoginState.LoggingIn -> LoadingMessage(content) {
+            LoginState.LoggingIn, is LoginState.Asking -> LoadingMessage(content) {
                 SpinnerTitle(stringResource(Res.string.login_logging_in))
             }
 
@@ -80,6 +80,13 @@ internal fun LoginScreen(state: LoginState, onEvent: (LoginEvent) -> Unit, modif
                 retryLabel = tryAgain.label,
             )
         }
+    }
+    if (state is LoginState.Asking) {
+        DifferentViewerDialog(
+            changes = state.changes,
+            onLogIn = { onEvent(LoginEvent.LogInAnywayClicked) },
+            onCancel = { onEvent(LoginEvent.CancelClicked) },
+        )
     }
 }
 
