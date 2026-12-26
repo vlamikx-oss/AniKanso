@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIconsPreview
+import dev.vlamikx.anikanso.core.designsystem.theme.BlockThemePreview
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverThemePreview
 import dev.vlamikx.anikanso.core.testing.screenshot.ScreenshotTest
 import dev.vlamikx.anikanso.core.testing.screenshot.WithTestCover
@@ -29,6 +30,9 @@ class ComponentScreenshotTest : ScreenshotTest() {
 
     @Test
     fun onBanner() = captureFormFactors("OnBanner") { OnBannerPreview() }
+
+    @Test
+    fun blockTheme() = captureFormFactors("BlockTheme") { BlockThemePreview() }
 
     @Test
     fun coverTheme() = captureFormFactors("CoverTheme") { CoverThemePreview() }

@@ -53,11 +53,8 @@
     <string name="deletion_lost">%1$s was changed on another device, so it was kept</string>
     <string name="remove_anyway">Remove anyway</string>
     <string name="edit_rejected">Couldn’t save %1$s</string>
-    <!-- Snackbars. The argument is a title. -->
-    <string name="completed_title">Completed %1$s</string>
+    <!-- A snackbar. The argument is a title. -->
     <string name="removed_title">Removed %1$s</string>
-    <!-- The button of “Completed …”: give the title a score. -->
-    <string name="rate">Rate</string>
     <!-- The sheet that edits an entry. -->
     <string name="entry_guest_title">Track this title</string>
     <string name="entry_guest_line">Log in to keep it in your Library and sync it with AniList.</string>

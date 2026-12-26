@@ -117,6 +117,10 @@
     <string name="type_manga">Manga</string>
     <!-- In the menu of a title: opens the sheet with its status, its score and more. -->
     <string name="edit_entry">Edit entry</string>
+    <!-- A snackbar, after the last episode or chapter was logged. The argument is a title. -->
+    <string name="completed_title">Completed %1$s</string>
+    <!-- Its button: give the title a score. -->
+    <string name="rate">Rate</string>
     <!-- The button of a snackbar such as “Removed …”: takes back what it says. -->
     <string name="undo">Undo</string>
     <!-- The months in dates, as short as they are usually written. -->

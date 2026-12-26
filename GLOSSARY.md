@@ -108,10 +108,12 @@ _Avoid_: score type, rating scale
 **Caught up**:
 A Library entry being watched or read whose progress has reached every episode aired so far, or the known total. A
 manga is caught up only at its known total, since AniList doesn't know when chapters come out.
+Home shows the anime that are caught up and still airing under Airing.
 _Avoid_: up to date, not behind
 
 **Continue**:
 The Library entries being watched, read, rewatched or reread that aren't Caught up: what the Viewer can pick up now.
+Home shows them in three sections: Continue watching, New episodes (the airing anime) and Continue reading.
 _Avoid_: watching, current, in progress (those name statuses)
 
 **Pending edit**:

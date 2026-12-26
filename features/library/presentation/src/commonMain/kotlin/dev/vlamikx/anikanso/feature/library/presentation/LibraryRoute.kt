@@ -9,15 +9,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
-import dev.vlamikx.anikanso.core.ui.MessageAction
-import dev.vlamikx.anikanso.core.ui.MessageText
+import dev.vlamikx.anikanso.core.ui.media.completedMessage
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.completed_title
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.rate
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /** What the Library leads to. */
@@ -52,8 +47,9 @@ internal fun LibraryRoute(
 
             is LibrarySideEffect.OpenEditEntry -> open.editEntry(sideEffect.mediaId)
 
-            is LibrarySideEffect.Completed ->
-                messages.post(sideEffect.toMessage(onRate = { open.editEntry(sideEffect.mediaId) }))
+            is LibrarySideEffect.Completed -> messages.post(
+                completedMessage(sideEffect.title, sideEffect.scored, onRate = { open.editEntry(sideEffect.mediaId) }),
+            )
 
             LibrarySideEffect.OpenLogin -> open.login()
 
@@ -67,8 +63,3 @@ internal fun LibraryRoute(
         modifier = modifier,
     )
 }
-
-internal fun LibrarySideEffect.Completed.toMessage(onRate: () -> Unit) = AppMessage(
-    text = MessageText.Plain(Res.string.completed_title, listOf(title)),
-    action = if (scored) null else MessageAction(Res.string.rate, onRate),
-)

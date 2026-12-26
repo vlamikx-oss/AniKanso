@@ -8,7 +8,7 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
   shared widths and corners from `AniKansoTheme.sizes`. A Feature uses these, never literals, or adds a token here.
 - The theme follows the user's setting (`ThemeMode`); on Linux "system" falls back to light (ADR-0048).
 - `ColorSource` holds the seeds. `CoverTheme(color)` draws a screen in a cover's colours, in the app's light, dark or
-  Pure black mode (ADR-0074).
+  Pure black mode (ADR-0074). `BlockTheme` tells two blocks of one screen apart.
 
 ## Experimental APIs
 
@@ -28,7 +28,7 @@ needs in a stable composable here; it may still opt in (ADR-0014), unless `anika
 - `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
   `IconValue`, `StatTile` and `IconToggle` are built on them. Pull-to-refresh is `RefreshBox`, not Material's.
 - One of a few options: `ChoiceChips`; filters: `FilterRow`, the chips beside it and `GenreAndTagPicker`. In place of a
-  top bar: `SearchField`. A bottom sheet: `ModalSheet`. In place of content: `StateMessage`, `Placeholder`,
+  top bar: `SearchField`. A bottom sheet: `ModalSheet`. In place of content: `StateMessage`, `StatePage`, `Placeholder`,
   `LoadMoreFailure`, `LoginCard`, `LoginPage`, `LapsedBanner`, `core/ui`'s `LoadFailureMessage` and `LoadingMessage`.
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The
   keyboard shortcuts live in `core/ui`, and the desktop menu bar shows the same ones.

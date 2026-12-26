@@ -159,11 +159,11 @@ These rules settle what the Decision left open.
   scheme looked the same. Vermilion stays, as it is the app's own colour. The accents are orange, yellow, green, teal,
   blue, purple and pink, with the seeds the Decision gives them.
 
-## Amendment (2026-12-26): a long-press on a Library row edits its entry
-A Library row's menu has one item, "Edit entry", so a menu on a long-press was a needless second tap. A long-press now
-opens the edit sheet at once. It still shows the tooltip on a hinted value or an icon button. A right-click, Shift+F10
-and the Menu key open the menu as before, and a screen reader gets "Edit entry" both ways. Other rows and cards keep
-their menu on a long-press, unless they say what it does.
+## Amendment (2026-12-26): a long-press on a row of the Library or Home edits its entry
+The menu of a row in the Library or on Home has one item, "Edit entry", so a menu on a long-press was a needless second
+tap. A long-press now opens the edit sheet at once. It still shows the tooltip on a hinted value or an icon button. A
+right-click, Shift+F10 and the Menu key open the menu as before, and a screen reader gets "Edit entry" both ways. Other
+rows and cards keep their menu on a long-press, unless they say what it does.
 
 ## Amendment (2026-12-26): a long-press in Discover opens the edit sheet, which suggests Planning
 A long-press on a title in Discover also opens the edit sheet at once, for a Viewer. A right-click, Shift+F10, the Menu
@@ -172,3 +172,19 @@ key and a screen reader's actions keep both "Edit entry" and "Add to Planning". 
 For a title that isn't in the Library, the sheet suggests Planning: its tile has the primary colour and the first
 keyboard focus, so Enter picks it, and a screen reader says "Suggested". That isn't a selection. Nothing is added before
 the Viewer picks a status.
+
+## Amendment (2026-12-26): Home has a block for the anime and one for the manga
+One list of cards with everything to continue told anime from manga only by a small icon, and left out the shows the
+Viewer waits for. Home now has two blocks, in sections:
+
+- **Anime:** Continue watching, New episodes (airing, with episodes to watch) and Airing (Caught up, the next episode
+  first). **Manga:** Continue reading. An entry is in one section, and an empty section or block is hidden.
+- **Told apart** by the heading's words and its filled icon, and by colour: the scheme's primary for the anime and its
+  tertiary for the manga, in the headings, the marks and the manga's +1. `BlockTheme` makes both.
+- **A section shows its first rows**, three of an anime section and five of the manga, and "Show all" unfolds the rest.
+- **Side by side** where both blocks have at least 340 dp, each with its own scrolling.
+- **The rows** are flat on the block: the cover, the title, the progress, the countdown and the marks, with +1. They
+  leave out the format, the score and the progress bar, which don't help to pick what to watch next. The Compact list
+  layout makes the cover, the title and the button smaller.
+
+The Standard and Compact items stay as they are in the Library.

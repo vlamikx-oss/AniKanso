@@ -55,7 +55,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
     ): Flow<LibraryPage?> = onceFetched { options ->
         val showAdult = options.displayAdultContent
         val entries = if (held != null) {
-            library.entriesOf(held, showAdult).map { it.inOrderOf(held) }
+            library.entriesWithStatusOrOf(emptySet(), held.toSet(), showAdult).map { it.inOrderOf(held) }
         } else {
             found(type, search, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
         }
@@ -98,7 +98,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
         return tabs(type, showAdult, heldTab = tab.takeIf { held != null }).flatMapLatest { tabs ->
             val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
             val entries = if (held != null && selected == tab) {
-                library.entriesOf(held, showAdult).map { it.inOrderOf(held) }
+                library.entriesWithStatusOrOf(emptySet(), held.toSet(), showAdult).map { it.inOrderOf(held) }
             } else {
                 entries(type, selected, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
             }

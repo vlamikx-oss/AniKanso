@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.model.AiringEpisode
+import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
@@ -68,6 +69,15 @@ class LibraryItemTest {
         setContent { Compact(airing) }
 
         assertEquals(listOf("Episode 7 of 12", "Your score: 8.5"), spokenHints())
+        assertEquals(listOf(TITLE, "2 new"), spokenTexts())
+        onNodeWithContentDescription("Watched episode 8").assertIsEnabled()
+    }
+
+    @Test
+    fun aBlockItemLeavesOutTheFormatAndTheScore() = runComposeUiTest {
+        setContent { Block(airing) }
+
+        assertEquals(listOf("Episode 7 of 12", "Episode 10 airs in 2d 4h"), spokenHints())
         assertEquals(listOf(TITLE, "2 new"), spokenTexts())
         onNodeWithContentDescription("Watched episode 8").assertIsEnabled()
     }
@@ -234,7 +244,7 @@ class LibraryItemTest {
 
     @Test
     fun aLongPressOnAHintShowsItAndNotTheMenu() {
-        for (hint in listOf("Episode 7 of 12", "Your score: 8.5", "Watched episode 8")) {
+        for (hint in listOf("Episode 7 of 12", "Watched episode 8")) {
             eachLayout { layout ->
                 val picked = mutableListOf<String>()
                 setContent { layout(airing) { picked += it } }
@@ -347,9 +357,28 @@ private fun Compact(item: LibraryItem, onPick: (String) -> Unit = {}) = AniKanso
     )
 }
 
+@Composable
+private fun Block(item: LibraryItem, layout: ListLayout = ListLayout.Standard, onPick: (String) -> Unit = {}) =
+    AniKansoPreview {
+        BlockItem(
+            item = item,
+            now = Now,
+            layout = layout,
+            onClick = { onPick(ROW) },
+            onPlusOne = { onPick(PLUS_ONE) },
+            modifier = Modifier.width(400.dp),
+            contextMenu = persistentListOf(ContextMenuItem(MENU) { onPick(MENU) }),
+        )
+    }
+
 @OptIn(ExperimentalTestApi::class)
 private fun eachLayout(test: ComposeUiTest.(Layout) -> Unit) {
-    val layouts = listOf<Layout>({ item, onPick -> Standard(item, onPick) }, { item, onPick -> Compact(item, onPick) })
+    val layouts = listOf<Layout>(
+        { item, onPick -> Standard(item, onPick) },
+        { item, onPick -> Compact(item, onPick) },
+        { item, onPick -> Block(item, ListLayout.Standard, onPick) },
+        { item, onPick -> Block(item, ListLayout.Compact, onPick) },
+    )
     layouts.forEach { layout -> runComposeUiTest { test(layout) } }
 }
 

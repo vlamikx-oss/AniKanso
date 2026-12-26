@@ -10,10 +10,11 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.isAiringAnime
+import dev.vlamikx.anikanso.core.model.isInProgress
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.core.model.progressTotal
 
-/** A Library entry as a [StandardItem] or a [CompactItem] shows it, in the Viewer's title language and Score format. */
+/** A Library entry as a [StandardItem], a [CompactItem] or a [BlockItem] shows it, in the Viewer's title language and Score format. */
 @Immutable
 data class LibraryItem(
     val media: MediaCard,
@@ -32,7 +33,7 @@ data class LibraryItem(
 ) {
     /** Whether it's being watched or read, for the first time or again. Only such an entry counts on with +1. */
     internal val isInProgress: Boolean
-        get() = status == MediaListStatus.CURRENT || status == MediaListStatus.REPEATING
+        get() = status.isInProgress
 
     /** Whether nothing more is out than what's watched or read. */
     private val isAtLimit: Boolean

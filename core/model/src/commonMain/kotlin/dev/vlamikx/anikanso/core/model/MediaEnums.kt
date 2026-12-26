@@ -41,5 +41,9 @@ enum class MediaSeason { WINTER, SPRING, SUMMER, FALL }
 /** The status of a Library entry. */
 enum class MediaListStatus { CURRENT, PLANNING, COMPLETED, DROPPED, PAUSED, REPEATING }
 
+/** Whether a title with this status is being watched or read, for the first time or again. */
+val MediaListStatus.isInProgress: Boolean
+    get() = this == MediaListStatus.CURRENT || this == MediaListStatus.REPEATING
+
 /** What the Viewer can add to their Favourites. */
 enum class FavouriteKind { ANIME, MANGA, CHARACTER, STAFF, STUDIO }
