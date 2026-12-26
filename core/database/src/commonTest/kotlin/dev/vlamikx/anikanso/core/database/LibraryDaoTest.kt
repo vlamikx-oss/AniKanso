@@ -47,6 +47,20 @@ class LibraryDaoTest {
     }
 
     @Test
+    fun theStatusesAreOfEveryEntryAndFollowThem() = runLibraryTest { database ->
+        val planned = libraryRows(mediaId = 1).run { copy(entry = entry.copy(status = MediaListStatus.PLANNING)) }
+        database.libraryWriteDao().upsert(listOf(planned, libraryRows(mediaId = 2)))
+        val statuses = database.libraryDao().statuses()
+        assertEquals(
+            setOf(EntryStatus(1, MediaListStatus.PLANNING), EntryStatus(2, MediaListStatus.REPEATING)),
+            statuses.first().toSet(),
+        )
+
+        database.libraryWriteDao().delete(listOf(2))
+        assertEquals(listOf(EntryStatus(1, MediaListStatus.PLANNING)), statuses.first())
+    }
+
+    @Test
     fun storingAnEntryAgainReplacesItsGenresAndCustomLists() = runLibraryTest { database ->
         database.libraryWriteDao().upsert(listOf(libraryRows(mediaId = 1), libraryRows(mediaId = 2)))
         assertEquals(4, database.rowsIn("library_media_genre"))

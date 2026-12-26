@@ -48,6 +48,7 @@ internal class SearchViewModel(
     settings: DeviceSettings,
     clock: Clock,
     timeZone: TimeZoneProvider,
+    private val library: DiscoverLibrary,
 ) : ContractViewModel<SearchState, SearchEvent, SearchSideEffect>(
     SearchState(
         type = start.type,
@@ -56,6 +57,7 @@ internal class SearchViewModel(
         query = start.query,
         filters = start.filters,
         sort = start.sort,
+        canFilterByLibrary = library.isSearchable,
     ),
 ) {
 
@@ -75,6 +77,8 @@ internal class SearchViewModel(
     val results: Flow<PagingData<SearchResult>> = resultsOf(repository).cachedIn(viewModelScope)
 
     init {
+        viewModelScope.launch { library.shown.collect { updateState { copy(library = it) } } }
+        viewModelScope.launch { library.searchable.collect { moveTo { copy(canFilterByLibrary = it) } } }
         viewModelScope.launch {
             combine(settings.listLayout, repository.titleLanguage, repository.staffNameLanguage, ::SearchLook)
                 .collect { look -> updateState { copy(look = look) } }
@@ -101,6 +105,10 @@ internal class SearchViewModel(
 
     override fun processEvent(event: SearchEvent) {
         when (event) {
+            is MediaMenuEvent.EditEntryClicked -> emitSideEffect(OpenEditEntry(event.mediaId))
+
+            is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
+
             is SearchEvent.MediaClicked -> emitSideEffect(SearchSideEffect.OpenMedia(event.mediaId))
 
             is SearchEvent.TextChanged -> type(event.text.toQuery())
@@ -148,10 +156,13 @@ internal class SearchViewModel(
     private fun search(change: SearchState.() -> SearchState = { this }) {
         pause?.cancel()
         val query = if (typed.isTooShort()) "" else typed
-        updateState {
-            val next = change().copy(query = query)
-            next.copy(refreshing = refreshing && next.request == request)
-        }
+        moveTo { change().copy(query = query) }
+    }
+
+    /** Applies [next]. Nobody waits any longer for the refresh of a search that it ends. */
+    private fun moveTo(next: SearchState.() -> SearchState) = updateState {
+        val changed = next()
+        changed.copy(refreshing = refreshing && changed.request == request)
     }
 
     /** Once they are there, or on the way, only the database changes them. A failure is tried again. */

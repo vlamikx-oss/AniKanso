@@ -3,7 +3,6 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.offset
+import dev.vlamikx.anikanso.core.designsystem.motion.unfolding
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 
 /**
@@ -59,7 +59,7 @@ internal fun SectionCard(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.animateContentSize().padding(AniKansoTheme.spacing.medium),
+            modifier = Modifier.unfolding(MaterialTheme.motionScheme).padding(AniKansoTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
         ) {
             if (title != null) {

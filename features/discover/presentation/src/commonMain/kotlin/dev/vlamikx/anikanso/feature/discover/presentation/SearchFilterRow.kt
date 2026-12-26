@@ -46,6 +46,7 @@ import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
@@ -58,8 +59,11 @@ import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.co
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_country
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_format
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_genres_and_tags
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_library
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_sort
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_status
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.library_hide
+import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.library_only
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.sort_newest
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.sort_popularity
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.sort_relevance
@@ -128,18 +132,42 @@ internal fun SearchFilterRow(
             onApply = { from, to -> pick(filters.copy(fromYear = from, toYear = to)) },
         )
         GenreAndTagFilter(state, onEvent, scrollToIt = showGenres)
-        SingleChoiceFilter(
-            filter = FilterLabel(
-                AppIcons.Country,
-                stringResource(Res.string.filter_country),
-                filters.country?.let { stringResource(it.word) },
-            ),
-            options = Countries,
-            selected = filters.country,
-            onSelect = { pick(filters.copy(country = it)) },
-            label = { stringResource(it?.word ?: Res.string.any) },
-        )
+        CountryFilter(filters.country, onPick = { pick(filters.copy(country = it)) })
+        if (state.canFilterByLibrary) {
+            LibraryFilterChip(filters.library, onPick = { pick(filters.copy(library = it)) })
+        }
     }
+}
+
+@Composable
+private fun CountryFilter(picked: Country?, onPick: (Country?) -> Unit) {
+    SingleChoiceFilter(
+        filter = FilterLabel(
+            AppIcons.Country,
+            stringResource(Res.string.filter_country),
+            picked?.let { stringResource(it.word) },
+        ),
+        options = Countries,
+        selected = picked,
+        onSelect = onPick,
+        label = { stringResource(it?.word ?: Res.string.any) },
+    )
+}
+
+/** Whether the results have titles of the Viewer's Library, or no others, or either while it is null. */
+@Composable
+internal fun LibraryFilterChip(picked: LibraryFilter?, onPick: (LibraryFilter?) -> Unit) {
+    SingleChoiceFilter(
+        filter = FilterLabel(
+            AppIcons.Library,
+            stringResource(Res.string.filter_library),
+            picked?.let { stringResource(it.word) },
+        ),
+        options = LibraryFilters,
+        selected = picked,
+        onSelect = onPick,
+        label = { stringResource(it?.word ?: Res.string.any) },
+    )
 }
 
 /**
@@ -230,6 +258,9 @@ private val Statuses = MediaStatus.entries.toImmutableList()
 /** Null is any of them. */
 private val Countries = (listOf(null) + Country.entries).toImmutableList()
 
+/** Null is any title, in the Library or not. */
+private val LibraryFilters = (listOf(null) + LibraryFilter.entries).toImmutableList()
+
 private val SearchSort.word: StringResource
     get() = when (this) {
         SearchSort.RELEVANCE -> Res.string.sort_relevance
@@ -246,6 +277,12 @@ private val Country.word: StringResource
         Country.SOUTH_KOREA -> Res.string.country_south_korea
         Country.CHINA -> Res.string.country_china
         Country.TAIWAN -> Res.string.country_taiwan
+    }
+
+private val LibraryFilter.word: StringResource
+    get() = when (this) {
+        LibraryFilter.ONLY -> Res.string.library_only
+        LibraryFilter.HIDE -> Res.string.library_hide
     }
 
 /** Without a query: the filters alone find these. */

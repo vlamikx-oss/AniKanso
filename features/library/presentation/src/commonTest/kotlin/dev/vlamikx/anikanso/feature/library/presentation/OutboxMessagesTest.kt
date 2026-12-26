@@ -90,6 +90,15 @@ class OutboxMessagesTest {
     }
 
     @Test
+    fun aTitleThatWasThereWithTheSameValuesHasNoButton() = messagesTest {
+        outbox.events.emit(OutboxEvent.AlreadyThere(1, frieren, mine = null))
+        runCurrent()
+
+        assertEquals(MessageText.Plain(Res.string.already_there, listOf("Frieren")), posted.single().text)
+        assertNull(posted.single().action)
+    }
+
+    @Test
     fun aRejectedEditHasNoButton() = messagesTest {
         outbox.events.emit(OutboxEvent.Rejected(1, frieren))
         runCurrent()

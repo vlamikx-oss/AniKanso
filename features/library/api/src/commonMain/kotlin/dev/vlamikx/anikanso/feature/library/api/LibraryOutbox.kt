@@ -105,9 +105,9 @@ sealed interface OutboxEvent {
 
     /**
      * The Viewer added this media here, and AniList had an entry of it that this device didn't know. That one stays, and
-     * [mine] is what they added.
+     * [mine] is what they added and it has otherwise. It is null when nothing of theirs was lost.
      */
-    data class AlreadyThere(val mediaId: Int, val title: MediaTitle, val mine: SetAside) : OutboxEvent
+    data class AlreadyThere(val mediaId: Int, val title: MediaTitle, val mine: SetAside?) : OutboxEvent
 
     /** The [entry] was edited here, and it was removed on another device. So it is gone here too. */
     data class RemovedElsewhere(val mediaId: Int, val title: MediaTitle, val entry: SetAside) : OutboxEvent

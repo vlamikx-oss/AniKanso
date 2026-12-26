@@ -40,8 +40,12 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 @Composable
 fun BannerButton(modifier: Modifier = Modifier, isOnBanner: Boolean = true, button: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val disc by animateColorAsState(colors.scrim.copy(alpha = if (isOnBanner) DISC_ALPHA else 0f))
-    val icon by animateColorAsState(if (isOnBanner) Color.White else colors.onSurface)
+    val motion = MaterialTheme.motionScheme
+    val disc by animateColorAsState(
+        colors.scrim.copy(alpha = if (isOnBanner) DISC_ALPHA else 0f),
+        motion.defaultEffectsSpec(),
+    )
+    val icon by animateColorAsState(if (isOnBanner) Color.White else colors.onSurface, motion.defaultEffectsSpec())
     Surface(
         modifier = modifier,
         shape = CircleShape,

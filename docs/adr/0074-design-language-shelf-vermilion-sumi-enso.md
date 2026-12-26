@@ -165,6 +165,14 @@ tap. A long-press now opens the edit sheet at once. It still shows the tooltip o
 right-click, Shift+F10 and the Menu key open the menu as before, and a screen reader gets "Edit entry" both ways. Other
 rows and cards keep their menu on a long-press, unless they say what it does.
 
+## Amendment (2026-12-26): a long-press in Discover opens the edit sheet, which suggests Planning
+A long-press on a title in Discover also opens the edit sheet at once, for a Viewer. A right-click, Shift+F10, the Menu
+key and a screen reader's actions keep both "Edit entry" and "Add to Planning". A Guest has none of it.
+
+For a title that isn't in the Library, the sheet suggests Planning: its tile has the primary colour and the first
+keyboard focus, so Enter picks it, and a screen reader says "Suggested". That isn't a selection. Nothing is added before
+the Viewer picks a status.
+
 ## Amendment (2026-12-26): Home has a block for the anime and one for the manga
 One list of cards with everything to continue told anime from manga only by a small icon, and left out the shows the
 Viewer waits for. Home now has two blocks, in sections:

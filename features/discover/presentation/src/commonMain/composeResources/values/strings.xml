@@ -47,13 +47,17 @@
     <!-- The first to start comes first. -->
     <string name="sort_start_date">Start date</string>
     <string name="sort_title">Title A–Z</string>
-    <!-- The choice that doesn't filter: any country. -->
+    <!-- The choice that doesn't filter, such as any country. -->
     <string name="any">Any</string>
     <!-- Where a title comes from. -->
     <string name="country_japan">Japan</string>
     <string name="country_south_korea">South Korea</string>
     <string name="country_china">China</string>
     <string name="country_taiwan">Taiwan</string>
+    <!-- Whether the results have titles from the Viewer's own Library: the name of the filter, and what it is set to. -->
+    <string name="filter_library">In my Library</string>
+    <string name="library_only">Only my titles</string>
+    <string name="library_hide">Hide my titles</string>
     <!-- The arrows beside the season that shows, and the button that says which one does, such as "Season: Fall 2026". -->
     <string name="previous_season">Previous season</string>
     <string name="next_season">Next season</string>
@@ -67,4 +71,8 @@
     <!-- In place of the anime of a season, such as "Winter 2028". The line is there while some formats are left out. -->
     <string name="no_anime_for_season">No anime for %1$s</string>
     <string name="no_anime_for_season_line">There may be some in the formats that are off.</string>
+    <!-- In the menu of a title that isn't in the Library. “Planning” is the status it gets. -->
+    <string name="add_to_planning">Add to Planning</string>
+    <!-- The snackbar after that. The argument is a title. -->
+    <string name="added_to_planning">Added %1$s to Planning</string>
 </resources>

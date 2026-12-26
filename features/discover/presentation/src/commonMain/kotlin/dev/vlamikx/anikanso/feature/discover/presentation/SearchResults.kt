@@ -20,6 +20,8 @@ import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
@@ -74,25 +76,24 @@ internal fun Results(
                 }
             }
 
-            is PagedContent.Items -> ResultGrid(
-                results = results,
-                look = look,
-                end = content.end,
-                onOpenMedia = { onEvent(SearchEvent.MediaClicked(it)) },
-                contentPadding = gridPadding,
-            )
+            is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding) { media ->
+                MediaResult(media, look, state.library, onEvent)
+            }
         }
     }
 }
 
-/** What a search found: titles as cards, characters and staff as portraits, or studios as lines of text. */
+/**
+ * What a search found: titles as cards, which [media] draws, characters and staff as portraits, or studios as lines of
+ * text.
+ */
 @Composable
 private fun ResultGrid(
     results: LazyPagingItems<SearchResult>,
     look: SearchLook,
     end: ListEnd,
-    onOpenMedia: (Int) -> Unit,
     contentPadding: PaddingValues,
+    media: @Composable (MediaCard) -> Unit,
 ) {
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
@@ -101,7 +102,11 @@ private fun ResultGrid(
         contentPadding = contentPadding,
     ) {
         items(results.itemCount, key = results.itemKey { it.position }) { index ->
-            results[index]?.let { Result(it, look, onOpenMedia, Modifier.testTag(TestTags.SEARCH_RESULT)) }
+            when (val result = results[index]) {
+                is SearchResult.Media -> media(result.media)
+                is SearchResult.Person -> PersonResult(result.person, look)
+                null -> Unit
+            }
         }
         listEnd(end, onRetry = results::retry)
     }
@@ -121,20 +126,25 @@ private fun LoadingResults(type: SearchType, look: SearchLook, contentPadding: P
 }
 
 @Composable
-private fun Result(result: SearchResult, look: SearchLook, onOpenMedia: (Int) -> Unit, modifier: Modifier = Modifier) {
-    when (result) {
-        is SearchResult.Media -> CatalogueCard(
-            media = result.media,
-            titleLanguage = look.titleLanguage,
-            layout = look.layout,
-            modifier = modifier,
-            onClick = { onOpenMedia(result.media.id) },
-        )
+private fun MediaResult(media: MediaCard, look: SearchLook, library: ViewerLibrary?, onEvent: (SearchEvent) -> Unit) {
+    CatalogueCard(
+        media = media,
+        titleLanguage = look.titleLanguage,
+        layout = look.layout,
+        modifier = Modifier.testTag(TestTags.SEARCH_RESULT),
+        status = library?.statuses?.get(media.id),
+        contextMenu = mediaMenu(media, look.titleLanguage, library, onEvent),
+        longPress = editEntry(media, library, onEvent),
+        onClick = { onEvent(SearchEvent.MediaClicked(media.id)) },
+    )
+}
 
-        is SearchResult.Person -> when (result.person.kind) {
-            PersonKind.CHARACTER, PersonKind.STAFF -> PersonTile(result.person, look.nameLanguage, modifier)
-            PersonKind.STUDIO -> StudioRow(result.person, modifier)
-        }
+@Composable
+private fun PersonResult(person: PersonCard, look: SearchLook) {
+    val modifier = Modifier.testTag(TestTags.SEARCH_RESULT)
+    when (person.kind) {
+        PersonKind.CHARACTER, PersonKind.STAFF -> PersonTile(person, look.nameLanguage, modifier)
+        PersonKind.STUDIO -> StudioRow(person, modifier)
     }
 }
 
