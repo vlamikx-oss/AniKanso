@@ -55,9 +55,9 @@ private fun MediaTopQuery.Media.toTop(): FetchedTop? {
     )
 }
 
-/** Null without what a link to it needs. */
+/** Null without what a link to it needs. AniList has some ids with a tab at the end, in the still's address too. */
 private fun MediaTopQuery.Trailer.toTrailer(): FetchedTrailer? {
-    return FetchedTrailer(id ?: return null, site ?: return null, thumbnail)
+    return FetchedTrailer(id?.trim() ?: return null, site ?: return null, thumbnail?.filterNot { it.isWhitespace() })
 }
 
 /** What AniList doesn't say about a tag counts as the worse case, as in a card: a spoiler, and adult. */

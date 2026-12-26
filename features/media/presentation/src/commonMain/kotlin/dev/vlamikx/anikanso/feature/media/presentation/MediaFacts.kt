@@ -41,7 +41,7 @@ internal fun MediaCard.facts(duration: Int?): String = listOfNotNull(
 
 /** Such as "1h 47m", "2h" or "24 min". */
 @Composable
-private fun durationText(minutes: Int): String {
+internal fun durationText(minutes: Int): String {
     val hours = minutes / MINUTES_PER_HOUR
     val rest = minutes % MINUTES_PER_HOUR
     return when {
@@ -52,7 +52,7 @@ private fun durationText(minutes: Int): String {
 }
 
 /** An anime airs where a manga is published. */
-private fun MediaStatus.words(type: MediaType): StringResource = when (this) {
+internal fun MediaStatus.words(type: MediaType): StringResource = when (this) {
     MediaStatus.RELEASING ->
         if (type == MediaType.ANIME) Res.string.status_airing else Res.string.status_publishing
 

@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
@@ -20,7 +22,9 @@ import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
+import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.log_in
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
@@ -28,6 +32,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.media.coverColor
+import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.adult_hidden
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.adult_hidden_line
@@ -38,7 +43,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * Media details: the page of an anime or manga in the colours of its cover, or why there is none. Pulling down or Ctrl+R
- * fetches it again. The overflow shares the link when the device [can][canShare], and copies it otherwise.
+ * fetches it again. The button at the top shares the link when the device [can][canShare], and copies it otherwise.
  */
 @Composable
 internal fun MediaScreen(
@@ -57,7 +62,7 @@ internal fun MediaScreen(
     }
 }
 
-/** The page under its two buttons, which stay while it scrolls. */
+/** The page under its bar, which stays while it scrolls. */
 @Composable
 private fun DetailsPage(
     page: MediaState.Page,
@@ -65,23 +70,24 @@ private fun DetailsPage(
     canShare: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val scroll = rememberScrollState()
+    val bar = remember(scroll) { UnderBar(scroll) }
+    OpenedPicture(page, onClose = { onEvent(MediaEvent.PictureClosed) })
     ScreenScaffold(modifier = modifier, topBar = {}) { contentPadding ->
-        BannerBar(
-            onEvent = onEvent,
-            canShare = canShare,
-        ) {
+        Box(Modifier.fillMaxSize()) {
+            BannerBar(page.media.title.shownIn(page.titleLanguage), bar, onEvent, canShare)
             RefreshBox(
                 refreshing = page.refreshing,
                 onRefresh = { onEvent(MediaEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // The wheel scrolls the page from beside it, too.
-                CenteredPane(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)) {
+                CenteredPane(Modifier.fillMaxSize().verticalScroll(scroll).padding(contentPadding)) {
                     Column {
-                        MediaHero(page, onReveal = { onEvent(MediaEvent.BlurredClicked) })
+                        MediaHero(page, bar, onEvent)
                         StatStrip(page)
                         when (val top = page.top) {
-                            is TopContent.Loaded -> Unit
+                            is TopContent.Loaded -> Sections(page, top.top, onEvent)
 
                             TopContent.Loading -> LoadingMessage()
 
@@ -94,6 +100,22 @@ private fun DetailsPage(
                 }
             }
         }
+    }
+}
+
+/** What the request for the top of the page brought, below its numbers. */
+@Composable
+private fun Sections(page: MediaState.Page, top: MediaTop, onEvent: (MediaEvent) -> Unit) {
+    val spacing = AniKansoTheme.spacing
+    Column(
+        modifier = Modifier.padding(start = spacing.medium, end = spacing.medium, bottom = spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(spacing.medium),
+    ) {
+        SynopsisCard(page, top, onEvent)
+        InfoCard(page, top, onEvent)
+        TagsCard(top.tags, page.unfolded, onEvent)
+        StreamingCard(page.media.type, top.links, onEvent)
+        LinksCard(top.links, onEvent)
     }
 }
 

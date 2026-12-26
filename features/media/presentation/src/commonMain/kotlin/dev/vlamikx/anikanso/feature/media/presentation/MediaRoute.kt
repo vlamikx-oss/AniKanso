@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
@@ -19,9 +20,14 @@ import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.vlamikx.anikanso.core.ui.systemConfirmsCopies
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
+import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
+import dev.vlamikx.anikanso.feature.discover.api.SeasonalKey
+import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.link_copied
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.not_on_anilist
+import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /** Connects Media details of [mediaId] to its ViewModel, and does what its side effects ask for. */
@@ -30,8 +36,7 @@ internal fun MediaRoute(
     messages: AppMessages,
     mediaId: Int,
     onBack: () -> Unit,
-    onLogIn: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpen: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MediaViewModel = assistedMetroViewModel<MediaViewModel, MediaViewModel.Factory> { create(mediaId) },
 ) {
@@ -69,9 +74,16 @@ internal fun MediaRoute(
                 messages.post(AppMessage(MessageText.Plain(Res.string.link_copied), replacesSameText = true))
             }
 
-            MediaSideEffect.OpenLogin -> onLogIn()
+            MediaSideEffect.OpenLogin -> onOpen(LoginKey)
 
-            MediaSideEffect.OpenSettings -> onOpenSettings()
+            MediaSideEffect.OpenSettings -> onOpen(SettingsKey)
+
+            is MediaSideEffect.OpenGenre -> onOpen(GenreSearchKey(sideEffect.type, sideEffect.genre))
+
+            is MediaSideEffect.OpenTag -> onOpen(TagSearchKey(sideEffect.type, sideEffect.tag))
+
+            is MediaSideEffect.OpenSeason ->
+                onOpen(SeasonalKey(sideEffect.season.season, sideEffect.season.year))
         }
     }
 

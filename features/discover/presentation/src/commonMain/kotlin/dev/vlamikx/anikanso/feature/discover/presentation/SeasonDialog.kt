@@ -52,6 +52,7 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.feature.discover.domain.OLDEST_SEASON_YEAR
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.cancel
@@ -59,12 +60,6 @@ import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.fi
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_year
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.ok
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.pick_season
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.season_fall
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.season_of_year
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.season_spring
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.season_summer
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.season_winter
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -151,7 +146,7 @@ private fun Seasons(
         ) {
             for (season in MediaSeason.entries) {
                 ChoiceRow(
-                    text = stringResource(season.word),
+                    text = stringResource(season.label),
                     picked = season == picked,
                     onClick = { onPick(season) },
                     modifier = if (season == picked) Modifier.focusRequester(focus) else Modifier,
@@ -171,18 +166,6 @@ private val SeasonsWidth = 180.dp
 /** A dialog is a window of its own, which the app's keyboard handling doesn't reach. */
 private val AllArrows =
     LeftAndRight + mapOf(Key.DirectionUp to FocusDirection.Up, Key.DirectionDown to FocusDirection.Down)
-
-/** Such as "Fall 2026". */
-internal val Season.text: String
-    @Composable get() = stringResource(Res.string.season_of_year, stringResource(season.word), year)
-
-private val MediaSeason.word: StringResource
-    get() = when (this) {
-        MediaSeason.WINTER -> Res.string.season_winter
-        MediaSeason.SPRING -> Res.string.season_spring
-        MediaSeason.SUMMER -> Res.string.season_summer
-        MediaSeason.FALL -> Res.string.season_fall
-    }
 
 @FormFactorPreviews
 @Composable

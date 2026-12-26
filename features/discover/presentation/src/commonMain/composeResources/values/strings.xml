@@ -58,12 +58,6 @@
     <string name="filter_library">In my Library</string>
     <string name="library_only">Only my titles</string>
     <string name="library_hide">Hide my titles</string>
-    <!-- A quarter of the year that anime are filed by, and a whole season such as "Fall 2026": its name and its year. -->
-    <string name="season_winter">Winter</string>
-    <string name="season_spring">Spring</string>
-    <string name="season_summer">Summer</string>
-    <string name="season_fall">Fall</string>
-    <string name="season_of_year">%1$s %2$d</string>
     <!-- The arrows beside the season that shows, and the button that says which one does, such as "Season: Fall 2026". -->
     <string name="previous_season">Previous season</string>
     <string name="next_season">Next season</string>

@@ -52,4 +52,11 @@
     <string name="year_range">%1$d–%2$d</string>
     <!-- In those lists, the choice that doesn’t filter. -->
     <string name="any">Any</string>
+    <!-- The buttons below a picture that takes the whole window. The desktop copies the picture, and Android shares it. -->
+    <string name="share_picture">Share picture</string>
+    <string name="copy_picture">Copy picture</string>
+    <string name="picture_copied">Picture copied</string>
+    <string name="picture_not_shared">Couldn’t share the picture</string>
+    <string name="picture_not_loaded">Couldn’t load the picture</string>
+    <string name="close">Close</string>
 </resources>

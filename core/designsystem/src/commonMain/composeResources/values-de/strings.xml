@@ -33,4 +33,10 @@
     <string name="year_until">Bis %1$d</string>
     <string name="year_range">%1$d–%2$d</string>
     <string name="any">Alle</string>
+    <string name="share_picture">Bild teilen</string>
+    <string name="copy_picture">Bild kopieren</string>
+    <string name="picture_copied">Bild kopiert</string>
+    <string name="picture_not_shared">Bild konnte nicht geteilt werden</string>
+    <string name="picture_not_loaded">Bild konnte nicht geladen werden</string>
+    <string name="close">Schließen</string>
 </resources>

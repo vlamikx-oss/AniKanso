@@ -5,16 +5,21 @@ package dev.vlamikx.anikanso.feature.media.presentation
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.TestTimeZone
+import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -32,8 +37,13 @@ class MediaViewModelTest {
 
     private val shown = MediaPage.Shown(testMedia, TitleLanguage.ENGLISH, testTop)
     private val fresh = Cached.Content(shown, refreshing = false)
-    private val page =
-        MediaState.Page(testMedia, TitleLanguage.ENGLISH, TopContent.Loaded(testTop), now = TestStart)
+    private val page = MediaState.Page(
+        media = testMedia,
+        titleLanguage = TitleLanguage.ENGLISH,
+        top = TopContent.Loaded(testTop),
+        now = TestStart,
+        timeZone = TestTimeZone,
+    )
 
     @Test
     fun nothingShowsUntilTheDeviceHasBeenReadAndThenThePageDoes() = runViewModelTest {
@@ -170,6 +180,60 @@ class MediaViewModelTest {
     }
 
     @Test
+    fun whatIsUnfoldedStaysSoForTheVisit() = runViewModelTest {
+        val viewModel = openedWith(fresh)
+
+        viewModel.onEvent(MediaEvent.SynopsisToggled)
+        viewModel.onEvent(MediaEvent.SpoilerClicked(1))
+        viewModel.onEvent(MediaEvent.InfoToggled)
+        viewModel.onEvent(MediaEvent.AllTagsToggled)
+        viewModel.onEvent(MediaEvent.SpoilerTagsToggled)
+        repository.page.emit(fresh.copy(refreshing = true))
+        runCurrent()
+        val all =
+            Unfolded(synopsis = true, spoilers = persistentSetOf(1), info = true, allTags = true, spoilerTags = true)
+        assertEquals(page.copy(unfolded = all), viewModel.state.value)
+
+        viewModel.onEvent(MediaEvent.SynopsisToggled)
+        viewModel.onEvent(MediaEvent.InfoToggled)
+        viewModel.onEvent(MediaEvent.AllTagsToggled)
+        viewModel.onEvent(MediaEvent.SpoilerTagsToggled)
+        assertEquals(page.copy(unfolded = Unfolded(spoilers = persistentSetOf(1))), viewModel.state.value)
+    }
+
+    @Test
+    fun theSpoilersOfANewSynopsisAreHiddenAgain() = runViewModelTest {
+        val viewModel = openedWith(fresh)
+        viewModel.onEvent(MediaEvent.SynopsisToggled)
+        viewModel.onEvent(MediaEvent.SpoilerClicked(0))
+
+        val top = testTop.copy(description = "Another one")
+        repository.page.emit(fresh.copy(value = shown.copy(top = top)))
+        runCurrent()
+
+        assertEquals(
+            page.copy(top = TopContent.Loaded(top), unfolded = Unfolded(synopsis = true)),
+            viewModel.state.value,
+        )
+    }
+
+    @Test
+    fun genresAndTagsAndTheSeasonAndLinksLeadThere() = runViewModelTest {
+        val top = testTop.copy(season = Season(MediaSeason.WINTER, 2026))
+        val viewModel = openedWith(fresh.copy(value = shown.copy(top = top)))
+        val sideEffects = mapOf(
+            MediaEvent.GenreClicked("Drama") to MediaSideEffect.OpenGenre(MediaType.ANIME, "Drama"),
+            MediaEvent.TagClicked("Food") to MediaSideEffect.OpenTag(MediaType.ANIME, "Food"),
+            MediaEvent.SeasonClicked to MediaSideEffect.OpenSeason(Season(MediaSeason.WINTER, 2026)),
+            MediaEvent.LinkClicked("https://example.com/") to MediaSideEffect.OpenPage("https://example.com/"),
+        )
+        for ((event, sideEffect) in sideEffects) {
+            viewModel.onEvent(event)
+            assertEquals(sideEffect, viewModel.sideEffects.first())
+        }
+    }
+
+    @Test
     fun theCountdownFollowsTheMinutes() = runViewModelTest {
         val viewModel = openedWith(fresh)
         advanceTimeBy(1.minutes)
@@ -209,7 +273,8 @@ class MediaViewModelTest {
         }
     }
 
-    private fun TestScope.viewModel() = MediaViewModel(testMedia.id, repository, session, testClock())
+    private fun TestScope.viewModel() =
+        MediaViewModel(testMedia.id, repository, session, testClock(), TestTimeZoneProvider)
 
     private suspend fun TestScope.openedWith(page: Cached<MediaPage>): MediaViewModel {
         repository.page.emit(page)
