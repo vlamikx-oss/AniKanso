@@ -3,7 +3,11 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,6 +16,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import dev.vlamikx.anikanso.core.designsystem.component.ExpandButton
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.hide_spoilers
@@ -23,9 +28,8 @@ import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.tags
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The first [TAGS_AT_FIRST] tags, or all, from the best fitting one down. Those that give something away join them in
- * their places, in a colour of their own, once someone wants them, also while the others are folded. Nothing without any
- * tag.
+ * The first [TAGS_AT_FIRST] tags, or all, from the best fitting one down. Those that give something away keep their
+ * places among them, but only show once someone wants them, in a colour of their own. Nothing without any tag.
  */
 @Composable
 internal fun TagsCard(
@@ -35,19 +39,22 @@ internal fun TagsCard(
     modifier: Modifier = Modifier,
 ) {
     if (tags.isEmpty()) return
-    val others = tags.filterNot { it.isSpoiler }
-    val first = if (unfolded.allTags) others else others.take(TAGS_AT_FIRST)
-    val shown = tags.filter { if (it.isSpoiler) unfolded.spoilerTags else it in first }
     SectionCard(
         modifier = modifier,
         title = stringResource(Res.string.tags),
-        action = { if (others.size < tags.size) SpoilerToggle(unfolded.spoilerTags, onEvent) },
+        action = { if (tags.any { it.isSpoiler }) SpoilerToggle(unfolded.spoilerTags, onEvent) },
         isExpanded = unfolded.allTags,
     ) {
-        if (shown.isEmpty()) return@SectionCard
         Column {
-            ChipLines { TagChips(shown, onEvent) }
-            if (others.size > TAGS_AT_FIRST) {
+            // Each chip has its own gap, which a hidden one takes with it.
+            FlowRow {
+                (if (unfolded.allTags) tags else tags.take(TAGS_AT_FIRST)).forEach { tag ->
+                    AnimatedVisibility(visible = !tag.isSpoiler || unfolded.spoilerTags) {
+                        TagChip(tag, onEvent, Modifier.padding(end = AniKansoTheme.spacing.small))
+                    }
+                }
+            }
+            if (tags.size > TAGS_AT_FIRST) {
                 ExpandButton(
                     label = stringResource(
                         if (unfolded.allTags) Res.string.show_fewer_tags else Res.string.show_all_tags,
@@ -72,7 +79,7 @@ private fun SpoilerToggle(isShown: Boolean, onEvent: (MediaEvent) -> Unit) {
 }
 
 @Composable
-private fun TagChips(tags: List<MediaTag>, onEvent: (MediaEvent) -> Unit) = tags.forEach { tag ->
+private fun TagChip(tag: MediaTag, onEvent: (MediaEvent) -> Unit, modifier: Modifier = Modifier) {
     val rank = tag.rank
     val label = if (rank == null) tag.name else stringResource(Res.string.tag_with_rank, tag.name, rank)
     val chip = @Composable {
@@ -83,7 +90,7 @@ private fun TagChips(tags: List<MediaTag>, onEvent: (MediaEvent) -> Unit) = tags
         )
     }
     val description = tag.description
-    if (description.isNullOrBlank()) chip() else Tooltip(description, content = chip)
+    if (description.isNullOrBlank()) Box(modifier) { chip() } else Tooltip(description, modifier, chip)
 }
 
 private const val TAGS_AT_FIRST = 10

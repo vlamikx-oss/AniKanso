@@ -265,21 +265,26 @@ class SectionsTest {
     }
 
     @Test
-    fun spoilersTakeTheirPlaceByRankAlsoWhileTagsAreFolded() = runComposeUiTest {
-        val tags = listOf(99, 95, 5).map { MediaTag("Secret", it, description = null, isSpoiler = true) } +
-            List(12) { MediaTag("Tag", 98 - it, description = null, isSpoiler = false) }
-        show(testTop.copy(tags = tags.sortedByDescending { it.rank }))
+    fun spoilersHaveTheirPlacesAmongTheTagsByRank() = runComposeUiTest {
+        // The third and the last one of twelve.
+        val tags = List(12) { MediaTag("Tag", 99 - it, description = null, isSpoiler = it == 2 || it == 11) }
+        show(testTop.copy(tags = tags))
+        assertEquals(List(10) { 99 - it } - 97, shownRanks())
 
         onNodeWithText("Show spoilers").performScrollTo().performClick()
+        assertEquals(List(10) { 99 - it }, shownRanks())
 
-        val ranks = onAllNodesWithText("%", substring = true).fetchSemanticsNodes()
-            .map { it.config[SemanticsProperties.Text].first().text }
-            .filter { it.startsWith("Tag") || it.startsWith("Secret") }
-        val expected = listOf("Secret · 99%", "Tag · 98%", "Tag · 97%", "Tag · 96%", "Secret · 95%", "Tag · 95%")
-        assertEquals(expected, ranks.take(6))
-        // Ten tags, and the three.
-        assertEquals("Secret · 5%", ranks.last())
-        assertEquals(13, ranks.size)
+        onNodeWithContentDescription("Show all tags").performScrollTo().performClick()
+        assertEquals(List(12) { 99 - it }, shownRanks())
+
+        onNodeWithText("Hide spoilers").performScrollTo().performClick()
+        assertEquals(List(12) { 99 - it } - 97 - 88, shownRanks())
+    }
+
+    private fun ComposeUiTest.shownRanks(): List<Int> {
+        waitForIdle()
+        return onAllNodesWithText("Tag · ", substring = true).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.Text].first().text.filter(Char::isDigit).toInt() }
     }
 
     @Test
