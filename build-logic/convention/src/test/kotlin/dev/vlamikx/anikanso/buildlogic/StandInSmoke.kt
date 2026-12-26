@@ -5,28 +5,6 @@ package dev.vlamikx.anikanso.buildlogic
 
 import java.io.File
 
-/** A script's exit code and everything it printed. */
-internal class ScriptResult(val code: Int, val output: String)
-
-/** Runs a script of `scripts/ci` with [variables], and without those of the machine or the CI run that starts it. */
-internal fun runCiScript(command: List<String>, variables: Map<String, String>): ScriptResult {
-    val scripts = File(checkNotNull(System.getProperty("anikanso.ciScripts")) { "Run through Gradle's test task." })
-    val script = File(scripts, command.first()).invariantSeparatorsPath
-    val process = ProcessBuilder(listOf("sh", script) + command.drop(1)).redirectErrorStream(true).apply {
-        environment() -= listOf(
-            "GITHUB_ACTIONS",
-            "SKIP_ON_OUTAGE",
-            "SMOKE_ATTEMPTS",
-            "DEVICE_TIMEOUT_SECONDS",
-            "DEVICE_LOSSES",
-            "ANDROID_SERIAL",
-        )
-        environment() += variables
-    }.start()
-    val output = process.inputStream.bufferedReader().readText()
-    return ScriptResult(process.waitFor(), output)
-}
-
 /**
  * `scripts/ci/android-smoke.sh` on an empty APK, with stand-ins in [folder] for `adb`, `apksigner`, `keytool` and
  * `maestro`, which note that they were called. The device is online and every flow fails, unless a test says otherwise.
@@ -38,12 +16,20 @@ internal class StandInSmoke(private val folder: File) {
     /** What each flow does, in order; the last one repeats. */
     var flows = listOf(Flow.FAILS)
 
-    /** What the install prints when it fails; it succeeds when this is null. */
+    /**
+     * What the install prints when it fails; it succeeds when this is null. Any other error than `INSTALL_FAILED_…`
+     * takes the device away.
+     */
     var installError: String? = null
 
     enum class Flow {
         PASSES,
+
+        /** A step of the flow fails on a live device. */
         FAILS,
+
+        /** A step fails, and only then does adb lose the device. */
+        FAILS_THEN_LOSES_DEVICE,
 
         /** adb loses the device in the middle and has it back at once, as on CI's emulator. */
         LOSES_DEVICE,
@@ -62,7 +48,7 @@ internal class StandInSmoke(private val folder: File) {
 
     fun flowsRun() = calls().count { it.startsWith("maestro") }
 
-    fun run(vararg variables: Pair<String, String>): ScriptResult {
+    fun run(variables: Map<String, String>): ScriptResult {
         val tools = File(folder, "bin").apply { mkdirs() }
         for ((tool, body) in mapOf("adb" to ADB, "apksigner" to "", "keytool" to "", "maestro" to MAESTRO)) {
             File(tools, tool).apply {
@@ -103,9 +89,11 @@ internal class StandInSmoke(private val folder: File) {
                 install*)
                     if [ -f "${'$'}STAND_IN/install-error" ]; then
                         cat "${'$'}STAND_IN/install-error" >&2
+                        grep -q INSTALL_FAILED "${'$'}STAND_IN/install-error" || echo 100000 >"${'$'}STAND_IN/offline"
                         exit 1
                     fi
                     ;;
+                "logcat -b crash -c") rm -f "${'$'}STAND_IN/crash" ;;
                 "logcat -b crash -d") cat "${'$'}STAND_IN/crash" 2>/dev/null ;;
             esac
             exit 0
@@ -122,12 +110,15 @@ internal class StandInSmoke(private val folder: File) {
             mkdir -p "${'$'}2/smoke/logs"
             log="${'$'}2/smoke/logs/maestro.log"
             echo "Launch app RUNNING" >"${'$'}log"
+            offline="Command failed (host:transport:emulator-5554): device offline"
             case "${'$'}flow" in
                 PASSES) exit 0 ;;
-                *LOSES_DEVICE)
-                    echo "CommandFailed: Command failed (host:transport:emulator-5554): device offline" >>"${'$'}log"
-                    ;;
+                FAILS*) echo "[ERROR] CommandFailed: Assertion is false: id: home-guest-card is visible" >>"${'$'}log" ;;
                 KILLS_DEVICE) echo 100000 >"${'$'}STAND_IN/offline" ;;
+                *) echo "[ERROR] CommandFailed: ${'$'}offline" >>"${'$'}log" ;;
+            esac
+            case "${'$'}flow" in
+                FAILS_THEN*) echo "Caused by: java.io.IOException: ${'$'}offline" >>"${'$'}log" ;;
             esac
             case "${'$'}flow" in
                 CRASHES*) echo "Process: dev.vlamikx.anikanso, PID: 4711" >"${'$'}STAND_IN/crash" ;;

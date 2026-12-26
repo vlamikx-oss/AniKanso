@@ -326,7 +326,8 @@ internal enum class AgentRule(
         "AF-RELEASE-05",
         "The minified release APK passes the Maestro smoke flow `.maestro/smoke.yaml` against the live API.",
         "retrace the device's crash with the release's R8 mapping and add the keep rule that is missing, best by " +
-            "updating the library that should ship it; when AniList isn't answering, run it again later",
+            "updating the library that should ship it; when AniList isn't answering, or the message says " +
+            "that the emulator failed, run it again",
         "`ciSmoke` in `:app:android` (`scripts/ci/android-smoke.sh`), on a connected device or emulator",
         "0060-minified-smoke-test.md",
     ),

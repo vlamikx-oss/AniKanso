@@ -45,10 +45,21 @@ class AndroidSmokeTest {
 
     @Test
     fun `blames the device when it goes offline during the install`() {
-        smoke.installError = "adb: device offline"
+        smoke.installError = "adb: protocol fault (couldn't read status)"
 
         assertBlamesDevice(run(), "went offline during the install")
         assertEquals(0, smoke.flowsRun())
+    }
+
+    @Test
+    fun `names adb's message when the install fails on a live device`() {
+        smoke.installError = "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]"
+
+        val result = run()
+
+        assertEquals(1, result.code, result.output)
+        assertContains(result.output, "adb could not install")
+        assertFalse("AF-RELEASE-05" in result.output, result.output)
     }
 
     @Test
@@ -84,6 +95,39 @@ class AndroidSmokeTest {
     }
 
     @Test
+    fun `a flow that failed before the device was lost counts`() {
+        smoke.flows = listOf(Flow.FAILS_THEN_LOSES_DEVICE)
+
+        val result = run()
+
+        assertBlamesApp(result)
+        assertEquals(2, smoke.flowsRun())
+    }
+
+    @Test
+    fun `an earlier crash doesn't make a lost attempt the app's failure`() {
+        smoke.flows = listOf(Flow.CRASHES_AND_LOSES_DEVICE, Flow.LOSES_DEVICE, Flow.PASSES)
+
+        val result = run()
+
+        assertEquals(0, result.code, result.output)
+        assertEquals(3, smoke.flowsRun())
+        assertContains(File(smoke.work, "crash.log").readText(), "Process: dev.vlamikx.anikanso")
+    }
+
+    @Test
+    fun `names both when the app fails and then the device dies`() {
+        smoke.flows = listOf(Flow.FAILS, Flow.KILLS_DEVICE)
+
+        val result = run("DEVICE_TIMEOUT_SECONDS" to "1")
+
+        assertEquals(1, result.code, result.output)
+        assertContains(result.output, "[AF-RELEASE-05] the app failed the flow")
+        assertContains(result.output, "and then the emulator or device: it wasn't online and booted within 1 s")
+        assertFalse("not the app" in result.output, result.output)
+    }
+
+    @Test
     fun `blames the device when every attempt loses it`() {
         smoke.flows = listOf(Flow.LOSES_DEVICE)
 
@@ -99,7 +143,7 @@ class AndroidSmokeTest {
         assertEquals(1, smoke.flowsRun())
     }
 
-    private fun run(vararg variables: Pair<String, String>) = smoke.run("OFFLINE_SAMPLE" to "true", *variables)
+    private fun run(vararg variables: Pair<String, String>) = smoke.run(mapOf("OFFLINE_SAMPLE" to "true") + variables)
 
     private fun assertBlamesDevice(result: ScriptResult, reason: String) {
         assertEquals(1, result.code, result.output)

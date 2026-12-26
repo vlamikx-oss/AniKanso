@@ -82,8 +82,8 @@ The app now talks to AniList, so this section replaces two parts above:
   (<https://github.com/mobile-dev-inc/Maestro/issues/3720>).
 - **What the script does.** `android-smoke.sh` waits before each attempt until the device is online and booted, and has
   adb reconnect an offline one, for at most three minutes. An attempt that lost the connection says nothing about the
-  app, so it is repeated and doesn't count, at most five times: some emulators lost it three times in a row.
-- **What it never does.** `SMOKE_ATTEMPTS` still limits the failures on a live device. A lost attempt gives none back,
-  and one in whose course the app crashed counts as a failure of the app.
+  app, so it is repeated and doesn't count. The fifth one fails the job: some emulators lost it three times in a row.
+- **What it never does.** `SMOKE_ATTEMPTS` still limits the failures on a live device. An attempt counts as
+  lost only when adb's error is its first one and the app didn't crash in it; any doubt makes it the app's failure.
 - **The message.** When the device stays away, `[AF-RELEASE-05]` says that the emulator or device failed, not the app.
   The job fails all the same. `adb.log` joins the uploaded files.

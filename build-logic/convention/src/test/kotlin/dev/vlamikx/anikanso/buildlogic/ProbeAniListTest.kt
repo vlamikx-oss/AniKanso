@@ -147,8 +147,7 @@ class ProbeAniListTest {
     private fun probe(vararg variables: Pair<String, String>) =
         runCiScript(listOf("probe-anilist.sh"), aniListVariables + variables)
 
-    private fun runSmoke(vararg variables: Pair<String, String>) =
-        smoke.run(*(aniListVariables + variables).toList().toTypedArray())
+    private fun runSmoke(vararg variables: Pair<String, String>) = smoke.run(aniListVariables + variables)
 
     private val aniListVariables get() = mapOf("ANILIST_URL" to aniList.url, "PROBE_TIMEOUT_SECONDS" to "3")
 

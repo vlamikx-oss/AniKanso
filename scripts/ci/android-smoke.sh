@@ -87,16 +87,20 @@ if [ "${OFFLINE_SAMPLE:-false}" != true ]; then
     esac
 fi
 
-# A device that hangs instead of answering would keep adb waiting for ever.
-quick_adb() {
-    if command -v timeout >/dev/null 2>&1; then timeout 15 adb "$@"; else adb "$@"; fi
+# Every adb call has a time limit: a device that hangs instead of answering would keep adb waiting for ever.
+adb() {
+    case "${1:-}" in
+        install | uninstall | pull) limit=300 ;;
+        *) limit=30 ;;
+    esac
+    if command -v timeout >/dev/null 2>&1; then timeout "$limit" adb "$@"; else command adb "$@"; fi
 }
 
-device_state() { quick_adb get-state 2>&1 | tr -d '\r' | tail -n 1; }
+device_state() { adb get-state 2>&1 | tr -d '\r' | tail -n 1; }
 
 device_ready() {
     [ "$(device_state)" = device ] &&
-        [ "$(quick_adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]
+        [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]
 }
 
 # Waits until the device is online and booted, and has adb connect to an offline one again. Exits when it stays away.
@@ -112,7 +116,7 @@ wait_for_device() {
     echo "android-smoke: the device isn't ready ($state); waiting up to $device_timeout s for it." >&2
     deadline=$(($(date +%s) + device_timeout))
     while [ "$(date +%s)" -lt "$deadline" ]; do
-        quick_adb reconnect offline >/dev/null 2>&1 || true
+        adb reconnect offline >/dev/null 2>&1 || true
         sleep 2
         if device_ready; then
             echo "android-smoke: the device is back." >&2
@@ -125,9 +129,14 @@ wait_for_device() {
 # adb's own log is the only place that says why a connection went.
 keep_adb_log() { cp "${TMPDIR:-/tmp}/adb.$(id -u).log" "$work/adb.log" 2>/dev/null || true; }
 
+# Whether the app has failed an attempt.
+app_failed=
+
 fail_for_device() {
     keep_adb_log
-    echo "[AF-RELEASE-05] the emulator or device failed the smoke test, not the app: it $1, at .maestro/smoke.yaml" \
+    blame="the emulator or device failed the smoke test, not the app: it"
+    [ -z "$app_failed" ] || blame="the app failed the flow (see $work/maestro), and then the emulator or device: it"
+    echo "[AF-RELEASE-05] $blame $1, at .maestro/smoke.yaml" \
         "(adb's log, if it wrote one, in $work/adb.log). Fix: run it again; in GitHub Actions, choose" \
         "\"Re-run failed jobs\". Why: docs/adr/0060-minified-smoke-test.md" >&2
     exit 1
@@ -175,12 +184,9 @@ if ! output=$(adb install -r "$apk" 2>&1); then
                 exit 1
             fi
             ;;
-        *"device offline"* | *"no devices/emulators found"* | *"device '"*"' not found"*)
-            printf '%s\n' "$output" >&2
-            fail_for_device "went offline during the install"
-            ;;
         *)
             printf '%s\n' "$output" >&2
+            [ "$(device_state)" = device ] || fail_for_device "went offline during the install"
             echo "android-smoke: adb could not install $apk; its message is above." >&2
             exit 1
             ;;
@@ -188,12 +194,10 @@ if ! output=$(adb install -r "$apk" 2>&1); then
 fi
 rm -f "$work/installed.apk"
 
-adb logcat -b crash -c >/dev/null 2>&1 || true
 # A cold CI emulator often shows "Pixel Launcher isn't responding" over the app, and Maestro then can't see it. The
 # flow is no place for system dialogs, so they are off for the run: a crash of the app still fails the flow and lands
 # in the crash log. The device's own setting comes back at the end.
 hide_dialogs=$(adb shell settings get global hide_error_dialogs 2>/dev/null | tr -d '\r')
-adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 restore_dialogs() {
     case "$hide_dialogs" in
         0 | 1) adb shell settings put global hide_error_dialogs "$hide_dialogs" >/dev/null 2>&1 || true ;;
@@ -201,31 +205,53 @@ restore_dialogs() {
     esac
 }
 trap restore_dialogs EXIT
-# The setting stops new dialogs only. One from the boot stays open, over every attempt, until its app is stopped.
-adb shell dumpsys window 2>/dev/null | tr -d '\r' | sed -n 's/.*Application Not Responding: \([A-Za-z0-9_.]*\).*/\1/p' | sort -u |
-    while read -r frozen; do
-        echo "android-smoke: $frozen isn't responding; stopping it to close the system's dialog about it."
-        adb shell am force-stop "$frozen" </dev/null >/dev/null 2>&1 || true
-    done
+# Before each attempt, since the device may have gone away while an earlier one was prepared.
+prepare_device() {
+    adb logcat -b crash -c >/dev/null 2>&1 || true
+    adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+    # The setting stops new dialogs only. One from the boot stays open, over every attempt, until its app is stopped.
+    adb shell dumpsys window 2>/dev/null | tr -d '\r' |
+        sed -n 's/.*Application Not Responding: \([A-Za-z0-9_.]*\).*/\1/p' | sort -u |
+        while read -r frozen; do
+            echo "android-smoke: $frozen isn't responding; stopping it to close the system's dialog about it."
+            adb shell am force-stop "$frozen" </dev/null >/dev/null 2>&1 || true
+        done
+}
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 device=
 [ -n "${ANDROID_SERIAL:-}" ] && device="--device=$ANDROID_SERIAL"
 
-# Whether the failed attempt with its files in $1 lost the connection to the device: adb told Maestro so, or the device
-# isn't there now. When the app's process crashed as well, the attempt counts as the app's failure.
-lost_device() {
-    if device_ready && ! find "$1" -name maestro.log -exec cat {} + 2>/dev/null |
-        grep -qE "\(host:transport[^)]*\): device (offline|'[^']*' not found)"; then
-        return 1
-    fi
-    wait_for_device
-    ! adb logcat -b crash -d 2>/dev/null | grep -qF "$app_id"
+# Whether losing the device is what failed the attempt with its files in $1. Only the first error counts: adb can also
+# go away after the app has failed. Any doubt makes it the app's failure.
+failed_by_device() {
+    log=$(find "$1" -name maestro.log -exec cat {} + 2>/dev/null) || true
+    gone="\(host:transport[^)]*\): device (offline|'[^']*' not found)"
+    error=$(printf '%s\n' "$log" | grep '\[ERROR\]' | head -n 1)
+    case "$error" in
+        # Maestro names no reason, and adb's follows in the stack trace.
+        *"CommandFailed: null"*) printf '%s\n' "$log" | grep -qE "$gone" ;;
+        # It never came to a step that failed.
+        '') ! printf '%s\n' "$log" | grep -q FAILED && [ "$(device_state)" != device ] ;;
+        *) printf '%s\n' "$error" | grep -qE "$gone" ;;
+    esac
 }
 
+# Adds the attempt's crashes to crash.log. Returns 0 when the app is among them, or when the device won't say.
+app_crashed() {
+    if ! crashes=$(adb logcat -b crash -d 2>&1); then
+        wait_for_device
+        crashes=$(adb logcat -b crash -d 2>&1) || return 0
+    fi
+    printf '%s\n' "$crashes" >>"$work/crash.log"
+    case "$crashes" in *"$app_id"*) return 0 ;; *) return 1 ;; esac
+}
+
+: >"$work/crash.log"
 attempt=1
 losses=0
 while :; do
     wait_for_device
+    prepare_device
     files="$work/maestro/attempt-$attempt"
     rm -rf "$files"
     # shellcheck disable=SC2086 # $device is empty or one argument.
@@ -233,7 +259,9 @@ while :; do
         echo "android-smoke: the minified app passed the smoke flow (attempt $attempt of $attempts)."
         exit 0
     fi
-    if lost_device "$files"; then
+    lost=
+    if failed_by_device "$files"; then lost=true; else app_failed=true; fi
+    if ! app_crashed && [ -n "$lost" ]; then
         losses=$((losses + 1))
         keep_adb_log
         rm -rf "$files-lost-$losses"
@@ -243,11 +271,11 @@ while :; do
             "attempt $attempt of $attempts." >&2
         continue
     fi
+    app_failed=true
     [ "$attempt" -lt "$attempts" ] || break
     attempt=$((attempt + 1))
     echo "android-smoke: the flow failed; trying again (attempt $attempt of $attempts)." >&2
 done
-adb logcat -b crash -d >"$work/crash.log" 2>&1 || true
 echo "[AF-RELEASE-05] the minified release app failed the smoke flow (attempts: $attempts), at .maestro/smoke.yaml" \
     "(screenshots and Maestro's log in $work/maestro, the device's crash log in $work/crash.log)." \
     "Fix: retrace the crash with the R8 mapping $mapping and add the keep rule that is missing, best by updating" \
