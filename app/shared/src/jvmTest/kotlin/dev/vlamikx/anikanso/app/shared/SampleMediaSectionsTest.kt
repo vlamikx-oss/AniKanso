@@ -73,4 +73,4 @@ class SampleMediaSectionsTest {
 }
 
 /** A few of the sample's anime. */
-private val SampleAnime = 1_000_000_000..1_000_000_003
+internal val SampleAnime = 1_000_000_000..1_000_000_003

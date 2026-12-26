@@ -54,7 +54,6 @@ import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
-import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
@@ -383,7 +382,7 @@ class AppNavigationTest {
             val links = Channel<NavKey>(Channel.BUFFERED)
             setContent { App(graph, newLinks = links.receiveAsFlow()) }
             awaitScreen("home-screen")
-            links.trySend(MediaKey(SampleData.FIRST_ID))
+            links.trySend(MediaKey(SampleAnime.first))
             awaitScreen("media-screen")
             // The lists are fetched as they come near.
             waitUntil(timeoutMillis = 10_000) {
