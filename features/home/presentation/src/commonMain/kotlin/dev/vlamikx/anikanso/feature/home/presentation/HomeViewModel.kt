@@ -95,11 +95,14 @@ internal class HomeViewModel(
 
             HomeEvent.Shown -> {
                 // The rows of the first visit are being read already.
-                if (left) held.readAnew()
+                if (left) held.hold()
                 left = false
             }
 
-            HomeEvent.Left -> left = true
+            HomeEvent.Left -> {
+                left = true
+                held.letGo()
+            }
 
             HomeEvent.MinutePassed -> now.value = clock.now()
         }

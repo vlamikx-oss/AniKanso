@@ -13,25 +13,36 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 
 /**
  * The sections of Home, whose rows hold still until the next visit or refresh: they follow their entries, and keep their
- * sections and places. So nothing moves away from under a finger. One belongs to one screen.
+ * sections and places. So nothing moves away from under a finger. While Home is off screen they follow the Library, so that
+ * the next visit starts with what is right by then. One belongs to one screen.
  */
 @Inject
 internal class HeldSections(private val repository: HomeRepository) {
 
-    /** Counts the times that the rows were to be read anew. */
-    private val readings = MutableStateFlow(0)
+    private val reading = MutableStateFlow(Reading(count = 0, isHeld = true))
 
     /** Null until the Library has been fetched once. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    val rows: Flow<SectionRows?> = readings.flatMapLatest { heldRows() }
+    val rows: Flow<SectionRows?> = reading.flatMapLatest { if (it.isHeld) heldRows() else followingRows() }
 
     /** Picks and orders the rows anew. */
-    fun readAnew() = readings.update { it + 1 }
+    fun readAnew() = reading.update { it.copy(count = it.count + 1) }
+
+    /** Home came back on screen: holds the rows still, as they are now. */
+    fun hold() = reading.update { Reading(it.count + 1, isHeld = true) }
+
+    /** Home went off screen: lets the rows go where they belong. */
+    fun letGo() = reading.update { it.copy(isHeld = false) }
+
+    private fun followingRows(): Flow<SectionRows?> = repository.library().map { library ->
+        library?.let { SectionRows(it, it.sections()) }
+    }
 
     /** The rows as they are now, held from then on. While there is none, nothing can move, so a new one shows at once. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
@@ -57,6 +68,9 @@ internal class HeldSections(private val repository: HomeRepository) {
         }
     }
 }
+
+/** Each [count] is a reading of its own. */
+private data class Reading(val count: Int, val isHeld: Boolean)
 
 /** The rows of Home by their section, none of which is empty, and the [library] they are from. */
 internal data class SectionRows(val library: HomeLibrary, val sections: Map<HomeSection, List<HomeEntry>>)

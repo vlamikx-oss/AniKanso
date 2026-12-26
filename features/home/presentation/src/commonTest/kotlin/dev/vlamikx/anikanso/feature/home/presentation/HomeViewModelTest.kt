@@ -227,6 +227,25 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun whileHomeIsOffScreenItsRowsAreAlreadyRightForTheNextVisit() = runViewModelTest {
+        val viewModel = openWithChangedRows()
+
+        viewModel.onEvent(HomeEvent.Left)
+        runCurrent()
+        assertEquals(listOf(4, 1), viewModel.page.shownIds)
+        repository.entries.value = listOf(homeEntry(id = 1), homeEntry(id = 5))
+        runCurrent()
+        assertEquals(listOf(1, 5), viewModel.page.shownIds)
+
+        viewModel.onEvent(HomeEvent.Shown)
+        runCurrent()
+        // Held again from here on.
+        repository.entries.value = listOf(homeEntry(id = 1).copy(progress = 12), homeEntry(id = 5))
+        runCurrent()
+        assertEquals(listOf(1, 5), viewModel.page.shownIds)
+    }
+
+    @Test
     fun aSectionGoesWithItsLastRow() = runViewModelTest {
         val manga = homeEntry(id = 1).let { it.copy(media = it.media.copy(type = MediaType.MANGA)) }
         repository.entries.value = listOf(manga, homeEntry(id = 2))
