@@ -31,12 +31,26 @@
         <item quantity="one">Bei %1$d Eintrag wurden neuere Änderungen von einem anderen Gerät behalten</item>
         <item quantity="other">Bei %1$d Einträgen wurden neuere Änderungen von einem anderen Gerät behalten</item>
     </plurals>
+    <string name="already_there">%1$s war schon in deiner Bibliothek</string>
     <string name="use_mine">Meine verwenden</string>
     <string name="removed_elsewhere">%1$s wurde auf einem anderen Gerät entfernt</string>
     <string name="add_back">Wieder hinzufügen</string>
     <string name="deletion_lost">%1$s wurde auf einem anderen Gerät geändert und deshalb behalten</string>
     <string name="remove_anyway">Trotzdem entfernen</string>
     <string name="edit_rejected">%1$s konnte nicht gespeichert werden</string>
+    <string name="edit_entry">Eintrag bearbeiten</string>
+    <string name="completed_title">%1$s abgeschlossen</string>
+    <string name="removed_title">%1$s entfernt</string>
+    <string name="rate">Bewerten</string>
+    <string name="undo">Rückgängig</string>
+    <string name="entry_guest_title">Behalte diesen Titel im Blick</string>
+    <string name="entry_guest_line">Melde dich an, um ihn in deiner Bibliothek zu behalten und mit AniList zu synchronisieren.</string>
+    <string name="entry_load_failed">Dieser Titel konnte nicht geladen werden</string>
+    <string name="add_to_library">Zu deiner Bibliothek hinzufügen</string>
+    <string name="remove">Entfernen</string>
+    <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>
+    <string name="adult_hidden_line">Schalte sie in den Einstellungen ein</string>
+    <string name="open_settings">Einstellungen</string>
     <string name="search_anime">Deine Anime durchsuchen</string>
     <string name="search_manga">Deine Manga durchsuchen</string>
     <string name="filter_status">Status</string>

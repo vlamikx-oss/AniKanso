@@ -167,6 +167,20 @@ class LogOutViewModelTest {
         assertEquals(0, repository.logouts)
     }
 
+    @Test
+    fun aRemovalThatCouldStillBeUndoneIsAskedAboutAndStaysAfterCancelling() = runViewModelTest {
+        outbox.undoable = PendingEdits(1, oldestEditedAt = TestStart)
+        val viewModel = viewModel()
+        viewModel.test {
+            awaitQuestion(LogOutState(pendingEdits = 1))
+
+            viewModel.onEvent(LogOutEvent.CancelClicked)
+
+            assertEquals(LogOutSideEffect.Close, awaitSideEffect())
+        }
+        assertEquals(1, outbox.pending.value?.count)
+    }
+
     /** From a link, for one. */
     @Test
     fun aGuestIsAskedNothing() = runViewModelTest {

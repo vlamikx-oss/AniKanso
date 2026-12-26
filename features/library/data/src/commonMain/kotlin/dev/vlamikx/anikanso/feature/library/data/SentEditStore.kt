@@ -56,6 +56,7 @@ internal class SentEditStore(
     private val database: AppDatabase,
     private val store: LibraryStore,
     private val pendingEdits: PendingEditStore,
+    private val removals: UndoableRemovals,
     private val clock: Clock,
 ) {
     private val library = database.libraryWriteDao()
@@ -64,11 +65,13 @@ internal class SentEditStore(
     /** Whose Library is on the device, or null when it is nobody's. */
     suspend fun viewerId(): Int? = database.viewerDao().id()
 
-    /** The media with a Pending edit, the one that waits the longest first. */
-    suspend fun waiting(): List<Int> = dao.pending().map { it.mediaId }.distinct()
+    /** The media with a Pending edit, the one that waits the longest first. A removal that can be undone isn't there. */
+    suspend fun waiting(): List<Int> = dao.pending().map { it.mediaId }.distinct().filterNot { it in removals }
 
     /** What the Pending edit of the media [mediaId] is now, about to be sent, or null when there is none. */
     suspend fun next(mediaId: Int): OutgoingEdit? = database.withWriteTransaction {
+        // It may have been removed since the batch was read.
+        if (mediaId in removals) return@withWriteTransaction null
         val edits = dao.pending(mediaId)
         val deletion = edits.firstOrNull { it.field == PendingField.DELETED }
         val stored = dao.entry(mediaId)
@@ -102,7 +105,7 @@ internal class SentEditStore(
             val field = EntryFields.first { it.key == edit.field }
             edit.field to if (edit.field in merge.sent) edit.value else field.read(there)
         }
-        replaceSent(sent, aniLists, has::get)
+        replaceSent(sent, merge, aniLists, has::get)
         store.write(viewerId, listOf(aniLists), sync = null)
     }
 
@@ -124,23 +127,27 @@ internal class SentEditStore(
      * AniList rejected the [sent] change, so the entry is again as AniList has it, which is [aniLists]. That is null when
      * it has none, or one that the app can't read, and then the entry goes back to what it was before the edit.
      */
-    suspend fun rejected(viewerId: Int, sent: OutgoingEdit.Change, aniLists: RemoteLibraryEntry?): Boolean =
-        settle(viewerId, sent.mediaId) {
-            if (aniLists != null) {
-                replaceSent(sent, aniLists) { null }
-                store.write(viewerId, listOf(aniLists), sync = null)
+    suspend fun rejected(
+        viewerId: Int,
+        sent: OutgoingEdit.Change,
+        merge: Merge,
+        aniLists: RemoteLibraryEntry?,
+    ): Boolean = settle(viewerId, sent.mediaId) {
+        if (aniLists != null) {
+            replaceSent(sent, merge, aniLists) { null }
+            store.write(viewerId, listOf(aniLists), sync = null)
+        } else {
+            // One that was deleted meanwhile has only its deletion waiting, if anything.
+            val current = entry(sent.mediaId) ?: return@settle
+            val before = current.withoutEdits(dao.pending(sent.mediaId))
+            dao.deletePending(sent.mediaId)
+            if (sent.entryId == null) {
+                library.delete(listOf(sent.mediaId))
             } else {
-                // One that was deleted meanwhile has only its deletion waiting, if anything.
-                val current = entry(sent.mediaId) ?: return@settle
-                val before = current.withoutEdits(dao.pending(sent.mediaId))
-                dao.deletePending(sent.mediaId)
-                if (sent.entryId == null) {
-                    library.delete(listOf(sent.mediaId))
-                } else {
-                    dao.update(before.entry, before.customLists)
-                }
+                dao.update(before.entry, before.customLists)
             }
         }
+    }
 
     /** AniList no longer has the entry of the [sent] deletion. One that was added again meanwhile is a new one there. */
     suspend fun deleted(viewerId: Int, sent: OutgoingEdit.Deletion): Boolean = settle(viewerId, sent.mediaId) {
@@ -178,6 +185,7 @@ internal class SentEditStore(
      */
     private suspend fun replaceSent(
         sent: OutgoingEdit.Change,
+        merge: Merge,
         aniLists: RemoteLibraryEntry,
         taken: (PendingField) -> String?,
     ) {
@@ -187,7 +195,8 @@ internal class SentEditStore(
         val edits = if (current == null) {
             // Deleted meanwhile. An entry that AniList didn't have then left no Pending edit, and now it has it.
             val editedAt = waiting[PendingField.DELETED]?.editedAt ?: clock.now()
-            val base = DeletedEntry.of(there).toJson()
+            // The Viewer took back their add, and doesn't know of an entry that AniList had before it.
+            val base = if (merge.unseen) null else DeletedEntry.of(there).toJson()
             listOf(PendingEditEntity(sent.mediaId, PendingField.DELETED, base, value = "true", editedAt))
         } else {
             EntryFields.filter { it.read(current) != it.read(sent.entry) }.map { field ->

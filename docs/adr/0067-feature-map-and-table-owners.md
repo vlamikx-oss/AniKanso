@@ -1,6 +1,7 @@
 # 0067. The Feature map: nine Features, one writer per Viewer table
 
-Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20, 2026-12-22 and 2026-12-24 (below)
+Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20, 2026-12-22 and
+2026-12-24 (below)
 
 ## Context
 AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
@@ -82,3 +83,18 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
 ## Amendment (2026-12-24): `MediaSource`
 - `core:model` also holds `MediaSource`, what an anime or manga is made from. `core:database` stores it in `media_detail`,
   which `media` fills and shows.
+
+## Amendment (2026-12-24): when a removal is sent
+- **Only a removal that offers an undo waits.** `remove(mediaId, undoable = true)` keeps the rows and holds the entry back
+  from the Outbox. The Undo after an add calls `remove(mediaId)`, which waits for nothing.
+- **`settleRemove(mediaId)` ends the wait,** once "Removed ‹title› · Undo" has gone, however it went. Whoever offers the undo
+  calls it. The Outbox then sees a new Pending edit, and sends it as it does any other.
+- **What waits like that doesn't count as pending,** so the Library doesn't say that a change waits to be sent. A flush
+  leaves it alone.
+- **The logout dialog calls `LibraryOutbox.settleRemovals()`** when it opens. Those removals then count as pending, so it
+  asks about them, and their "Undo" goes for good, also when the Viewer cancels. A login as another Viewer counts them
+  anyway.
+- **What a Sync finds of such an entry** is what an undo brings back, with the edits that waited on top. Nothing would
+  fetch it again otherwise.
+- **`undoRemove` does nothing** once the entry was added again, or another Viewer has logged in.
+- **`EditEntryKey` is in `library:api`,** so any Feature can open the sheet.

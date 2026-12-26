@@ -134,6 +134,13 @@ class PendingEditStoreTest {
     }
 
     @Test
+    fun aRewatchPickedByMistakeSendsTheCountThatStays() = runMergeTest(aniLists.edited { rewatching(times = 2) }) {
+        edit { completed(times = 2) }
+
+        assertEquals("2" to "2", pending()[PendingField.REWATCHES])
+    }
+
+    @Test
     fun aRewatchThatAniListNeverHeardOfSendsItsCount() = runMergeTest(aniLists.edited { completed(times = 2) }) {
         edit { rewatching(times = 2) }
         edit { completed(times = 3) }
@@ -257,7 +264,7 @@ class PendingEditStoreTest {
                 val sync = LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart)
                 // So that an entry added later finds its card.
                 database.catalogueDao().upsert(media = listOf(libraryEntry(mediaId = 2).media))
-                LibraryStore(database).write(viewerId = 7, listOf(entry), sync)
+                LibraryStore(database, UndoableRemovals()).write(viewerId = 7, listOf(entry), sync)
                 MergeTest(database, PendingEditStore(database, testClock())).test()
             } finally {
                 database.close()

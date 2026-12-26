@@ -8,7 +8,7 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_decimal
-import dev.vlamikx.anikanso.core.ui.media.joinFacts
+import dev.vlamikx.anikanso.core.ui.media.joinedByDots
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.media.lengthInWords
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
@@ -33,13 +33,11 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
  * movie, its [duration] in minutes says more than their number.
  */
 @Composable
-internal fun MediaCard.facts(duration: Int?): String = joinFacts(
-    listOfNotNull(
-        format?.let { stringResource(it.label) },
-        if (episodes == 1 && duration != null) durationText(duration) else lengthInWords(),
-        status?.let { stringResource(it.words(type)) },
-    ),
-)
+internal fun MediaCard.facts(duration: Int?): String = listOfNotNull(
+    format?.let { stringResource(it.label) },
+    if (episodes == 1 && duration != null) durationText(duration) else lengthInWords(),
+    status?.let { stringResource(it.words(type)) },
+).joinedByDots()
 
 /** Such as "1h 47m", "2h" or "24 min". */
 @Composable

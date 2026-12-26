@@ -70,6 +70,10 @@
     <string name="about_source_code">Quellcode</string>
     <string name="about_privacy_policy">Datenschutzerklärung</string>
     <string name="about_report_problem">Problem melden</string>
+    <string name="about_licences">Lizenzen</string>
+    <string name="about_licences_line">AniKanso steht unter GPL-3.0-or-later</string>
     <string name="about_anilist">Daten von AniList. AniKanso steht in keiner Verbindung zu AniList.</string>
     <string name="about_animethemes">Titellieder von AnimeThemes.moe</string>
+    <string name="licences_title">Lizenzen</string>
+    <string name="licences_close">Schließen</string>
 </resources>

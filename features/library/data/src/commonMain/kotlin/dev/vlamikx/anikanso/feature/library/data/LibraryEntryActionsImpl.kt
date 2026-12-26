@@ -4,74 +4,82 @@
 package dev.vlamikx.anikanso.feature.library.data
 
 import androidx.room3.withWriteTransaction
-import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
-import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
-import dev.vlamikx.anikanso.feature.library.domain.EntryRules
-import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
-import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
-/** Applies the Library's rules to the stored entry, one change after another, however fast they come. */
+/** The Library's rules on the stored entries. What is removed waits in [removals] while it can be undone. */
 @ContributesBinding(AppScope::class)
 @Inject
 internal class LibraryEntryActionsImpl(
     private val database: AppDatabase,
     private val pendingEdits: PendingEditStore,
-    clock: Clock,
-    timeZone: TimeZoneProvider,
+    private val edits: RuledEdits,
+    private val removals: UndoableRemovals,
 ) : LibraryEntryActions {
 
-    private val rules = EntryRules(clock, timeZone)
+    override val undoable: Flow<Set<Int>> = removals.mediaIds
 
-    /** Logging out deletes the Library, so without a Viewer there is no entry. */
-    override suspend fun incrementProgress(mediaId: Int): IncrementResult = database.withWriteTransaction {
-        val stored =
-            database.libraryEditWriteDao().entry(mediaId) ?: return@withWriteTransaction IncrementResult.Unchanged
-        val card = stored.media.toCard()
-        val after = rules.plusOne(stored.entry.toTracked(), card, card.airedEpisodes(newestAired = null))
-            ?: return@withWriteTransaction IncrementResult.Unchanged
-        val lists = database.libraryEditWriteDao().customLists(mediaId).toSet()
-        pendingEdits.save(EditableEntry(stored.entry.with(after), lists))
-
-        if (after.status == MediaListStatus.COMPLETED) {
-            IncrementResult.Completed(scored = stored.entry.scoreRaw > 0)
-        } else {
-            IncrementResult.Progressed
+    override suspend fun incrementProgress(mediaId: Int): IncrementResult {
+        val after = edits.edit(mediaId) { entry, media ->
+            edits.rules.plusOne(entry, media, media.airedEpisodes(newestAired = null))
+        }
+        return when (after?.status) {
+            null -> IncrementResult.Unchanged
+            MediaListStatus.COMPLETED -> IncrementResult.Completed(scored = after.scoreRaw > 0)
+            else -> IncrementResult.Progressed
         }
     }
+
+    override suspend fun add(mediaId: Int, status: MediaListStatus): Boolean {
+        val added = database.withWriteTransaction {
+            if (database.viewerDao().id() == null) return@withWriteTransaction false
+            // Whoever adds an adult title has it in front of them.
+            val card = database.catalogueDao().media(mediaId, showAdult = true).first()?.toCard()
+                ?: return@withWriteTransaction false
+            val entry = edits.rules.pick(TrackedEntry.New, card, status).after
+            pendingEdits.add(newEntry(mediaId, status).let { it.copy(entry = it.entry.with(entry)) }, card)
+        }
+        // The new entry takes the place of the one that could have come back.
+        if (added) removals.settle(mediaId)
+        return added
+    }
+
+    override suspend fun remove(mediaId: Int, undoable: Boolean) {
+        if (!undoable) {
+            pendingEdits.delete(mediaId)
+            return
+        }
+        // Before the removal is stored, or a flush that runs already could send it.
+        removals.hold(mediaId)
+        var held = false
+        try {
+            // In the transaction, or a Sync could store what it found of the entry in between.
+            held = database.withWriteTransaction {
+                pendingEdits.delete(mediaId)?.let { removals.hold(mediaId, it) }
+                removals.removed(mediaId) != null
+            }
+        } finally {
+            if (!held) removals.settle(mediaId)
+        }
+    }
+
+    override suspend fun undoRemove(mediaId: Int) {
+        try {
+            database.withWriteTransaction { removals.removed(mediaId)?.let { pendingEdits.restore(it) } }
+        } finally {
+            removals.settle(mediaId)
+        }
+    }
+
+    override fun settleRemove(mediaId: Int) = removals.settle(mediaId)
 }
-
-private fun LibraryEntryEntity.toTracked() = TrackedEntry(
-    status = status,
-    progress = progress,
-    progressVolumes = progressVolumes,
-    rewatches = rewatches,
-    startedOn = partialDate(startedYear, startedMonth, startedDay),
-    completedOn = partialDate(completedYear, completedMonth, completedDay),
-)
-
-private fun LibraryEntryEntity.with(tracked: TrackedEntry) = copy(
-    status = tracked.status,
-    progress = tracked.progress,
-    progressVolumes = tracked.progressVolumes,
-    rewatches = tracked.rewatches,
-    startedYear = tracked.startedOn?.year,
-    startedMonth = tracked.startedOn?.month,
-    startedDay = tracked.startedOn?.day,
-    completedYear = tracked.completedOn?.year,
-    completedMonth = tracked.completedOn?.month,
-    completedDay = tracked.completedOn?.day,
-)
-
-/** A date with any part known is set. */
-private fun partialDate(year: Int?, month: Int?, day: Int?): PartialDate? =
-    if (year == null && month == null && day == null) null else PartialDate(year, month, day)

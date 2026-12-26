@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.time.Instant
 
 /** What the Library shows, which depends on who is using the app. */
@@ -46,6 +47,9 @@ internal sealed interface LibraryState {
 @Immutable
 internal sealed interface LibraryContent {
 
+    /** The rows that show. */
+    val items: ImmutableList<LibraryItem> get() = persistentListOf()
+
     /** The Library has never been fetched, and that is being done or about to be. */
     data object Loading : LibraryContent
 
@@ -59,11 +63,11 @@ internal sealed interface LibraryContent {
     data class Loaded(
         val tabs: ImmutableList<TabCount>,
         val selected: LibraryTab,
-        val items: ImmutableList<LibraryItem>,
+        override val items: ImmutableList<LibraryItem>,
     ) : LibraryContent
 
     /** The [items] that [search] finds, in place of the tabs. */
-    data class Found(val search: LibrarySearch, val items: ImmutableList<LibraryItem>) : LibraryContent
+    data class Found(val search: LibrarySearch, override val items: ImmutableList<LibraryItem>) : LibraryContent
 }
 
 /** What the user can do in the Library. */
@@ -79,7 +83,12 @@ internal sealed interface LibraryEvent {
     /** Draws every list of the app in this [layout]. */
     data class LayoutPicked(val layout: ListLayout) : LibraryEvent
 
-    data class TitleClicked(val mediaId: Int) : LibraryEvent
+    /** Opens another screen, and changes nothing here. */
+    sealed interface Opening : LibraryEvent
+
+    data class TitleClicked(val mediaId: Int) : Opening
+
+    data class EditClicked(val mediaId: Int) : Opening
 
     /** One more episode or chapter. */
     data class PlusOneClicked(val mediaId: Int) : LibraryEvent
@@ -90,9 +99,9 @@ internal sealed interface LibraryEvent {
     /** Sync now, after the Library couldn't be loaded. */
     data object Retry : LibraryEvent
 
-    data object LogInClicked : LibraryEvent
+    data object LogInClicked : Opening
 
-    data object BrowseDiscoverClicked : LibraryEvent
+    data object BrowseDiscoverClicked : Opening
 
     /**
      * The Library came on screen. [picks] is how many times it has been picked in the navigation bar or rail: the same
@@ -107,6 +116,11 @@ internal sealed interface LibraryEvent {
 internal sealed interface LibrarySideEffect {
 
     data class OpenMedia(val mediaId: Int) : LibrarySideEffect
+
+    data class OpenEditEntry(val mediaId: Int) : LibrarySideEffect
+
+    /** A +1 completed the entry of [title]. One that isn't [scored] can be now. */
+    data class Completed(val mediaId: Int, val title: String, val scored: Boolean) : LibrarySideEffect
 
     data object OpenLogin : LibrarySideEffect
 

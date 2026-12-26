@@ -3,6 +3,8 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -33,11 +37,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -45,6 +52,7 @@ import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.ui.LoadFailure
@@ -52,8 +60,10 @@ import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
+import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Path
@@ -64,6 +74,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The whole app on the Offline sample: its destinations, and the back stack each one keeps. */
@@ -71,6 +82,7 @@ import kotlin.test.assertTrue
 class AppNavigationTest {
 
     private val folder: Path = createTempDirectory("anikanso-navigation")
+    private val escape = DirectNavigationEventInput()
 
     @AfterTest
     @OptIn(ExperimentalPathApi::class)
@@ -114,6 +126,29 @@ class AppNavigationTest {
         awaitScreen("profile-screen")
         goBack()
         awaitScreen("home-screen")
+    }
+
+    /** With the list the build wrote. The Android smoke test follows the same way, by the same tags. */
+    @Test
+    fun `the gear and Licences lead to the libraries of this build`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen("profile-screen")
+        onNodeWithTag("profile-open-settings").performClick()
+        awaitScreen("settings-screen")
+        onNodeWithTag("settings-open-licences").performScrollTo().performClick()
+        awaitScreen("settings-licences-screen")
+
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("AniKanso").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag(
+            "settings-licences-list",
+        ).performScrollToNode(hasText("coil-compose"))
+
+        goBack()
+        awaitScreen("settings-screen")
     }
 
     /** The desktop has no wallpaper colours, so its default is vermilion. */
@@ -370,6 +405,82 @@ class AppNavigationTest {
         }
     }
 
+    @Test
+    fun `an entry is edited in a sheet over the Library, and removed with a way back`() = runComposeUiTest {
+        val graph = sampleGraph()
+        runBlocking { graph.syncRunner.syncNow() }
+        val row = runBlocking { graph.libraryRepository.page(MediaType.ANIME, tab = null).first() }!!.rows.first()
+        val links = Channel<NavKey>(Channel.BUFFERED)
+        setContent { AppWithEscape(graph, links) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-library").performClick()
+        awaitScreen("library-screen")
+        fun status() = runBlocking { graph.database.libraryEditWriteDao().entry(row.media.id)?.entry?.status }
+
+        links.trySend(EditEntryKey(row.media.id))
+        awaitSheet(open = true)
+        onNodeWithTag("library-screen").assertExists()
+        onNodeWithContentDescription("Paused").performClick()
+        waitUntil(timeoutMillis = 10_000) { status() == MediaListStatus.PAUSED }
+
+        pressEscape()
+        awaitSheet(open = false)
+        awaitScreen("library-screen")
+
+        links.trySend(EditEntryKey(row.media.id))
+        awaitSheet(open = true)
+        onNodeWithText("Remove").performClick()
+        awaitSheet(open = false)
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
+        assertNull(status())
+        onNodeWithText("Undo").performClick()
+        waitUntil(timeoutMillis = 10_000) { status() == MediaListStatus.PAUSED }
+    }
+
+    /** The app draws each screen in the window's new size while the sheet is open, and back still works after it. */
+    @Test
+    fun `after a resize under the sheet the app is there once it closes`() = runComposeUiTest {
+        val graph = sampleGraph()
+        runBlocking { graph.syncRunner.syncNow() }
+        val row = runBlocking { graph.libraryRepository.page(MediaType.ANIME, tab = null).first() }!!.rows.first()
+        val links = Channel<NavKey>(Channel.BUFFERED)
+        var size by mutableStateOf(DpSize(1000.dp, 700.dp))
+        setContent { AppWithEscape(graph, links, Modifier.requiredSize(size)) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-library").performClick()
+        awaitScreen("library-screen")
+
+        for (next in listOf(DpSize(400.dp, 700.dp), DpSize(1000.dp, 700.dp))) {
+            links.trySend(EditEntryKey(row.media.id))
+            awaitSheet(open = true)
+            size = next
+            waitForIdle()
+            pressEscape()
+            awaitSheet(open = false)
+            awaitScreen("library-screen")
+            onNodeWithTag("library-screen").assertIsDisplayed()
+        }
+        goBack()
+        awaitScreen("home-screen")
+    }
+
+    /** The app, with [escape] as its window's Escape key, which the desktop turns into back. */
+    @Composable
+    private fun AppWithEscape(graph: SampleGraph, links: Channel<NavKey>, modifier: Modifier = Modifier) {
+        val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+        DisposableEffect(dispatcher) {
+            dispatcher?.addInput(escape)
+            onDispose { dispatcher?.removeInput(escape) }
+        }
+        App(graph, modifier, newLinks = links.receiveAsFlow())
+    }
+
+    private fun ComposeUiTest.pressEscape() = runOnIdle { escape.backCompleted() }
+
+    private fun ComposeUiTest.awaitSheet(open: Boolean) = waitUntil(timeoutMillis = 10_000) {
+        onAllNodesWithTag("library-edit-entry").fetchSemanticsNodes().isNotEmpty() == open
+    }
+
     /**
      * The graph of an app on the Offline sample. Its database is in memory and stays open: a screen's last query may
      * still run once the test is over, and fails on a closed one.
@@ -431,5 +542,6 @@ private val ScreenTags = listOf(
     "discover-seasonal-screen",
     "profile-screen",
     "settings-screen",
+    "settings-licences-screen",
     "login-screen",
 )

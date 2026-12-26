@@ -61,13 +61,17 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         val bases = waiting.associate { it.field to it.base }
         val aniLists = current.withoutEdits(waiting)
         // AniList counts it too, if it knows of the Rewatch. Sending the count as well would count it twice, or look
-        // like a Conflict.
-        val aniListCounts = current.entry.entryId != null &&
+        // like a Conflict. A Rewatch that was only picked by mistake doesn't count, so then the count is sent.
+        val aniListAddsOne = current.entry.entryId != null &&
             edited.finishesRewatchFrom(current.entry.status) &&
             edited.finishesRewatchFrom(aniLists.entry.status)
+        val aniListCounts = aniListAddsOne && edited.entry.rewatches == current.entry.rewatches + 1
+        val staysUncounted = aniListAddsOne && edited.entry.rewatches == current.entry.rewatches
         val now = clock.now()
         val edits = EntryFields
-            .filter { it.read(edited) != it.read(current) }
+            .filter {
+                it.read(edited) != it.read(current) || (staysUncounted && it.key == PendingField.REWATCHES)
+            }
             .filterNot { aniListCounts && it.key == PendingField.REWATCHES }
             .map { field ->
                 val base = if (field.key in bases) {
@@ -113,19 +117,48 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         true
     }
 
-    /** Deletes the entry of the media [mediaId]. One that AniList can't have leaves nothing to send. */
-    suspend fun delete(mediaId: Int) = database.withWriteTransaction {
-        val current = entry(mediaId) ?: return@withWriteTransaction
+    /**
+     * Deletes the entry of the media [mediaId], and gives what was stored of it, or null when there was none. One that
+     * AniList can't have leaves nothing to send. An add that a Sync has since found an entry for has no base: the flush
+     * then tells the Viewer of that entry instead of deleting it.
+     */
+    suspend fun delete(mediaId: Int): RemovedRows? = database.withWriteTransaction {
+        val viewerId = database.viewerDao().id() ?: return@withWriteTransaction null
+        val current = entry(mediaId) ?: return@withWriteTransaction null
         val edits = dao.pending(mediaId)
+        val searched =
+            database.libraryDao().searchRow(mediaId)
+                ?: LibraryMediaEntity(mediaId, synonyms = emptyList(), searchText = "")
+        val rows =
+            LibraryEntryRows(
+                current.entry,
+                searched,
+                database.libraryDao().genres(mediaId).toSet(),
+                current.customLists,
+            )
         dao.deletePending(mediaId)
         val hasId = current.entry.entryId != null
         if (hasId || mediaId in unanswered.value) {
-            val base = if (hasId) DeletedEntry.of(current.withoutEdits(edits)).toJson() else null
+            val isKnown = hasId && edits.none { it.isOfAnAdd }
+            val base = if (isKnown) DeletedEntry.of(current.withoutEdits(edits)).toJson() else null
             dao.upsertPending(
                 listOf(PendingEditEntity(mediaId, PendingField.DELETED, base, value = "true", clock.now())),
             )
         }
         library.delete(listOf(mediaId))
+        RemovedRows(viewerId, rows, edits)
+    }
+
+    /**
+     * Puts back what [delete] gave, in place of the deletion. It does nothing once the entry is there again, or the Library
+     * is another Viewer's.
+     */
+    suspend fun restore(removed: RemovedRows) = database.withWriteTransaction {
+        val mediaId = removed.rows.entry.mediaId
+        if (database.viewerDao().id() != removed.viewerId || entry(mediaId) != null) return@withWriteTransaction
+        dao.deletePending(mediaId)
+        library.upsert(listOf(removed.rows))
+        dao.upsertPending(removed.edits)
     }
 
     /** The entry of the media [mediaId] as it is on this device, or null when it isn't in the Library. */

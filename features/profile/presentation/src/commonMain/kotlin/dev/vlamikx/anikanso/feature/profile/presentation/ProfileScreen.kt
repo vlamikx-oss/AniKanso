@@ -125,7 +125,10 @@ private fun Page(contentPadding: PaddingValues, content: @Composable () -> Unit)
 @Composable
 internal fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ControlHint(stringResource(Res.string.settings), modifier) { label ->
-        IconButton(onClick = onClick, modifier = label.pointerHoverIcon(PointerIcon.Hand)) {
+        IconButton(
+            onClick = onClick,
+            modifier = label.testTag(TestTags.OPEN_SETTINGS).pointerHoverIcon(PointerIcon.Hand),
+        ) {
             Icon(AppIcons.Settings.painter(filled = true), contentDescription = null)
         }
     }

@@ -97,14 +97,22 @@ interface LibraryDao : LibrarySearchQueries {
     @Query("SELECT * FROM library_sync")
     fun sync(): Flow<LibrarySyncEntity?>
 
-    /** How many entries have a Pending edit, a deleted one too, and since when. */
+    /** What the search reads of the media [mediaId], or null when it isn't in the Library. */
+    @Query("SELECT * FROM library_media WHERE mediaId = :mediaId")
+    suspend fun searchRow(mediaId: Int): LibraryMediaEntity?
+
+    /** The genres of the media [mediaId], if it is in the Library. */
+    @Query("SELECT genre FROM library_media_genre WHERE mediaId = :mediaId")
+    suspend fun genres(mediaId: Int): List<String>
+
+    /** How many entries have a Pending edit, a deleted one too, and since when, leaving out the ones of [except]. */
     @Query(
         """
         SELECT COUNT(DISTINCT mediaId) AS count, MIN(editedAt) AS oldestEditedAt, MAX(editedAt) AS lastEditedAt
-        FROM pending_edit
+        FROM pending_edit WHERE mediaId NOT IN (:except)
         """,
     )
-    fun pendingEdits(): Flow<PendingEditCount>
+    fun pendingEdits(except: Set<Int> = emptySet()): Flow<PendingEditCount>
 }
 
 /** A Library entry, the media it is of, and when each field of its Pending edit was changed. */
