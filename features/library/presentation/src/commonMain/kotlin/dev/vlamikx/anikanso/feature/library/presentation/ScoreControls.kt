@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.library.presentation
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -133,7 +134,7 @@ private fun Stars(score: Int?, onPick: (Int) -> Unit) {
                     painter = AppIcons.OwnScore.painter(filled),
                     contentDescription = null,
                     modifier = Modifier.size(StarSize),
-                    tint = if (filled) colors.primary else colors.onSurfaceVariant,
+                    tint = fading(if (filled) colors.primary else colors.onSurfaceVariant),
                 )
             }
         }
@@ -153,13 +154,13 @@ private fun Smileys(score: Int?, onPick: (Int) -> Unit) {
                 onClick = { onPick(smiley) },
                 size = SmileyTarget,
                 shape = MaterialTheme.shapes.large,
-                color = if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
+                color = fading(if (selected) colors.primaryContainer else colors.surfaceContainerHighest),
             ) {
                 Icon(
                     painter = icon.painter(filled = selected),
                     contentDescription = null,
                     modifier = Modifier.size(SmileySize),
-                    tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    tint = fading(if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant),
                 )
             }
         }
@@ -189,6 +190,11 @@ private fun Option(
         }
     }
 }
+
+/** Changes to [color] with a pick, instead of at once. */
+@Composable
+private fun fading(color: Color): Color =
+    animateColorAsState(color, MaterialTheme.motionScheme.defaultEffectsSpec()).value
 
 /** The one between a number and its tenths in the app's language. */
 @Composable

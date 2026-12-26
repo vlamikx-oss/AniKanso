@@ -48,20 +48,9 @@ internal class RuledEdits(
         val before = entry.toScore(viewer)
         val after = rule(before)
         if (after == before) return@withWriteTransaction
-        val scored = entry.copy(scoreRaw = after.raw)
         // Reading the sections can already cap them, and that alone is no edit.
-        val sectionsChanged = after.sections != before.sections
-        save(
-            if (sectionsChanged) {
-                scored.copy(
-                    advancedScores = after.sections.associate {
-                        it.name to it.value
-                    },
-                )
-            } else {
-                scored
-            },
-        )
+        val sections = after.sections.takeIf { it != before.sections }?.associate { it.name to it.value }
+        save(entry.copy(scoreRaw = after.raw, advancedScores = sections ?: entry.advancedScores))
     }
 
     private suspend fun save(entry: LibraryEntryEntity) {

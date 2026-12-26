@@ -45,7 +45,7 @@ internal fun EditEntryRewatchingPreview() = EditEntryPreview(
 @Preview(widthDp = 384, heightDp = 420)
 @Composable
 internal fun EditEntryNarrowPreview() = Box(Modifier.requiredWidth(384.dp)) {
-    EditEntryPreview(PreviewTitle.copy(status = MediaListStatus.REPEATING))
+    EditEntryPreview(PreviewEntry.copy(status = MediaListStatus.REPEATING))
 }
 
 @FormFactorPreviews

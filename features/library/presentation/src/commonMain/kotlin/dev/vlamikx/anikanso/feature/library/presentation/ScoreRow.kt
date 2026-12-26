@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.Hint
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.clear_score
@@ -66,8 +67,8 @@ internal fun ScoreRow(
             }
             Box(Modifier.weight(1f)) { ScoreControl(state.format, picks, name, onPick) }
             // Its place stays, so a slider keeps its length.
-            Box(Modifier.size(ClearSize)) {
-                if (picks.shown != null) ClearButton(onClick = { picks.pick(0) { onPick(null) } })
+            Swapping(picks.shown != null, contentKey = { it }, Modifier.size(ClearSize)) { scored ->
+                if (scored) ClearButton(onClick = { picks.pick(0) { onPick(null) } })
             }
         }
         for (section in state.sections) {
