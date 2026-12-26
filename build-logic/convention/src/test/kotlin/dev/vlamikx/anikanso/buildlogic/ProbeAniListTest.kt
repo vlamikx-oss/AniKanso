@@ -5,7 +5,6 @@ package dev.vlamikx.anikanso.buildlogic
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -23,8 +22,7 @@ class ProbeAniListTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val scripts =
-        File(checkNotNull(System.getProperty("anikanso.ciScripts")) { "Run through Gradle's test task." })
+    private val smoke by lazy { StandInSmoke(folder.root) }
 
     @Test
     fun `an answer lets the live test run`() {
@@ -99,33 +97,33 @@ class ProbeAniListTest {
     fun `the smoke test passes in an outage without touching the device`() {
         aniList.answer(503, "")
 
-        val result = smoke()
+        val result = runSmoke()
 
         assertEquals(0, result.code, result.output)
         assertContains(result.output, "::warning::AniList isn't answering (HTTP 503)")
-        assertEquals(emptyList(), toolCalls())
+        assertEquals(emptyList(), smoke.calls())
     }
 
     @Test
     fun `the smoke test fails in an outage when skipping is off`() {
         aniList.answer(503, "")
 
-        val result = smoke("SKIP_ON_OUTAGE" to "false")
+        val result = runSmoke("SKIP_ON_OUTAGE" to "false")
 
         assertEquals(1, result.code, result.output)
         assertContains(result.output, "[AF-RELEASE-05] AniList isn't answering")
-        assertEquals(emptyList(), toolCalls())
+        assertEquals(emptyList(), smoke.calls())
     }
 
     @Test
     fun `the smoke test runs a failing flow twice when AniList answers`() {
         aniList.answer(200, MEDIA)
 
-        val result = smoke()
+        val result = runSmoke()
 
         assertEquals(1, result.code, result.output)
         assertContains(result.output, "[AF-RELEASE-05] the minified release app failed the smoke flow (attempts: 2)")
-        assertEquals(2, toolCalls().count { it.startsWith("maestro") })
+        assertEquals(2, smoke.flowsRun())
         assertEquals(1, aniList.requests)
     }
 
@@ -133,10 +131,10 @@ class ProbeAniListTest {
     fun `the smoke test of the Offline sample never asks AniList`() {
         aniList.answer(503, "")
 
-        val result = smoke("OFFLINE_SAMPLE" to "true")
+        val result = runSmoke("OFFLINE_SAMPLE" to "true")
 
         assertEquals(0, aniList.requests)
-        assertEquals(2, toolCalls().count { it.startsWith("maestro") }, result.output)
+        assertEquals(2, smoke.flowsRun(), result.output)
     }
 
     private fun assertSkips(reason: String) {
@@ -146,46 +144,12 @@ class ProbeAniListTest {
         assertContains(result.output, "so the live test was skipped")
     }
 
-    private fun probe(vararg variables: Pair<String, String>) = run(listOf("probe-anilist.sh"), *variables)
+    private fun probe(vararg variables: Pair<String, String>) =
+        runCiScript(listOf("probe-anilist.sh"), aniListVariables + variables)
 
-    /** The smoke test of an empty APK. Its device tools only note that they were called, and the flow always fails. */
-    private fun smoke(vararg variables: Pair<String, String>): Result {
-        val tools = File(folder.root, "bin").apply { mkdirs() }
-        for ((tool, code) in mapOf("adb" to 0, "apksigner" to 0, "keytool" to 0, "maestro" to 1)) {
-            File(tools, tool).apply {
-                writeText("#!/bin/sh\necho \"$tool $*\" >>\"\$TOOL_CALLS\"\nexit $code\n")
-                setExecutable(true)
-            }
-        }
-        val apks = File(folder.root, "apk").apply { mkdirs() }
-        File(apks, "output-metadata.json").writeText("""{ "elements": [ { "outputFile": "app.apk" } ] }""")
-        File(apks, "app.apk").writeText("")
-        val work = File(folder.root, "work")
-        return run(
-            listOf("android-smoke.sh", apks.invariantSeparatorsPath, "mapping.txt", work.invariantSeparatorsPath),
-            "PATH" to tools.path + File.pathSeparator + System.getenv("PATH"),
-            "TOOL_CALLS" to calls.invariantSeparatorsPath,
-            "GITHUB_ACTIONS" to "true",
-            *variables,
-        )
-    }
+    private fun runSmoke(vararg variables: Pair<String, String>) = smoke.run(aniListVariables + variables)
 
-    private val calls get() = File(folder.root, "calls.txt")
-
-    private fun toolCalls(): List<String> = if (calls.exists()) calls.readLines() else emptyList()
-
-    private class Result(val code: Int, val output: String)
-
-    private fun run(command: List<String>, vararg variables: Pair<String, String>): Result {
-        val script = File(scripts, command.first()).invariantSeparatorsPath
-        val process = ProcessBuilder(listOf("sh", script) + command.drop(1)).redirectErrorStream(true).apply {
-            // Only what the test sets, not what the machine or the CI run that starts it has.
-            environment() -= listOf("GITHUB_ACTIONS", "SKIP_ON_OUTAGE", "SMOKE_ATTEMPTS", "ANDROID_SERIAL")
-            environment() += mapOf("ANILIST_URL" to aniList.url, "PROBE_TIMEOUT_SECONDS" to "3") + variables
-        }.start()
-        val output = process.inputStream.bufferedReader().readText()
-        return Result(process.waitFor(), output)
-    }
+    private val aniListVariables get() = mapOf("ANILIST_URL" to aniList.url, "PROBE_TIMEOUT_SECONDS" to "3")
 
     private companion object {
         const val RUN = 0

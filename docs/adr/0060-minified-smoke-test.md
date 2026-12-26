@@ -1,6 +1,6 @@
 # 0060. The minified smoke test runs the release APK against the live API
 
-Status: accepted (2026-11-27), by ticket 18 (spike S10), amended 2026-12-19 by ADR-0078 and 2026-12-22 (both below)
+Status: accepted (2026-11-27), by ticket 18 (spike S10), amended 2026-12-19 by ADR-0078, 2026-12-22 and 2026-12-26 (all below)
 
 ## Context
 ADR-0038 relies on the libraries' own R8 rules and has a Maestro flow on the minified APK catch a rule that is missing. `verify` runs on every pull request, where no `SIGNING_*` secrets exist, so the release APK is unsigned and can't be installed. Two release-like APKs that install without secrets were weighed:
@@ -69,3 +69,21 @@ The app now talks to AniList, so this section replaces two parts above:
   too (ADR-0031).
 - **One workflow.** `.github/workflows/smoke.yml` holds the emulator job, and `verify.yml`, `watch.yml` and
   `release.yml` call it. The release's build waits for it.
+
+## Amendment (2026-12-26): an emulator that goes offline
+- **What happens.** CI's emulator sometimes drops its connection to adb as Maestro clears and starts the app, and has it
+  back in under a second. It hit the first attempt in 6 of 47 runs, and twice the second one too, which then blamed the
+  app.
+- **Why.** The break is in the emulator's own bridge between adb and the device: at the same moment adb's log says "read
+  failed" and the device's `adbd` says "write failed". The device keeps running, and the runner has memory to spare. It
+  happened with emulator 37.3.10 and platform tools 37.0.3, in 34 of about 1,600 launches by Maestro and in none of
+  6,600 `adb shell pm clear`. Neither turning off adb's burst mode nor clearing the data before the flow prevents it, and
+  without its vsock pipe the emulator doesn't boot. So there is nothing of ours to fix, and Maestro doesn't reconnect
+  (<https://github.com/mobile-dev-inc/Maestro/issues/3720>).
+- **What the script does.** `android-smoke.sh` waits before each attempt until the device is online and booted, and has
+  adb reconnect an offline one, for at most three minutes. An attempt that lost the connection says nothing about the
+  app, so it is repeated and doesn't count. The fifth one fails the job: some emulators lost it three times in a row.
+- **What it never does.** `SMOKE_ATTEMPTS` still limits the failures on a live device. An attempt counts as
+  lost only when its first error is adb's and the app didn't crash in it; any doubt makes it the app's failure.
+- **The message.** When the device stays away, `[AF-RELEASE-05]` says that the emulator or device failed, not the app.
+  The job fails all the same. `adb.log` joins the uploaded files.

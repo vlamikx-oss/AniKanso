@@ -9,6 +9,9 @@
 #   scripts/ci/android-smoke.sh <release APK folder, with output-metadata.json> <R8 mapping file> <work folder>
 #
 # ANDROID_SERIAL picks one of several devices; SMOKE_ATTEMPTS (default 2) is how often a failed flow is run.
+# Before each attempt it waits until the device is online and booted, up to DEVICE_TIMEOUT_SECONDS (default 180). An
+# attempt that lost the connection to the device says nothing about the app, so it is repeated and doesn't count.
+# After DEVICE_LOSSES of them (default 5) the test fails, with a message that blames the device.
 # scripts/ci/probe-anilist.sh is asked first: while AniList isn't answering, the test passes with a warning and runs
 # nothing, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the APK never asks AniList, so nor does this.
 set -eu
@@ -25,12 +28,19 @@ mkdir -p "$work"
 app_id=$(sed -n 's/^appId: *//p' "$flow")
 
 attempts=${SMOKE_ATTEMPTS:-2}
-case "$attempts" in
-    '' | *[!0-9]* | 0*)
-        echo "android-smoke: SMOKE_ATTEMPTS is '$attempts'; set it to a positive whole number, such as 2." >&2
-        exit 2
-        ;;
-esac
+device_timeout=${DEVICE_TIMEOUT_SECONDS:-180}
+device_losses=${DEVICE_LOSSES:-5}
+check_number() {
+    case "$2" in
+        '' | *[!0-9]* | 0*)
+            echo "android-smoke: $1 is '$2'; set it to a positive whole number, such as $3." >&2
+            exit 2
+            ;;
+    esac
+}
+check_number SMOKE_ATTEMPTS "$attempts" 2
+check_number DEVICE_TIMEOUT_SECONDS "$device_timeout" 180
+check_number DEVICE_LOSSES "$device_losses" 5
 
 # The APK the variant built, as AGP lists it, never an older file that happens to lie in the folder.
 metadata="$1/output-metadata.json"
@@ -77,6 +87,61 @@ if [ "${OFFLINE_SAMPLE:-false}" != true ]; then
     esac
 fi
 
+# Every adb call has a time limit: a device that hangs instead of answering would keep adb waiting for ever.
+adb() {
+    case "${1:-}" in
+        install | uninstall | pull) limit=300 ;;
+        *) limit=30 ;;
+    esac
+    if command -v timeout >/dev/null 2>&1; then timeout "$limit" adb "$@"; else command adb "$@"; fi
+}
+
+device_state() { adb get-state 2>&1 | tr -d '\r' | tail -n 1; }
+
+device_ready() {
+    [ "$(device_state)" = device ] &&
+        [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]
+}
+
+# Waits until the device is online and booted, and has adb connect to an offline one again. Exits when it stays away.
+wait_for_device() {
+    if device_ready; then return 0; fi
+    state=$(device_state)
+    case "$state" in
+        *"more than one device"*)
+            echo "android-smoke: $state; pick one with ANDROID_SERIAL." >&2
+            exit 1
+            ;;
+    esac
+    echo "android-smoke: the device isn't ready ($state); waiting up to $device_timeout s for it." >&2
+    deadline=$(($(date +%s) + device_timeout))
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+        adb reconnect offline >/dev/null 2>&1 || true
+        sleep 2
+        if device_ready; then
+            echo "android-smoke: the device is back." >&2
+            return 0
+        fi
+    done
+    fail_for_device "wasn't online and booted within $device_timeout s ($(device_state))"
+}
+
+# adb's own log is the only place that says why a connection went.
+keep_adb_log() { cp "${TMPDIR:-/tmp}/adb.$(id -u).log" "$work/adb.log" 2>/dev/null || true; }
+
+# Whether the app has failed an attempt.
+app_failed=
+
+fail_for_device() {
+    keep_adb_log
+    blame="the emulator or device failed the smoke test, not the app: it"
+    [ -z "$app_failed" ] || blame="the app failed the flow (see $work/maestro), and then the emulator or device: it"
+    echo "[AF-RELEASE-05] $blame $1, at .maestro/smoke.yaml" \
+        "(adb's log, if it wrote one, in $work/adb.log). Fix: run it again; in GitHub Actions, choose" \
+        "\"Re-run failed jobs\". Why: docs/adr/0060-minified-smoke-test.md" >&2
+    exit 1
+}
+
 # An unsigned APK, from a build without the SIGNING_* variables, is signed in a copy with a throwaway key.
 key_name="CN=AniKanso smoke test"
 if ! apksigner verify "$apk" >/dev/null 2>&1; then
@@ -99,6 +164,7 @@ installed_by_smoke() {
     apksigner verify --print-certs "$work/installed.apk" 2>/dev/null | grep -qF "$key_name"
 }
 
+wait_for_device
 echo "android-smoke: installing $apk"
 if ! output=$(adb install -r "$apk" 2>&1); then
     case "$output" in
@@ -120,6 +186,7 @@ if ! output=$(adb install -r "$apk" 2>&1); then
             ;;
         *)
             printf '%s\n' "$output" >&2
+            [ "$(device_state)" = device ] || fail_for_device "went offline during the install"
             echo "android-smoke: adb could not install $apk; its message is above." >&2
             exit 1
             ;;
@@ -127,12 +194,10 @@ if ! output=$(adb install -r "$apk" 2>&1); then
 fi
 rm -f "$work/installed.apk"
 
-adb logcat -b crash -c >/dev/null 2>&1 || true
 # A cold CI emulator often shows "Pixel Launcher isn't responding" over the app, and Maestro then can't see it. The
 # flow is no place for system dialogs, so they are off for the run: a crash of the app still fails the flow and lands
 # in the crash log. The device's own setting comes back at the end.
 hide_dialogs=$(adb shell settings get global hide_error_dialogs 2>/dev/null | tr -d '\r')
-adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 restore_dialogs() {
     case "$hide_dialogs" in
         0 | 1) adb shell settings put global hide_error_dialogs "$hide_dialogs" >/dev/null 2>&1 || true ;;
@@ -140,29 +205,77 @@ restore_dialogs() {
     esac
 }
 trap restore_dialogs EXIT
-# The setting stops new dialogs only. One from the boot stays open, over every attempt, until its app is stopped.
-adb shell dumpsys window 2>/dev/null | tr -d '\r' | sed -n 's/.*Application Not Responding: \([A-Za-z0-9_.]*\).*/\1/p' | sort -u |
-    while read -r frozen; do
-        echo "android-smoke: $frozen isn't responding; stopping it to close the system's dialog about it."
-        adb shell am force-stop "$frozen" </dev/null >/dev/null 2>&1 || true
-    done
+# Before each attempt, since the device may have gone away while an earlier one was prepared.
+prepare_device() {
+    adb logcat -b crash -c >/dev/null 2>&1 || true
+    adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+    # The setting stops new dialogs only. One from the boot stays open, over every attempt, until its app is stopped.
+    adb shell dumpsys window 2>/dev/null | tr -d '\r' |
+        sed -n 's/.*Application Not Responding: \([A-Za-z0-9_.]*\).*/\1/p' | sort -u |
+        while read -r frozen; do
+            echo "android-smoke: $frozen isn't responding; stopping it to close the system's dialog about it."
+            adb shell am force-stop "$frozen" </dev/null >/dev/null 2>&1 || true
+        done
+}
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 device=
 [ -n "${ANDROID_SERIAL:-}" ] && device="--device=$ANDROID_SERIAL"
+
+# Whether losing the device is what failed the attempt with its files in $1. Only the first error counts: adb can also
+# go away after the app has failed. Any doubt makes it the app's failure.
+failed_by_device() {
+    log=$(find "$1" -name maestro.log -exec cat {} + 2>/dev/null) || true
+    gone="\(host:transport[^)]*\): device (offline|'[^']*' not found)"
+    error=$(printf '%s\n' "$log" | grep '\[ERROR\]' | head -n 1)
+    case "$error" in
+        # An adb command of Maestro's failed, or it names no reason; that the device was gone may follow in the trace.
+        *"CommandFailed: Command failed ("* | *"CommandFailed: null"*) printf '%s\n' "$log" | grep -qE "$gone" ;;
+        # It never came to a step that failed.
+        '') ! printf '%s\n' "$log" | grep -q FAILED && [ "$(device_state)" != device ] ;;
+        *) return 1 ;;
+    esac
+}
+
+# Adds the attempt's crashes to crash.log. Returns 0 when the app is among them, or when the device won't say.
+app_crashed() {
+    if ! crashes=$(adb logcat -b crash -d 2>&1); then
+        wait_for_device
+        crashes=$(adb logcat -b crash -d 2>&1) || return 0
+    fi
+    printf '%s\n' "$crashes" >>"$work/crash.log"
+    case "$crashes" in *"$app_id"*) return 0 ;; *) return 1 ;; esac
+}
+
+: >"$work/crash.log"
 attempt=1
+losses=0
 while :; do
-    rm -rf "$work/maestro/attempt-$attempt"
+    wait_for_device
+    prepare_device
+    files="$work/maestro/attempt-$attempt"
+    rm -rf "$files"
     # shellcheck disable=SC2086 # $device is empty or one argument.
-    if maestro $device test --format junit --output "$work/report.xml" \
-        --test-output-dir "$work/maestro/attempt-$attempt" "$flow"; then
+    if maestro $device test --format junit --output "$work/report.xml" --test-output-dir "$files" "$flow"; then
         echo "android-smoke: the minified app passed the smoke flow (attempt $attempt of $attempts)."
         exit 0
     fi
+    lost=
+    if failed_by_device "$files"; then lost=true; else app_failed=true; fi
+    if ! app_crashed && [ -n "$lost" ]; then
+        losses=$((losses + 1))
+        keep_adb_log
+        rm -rf "$files-lost-$losses"
+        [ ! -d "$files" ] || mv "$files" "$files-lost-$losses"
+        [ "$losses" -lt "$device_losses" ] || fail_for_device "lost its connection to adb in $losses attempts"
+        echo "android-smoke: adb lost the device during the flow, which says nothing about the app; repeating" \
+            "attempt $attempt of $attempts." >&2
+        continue
+    fi
+    app_failed=true
     [ "$attempt" -lt "$attempts" ] || break
     attempt=$((attempt + 1))
     echo "android-smoke: the flow failed; trying again (attempt $attempt of $attempts)." >&2
 done
-adb logcat -b crash -d >"$work/crash.log" 2>&1 || true
 echo "[AF-RELEASE-05] the minified release app failed the smoke flow (attempts: $attempts), at .maestro/smoke.yaml" \
     "(screenshots and Maestro's log in $work/maestro, the device's crash log in $work/crash.log)." \
     "Fix: retrace the crash with the R8 mapping $mapping and add the keep rule that is missing, best by updating" \

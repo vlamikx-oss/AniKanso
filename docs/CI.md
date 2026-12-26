@@ -54,6 +54,8 @@ the very steps a release depends on (ADR-0060).
 - **The probe.** `ciSmoke` first runs `scripts/ci/probe-anilist.sh`, which sends AniList one tiny query. While AniList
   isn't answering, the job passes with a warning on the run's page, and no flow runs. A 429 is waited out as its
   `Retry-After` says. `ciDesktopSmoke` asks the same before its live start.
+- **The emulator.** It sometimes loses its connection to adb. The script waits for it and repeats an attempt that this cost,
+  and when the emulator stays away, `[AF-RELEASE-05]` says so instead of blaming the app (ADR-0060).
 - **Skipping off.** `-Panikanso.liveChecks.skipOnOutage=false` makes an outage a failure. `release.yml` sets it through
   the workflow's input `skip-on-outage`, and `ciRelease` never skips a live check.
 

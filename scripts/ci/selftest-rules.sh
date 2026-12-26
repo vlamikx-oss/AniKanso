@@ -324,7 +324,8 @@ expect AF-NET-02 "the Offline sample sent TestQuery to AniList"
 # OFFLINE_SAMPLE keeps it from asking AniList first, whose outage would skip the flow.
 smoke="$work/.selftest-smoke"
 mkdir -p "$smoke/bin" "$smoke/apk"
-printf '#!/bin/sh\nexit 0\n' >"$smoke/bin/adb"
+# adb answers that the device is online and booted.
+printf '#!/bin/sh\ncase "$*" in get-state) echo device ;; *boot_completed) echo 1 ;; esac\n' >"$smoke/bin/adb"
 printf '#!/bin/sh\nexit 0\n' >"$smoke/bin/apksigner"
 printf '#!/bin/sh\nexit 1\n' >"$smoke/bin/maestro"
 chmod +x "$smoke/bin/adb" "$smoke/bin/apksigner" "$smoke/bin/maestro"
