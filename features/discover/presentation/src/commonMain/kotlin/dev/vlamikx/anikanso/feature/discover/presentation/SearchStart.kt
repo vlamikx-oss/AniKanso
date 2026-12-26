@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 
@@ -40,6 +41,7 @@ internal data class SearchStart(
                     filters.excludedGenres.toList(),
                     filters.excludedTags.toList(),
                     listOfNotNull(filters.country?.name),
+                    listOfNotNull(filters.library?.name),
                 )
             },
             restore = { saved ->
@@ -58,6 +60,7 @@ internal data class SearchStart(
                         excludedGenres = parts.next().toSet(),
                         excludedTags = parts.next().toSet(),
                         country = parts.next().singleOrNull()?.let(Country::valueOf),
+                        library = parts.next().singleOrNull()?.let(LibraryFilter::valueOf),
                     ),
                 )
             },

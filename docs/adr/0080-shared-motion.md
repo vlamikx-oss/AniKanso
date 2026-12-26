@@ -1,0 +1,46 @@
+# 0080. Motion: Material's springs, a few shared animations, and what stays still
+
+Status: accepted (2026-12-26)
+
+## Context
+The owner wants the best possible UX, with animation where it makes sense, across the whole app. AniHyou, the client
+AniKanso follows, is the reference: its spoiler tags grow and fade into their places.
+
+Until now each screen that animated anything picked its own functions and speeds. Most changed at once.
+
+What there is to build on:
+- **Material 3's motion scheme** (`MaterialTheme.motionScheme`) is stable. It has six springs: a fast, a default and a
+  slow one for what moves or changes size ("spatial"), and the same for colour and transparency ("effects"). Material's
+  own components use them. The standard scheme hardly overshoots; the expressive one bounces.
+- **"Remove animations" on Android** sets the system's animator duration scale to 0. Compose reads it and ends each of
+  its animations at once.
+- **On the desktop** Compose reads no such setting.
+
+## Decision
+- **The standard scheme, and no speeds of our own.** An animation takes its spec from `MaterialTheme.motionScheme`:
+  spatial for what moves or changes size, effects for colour and transparency.
+- **`core:designsystem`'s `motion` package** has the app's few patterns:
+  - `Appearing`: something comes into a row or a column, and its neighbours make room;
+  - `Swapping`: one content fades into another in the same place, such as a placeholder into what has loaded;
+  - `unfolding`: a card grows and shrinks as it unfolds;
+  - `movingItem`: an item of a lazy list or grid fades in and out, and slides to its new place.
+- **What is animated:** a change the user caused or would otherwise miss, where it helps to see what went where.
+- **What stays still:**
+  - the first content of a screen, which is simply there;
+  - values that only refresh, such as a countdown;
+  - the size of a page whose content is swapped, which would cut the page off and lose the scroll position;
+  - anything that loops, except a progress indicator.
+- **Nothing waits for an animation.** A tap works while one runs, and the next change starts from where it is.
+- **"Remove animations"** needs no code while an animation is Compose's own. A loop or a delay written by hand has to
+  ask for it itself.
+
+## Consequences
+- The app moves as Material's components do, and a change of the scheme in `AniKansoTheme` changes it everywhere.
+- Tests need no waiting: Compose's test clock runs an animation to its end, and a golden shows the first state.
+- On the desktop the animations can't be turned off yet. GNOME's "Animation Effects" setting could be read through the
+  settings portal, if someone needs it.
+- No dependency is added.
+- **Rejected:**
+  - The expressive scheme: its bounce suits a few big moments, and this app is mostly lists.
+  - Our own durations and easings: a second set beside the one Material's components already use.
+  - A crossfade of the whole colour scheme when the theme changes: every frame would recompose the app.

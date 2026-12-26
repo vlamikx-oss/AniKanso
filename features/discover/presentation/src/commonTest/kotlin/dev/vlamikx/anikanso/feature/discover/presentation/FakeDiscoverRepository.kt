@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
@@ -49,6 +50,7 @@ internal class FakeDiscoverRepository : DiscoverRepository {
     override val showAdult = MutableStateFlow(false)
     override val titleLanguage = MutableStateFlow(TitleLanguage.ENGLISH)
     override val staffNameLanguage = MutableStateFlow(StaffNameLanguage.ROMAJI_WESTERN)
+    override val libraryStatuses = MutableStateFlow(LibraryStatuses(emptyMap(), isFetched = true))
 
     override suspend fun setShownType(type: MediaType): Result<Unit> {
         typeFailure?.let { return Result.failure(it) }

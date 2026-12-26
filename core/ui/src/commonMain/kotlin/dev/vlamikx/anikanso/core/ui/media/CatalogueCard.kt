@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
+import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
@@ -30,12 +31,15 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.average_score
 import dev.vlamikx.anikanso.core.resources.generated.resources.rank
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_percent
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -45,7 +49,11 @@ import org.jetbrains.compose.resources.stringResource
  * length, up to three genres, and AniList's average score. Compact is a line, without the length and the genres. What
  * AniList doesn't know is left out. [rank] is the title's place in a list that is a ranking, and shows as "#1".
  *
- * Without [onClick] it does nothing, but the keyboard still reaches it, so that it can walk through the list.
+ * [status] is the one in the Viewer's Library, and shows as a word on a pill. [contextMenu] is what the item offers
+ * besides, and [longPress] the one of them that a long press does at once.
+ *
+ * Without [onClick] and a menu it does nothing, but the keyboard still reaches it, so that it can walk through the
+ * list.
  */
 @Composable
 fun CatalogueCard(
@@ -54,19 +62,26 @@ fun CatalogueCard(
     layout: ListLayout,
     modifier: Modifier = Modifier,
     rank: Int? = null,
+    status: MediaListStatus? = null,
+    contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
     onClick: (() -> Unit)? = null,
 ) {
     when (layout) {
         ListLayout.Standard -> ItemCard(modifier) {
-            OpenableArea(onClick) { StandardContent(media, titleLanguage, rank) }
+            OpenableArea(onClick, contextMenu = contextMenu, longPress = longPress) {
+                StandardContent(media, titleLanguage, rank, status)
+            }
         }
 
-        ListLayout.Compact -> OpenableArea(onClick, modifier) { CompactContent(media, titleLanguage, rank) }
+        ListLayout.Compact -> OpenableArea(onClick, modifier, contextMenu, longPress) {
+            CompactContent(media, titleLanguage, rank, status)
+        }
     }
 }
 
 @Composable
-private fun StandardContent(media: MediaCard, titleLanguage: TitleLanguage?, rank: Int?) {
+private fun StandardContent(media: MediaCard, titleLanguage: TitleLanguage?, rank: Int?, status: MediaListStatus?) {
     // Beside large text, the score would leave the facts too little room for a word.
     val scoreBelow = LocalDensity.current.fontScale >= LARGE_TEXT
     Row(
@@ -86,13 +101,14 @@ private fun StandardContent(media: MediaCard, titleLanguage: TitleLanguage?, ran
             Facts(listOfNotNull(media.formatName(), media.startYear?.toString(), media.lengthInWords()))
             Facts(media.genres.take(SHOWN_GENRES))
             if (scoreBelow) AverageScore(media)
+            status?.let { StatusPill(it, media.type) }
         }
         if (!scoreBelow) AverageScore(media)
     }
 }
 
 @Composable
-private fun CompactContent(media: MediaCard, titleLanguage: TitleLanguage?, rank: Int?) {
+private fun CompactContent(media: MediaCard, titleLanguage: TitleLanguage?, rank: Int?, status: MediaListStatus?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ItemGap),
@@ -113,6 +129,7 @@ private fun CompactContent(media: MediaCard, titleLanguage: TitleLanguage?, rank
             ) {
                 Facts(listOfNotNull(media.formatName(), media.startYear?.toString()))
                 AverageScore(media)
+                status?.let { StatusPill(it, media.type) }
             }
         }
     }
@@ -152,7 +169,10 @@ private fun AverageScore(media: MediaCard) {
 private const val SHOWN_GENRES = 3
 private const val LARGE_TEXT = 1.5f
 
-/** The first two are ranked, one has no score, one has nothing but a title, and the last is still loading. */
+/**
+ * The first two are ranked, one has no score, one has nothing but a title, and the last is still loading. All but the
+ * first are in the Library.
+ */
 @FormFactorPreviews
 @Composable
 internal fun StandardCatalogueCardPreview() {
@@ -171,7 +191,13 @@ private fun CatalogueCardPreview(layout: ListLayout) {
         Surface(Modifier.fillMaxSize()) {
             AdaptiveGrid {
                 itemsIndexed(PreviewCatalogue) { index, media ->
-                    CatalogueCard(media, titleLanguage = null, layout, rank = (index + 1).takeIf { it <= 2 })
+                    CatalogueCard(
+                        media = media,
+                        titleLanguage = null,
+                        layout = layout,
+                        rank = (index + 1).takeIf { it <= 2 },
+                        status = PreviewItems[index].status.takeIf { index > 0 },
+                    )
                 }
                 item { CatalogueCardPlaceholder(layout) }
             }

@@ -54,6 +54,10 @@ internal class LibraryEntryActionsImpl(
         return added
     }
 
+    override suspend fun undoAdd(mediaId: Int) {
+        pendingEdits.undoAdd(mediaId)
+    }
+
     override suspend fun remove(mediaId: Int, undoable: Boolean) {
         if (!undoable) {
             pendingEdits.delete(mediaId)

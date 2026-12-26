@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSort
 import dev.vlamikx.anikanso.feature.discover.data.graphql.ChartPageQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat as ApiMediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason as ApiMediaSeason
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus as ApiMediaStatus
@@ -57,6 +58,7 @@ internal fun MediaSearch.query(page: Int, showAdult: Boolean) = MediaSearchQuery
     tags = filters.tags.toList().orAbsent(),
     excludedTags = filters.excludedTags.toList().orAbsent(),
     country = Optional.presentIfNotNull(filters.country?.code),
+    onList = Optional.presentIfNotNull(filters.library?.let { it == LibraryFilter.ONLY }),
     isAdult = adultFilter(showAdult),
 )
 

@@ -32,7 +32,7 @@ internal fun SeasonalRoute(
     messages: AppMessages,
     season: Season,
     onBack: () -> Unit,
-    onOpenMedia: (Int) -> Unit,
+    media: MediaLinks,
     modifier: Modifier = Modifier,
 ) {
     // Kept for when Android ends the app in the background and starts it again.
@@ -45,7 +45,9 @@ internal fun SeasonalRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
-            is SeasonalSideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+            is OpenEditEntry -> media.edit(sideEffect.mediaId)
+
+            is SeasonalSideEffect.OpenMedia -> media.open(sideEffect.mediaId)
 
             SeasonalSideEffect.ReloadTitles -> titles.refresh()
 

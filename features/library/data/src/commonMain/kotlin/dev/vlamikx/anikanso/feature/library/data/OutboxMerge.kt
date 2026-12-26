@@ -60,7 +60,9 @@ private fun OutgoingEdit.Change.addsOver(aniLists: RemoteLibraryEntry): Boolean 
  * sent just before may have reached AniList after the deletion was made, and that isn't a change made elsewhere.
  */
 internal fun OutgoingEdit.Deletion.losesTo(aniLists: RemoteLibraryEntry, clockOffset: Duration): Boolean {
-    if (isOurSave(aniLists)) return false
+    val there = EditableEntry(aniLists.entry, aniLists.customLists)
+    val isOurs = if (entryId == null) unansweredTries.any(there::isJust) else isOurSave(aniLists)
+    if (isOurs) return false
     val changedAt = aniLists.entry.updatedAt
     // Without an id, the Viewer removed only what they had added here, and never saw this one.
     return entryId == null || (changedAt != knownUpdatedAt && changedAt.isAfter(editedAt + clockOffset))
@@ -70,6 +72,15 @@ internal fun OutgoingEdit.Deletion.losesTo(aniLists: RemoteLibraryEntry, clockOf
 private fun OutgoingEdit.isOurSave(aniLists: RemoteLibraryEntry): Boolean {
     val there = EditableEntry(aniLists.entry, aniLists.customLists)
     return unansweredTries.any { sent -> EntryFields.all { it.key !in sent || it.read(there) == sent[it.key] } }
+}
+
+/**
+ * Whether this entry, as AniList has it, is what an add of the [sent] fields makes, and no more. One with anything else
+ * may be another device's. AniList lists the sections of a score with 0 when nobody has given one.
+ */
+internal fun EditableEntry.isJust(sent: Map<PendingField, String>): Boolean {
+    val plain = copy(entry = entry.copy(advancedScores = entry.advancedScores.filterValues { it != 0.0 }))
+    return EntryFields.all { it.read(plain) == (sent[it.key] ?: newEntrysValue(it.key)) }
 }
 
 /**

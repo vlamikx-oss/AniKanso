@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.library.presentation
 import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
+import dev.vlamikx.anikanso.core.resources.generated.resources.undo
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageAction
@@ -13,7 +14,6 @@ import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.removed_title
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.undo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /** Removes entries and offers to undo that. It lives as long as the app: the sheet closes as soon as it has asked. */
 @SingleIn(AppScope::class)
@@ -52,7 +53,7 @@ internal class EntryRemoval(
         messages.post(
             AppMessage(
                 text = MessageText.Plain(Res.string.removed_title, listOf(title)),
-                action = MessageAction(Res.string.undo) {
+                action = MessageAction(SharedRes.string.undo) {
                     launchLogged("Undoing a removal failed") {
                         actions.undoRemove(mediaId)
                         lastUndone.value = UndoneRemoval(mediaId)

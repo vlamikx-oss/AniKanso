@@ -20,7 +20,9 @@ import kotlin.time.Instant
  * as [CatalogueDao]'s do.
  */
 @Dao
-interface LibraryDao : LibrarySearchQueries {
+interface LibraryDao :
+    LibrarySearchQueries,
+    LibraryStatusQueries {
 
     /** The entries of the [type], in no order. Without [showAdult] the ones of adult media are left out. */
     @Transaction

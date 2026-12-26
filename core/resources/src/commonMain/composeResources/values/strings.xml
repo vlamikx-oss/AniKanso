@@ -117,6 +117,10 @@
     <!-- The switch between the anime and the manga of a screen. -->
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>
+    <!-- In the menu of a title: opens the sheet with its status, its score and more. -->
+    <string name="edit_entry">Edit entry</string>
+    <!-- The button of a snackbar such as “Removed …”: takes back what it says. -->
+    <string name="undo">Undo</string>
     <!-- The months in dates, as short as they are usually written. -->
     <string-array name="months_short">
         <item>Jan</item>

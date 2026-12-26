@@ -52,7 +52,7 @@ class AddOverUnseenEntryTest {
                     val event = assertIs<OutboxEvent.AlreadyThere>(events.single())
                     assertEquals(2 to unseen.media.title, event.mediaId to event.title)
 
-                    outbox.bringBack(event.mine)
+                    outbox.bringBack(checkNotNull(event.mine))
                     answerEntriesOf(theirs)
                     remote.enqueueSave(Result.success(theirs))
                     assertEquals(FlushOutcome.Done to emptyList(), eventsOf { outbox.flush() })
@@ -129,7 +129,8 @@ class AddOverUnseenEntryTest {
 
         assertEquals(emptyList(), deletes())
         assertEquals(saved.entry, storedEntry(2))
-        assertIs<OutboxEvent.DeletionLost>(events.single())
+        assertIs<OutboxEvent.AlreadyThere>(events.first())
+        assertIs<OutboxEvent.DeletionLost>(events.last())
     }
 
     @Test

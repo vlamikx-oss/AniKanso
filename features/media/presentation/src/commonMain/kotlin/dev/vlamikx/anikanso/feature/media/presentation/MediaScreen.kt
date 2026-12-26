@@ -23,6 +23,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
 import dev.vlamikx.anikanso.core.model.shownIn
@@ -87,15 +88,17 @@ private fun DetailsPage(
                     Column {
                         MediaHero(page, bar, onEvent)
                         StatStrip(page)
-                        when (val top = page.top) {
-                            is TopContent.Loaded -> Sections(page, top.top, scroll, onEvent)
+                        Swapping(page.top, contentKey = { it::class }) { top ->
+                            when (top) {
+                                is TopContent.Loaded -> Sections(page, top.top, scroll, onEvent)
 
-                            TopContent.Loading -> LoadingMessage()
+                                TopContent.Loading -> LoadingMessage()
 
-                            TopContent.NotFound -> NotFoundMessage()
+                                TopContent.NotFound -> NotFoundMessage()
 
-                            is TopContent.Failed ->
-                                LoadFailureMessage(top.failure, onRetry = { onEvent(MediaEvent.Retry) })
+                                is TopContent.Failed ->
+                                    LoadFailureMessage(top.failure, onRetry = { onEvent(MediaEvent.Retry) })
+                            }
                         }
                     }
                 }

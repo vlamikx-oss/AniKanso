@@ -47,6 +47,12 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
     /** AniList has answered the edit of the media [mediaId], and the answer is stored. */
     fun answered(mediaId: Int) = unanswered.update { it - mediaId }
 
+    /** AniList's ids of the entries that are in the Library only because of an add here. [undoAdd] deletes no other. */
+    private val fromAdds = MutableStateFlow(emptySet<Int>())
+
+    /** AniList has the entry [entryId] because it was added here. */
+    fun addedHere(entryId: Int) = fromAdds.update { it + entryId }
+
     /** The Viewer leaves. What they sent says nothing about the next one's Library. */
     fun forgetUnanswered() = unanswered.update { emptyMap() }
 
@@ -114,6 +120,8 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
             if (aniLists == null) edits.filterNot(added::leavesOut) else edits.filter { it.value != it.base },
         )
         library.upsert(listOf(added.identifiedAs(aniLists, now).toRows(media)))
+        // The Viewer had deleted that one, so undoing the add deletes it again.
+        aniLists?.entryId?.let(::addedHere)
         true
     }
 
@@ -147,6 +155,17 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         }
         library.delete(listOf(mediaId))
         RemovedRows(viewerId, rows, edits)
+    }
+
+    /**
+     * Deletes the entry of the media [mediaId] if it is there because of an add. AniList may not have it yet, and then the
+     * flush finds out whether it had one before.
+     */
+    suspend fun undoAdd(mediaId: Int) {
+        database.withWriteTransaction {
+            val entryId = entry(mediaId)?.entry?.entryId
+            if (entryId == null || entryId in fromAdds.value) delete(mediaId)
+        }
     }
 
     /**

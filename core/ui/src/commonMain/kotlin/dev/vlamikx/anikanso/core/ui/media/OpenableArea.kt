@@ -13,15 +13,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
+import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
- * An item that a click opens. With a null [onClick] there is nothing to open, but the keyboard still reaches the item,
- * so that it can walk through its list.
+ * An item that a click opens, with a [contextMenu] if that has items, and [longPress] as [ClickableSurface] has it. With neither the item does nothing, but the
+ * keyboard still reaches it, so that it can walk through its list.
  */
 @Composable
-internal fun OpenableArea(onClick: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    if (onClick != null) {
-        ClickableSurface(onClick, modifier, content = content)
+internal fun OpenableArea(
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
+    content: @Composable () -> Unit,
+) {
+    if (onClick != null || contextMenu.isNotEmpty()) {
+        ClickableSurface(onClick, modifier, contextMenu = contextMenu, longPress = longPress, content = content)
     } else {
         val interactions = remember { MutableInteractionSource() }
         Box(

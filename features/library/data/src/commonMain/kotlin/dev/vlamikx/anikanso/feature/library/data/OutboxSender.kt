@@ -99,20 +99,18 @@ internal class OutboxSender(
         private suspend fun change(edit: OutgoingEdit.Change, aniLists: RemoteLibraryEntry?): EntryEnd {
             // There is nothing to compare with in a new entry, nor in one that the app can't read.
             val merge = aniLists?.let { edit.mergeWith(it, clockOffset) } ?: Merge(edit.fields)
-            val lost = merge.lost.takeIf { it.isNotEmpty() }?.let {
-                val mine = LostValues(viewerId, mapOf(edit.mediaId to it))
-                if (merge.unseen) {
-                    OutboxEvent.AlreadyThere(edit.mediaId, edit.media.title, mine)
-                } else {
-                    OutboxEvent.NewerKept(listOf(edit.media.title), mine)
-                }
+            val mine = merge.lost.takeIf { it.isNotEmpty() }?.let { LostValues(viewerId, mapOf(edit.mediaId to it)) }
+            val event = when {
+                merge.unseen -> OutboxEvent.AlreadyThere(edit.mediaId, edit.media.title, mine)
+                mine != null -> OutboxEvent.NewerKept(listOf(edit.media.title), mine)
+                else -> null
             }
             if (aniLists != null && merge.sent.isEmpty()) {
-                return end(lost) { store.changed(viewerId, edit, merge, aniLists) }
+                return end(event) { store.changed(viewerId, edit, merge, aniLists) }
             }
             val save = EntrySave(aniLists?.entry?.entryId ?: edit.entryId, edit.entry, merge.sent)
             return remote.save(save, lane).fold(
-                onSuccess = { saved -> end(lost) { store.changed(viewerId, edit, merge, saved) } },
+                onSuccess = { saved -> end(event) { store.changed(viewerId, edit, merge, saved) } },
                 onFailure = { error ->
                     when {
                         error is AppError.Validation.InvalidId && save.entryId != null -> removedElsewhere(edit)
