@@ -26,24 +26,15 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
-import dev.vlamikx.anikanso.core.common.AppDirs
-import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
-import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import java.nio.file.Path
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.createTempDirectory
-import kotlin.io.path.deleteRecursively
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -52,19 +43,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class AddFromDiscoverTest {
 
-    private val folder: Path = createTempDirectory("anikanso-add")
-
-    @AfterTest
-    @OptIn(ExperimentalPathApi::class)
-    fun deleteFolder() {
-        folder.deleteRecursively()
-    }
-
     /** Another device added it after the last Sync. */
     @Test
     fun `a title that AniList has already keeps its entry, and its message takes the place of the Undo`() =
-        runComposeUiTest {
-            val graph = sampleGraph()
+        runSampleUiTest { graph ->
             graph.backgroundWork.start()
             assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
             val theirs = runBlocking { graph.forget(WATCHED, MediaListStatus.CURRENT) }
@@ -87,36 +69,35 @@ class AddFromDiscoverTest {
         }
 
     @Test
-    fun `Undo leaves a planned title that AniList had already, and removes one that it had not`() = runComposeUiTest {
-        val graph = sampleGraph()
-        graph.backgroundWork.start()
-        assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
-        val theirs = runBlocking { graph.forget(PLANNED, MediaListStatus.PLANNING) }
-        openDiscover(graph)
+    fun `Undo leaves a planned title that AniList had already, and removes one that it had not`() =
+        runSampleUiTest { graph ->
+            graph.backgroundWork.start()
+            assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
+            val theirs = runBlocking { graph.forget(PLANNED, MediaListStatus.PLANNING) }
+            openDiscover(graph)
 
-        add(PLANNED)
-        runBlocking { graph.libraryOutbox.flush() }
-        awaitText("$PLANNED was already in your Library")
-        assertTrue(onAllNodesWithText("Undo").fetchSemanticsNodes().isEmpty())
-        assertTrue(onAllNodesWithText("Use mine").fetchSemanticsNodes().isEmpty())
-        // As a click just before the message went.
-        runBlocking { graph.libraryEntryActions.undoAdd(theirs.mediaId) }
-        runBlocking { graph.libraryOutbox.flush() }
-        assertEquals(theirs, graph.stored(theirs.mediaId))
+            add(PLANNED)
+            runBlocking { graph.libraryOutbox.flush() }
+            awaitText("$PLANNED was already in your Library")
+            assertTrue(onAllNodesWithText("Undo").fetchSemanticsNodes().isEmpty())
+            assertTrue(onAllNodesWithText("Use mine").fetchSemanticsNodes().isEmpty())
+            // As a click just before the message went.
+            runBlocking { graph.libraryEntryActions.undoAdd(theirs.mediaId) }
+            runBlocking { graph.libraryOutbox.flush() }
+            assertEquals(theirs, graph.stored(theirs.mediaId))
 
-        add(NOBODYS)
-        val count = runBlocking { graph.database.libraryDao().statuses().first() }.size
-        runBlocking { graph.libraryOutbox.flush() }
-        onNodeWithText("Undo").performClick()
-        await { runBlocking { graph.database.libraryDao().statuses().first() }.size == count - 1 }
-        runBlocking { graph.libraryOutbox.flush() }
-        assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
-        assertEquals(count - 1, runBlocking { graph.database.libraryDao().statuses().first() }.size)
-    }
+            add(NOBODYS)
+            val count = runBlocking { graph.database.libraryDao().statuses().first() }.size
+            runBlocking { graph.libraryOutbox.flush() }
+            onNodeWithText("Undo").performClick()
+            await { runBlocking { graph.database.libraryDao().statuses().first() }.size == count - 1 }
+            runBlocking { graph.libraryOutbox.flush() }
+            assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
+            assertEquals(count - 1, runBlocking { graph.database.libraryDao().statuses().first() }.size)
+        }
 
     @Test
-    fun `A long press opens the sheet, where Enter adds the title with Planning`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `A long press opens the sheet, where Enter adds the title with Planning`() = runSampleUiTest { graph ->
         graph.backgroundWork.start()
         assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
         val mediaId = runBlocking { graph.forget(WATCHED, MediaListStatus.CURRENT) }.mediaId
@@ -172,17 +153,6 @@ class AddFromDiscoverTest {
         await { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     private fun ComposeUiTest.await(condition: () -> Boolean) = waitUntil(timeoutMillis = 10_000, condition = condition)
-
-    private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
-        AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-        BuildInfo(
-            debug = false,
-            offlineSample = true,
-            aniListClientId = "1",
-            versionName = "0.1.0",
-            versionCode = 1000,
-        ),
-    )
 }
 
 private const val WATCHED = "The Last Ticket"
