@@ -101,6 +101,8 @@ internal class SearchViewModel(
 
     override fun processEvent(event: SearchEvent) {
         when (event) {
+            is SearchEvent.MediaClicked -> emitSideEffect(SearchSideEffect.OpenMedia(event.mediaId))
+
             is SearchEvent.TextChanged -> type(event.text.toQuery())
 
             is SearchEvent.Submitted -> {

@@ -76,7 +76,10 @@ internal fun ChartScreen(
                 margin = PaddingValues(AniKansoTheme.spacing.medium),
                 ranked = state.chart.length != null,
             ),
-            onRefresh = { onEvent(ChartEvent.Refresh) },
+            actions = ChartActions(
+                onRefresh = { onEvent(ChartEvent.Refresh) },
+                onOpenMedia = { onEvent(ChartEvent.MediaClicked(it)) },
+            ),
             contentPadding = contentPadding,
             // No Chart is ever empty, so AniList's answer was broken.
             whenEmpty = { FailedList(LoadFailure.Other, titles::refresh, contentPadding) },
@@ -93,20 +96,24 @@ internal class ChartGrid(
     val ranked: Boolean = false,
 )
 
+/** What a grid of titles can do: fetch them again, and open the title with an id. */
+@Immutable
+internal class ChartActions(val onRefresh: () -> Unit, val onOpenMedia: (Int) -> Unit)
+
 /**
  * The titles of a Chart, or why there are none, for which [whenEmpty] is there when AniList has none. Pulling down or
- * Ctrl+R calls [onRefresh] while there are titles, and loads them where there are none.
+ * Ctrl+R refreshes them while there are titles, and loads them where there are none.
  */
 @Composable
 internal fun ChartContent(
     titles: LazyPagingItems<RankedTitle>,
     grid: ChartGrid,
-    onRefresh: () -> Unit,
+    actions: ChartActions,
     contentPadding: PaddingValues,
     whenEmpty: @Composable () -> Unit,
 ) {
     // With no titles the screen itself says that it loads, or why it can't, so there is no refresh to follow.
-    val refresh = { if (titles.itemCount > 0) onRefresh() else titles.refresh() }
+    val refresh = { if (titles.itemCount > 0) actions.onRefresh() else titles.refresh() }
     KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
     RefreshBox(grid.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
         // Drawn in the wrong layout first, the list would jump.
@@ -121,7 +128,16 @@ internal fun ChartContent(
 
             PagedContent.Empty -> whenEmpty()
 
-            is PagedContent.Items -> Titles(titles, look, grid.ranked, content.end, gridPadding)
+            is PagedContent.Items -> Titles(titles, content.end, gridPadding) { title ->
+                CatalogueCard(
+                    media = title.media,
+                    titleLanguage = look.titleLanguage,
+                    layout = look.layout,
+                    modifier = Modifier.testTag(TestTags.CHART_TITLE),
+                    rank = title.rank.takeIf { grid.ranked },
+                    onClick = { actions.onOpenMedia(title.media.id) },
+                )
+            }
         }
     }
 }
@@ -129,23 +145,14 @@ internal fun ChartContent(
 @Composable
 private fun Titles(
     titles: LazyPagingItems<RankedTitle>,
-    look: ChartLook,
-    ranked: Boolean,
     end: ListEnd,
     contentPadding: PaddingValues,
+    card: @Composable (RankedTitle) -> Unit,
 ) {
     AdaptiveGrid(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         // By rank and not by media: a Chart may hold the same media twice.
         items(titles.itemCount, key = titles.itemKey { it.rank }) { index ->
-            titles[index]?.let { title ->
-                CatalogueCard(
-                    media = title.media,
-                    titleLanguage = look.titleLanguage,
-                    layout = look.layout,
-                    modifier = Modifier.testTag(TestTags.CHART_TITLE),
-                    rank = title.rank.takeIf { ranked },
-                )
-            }
+            titles[index]?.let { card(it) }
         }
         listEnd(end, onRetry = titles::retry)
     }

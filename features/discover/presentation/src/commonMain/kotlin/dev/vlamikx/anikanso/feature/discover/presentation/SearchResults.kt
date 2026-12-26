@@ -74,7 +74,13 @@ internal fun Results(
                 }
             }
 
-            is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding)
+            is PagedContent.Items -> ResultGrid(
+                results = results,
+                look = look,
+                end = content.end,
+                onOpenMedia = { onEvent(SearchEvent.MediaClicked(it)) },
+                contentPadding = gridPadding,
+            )
         }
     }
 }
@@ -85,6 +91,7 @@ private fun ResultGrid(
     results: LazyPagingItems<SearchResult>,
     look: SearchLook,
     end: ListEnd,
+    onOpenMedia: (Int) -> Unit,
     contentPadding: PaddingValues,
 ) {
     AdaptiveGrid(
@@ -94,7 +101,7 @@ private fun ResultGrid(
         contentPadding = contentPadding,
     ) {
         items(results.itemCount, key = results.itemKey { it.position }) { index ->
-            results[index]?.let { Result(it, look, Modifier.testTag(TestTags.SEARCH_RESULT)) }
+            results[index]?.let { Result(it, look, onOpenMedia, Modifier.testTag(TestTags.SEARCH_RESULT)) }
         }
         listEnd(end, onRetry = results::retry)
     }
@@ -114,9 +121,15 @@ private fun LoadingResults(type: SearchType, look: SearchLook, contentPadding: P
 }
 
 @Composable
-private fun Result(result: SearchResult, look: SearchLook, modifier: Modifier = Modifier) {
+private fun Result(result: SearchResult, look: SearchLook, onOpenMedia: (Int) -> Unit, modifier: Modifier = Modifier) {
     when (result) {
-        is SearchResult.Media -> CatalogueCard(result.media, look.titleLanguage, look.layout, modifier)
+        is SearchResult.Media -> CatalogueCard(
+            media = result.media,
+            titleLanguage = look.titleLanguage,
+            layout = look.layout,
+            modifier = modifier,
+            onClick = { onOpenMedia(result.media.id) },
+        )
 
         is SearchResult.Person -> when (result.person.kind) {
             PersonKind.CHARACTER, PersonKind.STAFF -> PersonTile(result.person, look.nameLanguage, modifier)
