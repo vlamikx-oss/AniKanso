@@ -25,7 +25,7 @@ import kotlin.time.Instant
  */
 @SingleIn(AppScope::class)
 @Inject
-internal class LibraryStore(private val database: AppDatabase) {
+internal class LibraryStore(private val database: AppDatabase, private val removals: UndoableRemovals) {
 
     /** The media whose edits AniList has answered since the app started, each with the [answerCount] its last made. */
     private val lastAnswers = MutableStateFlow(emptyMap<Int, Int>())
@@ -42,7 +42,7 @@ internal class LibraryStore(private val database: AppDatabase) {
     /**
      * Writes the [entries] and removes the [gone] ones, in one transaction with [sync], which stays as it was when null.
      * An entry with a Pending edit isn't removed: sending the edit finds out that it is gone. One that was deleted here
-     * doesn't come back.
+     * doesn't come back, but an undo of that brings back what AniList has now.
      *
      * An entry with an edit that AniList answered after the first [answersBefore] stays as that answer left it.
      *
@@ -67,6 +67,7 @@ internal class LibraryStore(private val database: AppDatabase) {
                 database.libraryWriteDao().upsert(
                     current.mapNotNull { it.under(pending[it.entry.mediaId].orEmpty()) },
                 )
+                current.forEach(removals::found)
                 database.libraryWriteDao().delete(gone - pending.keys - newer)
                 sync?.let { database.libraryWriteDao().setSync(it) }
             }
@@ -95,7 +96,7 @@ private fun RemoteLibraryEntry.toRows() = LibraryEntryRows(
 )
 
 /** What to store of these rows with the Pending [edits] on top, or null when the Viewer deleted the entry here. */
-private fun LibraryEntryRows.under(edits: List<PendingEditEntity>): LibraryEntryRows? {
+internal fun LibraryEntryRows.under(edits: List<PendingEditEntity>): LibraryEntryRows? {
     if (edits.any { it.field == PendingField.DELETED }) return null
     val edited = EditableEntry(entry, customLists).withEdits(edits)
     return copy(entry = edited.entry, customLists = edited.customLists)

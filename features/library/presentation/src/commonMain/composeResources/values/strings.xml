@@ -43,7 +43,9 @@
         <item quantity="one">Kept newer changes from another device on %1$d entry</item>
         <item quantity="other">Kept newer changes from another device on %1$d entries</item>
     </plurals>
-    <!-- The button of the two above: put back the values that were changed on this device. -->
+    <!-- It was just added on this device, and had been added on another one. -->
+    <string name="already_there">%1$s was already in your Library</string>
+    <!-- The button of the three above: put back the values that were changed on this device. -->
     <string name="use_mine">Use mine</string>
     <string name="removed_elsewhere">%1$s was removed on another device</string>
     <string name="add_back">Add back</string>
@@ -51,6 +53,25 @@
     <string name="deletion_lost">%1$s was changed on another device, so it was kept</string>
     <string name="remove_anyway">Remove anyway</string>
     <string name="edit_rejected">Couldn’t save %1$s</string>
+    <!-- In the menu of a row, and what opens the sheet with the status, the score and more. -->
+    <string name="edit_entry">Edit entry</string>
+    <!-- Snackbars. The argument is a title. -->
+    <string name="completed_title">Completed %1$s</string>
+    <string name="removed_title">Removed %1$s</string>
+    <!-- The button of “Completed …”: give the title a score. -->
+    <string name="rate">Rate</string>
+    <!-- The button of “Removed …”. -->
+    <string name="undo">Undo</string>
+    <!-- The sheet that edits an entry. -->
+    <string name="entry_guest_title">Track this title</string>
+    <string name="entry_guest_line">Log in to keep it in your Library and sync it with AniList.</string>
+    <string name="entry_load_failed">Couldn’t load this title</string>
+    <string name="add_to_library">Add to your Library</string>
+    <!-- Removes the title from the Library. -->
+    <string name="remove">Remove</string>
+    <string name="adult_hidden">Adult content is hidden</string>
+    <string name="adult_hidden_line">Turn it on in Settings</string>
+    <string name="open_settings">Settings</string>
     <!-- In the field that searches the Library while it is empty. -->
     <string name="search_anime">Search your anime</string>
     <string name="search_manga">Search your manga</string>

@@ -31,6 +31,9 @@ internal interface LibraryRemoteDataSource {
      */
     suspend fun page(viewerId: Int, page: Int, lane: Lane = Lane.Now): Result<LibraryPage>
 
+    /** The card of the media [mediaId], which needn't be in the Library. */
+    suspend fun media(mediaId: Int, lane: Lane = Lane.Now): Result<MediaCard>
+
     /** Sends the edit, and gives the entry as AniList has it after that. */
     suspend fun save(edit: EntrySave, lane: Lane = Lane.Now): Result<RemoteLibraryEntry>
 

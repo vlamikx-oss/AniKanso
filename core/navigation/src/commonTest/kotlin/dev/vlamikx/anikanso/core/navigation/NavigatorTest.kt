@@ -80,6 +80,16 @@ class NavigatorTest {
     }
 
     @Test
+    fun closingAScreenLeavesTheOneBelowAloneWhenItIsGoneAlready() {
+        navigator.navigate(Page("title"))
+        navigator.navigate(Page("sheet"))
+
+        repeat(2) { navigator.close(Page("sheet")) }
+
+        assertEquals(Page("title"), navigator.currentScreen())
+    }
+
+    @Test
     fun startingOverClosesEveryScreenAndShowsTheFirstDestination() {
         navigator.navigate(Page("title"))
         navigator.switchTo(library)

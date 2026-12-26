@@ -253,6 +253,14 @@ No manifest uses `tools:overrideLibrary`.
 - Checked by: `:architecture-tests:test` (Konsist).
 - Why: [adr/0004-derived-minsdk.md](adr/0004-derived-minsdk.md)
 
+## AF-BUILD-03
+
+Every library the app ships names its licence, whose text is committed, and so is the copyright notice that the licence asks for.
+
+- Fix: check that the licence is compatible with GPL-3.0-or-later, then commit its text in app/shared/aboutlibraries/licenses/, or the notice in notices.json beside it.
+- Checked by: `checkLicences` in `:app:shared`.
+- Why: [adr/0076-open-source-licences-with-aboutlibraries.md](adr/0076-open-source-licences-with-aboutlibraries.md)
+
 ## AF-L10N-01
 
 The locales Android advertises are exactly the locales the modules' Compose resources are translated into.

@@ -30,17 +30,12 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaCard
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.core.model.progressTotal
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.average_score
-import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_count
-import dev.vlamikx.anikanso.core.resources.generated.resources.episode_count
 import dev.vlamikx.anikanso.core.resources.generated.resources.rank
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_percent
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -140,8 +135,7 @@ private fun Rank(rank: Int) {
 private fun Facts(facts: List<String>) {
     if (facts.isEmpty()) return
     Text(
-        // The space before a dot doesn't break, so that no line starts with one.
-        text = facts.joinToString("\u00A0· "),
+        text = facts.joinedByDots(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -153,16 +147,6 @@ private fun AverageScore(media: MediaCard) {
     val score = media.weightedScore ?: return
     val value = stringResource(Res.string.score_percent, score)
     IconValue(AppIcons.AverageScore, value, hint = stringResource(Res.string.average_score, value))
-}
-
-@Composable
-private fun MediaCard.formatName(): String? = format?.let { stringResource(it.label) }
-
-/** Such as "25 episodes" or "120 chapters". */
-@Composable
-private fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
-    val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
-    pluralStringResource(words, total, total)
 }
 
 private const val SHOWN_GENRES = 3

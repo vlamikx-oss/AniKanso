@@ -5,11 +5,14 @@ package dev.vlamikx.anikanso.core.ui.media
 
 import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.progressTotal
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
+import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_count
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_days
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_hours
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_minutes
@@ -21,6 +24,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_read
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_rereading
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_rewatching
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_watching
+import dev.vlamikx.anikanso.core.resources.generated.resources.episode_count
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_manga
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_movie
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_music
@@ -37,6 +41,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_hi
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_not_yet_released
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_releasing
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -93,6 +98,23 @@ val MediaListStatus.icon: AppIcons
         MediaListStatus.PAUSED -> AppIcons.Paused
         MediaListStatus.DROPPED -> AppIcons.Dropped
     }
+
+/** What this media is and how long, such as "TV · 12 episodes". What AniList doesn't know is left out. */
+@Composable
+fun MediaCard.formatAndLength(): String = listOfNotNull(formatName(), lengthInWords()).joinedByDots()
+
+/** Facts on one line. The space before a dot doesn't break, so that no line starts with one. */
+internal fun List<String>.joinedByDots(): String = joinToString("\u00A0· ")
+
+@Composable
+internal fun MediaCard.formatName(): String? = format?.let { stringResource(it.label) }
+
+/** Such as "25 episodes" or "120 chapters". */
+@Composable
+internal fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
+    val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
+    pluralStringResource(words, total, total)
+}
 
 /** The two largest units of a wait, such as "2d 4h" or "3h 20m", or "47m". The last minute counts as one. */
 @Composable

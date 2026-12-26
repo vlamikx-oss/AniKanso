@@ -18,13 +18,15 @@ rewriting the workflow files, nothing else.
 - `lint`: `scripts/ci/lint-workflows.sh` (with actionlint), `scripts/ci/check-renovate.sh`, which validates
   `renovate.json5` in the pinned `renovatebot/renovate` image, and `scripts/ci/reuse-lint.sh`, which runs `reuse lint`
   in the pinned `fsfe/reuse` image: every file states its license and copyright (ADR-0061).
-- `check`: `./gradlew --continue ciCheck`, then `scripts/ci/check-agent-context.sh`, which checks the AGENTS.md files:
-  their length, and that every rule ID, path and Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it
-  asks Gradle for the tasks, so it runs in this job). Then `ciAssemble` (the
-  release APK and the desktop app folder), through `scripts/ci/gradle-with-display.sh`, because packaging starts the
-  desktop app once to train its AOT cache (ADR-0077). Then `./gradlew ciDesktopKeyring`, which tests the desktop's
-  token store on a headless gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the
-  packaged desktop app under `xvfb-run`, in a D-Bus session of its own: five times until Home is drawn, whose median
+- `check`: `./gradlew --continue ciCheck`, then `scripts/ci/check-configuration-cache.sh`, which builds the lists of
+  licences twice and expects the second build to reuse the configuration cache (ADR-0076). Then
+  `scripts/ci/check-agent-context.sh`, which checks the AGENTS.md files: their length, and that every rule ID, path and
+  Gradle task they name exists (`[AF-AGENT-02]`, `[AF-AGENT-03]`; it asks Gradle for the tasks, so it runs in
+  this job). Then `ciAssemble` (the release APK and the desktop app folder), through
+  `scripts/ci/gradle-with-display.sh`, because packaging starts the desktop app once to train its AOT
+  cache (ADR-0077). Then `./gradlew ciDesktopKeyring`, which tests the desktop's token store on a headless
+  gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the packaged desktop app under
+  `xvfb-run`, in a D-Bus session of its own: five times until Home is drawn, whose median
   time goes to the job summary and never fails the job, then once more to load Discover's first Chart from AniList
   (ADR-0049, ADR-0077). `scripts/ci/install-keyring.sh` installs what the three need. It uploads the
   reports, test results and the desktop's logs (`reports`), the unsigned release APK with its R8 mapping
@@ -66,6 +68,22 @@ warning. `ciRelease` runs the same check and fails then, so the release waits.
 - **By hand:** Actions → watch → Run workflow, or `gh workflow run watch.yml`.
 - **In a public repository,** GitHub turns a schedule off after 60 days with no activity. Turn it on again on the
   workflow's page.
+
+## A test JVM that crashes or stands still
+
+`TestJvmConventionPlugin` in `build-logic` sets this for every test task:
+
+- **A crash leaves a report,** `hs_err_<task>_<pid>.log`, in the root `build/reports/crashes/`, and no core dump. The
+  `rules` and `scaffolder` jobs test copies of the repository, so they name that folder in `ANIKANSO_CRASH_REPORTS`.
+- **On CI a test task fails after 10 minutes,** even when its JVM is stuck and answers nothing. The slowest one
+  took 225 seconds in the slowest of 17 runs (December 2026), and the job may take 60 minutes. Elsewhere there is no
+  limit, because a busy machine can take longer.
+- **The upload runs always,** also when the job is cancelled or reaches its limit: `check` puts the reports in
+  `reports`, the other two in `crash-reports-rules` and `crash-reports-scaffolder`.
+
+Two test runs aren't under the plugin. `build-logic` can't apply it to its own tests, so its build script sets the same.
+`scripts/ci/desktop-keyring.sh` starts its JVMs itself: each has 5 minutes, and its report goes to
+`features/auth/data/build/keyring/`, which `check` uploads too.
 
 ## The rules for the YAML
 
@@ -150,6 +168,7 @@ scripts/ci/check-renovate.sh              # needs Docker or Podman
 scripts/ci/reuse-lint.sh                  # needs reuse (pipx install reuse), Docker or Podman
 ./gradlew ciCheck ciAssemble              # packaging the desktop app opens its window for a moment
 scripts/ci/gradle-with-display.sh ciAssemble   # the same with no display: needs xvfb-run and dbus-run-session
+scripts/ci/check-configuration-cache.sh   # two short builds; the second must reuse the configuration cache
 scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle skips the task lookup
 ./gradlew ciDesktopKeyring                # Linux only: needs dbus-run-session and gnome-keyring
 ./gradlew ciDesktopSmoke                  # after ciAssemble; needs dbus-run-session, and a display or xvfb-run

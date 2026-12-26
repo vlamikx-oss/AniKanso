@@ -37,16 +37,25 @@ internal val background =
 /** A Sync that a person asked for. */
 internal val person = background.copy(startedByPerson = true, full = true)
 
+/** What changes the stored entries. */
+internal class Editing(
+    val pendingEdits: PendingEditStore,
+    val actions: LibraryEntryActionsImpl,
+    val entries: EntryRepositoryImpl,
+)
+
 /** The Library step on a real database that has the Viewer 7, with AniList's answers scripted. */
 internal class StepTest(
     val step: LibrarySyncStep,
     val remote: ScriptedLibraryRemoteDataSource,
     val database: AppDatabase,
-    val pendingEdits: PendingEditStore,
-    val actions: LibraryEntryActionsImpl,
+    private val editing: Editing,
     val outbox: LibraryOutboxImpl,
 ) {
     val serverClock: FakeServerClock get() = remote.serverClock
+    val pendingEdits get() = editing.pendingEdits
+    val actions get() = editing.actions
+    val entries get() = editing.entries
 
     fun answerChunk(vararg entries: RemoteLibraryEntry, hasNext: Boolean = false) =
         remote.enqueueChunk(Result.success(LibraryChunk(entries.toList(), hasNext)))
@@ -102,7 +111,8 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
     val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
     val database = inMemoryAppDatabase(dispatchers)
     val remote = ScriptedLibraryRemoteDataSource(clock)
-    val store = LibraryStore(database)
+    val removals = UndoableRemovals()
+    val store = LibraryStore(database, removals)
     val step = LibrarySyncStep(
         LibraryDeltaWalk(remote, store),
         LibraryFullFetch(remote, store, database, clock),
@@ -112,11 +122,16 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
     try {
         database.viewerWriteDao().replace(viewer(id = 7))
         val pendingEdits = PendingEditStore(database, clock)
-        val actions = LibraryEntryActionsImpl(database, pendingEdits, clock, TestTimeZoneProvider)
-        val sender = OutboxSender(remote, SentEditStore(database, store, pendingEdits, clock), remote.serverClock)
+        val edits = RuledEdits(database, pendingEdits, clock, TestTimeZoneProvider)
+        val actions =
+            LibraryEntryActionsImpl(database, pendingEdits, edits, removals)
+        val entries = EntryRepositoryImpl(database, remote, edits, dispatchers)
+        val sent = SentEditStore(database, store, pendingEdits, removals, clock)
+        val sender = OutboxSender(remote, sent, remote.serverClock)
         val setAside = SetAsideEdits(database, pendingEdits, clock)
-        val outbox = LibraryOutboxImpl(database, sender, setAside, pendingEdits, dispatchers)
-        StepTest(step, remote, database, pendingEdits, actions, outbox).test()
+        val outbox =
+            LibraryOutboxImpl(database, sender, setAside, removals, pendingEdits, dispatchers)
+        StepTest(step, remote, database, Editing(pendingEdits, actions, entries), outbox).test()
     } finally {
         database.close()
     }

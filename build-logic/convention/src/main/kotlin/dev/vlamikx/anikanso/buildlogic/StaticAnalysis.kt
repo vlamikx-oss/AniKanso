@@ -12,11 +12,13 @@ import org.gradle.kotlin.dsl.withType
 
 /**
  * The checks every module with code runs on itself: detekt, and the dependency advice that the root's `buildHealth`
- * gathers. Android Lint is set up by the Android plugins, through [configureLint].
+ * gathers. Its test JVMs get their limit and crash reports here too. Android Lint is set up by the Android plugins,
+ * through [configureLint].
  */
 internal fun Project.configureModuleChecks() {
     configureDetekt()
     pluginManager.apply(DEPENDENCY_ANALYSIS)
+    pluginManager.apply(TestJvmConventionPlugin::class.java)
 }
 
 /** detekt with the project's rules (ADR-0017). */

@@ -66,6 +66,11 @@ class Navigator internal constructor(
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else current = 0
     }
 
+    /** Closes [key] if it is the current screen. It does nothing once the user has closed it themselves. */
+    fun close(key: NavKey) {
+        if (backStack.last() == key) back()
+    }
+
     /** Shows [destination] as it was left, or its own screen when it is shown already. */
     fun switchTo(destination: NavKey) {
         val index = destinations.indexOf(destination)

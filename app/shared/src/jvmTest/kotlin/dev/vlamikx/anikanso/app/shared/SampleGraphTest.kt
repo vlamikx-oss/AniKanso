@@ -7,6 +7,7 @@ import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.model.MediaType
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
@@ -24,11 +25,11 @@ class SampleGraphTest {
     @Test
     fun `a test may end in the middle of a Sync, wherever that is`() = repeat(30) { round ->
         runSampleTest { graph ->
-            graph.backgroundWork.start(graph.scope)
-            graph.scope.launch { graph.syncRunner.syncNow() }
+            graph.backgroundWork.start()
+            launch(graph.dispatchers.default) { graph.syncRunner.syncNow() }
             // The Library comes after it, which takes the longest.
             graph.database.viewerDao().viewer().first { it != null }
-            graph.scope.launch { graph.libraryRepository.page(MediaType.ANIME, tab = null).collect() }
+            launch(graph.dispatchers.default) { graph.libraryRepository.page(MediaType.ANIME, tab = null).collect() }
             // Real time, which `runTest` would skip.
             withContext(DefaultDispatcherProvider.default) { delay(round.milliseconds) }
         }
@@ -38,11 +39,10 @@ class SampleGraphTest {
     fun `a database that stays in use fails the test, and is left open`() = runSampleTest { graph ->
         val inUse = CompletableDeferred<Unit>()
         val done = CompletableDeferred<Unit>()
-        // On its own, as work that the graph doesn't know of.
         val query = launch(DefaultDispatcherProvider.default) {
             graph.database.useWriterConnection {
                 inUse.complete(Unit)
-                done.await()
+                withContext(NonCancellable) { done.await() }
             }
         }
         inUse.await()

@@ -48,7 +48,7 @@ import kotlin.time.Instant
 
 /** The cover of [media], blurred by the rules of [CoverImage]. The title beside it names it, so it stays silent. */
 @Composable
-internal fun MediaCover(media: MediaCard, modifier: Modifier = Modifier) {
+fun MediaCover(media: MediaCard, modifier: Modifier = Modifier) {
     CoverImage(
         image = media.cover(),
         contentDescription = null,

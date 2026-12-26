@@ -23,6 +23,7 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -46,18 +48,23 @@ internal class LibraryOutboxImpl(
     database: AppDatabase,
     private val sender: OutboxSender,
     private val setAside: SetAsideEdits,
+    private val removals: UndoableRemovals,
     private val pendingEdits: PendingEditStore,
     dispatchers: DispatcherProvider,
 ) : LibraryOutbox,
     ViewerWork {
 
-    override val pending: Flow<PendingEdits?> = database.libraryDao().pendingEdits()
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override val pending: Flow<PendingEdits?> = removals.mediaIds
+        .flatMapLatest { held -> database.libraryDao().pendingEdits(except = held) }
         .map { waiting ->
             val oldest = waiting.oldestEditedAt
             val last = waiting.lastEditedAt
             if (oldest == null || last == null) null else PendingEdits(waiting.count, oldest, last)
         }
         .distinctUntilChanged()
+
+    override fun settleRemovals() = removals.settleAll()
 
     private val mutableEvents = MutableSharedFlow<OutboxEvent>(
         // Whoever tells the Viewer never holds up a flush.

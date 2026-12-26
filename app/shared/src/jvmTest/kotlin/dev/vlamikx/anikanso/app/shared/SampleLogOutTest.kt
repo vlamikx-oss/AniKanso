@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -25,7 +26,7 @@ class SampleLogOutTest {
     @Test
     fun `a logout deletes all that a Sync, an edit and Profile stored, and the next login starts anew`() =
         runSampleTest { graph ->
-            graph.backgroundWork.start(graph.scope)
+            graph.backgroundWork.start()
             graph.recordedJob.calls.first { it == listOf("start") }
             graph.syncRunner.syncNow()
             val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows.first()
@@ -46,6 +47,23 @@ class SampleLogOutTest {
             assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
             assertNotNull(graph.database.viewerDao().id())
         }
+
+    @Test
+    fun `a removal that can still be undone is sent when its Viewer syncs and logs out`() = runSampleTest { graph ->
+        graph.syncRunner.syncNow()
+        val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows.first()
+        graph.libraryEntryActions.remove(row.media.id, undoable = true)
+        assertNull(graph.libraryOutbox.pending.first())
+
+        graph.libraryOutbox.settleRemovals()
+        assertEquals(1, graph.libraryOutbox.pending.first()?.count)
+        assertEquals(FlushOutcome.Done, graph.libraryOutbox.flush(someoneWaits = true))
+        graph.loginRepository.logOut()
+        graph.loginRepository.resume()
+        graph.syncRunner.syncNow()
+
+        assertNull(graph.database.libraryEditWriteDao().entry(row.media.id))
+    }
 
     @Test
     fun `a logout during a Sync leaves nothing behind`() = runSampleTest { graph ->

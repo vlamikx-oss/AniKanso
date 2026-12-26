@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.library.presentation
 
+import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.zacsweers.metro.Inject
@@ -33,10 +34,8 @@ internal class LibraryEdits(private val actions: LibraryEntryActions, outbox: Li
         }
     }
 
-    /** Logs one more episode or chapter of the media [mediaId]. */
-    suspend fun plusOne(mediaId: Int) {
-        actions.incrementProgress(mediaId)
-    }
+    /** Logs one more episode or chapter of the media [mediaId], and says what came of it. */
+    suspend fun plusOne(mediaId: Int): IncrementResult = actions.incrementProgress(mediaId)
 }
 
 private val QuietWait = 1.minutes

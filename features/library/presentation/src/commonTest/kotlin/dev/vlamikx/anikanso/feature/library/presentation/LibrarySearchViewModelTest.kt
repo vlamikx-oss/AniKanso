@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.library.presentation
 
+import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStatus
@@ -10,11 +11,14 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.FakeSync
+import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.domain.LibraryFilters
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
@@ -26,6 +30,7 @@ import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -33,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -43,6 +49,9 @@ class LibrarySearchViewModelTest {
     private val session = FakeSession(SessionState.LoggedIn(viewerId = 7))
     private val repository = FakeLibraryRepository()
     private val sync = FakeSync()
+    private val actions = FakeLibraryEntryActions()
+    private val posted = mutableListOf<AppMessage>()
+    private var removal: EntryRemoval? = null
 
     private val watching = libraryRow(id = 1, MediaListStatus.CURRENT).withGenres("Drama")
     private val planned = libraryRow(id = 12, MediaListStatus.PLANNING).withGenres("Action", "Drama")
@@ -195,6 +204,40 @@ class LibrarySearchViewModelTest {
     }
 
     @Test
+    fun undoingARemovalBringsTheRowBackAmongWhatItFound() = runViewModelTest {
+        val viewModel = openLibrary()
+        viewModel.send(LibrarySearchEvent.Opened)
+        viewModel.type("1")
+        val found = viewModel.foundIds
+        assertTrue(1 in found && found.size > 1)
+
+        removal().remove(mediaId = 1, title = "Title 1")
+        repository.rows.value = listOf(planned, dropped, manga)
+        runCurrent()
+        sync.status.value = SyncStatus(lastOutcome = SyncOutcome.Done, lastFinishedAt = TestStart)
+        runCurrent()
+        assertEquals(found - 1, viewModel.foundIds)
+
+        repository.rows.value = listOf(watching, planned, dropped, manga)
+        checkNotNull(posted.single().action).run()
+        runCurrent()
+        assertEquals(found, viewModel.foundIds)
+    }
+
+    @Test
+    fun aPlusOneThatCompletesAFindSaysSo() = runViewModelTest {
+        actions.result = IncrementResult.Completed(scored = false)
+        val viewModel = openLibrary()
+        viewModel.send(LibrarySearchEvent.Opened)
+        viewModel.type("1")
+
+        viewModel.sideEffects.test {
+            viewModel.send(LibraryEvent.PlusOneClicked(1))
+            assertEquals(LibrarySideEffect.Completed(mediaId = 1, title = "Title 1", scored = false), awaitItem())
+        }
+    }
+
+    @Test
     fun beforeTheFirstSyncItSaysWhatTheLibraryDoes() = runViewModelTest {
         val viewModel = openViewModel()
         viewModel.send(LibrarySearchEvent.Opened)
@@ -231,16 +274,24 @@ class LibrarySearchViewModelTest {
         return openViewModel()
     }
 
+    /** The one of this test's scope. */
+    private fun TestScope.removal(): EntryRemoval = removal ?: EntryRemoval(
+        actions,
+        { posted += it },
+        TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+    ).also { removal = it }
+
     private fun TestScope.openViewModel(): LibraryViewModel = LibraryViewModel(
         session,
         OpenLibraryPage(
             repository,
             FakeLibrarySettings(LibrarySelection()),
             sync,
+            removal(),
             OpenLibrarySearch(repository, testClock(), TestTimeZoneProvider),
         ),
         FakeDeviceSettings(),
-        LibraryEdits(FakeLibraryEntryActions(), FakeLibraryOutbox(), testClock()),
+        LibraryEdits(actions, FakeLibraryOutbox(), testClock()),
         sync,
         testClock(),
     ).also { runCurrent() }

@@ -10,7 +10,7 @@ import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
-import dev.vlamikx.anikanso.core.common.ViewerWork
+import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
@@ -33,12 +33,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestResult
@@ -60,7 +57,7 @@ internal fun runSampleTest(test: suspend TestScope.(SampleGraph) -> Unit): TestR
     withSampleGraph { test(it) }
 }
 
-/** As [runSampleTest], for a test that shows the app. The ViewModels of its screens end before the database closes. */
+/** As [runSampleTest], for a test that shows the app. */
 @OptIn(ExperimentalTestApi::class)
 internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSampleGraph { graph ->
     runComposeUiTest { test(graph) }
@@ -69,8 +66,9 @@ internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSa
 @OptIn(ExperimentalPathApi::class, ExperimentalCoroutinesApi::class)
 private inline fun withSampleGraph(block: (SampleGraph) -> Unit) {
     val folder = createTempDirectory("anikanso-sample")
-    val main = RecordingMainDispatcher(Dispatchers.Main.immediate)
-    Dispatchers.setMain(main)
+    val dispatchers = RecordingDispatchers()
+    // Every ViewModel starts its work there.
+    Dispatchers.setMain(dispatchers.main)
     val cleanUp = AutoCloseable {
         Dispatchers.resetMain()
         folder.deleteRecursively()
@@ -85,60 +83,61 @@ private inline fun withSampleGraph(block: (SampleGraph) -> Unit) {
                 versionName = "0.1.0",
                 versionCode = 1000,
             ),
-            CoroutineScope(SupervisorJob() + DefaultDispatcherProvider.default),
+            dispatchers,
         )
-        AutoCloseable { graph.stopAndClose(main.jobs) }.use { block(graph) }
+        AutoCloseable { graph.stopAndClose() }.use { block(graph) }
     }
 }
 
 /**
- * Ends all that the graph does and the [mainJobs], waits for them, and only then closes the database. Room doesn't wait
- * for a query: it frees the connection under it, which can crash the whole test process. Fails if that takes longer than
- * [limit], and leaves the database open then.
+ * Cancels all that runs on the graph's [SampleGraph.dispatchers], waits for it, and only then closes the database. Room
+ * doesn't wait for a query: it frees the connection under it, which can crash the whole test process. Fails if that takes
+ * longer than [limit], and leaves the database open then.
  */
-internal fun SampleGraph.stopAndClose(mainJobs: Collection<Job> = emptyList(), limit: Duration = 10.seconds) =
-    runBlocking {
-        // Not a child of this: one that hangs would hold up the failure too.
-        val stopping = CoroutineScope(DefaultDispatcherProvider.default).async {
-            mainJobs.endAll()
-            // First what starts other work. A Sync flushes the Outbox, whose flush would go on without it.
-            scope.coroutineContext.job.cancelAndJoin()
-            viewerWork.forEach { it.stopScheduled() }
-            syncRunner.cancelRunning()
-            viewerWork.forEach { it.cancelRunning() }
-            // The database is in memory and has a single connection: whoever gets it knows that no query runs.
-            database.useWriterConnection { }
-            database.close()
-        }
-        if (withTimeoutOrNull(limit) { stopping.await() } == null) {
-            stopping.cancel()
-            throw AssertionError("The graph was still at work after $limit, so its database wasn't closed.")
-        }
+internal fun SampleGraph.stopAndClose(limit: Duration = 10.seconds) = runBlocking {
+    // Not a child of this: one that hangs would hold up the failure too.
+    val stopping = CoroutineScope(DefaultDispatcherProvider.default).async {
+        dispatchers.endAll()
+        // The database is in memory and has a single connection: whoever gets it knows that no query runs.
+        database.useWriterConnection { }
+        database.close()
     }
-
-/** Cancels these jobs and waits for them, and so for those that they add meanwhile. */
-private suspend fun Collection<Job>.endAll() {
-    while (true) {
-        val left = filterNot { it.isCompleted }.ifEmpty { return }
-        left.forEach { it.cancel() }
-        left.joinAll()
+    if (withTimeoutOrNull(limit) { stopping.await() } == null) {
+        stopping.cancel()
+        throw AssertionError("The graph was still at work after $limit, so its database wasn't closed.")
     }
 }
 
 /**
- * Runs everything on [main], and keeps the [jobs]. Those of the ViewModels are among them: Compose's test ends without
- * clearing them, so they would go on reading the database.
+ * The real dispatchers, which keep the jobs that run on them. The app's own scopes live as long as its process, and
+ * Compose's test ends without clearing its ViewModels, so both would go on reading the database after a test.
  */
-private class RecordingMainDispatcher(private val main: CoroutineDispatcher) : CoroutineDispatcher() {
-    val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
+internal class RecordingDispatchers : DispatcherProvider {
+    private val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
 
-    /** Asked at each start of a coroutine, also of one that then runs in place. */
-    override fun isDispatchNeeded(context: CoroutineContext): Boolean {
-        context[Job]?.let(jobs::add)
-        return main.isDispatchNeeded(context)
+    override val main: CoroutineDispatcher = Recording(Dispatchers.Main.immediate)
+    override val default: CoroutineDispatcher = Recording(DefaultDispatcherProvider.default)
+    override val io: CoroutineDispatcher = Recording(DefaultDispatcherProvider.io)
+
+    /** Cancels every job and waits for it, and so for those that start meanwhile. */
+    suspend fun endAll() {
+        while (true) {
+            val left = jobs.filterNot { it.isCompleted }.ifEmpty { return }
+            left.forEach { it.cancel() }
+            left.joinAll()
+        }
     }
 
-    override fun dispatch(context: CoroutineContext, block: Runnable) = main.dispatch(context, block)
+    private inner class Recording(private val real: CoroutineDispatcher) : CoroutineDispatcher() {
+
+        /** Asked at each start of a coroutine, also of one that then runs in place. */
+        override fun isDispatchNeeded(context: CoroutineContext): Boolean {
+            context[Job]?.let(jobs::add)
+            return real.isDispatchNeeded(context)
+        }
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) = real.dispatch(context, block)
+    }
 }
 
 /** A job in the background that only records whether it was started and stopped. */
@@ -155,15 +154,13 @@ internal class RecordedJob : BackgroundJob {
 }
 
 /** The desktop's graph, which also gives out its database. Get one from [runSampleTest] or [runSampleUiTest]. */
-@DependencyGraph(AppScope::class)
+@DependencyGraph(AppScope::class, excludes = [DispatcherBindings::class])
 internal interface SampleGraph : AppGraphBase {
 
-    /** Start [backgroundWork] in it, and whatever else goes on during the test. It ends before the database closes. */
-    val scope: CoroutineScope
+    /** What a test runs on these ends before the database closes, as the graph's own work does. */
+    val dispatchers: RecordingDispatchers
 
     val database: AppDatabase
-
-    val viewerWork: Set<ViewerWork>
 
     val libraryRepository: LibraryRepository
 
@@ -179,12 +176,15 @@ internal interface SampleGraph : AppGraphBase {
 
     val recordedJob: RecordedJob
 
+    @Provides
+    fun dispatcherProvider(dispatchers: RecordingDispatchers): DispatcherProvider = dispatchers
+
     @DependencyGraph.Factory
     fun interface Factory {
         fun create(
             @Provides appDirs: AppDirs,
             @Provides buildInfo: BuildInfo,
-            @Provides scope: CoroutineScope,
+            @Provides dispatchers: RecordingDispatchers,
         ): SampleGraph
     }
 }
