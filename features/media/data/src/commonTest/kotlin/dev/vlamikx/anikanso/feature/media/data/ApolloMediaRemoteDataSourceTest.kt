@@ -29,6 +29,7 @@ import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.graphql.fragment.StaffCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.ExternalLinkType
 import dev.vlamikx.anikanso.core.network.graphql.type.StaffLanguage
+import dev.vlamikx.anikanso.core.network.toMediaCard
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaCharactersQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaRecommendationsQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaRelationsQuery
@@ -160,37 +161,56 @@ class ApolloMediaRemoteDataSourceTest {
 
     @Test
     fun givesALaterPageOfOneListLikeTheFirst() = runTest {
+        // The title comes too: someone who followed a link to the list has never seen it.
+        val owner = cardFields.toMediaCard()
+
         client.enqueueTestResponse(
             MediaCharactersQuery(1, StaffLanguage.GERMAN, 2),
             MediaCharactersQuery.Data(
-                MediaCharactersQuery.Media(MediaCharactersQuery.Characters("CharacterConnection", characters)),
+                MediaCharactersQuery.Media(
+                    "Media",
+                    MediaCharactersQuery.Characters("CharacterConnection", characters),
+                    cardFields,
+                ),
             ),
         )
-        assertEquals(fetchedCharacters, remote.characters(1, VoiceActorLanguage.GERMAN, page = 2).getOrThrow())
+        assertEquals(
+            fetchedCharacters.copy(owner = owner),
+            remote.characters(1, VoiceActorLanguage.GERMAN, page = 2).getOrThrow(),
+        )
 
         client.enqueueTestResponse(
             MediaStaffQuery(1, 2),
-            MediaStaffQuery.Data(MediaStaffQuery.Media(MediaStaffQuery.Staff("StaffConnection", staff))),
+            MediaStaffQuery.Data(
+                MediaStaffQuery.Media("Media", MediaStaffQuery.Staff("StaffConnection", staff), cardFields),
+            ),
         )
-        assertEquals(fetchedStaff, remote.staff(1, page = 2).getOrThrow())
+        assertEquals(fetchedStaff.copy(owner = owner), remote.staff(1, page = 2).getOrThrow())
 
         client.enqueueTestResponse(
             MediaRelationsQuery(1),
             MediaRelationsQuery.Data(
-                MediaRelationsQuery.Media(MediaRelationsQuery.Relations("MediaConnection", relations)),
+                MediaRelationsQuery.Media(
+                    "Media",
+                    MediaRelationsQuery.Relations("MediaConnection", relations),
+                    cardFields,
+                ),
             ),
         )
-        assertEquals(fetchedRelations, remote.relations(1).getOrThrow())
+        val allRelations = FetchedPage(fetchedRelations, hasNextPage = false, owner)
+        assertEquals(allRelations, remote.relations(1).getOrThrow())
 
         client.enqueueTestResponse(
             MediaRecommendationsQuery(1, 2),
             MediaRecommendationsQuery.Data(
                 MediaRecommendationsQuery.Media(
+                    "Media",
                     MediaRecommendationsQuery.Recommendations("RecommendationConnection", recommendations),
+                    cardFields,
                 ),
             ),
         )
-        assertEquals(fetchedRecommendations, remote.recommendations(1, page = 2).getOrThrow())
+        assertEquals(fetchedRecommendations.copy(owner = owner), remote.recommendations(1, page = 2).getOrThrow())
     }
 
     @Test

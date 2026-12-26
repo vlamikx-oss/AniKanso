@@ -26,9 +26,9 @@ internal data class MediaListState(
     val refreshing: Boolean = false,
     val canEdit: Boolean = false,
 ) {
-    /** Nobody speaks the characters of a manga, whatever the language. */
+    /** Nobody speaks the characters of a manga, whatever the language. A title may not be known until its list is. */
     val hasVoiceActors: Boolean
-        get() = kind == MediaListKind.CHARACTERS && context?.media?.type != MediaType.MANGA
+        get() = kind == MediaListKind.CHARACTERS && context?.media?.type == MediaType.ANIME
 }
 
 /** What a whole list reports to its ViewModel. */

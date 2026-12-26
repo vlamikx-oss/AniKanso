@@ -325,6 +325,58 @@ class CatalogueListTest {
     }
 
     @Test
+    fun aListThatStartsWithHiddenMediaGoesOnToTheFirstToShow() = runListTest {
+        answers[1] = { Result.success(hiddenPage(1)) }
+        answers[2] = { Result.success(hiddenPage(2)) }
+        answers[3] = { Result.success(mediaPage(listOf(3), hasNextPage = false)) }
+
+        assertEquals(listOf(Look.Waiting, Look.Items), looksOf(latePager().flow))
+
+        assertEquals(listOf(1, 2, 3), requests)
+    }
+
+    /** Such as one whose first page came with the page of its title. */
+    @Test
+    fun aStoredStartOfHiddenMediaGoesOnWhenTheListIsOpened() = runListTest {
+        answers[1] = { Result.success(hiddenPage(1)) }
+        answers[2] = { Result.success(mediaPage(listOf(2), hasNextPage = false)) }
+        row().first { it is Cached.Content }
+        assertEquals(listOf(1), requests)
+
+        assertEquals(Look.Items, looksOf(latePager().flow).last())
+
+        assertEquals(listOf(1, 1, 2), requests)
+    }
+
+    @Test
+    fun aListThatOnlyHasHiddenMediaGivesUpForGood() = runListTest {
+        repeat(10) { answers[it + 1] = { Result.success(hiddenPage(it + 1)) } }
+
+        assertEquals(listOf(Look.Waiting, Look.None), looksOf(latePager().flow))
+        assertEquals(listOf(1, 2, 3, 4), requests)
+
+        // Opening it again asks for nothing.
+        assertEquals(Look.None, looksOf(latePager().flow).last())
+        assertEquals(listOf(1, 2, 3, 4), requests)
+    }
+
+    @Test
+    fun aListThatFailsBehindItsHiddenMediaSaysSoAndRetries() = runListTest {
+        answers[1] = { Result.success(hiddenPage(1)) }
+        answers[2] = { Result.failure(AppError.Network()) }
+
+        scope.showPaged(latePager().flow) {
+            runUntilIdle()
+            assertEquals(Look.Failed, look())
+
+            answers[2] = { Result.success(mediaPage(listOf(3), hasNextPage = false)) }
+            refresh()
+            runUntilIdle()
+            assertEquals(Look.Items, look())
+        }
+    }
+
+    @Test
     fun aListThatCouldNotBeFetchedNeverLooksLikeNone() = runListTest {
         answers[1] = { Result.failure(AppError.Network()) }
 
@@ -539,6 +591,9 @@ class CatalogueListTest {
             ((number - 1) * CATALOGUE_PAGE_SIZE + 1..number * CATALOGUE_PAGE_SIZE).toList()
 
         fun card(id: Int) = emptyMedia.copy(id = id)
+
+        fun hiddenPage(number: Int) =
+            CataloguePage(listOf(CatalogueItem.Media(card(number).copy(isAdult = true))), hasNextPage = true)
 
         fun mediaPage(ids: List<Int>, hasNextPage: Boolean = true) =
             CataloguePage(ids.map { CatalogueItem.Media(card(it)) }, hasNextPage)

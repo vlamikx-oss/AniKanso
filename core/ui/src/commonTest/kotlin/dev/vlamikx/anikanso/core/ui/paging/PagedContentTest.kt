@@ -33,6 +33,13 @@ class PagedContentTest {
         )
     }
 
+    /** Its first items are all hidden, so it went on by itself. */
+    @Test
+    fun anEmptyListWhoseNextPageFailedSaysWhy() {
+        val shown = states(append = offline).toContent(itemCount = 0)
+        assertEquals(PagedContent.Failed(LoadFailure.Offline), shown)
+    }
+
     @Test
     fun aListThatEndedWithNothingInItIsEmpty() {
         assertEquals(PagedContent.Empty, states(append = ended).toContent(itemCount = 0))

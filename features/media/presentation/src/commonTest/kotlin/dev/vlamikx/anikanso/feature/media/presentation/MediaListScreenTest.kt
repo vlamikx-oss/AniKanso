@@ -110,6 +110,14 @@ class MediaListScreenTest {
     }
 
     @Test
+    fun aTitleThatIsNotKnownYetHasNoLineAboutVoiceActors() = runPagedUiTest {
+        pages += listOf(character(0))
+        show(MediaListState(MediaListKind.CHARACTERS, context.copy(media = null), VoiceActorLanguage.JAPANESE))
+
+        onNodeWithText("Voice actor language", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun someoneWithTwoRolesIsThereTwice() = runPagedUiTest {
         pages += listOf("Director", "Music").mapIndexed { position, role ->
             MediaListItem.Staff(position, MediaStaff(testPerson(PersonKind.STAFF, "Ken"), role))

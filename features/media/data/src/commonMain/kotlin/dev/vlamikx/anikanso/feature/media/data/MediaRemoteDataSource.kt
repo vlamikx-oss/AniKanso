@@ -43,8 +43,8 @@ internal interface MediaRemoteDataSource {
 
     suspend fun staff(mediaId: Int, page: Int, lane: Lane = Lane.Now): Result<FetchedPage<FetchedStaff>>
 
-    /** All of them, in no order. */
-    suspend fun relations(mediaId: Int, lane: Lane = Lane.Now): Result<List<FetchedRelation>>
+    /** All of them on one page, in no order. */
+    suspend fun relations(mediaId: Int, lane: Lane = Lane.Now): Result<FetchedPage<FetchedRelation>>
 
     suspend fun recommendations(
         mediaId: Int,
@@ -90,7 +90,8 @@ internal data class FetchedSections(
     val recommendations: FetchedPage<FetchedRecommendation>,
 )
 
-internal data class FetchedPage<T>(val items: List<T>, val hasNextPage: Boolean)
+/** The [owner] is the media whose list it is. A page that was asked for alone has it, those of [FetchedSections] don't. */
+internal data class FetchedPage<T>(val items: List<T>, val hasNextPage: Boolean, val owner: MediaCard? = null)
 
 /** A character, and one of the voice actors who speak them in the language asked for. */
 internal data class FetchedCharacter(val card: PersonCard, val role: CharacterRole?, val voiceActor: PersonCard?)

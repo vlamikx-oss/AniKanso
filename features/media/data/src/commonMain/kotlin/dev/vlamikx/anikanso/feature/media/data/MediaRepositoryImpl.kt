@@ -110,7 +110,18 @@ internal class MediaRepositoryImpl(
         )
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override fun list(
+        mediaId: Int,
+        kind: MediaListKind,
+        voiceActors: VoiceActorLanguage,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<MediaListItem>> = isHidden(mediaId).flatMapLatest { isHidden ->
+        // Nobody sees it, so AniList isn't asked for more.
+        if (isHidden) flowOf(PagingData.empty()) else shownList(mediaId, kind, voiceActors, onRefreshed)
+    }
+
+    private fun shownList(
         mediaId: Int,
         kind: MediaListKind,
         voiceActors: VoiceActorLanguage,
@@ -138,19 +149,24 @@ internal class MediaRepositoryImpl(
         database.viewerDao().optionValues().flatMapLatest { options ->
             combine(
                 catalogue.media(mediaId, options.displayAdultContent),
-                catalogue.isAdult(mediaId),
-            ) { media, isAdult ->
+                isHidden(mediaId),
+            ) { media, isHidden ->
                 MediaListContext(
                     media = media?.toCard(),
                     titleLanguage = options.titleLanguage,
                     nameLanguage = options.staffNameLanguage,
-                    isHidden = isAdult == true && !options.displayAdultContent,
+                    isHidden = isHidden,
                 )
             }
         }.distinctUntilChanged()
 
     private val showAdult: Flow<Boolean>
         get() = database.viewerDao().optionValues().map { it.displayAdultContent }.distinctUntilChanged()
+
+    /** Whether the media is known to be adult while adult content is off. */
+    private fun isHidden(mediaId: Int): Flow<Boolean> =
+        combine(catalogue.isAdult(mediaId), showAdult) { isAdult, showAdult -> isAdult == true && !showAdult }
+            .distinctUntilChanged()
 
     /** Null while there is no card. That it's hidden is something to show too, and no reason to ask AniList. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.

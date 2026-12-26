@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.database.StoredStudio
 import dev.vlamikx.anikanso.core.database.StoredTag
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.network.executeForData
+import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.ExternalLinkType
 import dev.vlamikx.anikanso.core.network.graphql.type.StaffLanguage
 import dev.vlamikx.anikanso.core.network.inLane
@@ -48,15 +49,17 @@ internal class ApolloMediaRemoteDataSource(private val client: ApolloClient) : M
         lane: Lane,
     ): Result<FetchedPage<FetchedCharacter>> =
         client.query(MediaCharactersQuery(mediaId, voiceActors.toApi(), page)).inLane(lane).executeForData()
-            .ofMedia({ it.Media }) { it.characters?.characterPageFields.toPage() }
+            .ofMedia({ it.Media }) { it.characters?.characterPageFields.toPage().of(it.mediaCardFields) }
 
     override suspend fun staff(mediaId: Int, page: Int, lane: Lane): Result<FetchedPage<FetchedStaff>> =
         client.query(MediaStaffQuery(mediaId, page)).inLane(lane).executeForData()
-            .ofMedia({ it.Media }) { it.staff?.staffPageFields.toPage() }
+            .ofMedia({ it.Media }) { it.staff?.staffPageFields.toPage().of(it.mediaCardFields) }
 
-    override suspend fun relations(mediaId: Int, lane: Lane): Result<List<FetchedRelation>> =
+    override suspend fun relations(mediaId: Int, lane: Lane): Result<FetchedPage<FetchedRelation>> =
         client.query(MediaRelationsQuery(mediaId)).inLane(lane).executeForData()
-            .ofMedia({ it.Media }) { it.relations?.relationFields.toRelations() }
+            .ofMedia({
+                it.Media
+            }) { FetchedPage(it.relations?.relationFields.toRelations(), hasNextPage = false).of(it.mediaCardFields) }
 
     override suspend fun recommendations(
         mediaId: Int,
@@ -64,7 +67,7 @@ internal class ApolloMediaRemoteDataSource(private val client: ApolloClient) : M
         lane: Lane,
     ): Result<FetchedPage<FetchedRecommendation>> =
         client.query(MediaRecommendationsQuery(mediaId, page)).inLane(lane).executeForData()
-            .ofMedia({ it.Media }) { it.recommendations?.recommendationPageFields.toPage() }
+            .ofMedia({ it.Media }) { it.recommendations?.recommendationPageFields.toPage().of(it.mediaCardFields) }
 }
 
 /** What [read] makes of the media, or `AppError.NotFound` when AniList leaves it out. */
@@ -72,6 +75,8 @@ private fun <D, M : Any, T> Result<D>.ofMedia(media: (D) -> M?, read: (M) -> T):
     onSuccess = { data -> media(data)?.let { Result.success(read(it)) } ?: Result.failure(AppError.NotFound()) },
     onFailure = { Result.failure(it) },
 )
+
+private fun <T> FetchedPage<T>.of(owner: MediaCardFields): FetchedPage<T> = copy(owner = owner.toMediaCard())
 
 private fun VoiceActorLanguage.toApi(): StaffLanguage = StaffLanguage.valueOf(name)
 

@@ -32,7 +32,8 @@ enum class ListEnd { Nothing, LoadingMore, LoadMoreFailed }
 /** What a list with [itemCount] items shows. */
 fun CombinedLoadStates.toContent(itemCount: Int): PagedContent {
     if (itemCount > 0) return PagedContent.Items(listEnd())
-    val failed = (mediator?.refresh as? LoadState.Error) ?: (source.refresh as? LoadState.Error)
+    // The next page counts too: a list whose first items are all hidden goes on by itself.
+    val failed = listOf(mediator?.refresh, source.refresh, append).firstNotNullOfOrNull { it as? LoadState.Error }
     return when {
         failed != null -> PagedContent.Failed(LoadFailure.of(failed.error))
         refresh is LoadState.NotLoading && append.endOfPaginationReached -> PagedContent.Empty

@@ -84,7 +84,7 @@ class MediaListRepositoryTest {
     fun relationsAreAllThereAtOnce() = runListTest {
         val all = List(60) { FetchedRelation(card.copy(id = 200 + it), MediaRelation.OTHER, FetchedDate()) }
         // Someone opened a link to the list, so the page has stored nothing.
-        remote.enqueueList(Result.success(all))
+        remote.enqueueList(Result.success(FetchedPage(all, hasNextPage = false)))
 
         show(MediaListKind.RELATIONS) {
             repeat(5) {
@@ -141,6 +141,40 @@ class MediaListRepositoryTest {
     fun aGuestSeesNoAdultRecommendation() = runListTest {
         val adult = FetchedRecommendation(card.copy(id = 7, isAdult = true), rating = 50)
         remote.enqueueList(Result.success(FetchedPage(listOf(adult) + recommended(8..9), hasNextPage = false)))
+
+        show(MediaListKind.RECOMMENDATIONS) {
+            assertEquals(listOf(8, 9), items.map { (it as MediaListItem.Title).media.id })
+        }
+    }
+
+    @Test
+    fun aListOpenedByALinkGetsToKnowItsTitleWithItsFirstPage() = runListTest {
+        remote.enqueueList(Result.success(FetchedPage(characters(0..2), hasNextPage = false, owner = card)))
+
+        show(MediaListKind.CHARACTERS) { assertEquals(3, items.size) }
+
+        assertEquals(card, repository.listContext(card.id).first().media)
+        assertEquals(1, remote.calls.size)
+    }
+
+    @Test
+    fun theListOfAnAdultTitleOpenedByALinkIsHiddenFromAGuest() = runListTest {
+        val adult = card.copy(isAdult = true)
+        remote.enqueueList(Result.success(FetchedPage(characters(0..24), hasNextPage = true, owner = adult)))
+
+        show(MediaListKind.CHARACTERS) { assertEquals(emptyList(), items) }
+        assertEquals(true, repository.listContext(card.id).first().isHidden)
+
+        // Now that it is known, nothing more is asked for.
+        show(MediaListKind.STAFF) { assertEquals(emptyList(), items) }
+        assertEquals(1, remote.calls.size)
+    }
+
+    @Test
+    fun recommendationsThatStartWithHiddenOnesGoOnToTheFirstToShow() = runListTest {
+        val hidden = List(25) { FetchedRecommendation(card.copy(id = 300 + it, isAdult = true), rating = 50) }
+        remote.enqueueList(Result.success(FetchedPage(hidden, hasNextPage = true)))
+        remote.enqueueList(Result.success(FetchedPage(recommended(8..9), hasNextPage = false)))
 
         show(MediaListKind.RECOMMENDATIONS) {
             assertEquals(listOf(8, 9), items.map { (it as MediaListItem.Title).media.id })

@@ -73,7 +73,7 @@ internal suspend fun MediaRemoteDataSource.listPage(
 ): Result<CataloguePage> = when (kind) {
     MediaListKind.CHARACTERS -> characters(mediaId, voiceActors, page).map { it.toCharacterPage() }
     MediaListKind.STAFF -> staff(mediaId, page).map { it.toStaffPage() }
-    MediaListKind.RELATIONS -> relations(mediaId).map { it.toRelationPage() }
+    MediaListKind.RELATIONS -> relations(mediaId).map { it.items.toRelationPage().copy(owner = it.owner) }
     MediaListKind.RECOMMENDATIONS -> recommendations(mediaId, page).map { it.toRecommendationPage() }
 }
 
@@ -97,7 +97,8 @@ private fun FetchedPage<FetchedRecommendation>.toRecommendationPage() = toPage {
     CatalogueItem.Media(it.card, edgeToJson(RecommendationEdge.serializer(), RecommendationEdge(it.rating)))
 }
 
-private fun <T> FetchedPage<T>.toPage(toItem: (T) -> CatalogueItem) = CataloguePage(items.map(toItem), hasNextPage)
+private fun <T> FetchedPage<T>.toPage(toItem: (T) -> CatalogueItem) =
+    CataloguePage(items.map(toItem), hasNextPage, owner)
 
 internal fun CatalogueItem.Person.toCharacter(): MediaCharacter {
     val edge = edge(CharacterEdge.serializer())

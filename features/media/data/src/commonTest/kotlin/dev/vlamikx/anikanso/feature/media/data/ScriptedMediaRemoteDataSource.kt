@@ -42,7 +42,7 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
     fun enqueueLateSections(): CompletableDeferred<Result<FetchedSections>> =
         CompletableDeferred<Result<FetchedSections>>().also { sectionsAnswers += it }
 
-    /** Queues [answer], a page of a list or the relations, for the next call that asks for one list alone. */
+    /** Queues [answer], a page of a list, for the next call that asks for one list alone. */
     fun enqueueList(answer: Result<Any>) {
         enqueueLateList().complete(answer)
     }
@@ -71,7 +71,7 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
     override suspend fun staff(mediaId: Int, page: Int, lane: Lane): Result<FetchedPage<FetchedStaff>> =
         answerList(Call.Staff(mediaId, page, lane))
 
-    override suspend fun relations(mediaId: Int, lane: Lane): Result<List<FetchedRelation>> =
+    override suspend fun relations(mediaId: Int, lane: Lane): Result<FetchedPage<FetchedRelation>> =
         answerList(Call.Relations(mediaId, lane))
 
     override suspend fun recommendations(
