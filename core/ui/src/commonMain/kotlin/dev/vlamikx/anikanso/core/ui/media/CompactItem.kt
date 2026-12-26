@@ -40,8 +40,9 @@ fun CompactItem(
     modifier: Modifier = Modifier,
     onPlusOne: (() -> Unit)? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
 ) {
-    ClickableSurface(onClick, modifier, contextMenu = contextMenu) {
+    ClickableSurface(onClick, modifier, contextMenu = contextMenu, longPress = longPress) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ItemGap),

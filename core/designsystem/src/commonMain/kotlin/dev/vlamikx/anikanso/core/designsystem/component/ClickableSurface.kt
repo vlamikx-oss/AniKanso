@@ -64,6 +64,9 @@ import kotlinx.collections.immutable.persistentListOf
  * screen reader offers each of them as an action of the area. A finger's long press on something in [content] that
  * has a [Tooltip] shows that tooltip instead of the menu.
  *
+ * With [longPress], a long press does that at once instead of opening the menu. Have it in [contextMenu] too, for the
+ * mouse and the keyboard.
+ *
  * An area that does nothing of its own has a null [onClick]: a click then opens the menu too, and
  * without a menu the area is disabled.
  */
@@ -73,6 +76,7 @@ fun ClickableSurface(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -87,6 +91,7 @@ fun ClickableSurface(
     val openBelow = { menuPosition = Offset(0f, size.height.toFloat()) }
     val hasMenu = enabled && contextMenu.isNotEmpty()
     val longPressClaim = remember { LongPressClaim() }
+    val onLongPress = { if (!longPressClaim.taken) (longPress?.onClick ?: openBelow)() }
     Box(
         modifier = modifier
             .onSizeChanged { size = it }
@@ -114,7 +119,8 @@ fun ClickableSurface(
                 interactionSource = interactionSource,
                 indication = ripple(),
                 enabled = enabled && (onClick != null || hasMenu),
-                onLongClick = if (hasMenu) ({ if (!longPressClaim.taken) openBelow() }) else null,
+                onLongClickLabel = longPress?.label,
+                onLongClick = onLongPress.takeIf { hasMenu },
                 onClick = onClick ?: openBelow,
             )
             .styleable(styleState, style),
