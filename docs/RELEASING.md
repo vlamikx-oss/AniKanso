@@ -194,7 +194,7 @@ The flow runs on live AniList, because the bundled sample skips Apollo and its p
 
 **When the emulator goes offline.** Before each attempt the script waits up to three minutes (`DEVICE_TIMEOUT_SECONDS`)
 until the device is online and booted. An attempt that lost the connection to the device is repeated and doesn't count,
-unless the app crashed too. After three of them (`DEVICE_LOSSES`), or when the device stays away, `[AF-RELEASE-05]` says
+unless the app crashed too. After five of them (`DEVICE_LOSSES`), or when the device stays away, `[AF-RELEASE-05]` says
 that the emulator failed, not the app: choose "Re-run failed jobs". `adb.log` in the same folder has adb's own reason.
 
 **When AniList is down.** `ciSmoke` first asks AniList one tiny query (`scripts/ci/probe-anilist.sh`). While AniList

@@ -87,8 +87,8 @@ class AndroidSmokeTest {
     fun `blames the device when every attempt loses it`() {
         smoke.flows = listOf(Flow.LOSES_DEVICE)
 
-        assertBlamesDevice(run(), "lost its connection to adb in 3 attempts")
-        assertEquals(3, smoke.flowsRun())
+        assertBlamesDevice(run(), "lost its connection to adb in 5 attempts")
+        assertEquals(5, smoke.flowsRun())
     }
 
     @Test

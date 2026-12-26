@@ -11,7 +11,7 @@
 # ANDROID_SERIAL picks one of several devices; SMOKE_ATTEMPTS (default 2) is how often a failed flow is run.
 # Before each attempt it waits until the device is online and booted, up to DEVICE_TIMEOUT_SECONDS (default 180). An
 # attempt that lost the connection to the device says nothing about the app, so it is repeated and doesn't count.
-# After DEVICE_LOSSES of them (default 3) the test fails, with a message that blames the device.
+# After DEVICE_LOSSES of them (default 5) the test fails, with a message that blames the device.
 # scripts/ci/probe-anilist.sh is asked first: while AniList isn't answering, the test passes with a warning and runs
 # nothing, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the APK never asks AniList, so nor does this.
 set -eu
@@ -29,7 +29,7 @@ app_id=$(sed -n 's/^appId: *//p' "$flow")
 
 attempts=${SMOKE_ATTEMPTS:-2}
 device_timeout=${DEVICE_TIMEOUT_SECONDS:-180}
-device_losses=${DEVICE_LOSSES:-3}
+device_losses=${DEVICE_LOSSES:-5}
 check_number() {
     case "$2" in
         '' | *[!0-9]* | 0*)
@@ -40,7 +40,7 @@ check_number() {
 }
 check_number SMOKE_ATTEMPTS "$attempts" 2
 check_number DEVICE_TIMEOUT_SECONDS "$device_timeout" 180
-check_number DEVICE_LOSSES "$device_losses" 3
+check_number DEVICE_LOSSES "$device_losses" 5
 
 # The APK the variant built, as AGP lists it, never an older file that happens to lie in the folder.
 metadata="$1/output-metadata.json"
