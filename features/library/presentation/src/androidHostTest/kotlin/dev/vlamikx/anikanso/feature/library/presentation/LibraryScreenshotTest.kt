@@ -48,6 +48,21 @@ class LibraryScreenshotTest : ScreenshotTest() {
     @Test
     fun guest() = capture("LibraryScreen_Guest") { LibraryGuestPreview() }
 
+    @Test
+    fun searchOpen() = capture("LibrarySearch_Open") { LibrarySearchOpenPreview() }
+
+    @Test
+    fun search() = capture("LibrarySearch") { LibrarySearchPreview() }
+
+    @Test
+    fun searchFiltered() = capture("LibrarySearch_Filtered") { LibrarySearchFilteredPreview() }
+
+    @Test
+    fun searchNoMatch() = capture("LibrarySearch_NoMatch") { LibrarySearchNoMatchPreview() }
+
+    @Test
+    fun searchNoFilterMatch() = capture("LibrarySearch_NoFilterMatch") { LibrarySearchNoFilterMatchPreview() }
+
     private fun capture(name: String, preview: @Composable () -> Unit) =
         captureFormFactors(name, inspectionMode = true) { WithTestCover(preview) }
 }

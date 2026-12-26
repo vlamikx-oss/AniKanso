@@ -36,13 +36,8 @@
     <string name="filter_sort">Sort</string>
     <string name="filter_format">Format</string>
     <string name="filter_status">Status</string>
-    <string name="filter_year">Year</string>
     <string name="filter_genres_and_tags">Genres &amp; tags</string>
     <string name="filter_country">Country</string>
-    <!-- Several values of one filter, such as "TV, Movie". -->
-    <string name="filter_values_joined">%1$s, %2$s</string>
-    <!-- A genre that the results must not have, among those they must have: the minus sign before its name. -->
-    <string name="filter_excluded">−%1$s</string>
     <!-- What comes first in the results. -->
     <string name="sort_relevance">Relevance</string>
     <string name="sort_popularity">Popularity</string>
@@ -52,13 +47,7 @@
     <!-- The first to start comes first. -->
     <string name="sort_start_date">Start date</string>
     <string name="sort_title">Title A–Z</string>
-    <!-- The years that titles started in: the headings of two lists of years, then what is picked in them. -->
-    <string name="year_from">From</string>
-    <string name="year_to">To</string>
-    <string name="year_since">From %1$d</string>
-    <string name="year_until">Until %1$d</string>
-    <string name="year_range">%1$d–%2$d</string>
-    <!-- The choice that doesn't filter: any year, or any country. -->
+    <!-- The choice that doesn't filter: any country. -->
     <string name="any">Any</string>
     <!-- Where a title comes from. -->
     <string name="country_japan">Japan</string>
@@ -78,6 +67,7 @@
     <!-- The dialog that button opens: its title, the names of its list of seasons beside one of years, and its buttons. -->
     <string name="pick_season">Pick a season</string>
     <string name="filter_season">Season</string>
+    <string name="filter_year">Year</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <!-- In place of the anime of a season, such as "Winter 2028". The line is there while some formats are left out. -->

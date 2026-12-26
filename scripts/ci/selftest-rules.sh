@@ -7,7 +7,8 @@
 #
 #   scripts/ci/selftest-rules.sh
 #
-# The working tree isn't touched. KEEP=1 keeps the copy and its build log for a look afterwards.
+# The working tree isn't touched, but for crash reports of test JVMs in build/reports/crashes/.
+# KEEP=1 keeps the copy and its build log for a look afterwards.
 set -eu
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -16,6 +17,8 @@ cleanup() {
     if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work and $work-reproducible"; else rm -rf "$work" "$work-reproducible"; fi
 }
 trap cleanup EXIT
+# The copies go with this script, so a crashed test JVM reports to the working tree's folder, which CI uploads.
+export ANIKANSO_CRASH_REPORTS="$repo/build/reports/crashes"
 
 # The tracked and new files, as a commit of the working tree would hold them.
 (cd "$repo" && git ls-files -z --cached --others --exclude-standard) |

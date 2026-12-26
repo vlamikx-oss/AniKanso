@@ -69,6 +69,22 @@ warning. `ciRelease` runs the same check and fails then, so the release waits.
 - **In a public repository,** GitHub turns a schedule off after 60 days with no activity. Turn it on again on the
   workflow's page.
 
+## A test JVM that crashes or stands still
+
+`TestJvmConventionPlugin` in `build-logic` sets this for every test task:
+
+- **A crash leaves a report,** `hs_err_<task>_<pid>.log`, in the root `build/reports/crashes/`, and no core dump. The
+  `rules` and `scaffolder` jobs test copies of the repository, so they name that folder in `ANIKANSO_CRASH_REPORTS`.
+- **On CI a test task fails after 10 minutes,** even when its JVM is stuck and answers nothing. The slowest one
+  took 225 seconds in the slowest of 17 runs (December 2026), and the job may take 60 minutes. Elsewhere there is no
+  limit, because a busy machine can take longer.
+- **The upload runs always,** also when the job is cancelled or reaches its limit: `check` puts the reports in
+  `reports`, the other two in `crash-reports-rules` and `crash-reports-scaffolder`.
+
+Two test runs aren't under the plugin. `build-logic` can't apply it to its own tests, so its build script sets the same.
+`scripts/ci/desktop-keyring.sh` starts its JVMs itself: each has 5 minutes, and its report goes to
+`features/auth/data/build/keyring/`, which `check` uploads too.
+
 ## The rules for the YAML
 
 `scripts/ci/lint-workflows.sh` fails `verify` when a workflow breaks one of them:

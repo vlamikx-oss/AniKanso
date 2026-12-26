@@ -17,6 +17,7 @@ in a module's `build.gradle.kts` or in a workflow file (`[AF-CI-01]`).
 - `anikanso.desktop.keyring`: `ciDesktopKeyring`, the tests against a real keyring.
 - `anikanso.licences`: the list of licences the app shows, and `checkLicences` (`[AF-BUILD-03]`).
 - `anikanso.bugreport.form`: gives a module's tests the bug form that "Report a problem" fills in.
+- `anikanso.test.jvm`: the crash reports and the CI time limit of test JVMs (docs/CI.md). Every module gets it.
 - `anikanso.quality`, root only: the checks across modules, `ciCheck` and the Layer rules.
 - `anikanso.architecture.tests`: the Konsist source rules in `architecture-tests`.
 
