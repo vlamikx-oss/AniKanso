@@ -3,12 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.data
 
-import androidx.paging.ExperimentalPagingApi
-import androidx.paging.LoadState
-import androidx.paging.LoadStates
-import androidx.paging.Pager
 import androidx.paging.PagingData
-import androidx.paging.PagingSource
 import androidx.paging.map
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
@@ -18,11 +13,12 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CacheTtl
 import dev.vlamikx.anikanso.core.database.CatalogueList
 import dev.vlamikx.anikanso.core.database.CataloguePage
-import dev.vlamikx.anikanso.core.database.CataloguePaging
 import dev.vlamikx.anikanso.core.database.CatalogueSnapshot
 import dev.vlamikx.anikanso.core.database.PagedMedia
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.pagedListLabel
+import dev.vlamikx.anikanso.core.database.pages
+import dev.vlamikx.anikanso.core.database.pagesByAdult
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.datastore.Setting
 import dev.vlamikx.anikanso.core.datastore.SettingsStore
@@ -50,11 +46,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transformLatest
 import kotlin.time.Clock
 
 /**
@@ -107,7 +100,7 @@ internal class DiscoverRepositoryImpl(
     }
 
     override fun chart(chart: Chart, onRefreshed: (failure: Throwable?) -> Unit): Flow<PagingData<RankedTitle>> =
-        pagesByAdult { showAdult ->
+        pagesByAdult(showAdult) { showAdult ->
             chartList(chart, showAdult).pages(onRefreshed) {
                 database.pagedListDao().media(chart.label(showAdult), showAdult)
             }
@@ -118,7 +111,7 @@ internal class DiscoverRepositoryImpl(
     override fun season(
         chart: SeasonalChart,
         onRefreshed: (failure: Throwable?) -> Unit,
-    ): Flow<PagingData<RankedTitle>> = pagesByAdult { showAdult ->
+    ): Flow<PagingData<RankedTitle>> = pagesByAdult(showAdult) { showAdult ->
         titleLanguage.map { chart.list(it) }.distinctUntilChanged().flatMapLatest { list ->
             seasonList(list, showAdult).pages(onRefreshed) {
                 database.pagedListDao().media(list.label(showAdult), showAdult)
@@ -187,34 +180,8 @@ internal class DiscoverRepositoryImpl(
         onFailure = { Result.failure(it) },
     )
 
-    /**
-     * The [pages] of the list with or without adult media, whichever is shown. A screen keeps the items it has until
-     * other ones are read, so when adult media are turned off, an empty list first takes theirs away.
-     */
-    @OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
-    private fun <T : Any> pagesByAdult(pages: (showAdult: Boolean) -> Flow<PagingData<T>>): Flow<PagingData<T>> =
-        flow {
-            var hadAdult = false
-            val lists = showAdult.transformLatest { showAdult ->
-                if (hadAdult && !showAdult) emit(PagingData.empty(StillLoading))
-                hadAdult = showAdult
-                emitAll(pages(showAdult))
-            }
-            emitAll(lists)
-        }
-
     private fun searchList(label: String, fetch: suspend (page: Int) -> Result<CataloguePage>) =
         CatalogueList(label, CacheTtl.Search, database, clock, fetch = fetch)
-
-    /** The whole list, a page at a time, read from [source]. */
-    // `Pager`'s mediator is experimental. Every opt-in is allowed where an API needs it (ADR-0014).
-    @OptIn(ExperimentalPagingApi::class)
-    private fun <T : Any> CatalogueList.pages(
-        onRefreshed: (failure: Throwable?) -> Unit,
-        source: () -> PagingSource<Int, T>,
-    ): Flow<PagingData<T>> =
-        Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
-            .flow
 
     /** The row of a Season is the start of its chart as that opens, whose order is the same in every title language. */
     private fun LandingRow.list(showAdult: Boolean): CatalogueList {
@@ -238,13 +205,6 @@ internal class DiscoverRepositoryImpl(
 
 private fun ranked(titles: PagingData<PagedMedia>): PagingData<RankedTitle> =
     titles.map { RankedTitle(rank = it.position + 1, media = it.media.toCard()) }
-
-/** So that the empty list of [PagingData.empty] doesn't read as one that has nothing in it. */
-private val StillLoading = LoadStates(
-    refresh = LoadState.Loading,
-    prepend = LoadState.NotLoading(endOfPaginationReached = false),
-    append = LoadState.NotLoading(endOfPaginationReached = false),
-)
 
 /** How many titles a row of the landing shows. */
 private const val ROW_LENGTH = 15

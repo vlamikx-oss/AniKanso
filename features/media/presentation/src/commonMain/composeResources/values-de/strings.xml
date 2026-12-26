@@ -88,6 +88,10 @@
     <string name="characters">Charaktere</string>
     <string name="staff">Mitwirkende</string>
     <string name="relations">Verwandte Titel</string>
+    <string name="recommendations">Empfehlungen</string>
+    <string name="see_all_of">Alle anzeigen: %1$s</string>
+    <string name="voice_actors_speak">Sprache der Synchronsprecher: %1$s · in den Einstellungen</string>
+    <string name="list_empty">AniList hat für diesen Titel keine</string>
     <string name="role_main">Hauptrolle</string>
     <string name="role_supporting">Nebenrolle</string>
     <string name="role_background">Hintergrund</string>

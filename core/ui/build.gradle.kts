@@ -25,6 +25,8 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
             api(libs.kermit)
             implementation(libs.lifecycle.runtime.compose)
+            // What a list that comes in pages shows, by Paging's load states.
+            implementation(libs.paging.compose)
         }
         androidMain.dependencies {
             // Tells Android when a screen is drawn.

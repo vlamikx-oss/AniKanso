@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import kotlinx.collections.immutable.ImmutableSet
@@ -50,6 +51,8 @@ internal sealed interface MediaState {
         val timeZone: TimeZone,
         val unfolded: Unfolded = Unfolded(),
         val lower: LowerContent = LowerContent(),
+        /** Whether titles have an entry to edit. A Guest has no Library. */
+        val canEdit: Boolean = false,
     ) : MediaState
 }
 
@@ -85,7 +88,7 @@ internal sealed interface TopContent {
     data class Loaded(val top: MediaTop) : TopContent
 }
 
-/** What the page shows of the characters, the staff and the relations, which are fetched as they come near. */
+/** What the page shows of the people and the other titles, which are fetched as they come near. */
 @Immutable
 internal data class LowerContent(
     /** Null while none of them is known. */
@@ -99,7 +102,7 @@ internal data class LowerContent(
 
 /** Whether all of them were fetched, although some may have nothing in them. */
 internal val MediaSections?.isComplete: Boolean
-    get() = this != null && characters != null && staff != null && relations != null
+    get() = this != null && characters != null && staff != null && relations != null && recommendations != null
 
 /** What Media details reports to its ViewModel. */
 internal sealed interface MediaEvent {
@@ -110,10 +113,10 @@ internal sealed interface MediaEvent {
     /** Try again, after nothing could be loaded. */
     data object Retry : MediaEvent
 
-    /** What the characters, the staff and the relations ask for. */
+    /** What the people and the other titles ask for. */
     sealed interface Lower : MediaEvent
 
-    /** Whoever reads the page will soon reach the characters, the staff and the relations. */
+    /** Whoever reads the page will soon reach the people and the other titles. */
     data object LowerSectionsNear : Lower
 
     /** Try again to fetch them. */
@@ -157,8 +160,14 @@ internal sealed interface MediaEvent {
     /** The trailer, a link in the synopsis or one to another site. */
     data class LinkClicked(val url: String) : Open
 
-    /** Another title that this one has to do with. */
-    data class RelationClicked(val mediaId: Int) : Open
+    /** A title among the relations or the Recommendations. */
+    data class TitleClicked(val mediaId: Int) : Open
+
+    /** Open the sheet that edits the entry of the title [mediaId], or adds one. */
+    data class EditEntryClicked(val mediaId: Int) : Open
+
+    /** Open the whole list of what a card shows the start of. */
+    data class SeeAllClicked(val kind: MediaListKind) : Open
 
     data object BackClicked : MediaEvent
 
@@ -199,6 +208,11 @@ internal sealed interface MediaSideEffect {
 
     /** Open the page of another title. */
     data class OpenMedia(val mediaId: Int) : Navigate
+
+    data class OpenEditEntry(val mediaId: Int) : Navigate
+
+    /** Open the whole list [kind] of the title [mediaId]. */
+    data class OpenList(val mediaId: Int, val kind: MediaListKind) : Navigate
 
     data object OpenLogin : Navigate
 

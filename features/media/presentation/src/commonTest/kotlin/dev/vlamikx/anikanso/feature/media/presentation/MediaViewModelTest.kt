@@ -20,6 +20,7 @@ import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
@@ -116,7 +117,8 @@ class MediaViewModelTest {
 
         repository.page.emit(fresh)
         runCurrent()
-        assertEquals(page, viewModel.state.value)
+        // A Viewer has a Library.
+        assertEquals(page.copy(canEdit = true), viewModel.state.value)
     }
 
     @Test
@@ -237,7 +239,10 @@ class MediaViewModelTest {
             MediaEvent.TagClicked("Food") to MediaSideEffect.OpenTag(MediaType.ANIME, "Food"),
             MediaEvent.SeasonClicked to MediaSideEffect.OpenSeason(Season(MediaSeason.WINTER, 2026)),
             MediaEvent.LinkClicked("https://example.com/") to MediaSideEffect.OpenPage("https://example.com/"),
-            MediaEvent.RelationClicked(8) to MediaSideEffect.OpenMedia(8),
+            MediaEvent.TitleClicked(8) to MediaSideEffect.OpenMedia(8),
+            MediaEvent.EditEntryClicked(8) to MediaSideEffect.OpenEditEntry(8),
+            MediaEvent.SeeAllClicked(MediaListKind.STAFF) to
+                MediaSideEffect.OpenList(testMedia.id, MediaListKind.STAFF),
         )
         for ((event, sideEffect) in sideEffects) {
             viewModel.onEvent(event)

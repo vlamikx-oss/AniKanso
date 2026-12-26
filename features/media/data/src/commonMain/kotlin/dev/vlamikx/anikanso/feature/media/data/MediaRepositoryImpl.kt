@@ -3,15 +3,24 @@
 
 package dev.vlamikx.anikanso.feature.media.data
 
+import androidx.paging.PagingData
+import androidx.paging.map
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.mapValue
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CacheTtl
+import dev.vlamikx.anikanso.core.database.CatalogueItem
+import dev.vlamikx.anikanso.core.database.CatalogueList
 import dev.vlamikx.anikanso.core.database.CatalogueListStarts
 import dev.vlamikx.anikanso.core.database.MediaDetailEntity
+import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
+import dev.vlamikx.anikanso.core.database.PagedMedia
+import dev.vlamikx.anikanso.core.database.PagedPerson
 import dev.vlamikx.anikanso.core.database.cached
 import dev.vlamikx.anikanso.core.database.keepFailureWhile
 import dev.vlamikx.anikanso.core.database.optionValues
+import dev.vlamikx.anikanso.core.database.pages
+import dev.vlamikx.anikanso.core.database.pagesByAdult
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -20,6 +29,9 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
+import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
+import dev.vlamikx.anikanso.feature.media.domain.MediaListItem
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
@@ -57,7 +69,7 @@ internal class MediaRepositoryImpl(
         // A refresh is asked for once, and not again each time adult content is turned on or off.
         var force = refresh
         val options = database.viewerDao().optionValues()
-        val stored = options.map { it.displayAdultContent }.distinctUntilChanged().flatMapLatest { showAdult ->
+        val stored = showAdult.flatMapLatest { showAdult ->
             cached(
                 row = storedPage(mediaId, showAdult),
                 fetchedAt = { it.fetchedAt(now = clock.now()) },
@@ -84,7 +96,7 @@ internal class MediaRepositoryImpl(
         // As for the page.
         var force = refresh
         val options = database.viewerDao().optionValues()
-        val stored = options.map { it.displayAdultContent }.distinctUntilChanged().flatMapLatest { showAdult ->
+        val stored = showAdult.flatMapLatest { showAdult ->
             val lists = SectionLists(mediaId, showAdult, voiceActors)
             CatalogueListStarts(lists.labels, CacheTtl.MediaSections, database, clock)
                 .items(MediaSections.SIZE, showAdult, force.also { force = false }) {
@@ -97,6 +109,40 @@ internal class MediaRepositoryImpl(
                 .distinctUntilChanged(),
         )
     }
+
+    override fun list(
+        mediaId: Int,
+        kind: MediaListKind,
+        voiceActors: VoiceActorLanguage,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<MediaListItem>> = pagesByAdult(showAdult) { showAdult ->
+        val label = SectionLists(mediaId, showAdult, voiceActors).label(kind)
+        val list = CatalogueList(
+            label = label,
+            ttl = CacheTtl.MediaSections,
+            database = database,
+            clock = clock,
+            pageSize = NESTED_PAGE_SIZE,
+        ) { page -> remote.listPage(mediaId, kind, voiceActors, page) }
+        when (kind) {
+            MediaListKind.CHARACTERS, MediaListKind.STAFF ->
+                list.pages(onRefreshed) { database.pagedListDao().people(label) }.map { it.toPeople(kind) }
+
+            MediaListKind.RELATIONS, MediaListKind.RECOMMENDATIONS ->
+                list.pages(onRefreshed) { database.pagedListDao().media(label, showAdult) }.map { it.toTitles(kind) }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override fun listContext(mediaId: Int): Flow<MediaListContext> =
+        database.viewerDao().optionValues().flatMapLatest { options ->
+            catalogue.media(mediaId, options.displayAdultContent).map { media ->
+                MediaListContext(media?.toCard(), options.titleLanguage, options.staffNameLanguage)
+            }
+        }.distinctUntilChanged()
+
+    private val showAdult: Flow<Boolean>
+        get() = database.viewerDao().optionValues().map { it.displayAdultContent }.distinctUntilChanged()
 
     /** Null while there is no card. That it's hidden is something to show too, and no reason to ask AniList. */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
@@ -121,6 +167,20 @@ internal class MediaRepositoryImpl(
         val now = clock.now()
         catalogue.upsertDetail(top.card, top.toEntity(fetchedAt = now, lastOpenedAt = now))
     }
+}
+
+private fun PagingData<PagedPerson>.toPeople(kind: MediaListKind): PagingData<MediaListItem> = map {
+    val person = CatalogueItem.Person(it.person.toCard(), it.edge)
+    if (kind == MediaListKind.CHARACTERS) {
+        MediaListItem.Character(it.position, person.toCharacter())
+    } else {
+        MediaListItem.Staff(it.position, person.toStaff())
+    }
+}
+
+private fun PagingData<PagedMedia>.toTitles(kind: MediaListKind): PagingData<MediaListItem> = map {
+    val media = CatalogueItem.Media(it.media.toCard(), it.edge)
+    MediaListItem.Title(it.position, media.card, if (kind == MediaListKind.RELATIONS) media.relation() else null)
 }
 
 /** What the database has for a page. */

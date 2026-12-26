@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * offers besides, and [longPress] the one of them that a long press does at once.
  *
  * Without [onClick] and a menu the poster does nothing, but the keyboard still reaches it, so that it can walk along
- * the row.
+ * the row. In a grid the poster [fills the width][fillsWidth] of its column.
  */
 @Composable
 fun MediaPoster(
@@ -65,6 +65,7 @@ fun MediaPoster(
     status: MediaListStatus? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     longPress: ContextMenuItem? = null,
+    fillsWidth: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
@@ -77,13 +78,20 @@ fun MediaPoster(
         status?.let { stringResource(it.label(media.type)) },
     ).joinToString()
     OpenableArea(onClick, modifier.semantics { contentDescription = name }, contextMenu, longPress) {
-        Poster(media, titleLanguage, label, status)
+        Poster(media, titleLanguage, label, status, fillsWidth)
     }
 }
 
 @Composable
-private fun Poster(media: MediaCard, titleLanguage: TitleLanguage?, label: String?, status: MediaListStatus?) {
+private fun Poster(
+    media: MediaCard,
+    titleLanguage: TitleLanguage?,
+    label: String?,
+    status: MediaListStatus?,
+    fillsWidth: Boolean,
+) {
     PosterLayout(
+        fillsWidth = fillsWidth,
         cover = {
             CoverImage(media.cover(), contentDescription = null, Modifier.fillMaxSize(), MaterialTheme.shapes.medium)
             media.weightedScore?.let { AverageScoreBadge(it, Modifier.align(Alignment.BottomStart)) }
@@ -101,10 +109,11 @@ private fun Poster(media: MediaCard, titleLanguage: TitleLanguage?, label: Strin
     )
 }
 
-/** What a [MediaPoster] leaves room for while its row is loading. */
+/** What a [MediaPoster] leaves room for while its row or its grid is loading. */
 @Composable
-fun MediaPosterPlaceholder(modifier: Modifier = Modifier, hasLabel: Boolean = false) {
+fun MediaPosterPlaceholder(modifier: Modifier = Modifier, hasLabel: Boolean = false, fillsWidth: Boolean = false) {
     PosterLayout(
+        fillsWidth = fillsWidth,
         modifier = modifier,
         cover = { Placeholder(Modifier.fillMaxSize(), MaterialTheme.shapes.medium) },
         label = if (hasLabel) {
@@ -129,11 +138,12 @@ fun MediaPosterPlaceholder(modifier: Modifier = Modifier, hasLabel: Boolean = fa
 private fun PosterLayout(
     cover: @Composable BoxScope.() -> Unit,
     title: @Composable () -> Unit,
+    fillsWidth: Boolean,
     modifier: Modifier = Modifier,
     label: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.width(AniKansoTheme.sizes.posterWidth),
+        modifier = if (fillsWidth) modifier.fillMaxWidth() else modifier.width(AniKansoTheme.sizes.posterWidth),
         verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(COVER_RATIO), content = cover)

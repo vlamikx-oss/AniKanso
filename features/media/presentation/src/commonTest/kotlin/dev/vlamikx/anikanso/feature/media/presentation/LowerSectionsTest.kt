@@ -22,12 +22,15 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
@@ -40,13 +43,15 @@ import dev.vlamikx.anikanso.core.testing.TestTimeZone
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
+import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** The characters, the staff and the relations. */
+/** The characters, the staff, the relations and the Recommendations. */
 @OptIn(ExperimentalTestApi::class)
 class LowerSectionsTest {
 
@@ -70,7 +75,48 @@ class LowerSectionsTest {
         // The focus scrolls the page to it, and not only its row.
         onNodeWithContentDescription("Sequel, Lantern 2, Average score: 84%").requestFocus().performClick()
 
-        assertEquals(MediaEvent.RelationClicked(8), events.last())
+        assertEquals(MediaEvent.TitleClicked(8), events.last())
+    }
+
+    @Test
+    fun aRecommendationOpensAndSaysNoRelation() = runComposeUiTest {
+        show(LowerContent(testSections))
+
+        onNodeWithContentDescription("Night, Average score: 84%").requestFocus().performClick()
+
+        assertEquals(MediaEvent.TitleClicked(9), events.last())
+    }
+
+    @Test
+    fun onlyAListWithMoreHasAButtonToAllOfIt() = runComposeUiTest {
+        show(LowerContent(testSections.copy(staff = testSections.staff?.copy(hasMore = true))))
+
+        onAllNodesWithContentDescription("See all", substring = true).assertCountEquals(1)
+        onNodeWithContentDescription("See all: Staff").performScrollTo().performClick()
+
+        assertEquals(MediaEvent.SeeAllClicked(MediaListKind.STAFF), events.last())
+    }
+
+    @Test
+    fun aLongPressOnATitleEditsItsEntryForAViewer() = runComposeUiTest {
+        show(LowerContent(testSections), canEdit = true)
+
+        for (title in listOf("Sequel, Lantern 2, Average score: 84%", "Night, Average score: 84%")) {
+            onNodeWithContentDescription(title).requestFocus().performTouchInput { longClick() }
+        }
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.EditEntryClicked(8), MediaEvent.EditEntryClicked(9)), events.takeLast(2))
+    }
+
+    @Test
+    fun aGuestHasNothingToEdit() = runComposeUiTest {
+        show(LowerContent(testSections))
+        events.clear()
+
+        onNodeWithContentDescription("Night, Average score: 84%").requestFocus().performMouseInput { rightClick() }
+
+        onNodeWithText("Edit entry").assertDoesNotExist()
+        assertEquals(emptyList(), events)
     }
 
     @Test
@@ -80,12 +126,12 @@ class LowerSectionsTest {
         onNodeWithContentDescription("Ken, Music").requestFocus()
         for (key in listOf(Key.Tab, Key.Enter)) onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
 
-        assertEquals(MediaEvent.RelationClicked(8), events.last())
+        assertEquals(MediaEvent.TitleClicked(8), events.last())
     }
 
     @Test
     fun aSectionWithNothingInItIsHidden() = runComposeUiTest {
-        show(LowerContent(testSections.copy(characters = emptyList(), relations = emptyList())))
+        show(LowerContent(testSections.copy(characters = SectionStart(emptyList()), relations = SectionStart(emptyList()))))
 
         onNodeWithText("Staff").assertExists()
         onNodeWithText("Characters").assertDoesNotExist()
@@ -151,7 +197,12 @@ class LowerSectionsTest {
         onAllNodesWithContentDescription("Ken, Music").assertCountEquals(0)
     }
 
-    private fun ComposeUiTest.show(lower: LowerContent, height: Dp? = null, wait: Duration? = null) = setContent {
+    private fun ComposeUiTest.show(
+        lower: LowerContent,
+        height: Dp? = null,
+        wait: Duration? = null,
+        canEdit: Boolean = false,
+    ) = setContent {
         val page = MediaState.Page(
             media = testMedia,
             titleLanguage = TitleLanguage.ENGLISH,
@@ -159,6 +210,7 @@ class LowerSectionsTest {
             now = TestStart,
             timeZone = TestTimeZone,
             lower = lower,
+            canEdit = canEdit,
         )
         CompositionLocalProvider(LocalAniListCountdown provides flowOf(wait)) {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
@@ -172,4 +224,4 @@ class LowerSectionsTest {
     }
 }
 
-private val Titles = listOf("Characters", "Staff", "Relations")
+private val Titles = listOf("Characters", "Staff", "Relations", "Recommendations")

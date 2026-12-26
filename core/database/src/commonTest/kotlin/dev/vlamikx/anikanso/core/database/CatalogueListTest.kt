@@ -220,6 +220,16 @@ class CatalogueListTest {
     }
 
     @Test
+    fun aListOfLowerPagesEndsAtItsOwnCap() = runListTest(maxItems = 75, pageSize = NESTED_PAGE_SIZE) {
+        val pages = (1..3).map { number -> List(NESTED_PAGE_SIZE) { number * 100 + it } }
+        for ((index, ids) in pages.withIndex()) answers[index + 1] = { Result.success(mediaPage(ids)) }
+
+        assertEquals(pages.flatten(), openAndScroll(times = 5))
+
+        assertEquals(listOf(1, 2, 3), requests)
+    }
+
+    @Test
     fun openingTheListStampsWhenItWasUsed() = runListTest {
         open()
         assertEquals(TestStart, key()?.lastUsedAt)
@@ -435,19 +445,28 @@ class CatalogueListTest {
         assertEquals(listOf(0, 1), rows.map { it.position })
     }
 
-    private fun runListTest(maxItems: Int = 5_000, test: suspend ListTest.() -> Unit) = runTest {
+    private fun runListTest(
+        maxItems: Int = 5_000,
+        pageSize: Int = CATALOGUE_PAGE_SIZE,
+        test: suspend ListTest.() -> Unit,
+    ) = runTest {
         val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
-        ListTest(this, database, maxItems).test()
+        ListTest(this, database, maxItems, pageSize).test()
         database.close()
     }
 
     /** One list on a server whose page n holds the media (n-1)*50+1 to n*50, unless [answers] says otherwise. */
-    private class ListTest(val scope: TestScope, val database: AppDatabase, private val maxItems: Int) {
+    private class ListTest(
+        val scope: TestScope,
+        val database: AppDatabase,
+        private val maxItems: Int,
+        private val pageSize: Int,
+    ) {
         private val clock = scope.testClock()
         val requests = mutableListOf<Int>()
         val answers = mutableMapOf<Int, suspend () -> Result<CataloguePage>>()
 
-        fun list(maxItems: Int = this.maxItems) = CatalogueList(LABEL, TTL, database, clock, maxItems) { number ->
+        fun list(maxItems: Int = this.maxItems) = CatalogueList(LABEL, TTL, database, clock, maxItems, pageSize) { number ->
             requests += number
             answers[number]?.invoke() ?: Result.success(mediaPage(page(number)))
         }

@@ -26,6 +26,10 @@ data class StaffEdge(val role: String?)
 @Serializable
 data class RelationEdge(val relation: MediaRelation)
 
+/** How AniList's users voted for a media as the Recommendation of another one. */
+@Serializable
+data class RecommendationEdge(val rating: Int)
+
 /** The card of a staff member, kept with the character they speak. */
 @Serializable
 data class StoredVoiceActor(

@@ -27,4 +27,18 @@ class MediaDeepLinkTest {
         assertNull(codec.decode("/media"))
         assertNull(codec.decode("/media/naruto"))
     }
+
+    @Test
+    fun eachWholeListHasItsOwnPath() {
+        val paths = mapOf(
+            "/media-characters/1" to MediaCharactersKey(1),
+            "/media-staff/1" to MediaStaffKey(1),
+            "/media-relations/1" to MediaRelationsKey(1),
+            "/media-recommendations/1" to MediaRecommendationsKey(1),
+        )
+        for ((path, key) in paths) {
+            assertEquals(path, codec.encode(key))
+            assertEquals(key, codec.decode(path))
+        }
+    }
 }

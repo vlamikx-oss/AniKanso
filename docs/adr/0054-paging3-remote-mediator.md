@@ -35,3 +35,9 @@ Ticket 05 pages the characters list. The owner asked for a standard, idiomatic p
 ## Amendment (2026-12-26): one request can bring the starts of several lists
 - **`CatalogueListStarts` writes first pages too.** Media details gets its characters, staff and relations from one request, which saves two of AniList's 30 a minute. One transaction puts each in its own `paged_list_item` label, as `CatalogueList` would, and all three are due again when one of them is missing or past its TTL.
 - **Those pages hold 25 items, not 50.** AniList gives at most 25 items of a list inside a media, whatever the query asks for. A mediator that continues such a list has to ask for pages of 25, or it would skip items.
+
+## Amendment (2026-12-26): the whole lists of a title page by 25
+- **`CatalogueList` takes the size of its pages.** The lists of a title's characters, staff and Recommendations go on where their starts end, with `NESTED_PAGE_SIZE`, the 25 that AniList gives of a list inside a media. The Recommendations are a fourth list in the request that brings the starts. AniList gives all relations at once, so they are a list of one page.
+- **`CataloguePaging` stays the same for them.** After each write Paging reads its first load again, around what shows. A wide window shows about 40 posters, so with less than that the list would jump. The first load is more than one page of 25, so opening such a list fetches its second page at once.
+- **A start says whether there is more.** `CatalogueListStarts` gives `hasMore` with the first items: either the device has more of them, or AniList does. The page shows "See all" by it.
+- **Shared pieces.** `pages` and `pagesByAdult` in `core:database` make the `Pager`s of every Feature's list. What a list shows by Paging's load states, and its loading, failed and last rows, are in `core:ui`, which takes `paging-compose` for them.

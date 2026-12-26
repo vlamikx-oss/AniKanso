@@ -56,10 +56,12 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.syncFailedMessage
+import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
+import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -376,6 +378,41 @@ class AppNavigationTest {
         }
 
     @Test
+    fun `See all opens a list of the title, whose posters open, and back returns to the page`() =
+        runSampleUiTest { graph ->
+            val links = Channel<NavKey>(Channel.BUFFERED)
+            setContent { App(graph, newLinks = links.receiveAsFlow()) }
+            awaitScreen("home-screen")
+            links.trySend(MediaKey(SampleData.FIRST_ID))
+            awaitScreen("media-screen")
+            // The lists are fetched as they come near.
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithContentDescription("Official Site · Japanese").fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithContentDescription("Official Site · Japanese").performScrollTo()
+
+            for (list in listOf("Characters", "Staff", "Relations", "Recommendations")) {
+                waitUntil(timeoutMillis = 10_000) {
+                    onAllNodesWithContentDescription("See all: $list").fetchSemanticsNodes().isNotEmpty()
+                }
+                onNodeWithContentDescription("See all: $list").performScrollTo().performClick()
+                awaitScreen("media-list-screen")
+                waitUntil(timeoutMillis = 10_000) {
+                    onAllNodesWithTag("media-list-item").fetchSemanticsNodes().isNotEmpty()
+                }
+                if (list != "Recommendations") {
+                    goBack()
+                    awaitScreen("media-screen")
+                }
+            }
+
+            onAllNodesWithTag("media-list-item").onFirst().performClick()
+            awaitScreen("media-screen")
+            goBack()
+            awaitScreen("media-list-screen")
+        }
+
+    @Test
     fun `a message stays over every destination, and its button closes it`() = runSampleUiTest { graph ->
         setContent { App(graph) }
         awaitScreen("home-screen")
@@ -536,6 +573,7 @@ private val ScreenTags = listOf(
     "home-screen",
     "library-screen",
     "media-screen",
+    "media-list-screen",
     "discover-screen",
     "discover-search-screen",
     "discover-seasonal-screen",

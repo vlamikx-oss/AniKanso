@@ -32,6 +32,25 @@ internal interface MediaRemoteDataSource {
      * `AppError`.
      */
     suspend fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, lane: Lane = Lane.Now): Result<FetchedSections>
+
+    /** A page of the characters alone, counted from 1, sorted as in [sections]. So are the other lists. */
+    suspend fun characters(
+        mediaId: Int,
+        voiceActors: VoiceActorLanguage,
+        page: Int,
+        lane: Lane = Lane.Now,
+    ): Result<FetchedPage<FetchedCharacter>>
+
+    suspend fun staff(mediaId: Int, page: Int, lane: Lane = Lane.Now): Result<FetchedPage<FetchedStaff>>
+
+    /** All of them, in no order. */
+    suspend fun relations(mediaId: Int, lane: Lane = Lane.Now): Result<List<FetchedRelation>>
+
+    suspend fun recommendations(
+        mediaId: Int,
+        page: Int,
+        lane: Lane = Lane.Now,
+    ): Result<FetchedPage<FetchedRecommendation>>
 }
 
 /** The top of a media's page: its [card], and the rest that `media_detail` keeps. Null is what AniList doesn't know. */
@@ -63,11 +82,12 @@ internal data class FetchedDate(val year: Int? = null, val month: Int? = null, v
 /** The trailer [id] on [site], such as "youtube". */
 internal data class FetchedTrailer(val id: String, val site: String, val thumbnail: String?)
 
-/** The first page of a media's characters and staff, in AniList's order, and all of its relations, in no order. */
+/** The first page of each list of a media, in AniList's order, but all of its relations, in no order. */
 internal data class FetchedSections(
     val characters: FetchedPage<FetchedCharacter>,
     val staff: FetchedPage<FetchedStaff>,
     val relations: List<FetchedRelation>,
+    val recommendations: FetchedPage<FetchedRecommendation>,
 )
 
 internal data class FetchedPage<T>(val items: List<T>, val hasNextPage: Boolean)
@@ -79,3 +99,6 @@ internal data class FetchedCharacter(val card: PersonCard, val role: CharacterRo
 internal data class FetchedStaff(val card: PersonCard, val role: String?)
 
 internal data class FetchedRelation(val card: MediaCard, val relation: MediaRelation, val startDate: FetchedDate)
+
+/** A media that AniList's users recommend, with the balance of their votes. */
+internal data class FetchedRecommendation(val card: MediaCard, val rating: Int)

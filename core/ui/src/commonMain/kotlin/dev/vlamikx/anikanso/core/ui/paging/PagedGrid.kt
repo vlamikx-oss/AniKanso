@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.feature.discover.presentation
+package dev.vlamikx.anikanso.core.ui.paging
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,14 +20,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.LoadMoreFailure
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 
-/** A grid of [placeholder]s in place of a list that is loading, or the time left while AniList asks the app to wait. */
+/**
+ * A grid of [placeholder]s in place of a list that is loading, or the time left while AniList asks the app to wait. Its
+ * columns and lines are those of the `AdaptiveGrid` to come.
+ */
 @Composable
-internal fun LoadingGrid(contentPadding: PaddingValues, minColumnWidth: Dp, placeholder: @Composable () -> Unit) {
+fun LoadingGrid(
+    contentPadding: PaddingValues,
+    minColumnWidth: Dp,
+    lineGap: Dp = AniKansoTheme.spacing.medium,
+    placeholder: @Composable () -> Unit,
+) {
     val wait by LocalAniListCountdown.current.collectAsState(initial = null)
     if (wait != null) {
         LoadingMessage()
@@ -38,6 +47,7 @@ internal fun LoadingGrid(contentPadding: PaddingValues, minColumnWidth: Dp, plac
                 .clearAndSetSemantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
             minColumnWidth = minColumnWidth,
             contentPadding = contentPadding,
+            lineGap = lineGap,
         ) {
             items(PLACEHOLDERS) { placeholder() }
         }
@@ -46,14 +56,14 @@ internal fun LoadingGrid(contentPadding: PaddingValues, minColumnWidth: Dp, plac
 
 /** Why a list has nothing to show. It is a list itself, so that it can be pulled down too. */
 @Composable
-internal fun FailedList(failure: LoadFailure, onRetry: () -> Unit, contentPadding: PaddingValues) {
+fun FailedList(failure: LoadFailure, onRetry: () -> Unit, contentPadding: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item { LoadFailureMessage(failure, onRetry, Modifier.fillParentMaxSize()) }
     }
 }
 
 /** What the [end] of a list says about its next page, below its last item. */
-internal fun LazyGridScope.listEnd(end: ListEnd, onRetry: () -> Unit) {
+fun LazyGridScope.listEnd(end: ListEnd, onRetry: () -> Unit) {
     when (end) {
         ListEnd.Nothing -> Unit
 

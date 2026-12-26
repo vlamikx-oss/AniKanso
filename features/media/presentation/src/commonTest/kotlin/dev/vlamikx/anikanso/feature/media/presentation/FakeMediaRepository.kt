@@ -3,8 +3,12 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
+import dev.vlamikx.anikanso.feature.media.domain.MediaListItem
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
@@ -33,4 +37,28 @@ internal class FakeMediaRepository : MediaRepository {
         voiceActors: VoiceActorLanguage,
         refresh: Boolean,
     ): Flow<Cached<MediaSections>> = sections.onStart { sectionLoads += voiceActors to refresh }
+
+    /** The items that each whole list gives. */
+    val lists = mutableMapOf<MediaListKind, Flow<PagingData<MediaListItem>>>()
+
+    /** One for each time a whole list was opened: which one, and with voice actors of which language. */
+    val listLoads = mutableListOf<Pair<MediaListKind, VoiceActorLanguage>>()
+
+    /** Tells the last list that was opened how its refresh ended. */
+    var onListRefreshed: (Throwable?) -> Unit = {}
+
+    override fun list(
+        mediaId: Int,
+        kind: MediaListKind,
+        voiceActors: VoiceActorLanguage,
+        onRefreshed: (failure: Throwable?) -> Unit,
+    ): Flow<PagingData<MediaListItem>> {
+        listLoads += kind to voiceActors
+        onListRefreshed = onRefreshed
+        return lists.getValue(kind)
+    }
+
+    val listContext = MutableSharedFlow<MediaListContext>(replay = 1)
+
+    override fun listContext(mediaId: Int): Flow<MediaListContext> = listContext
 }

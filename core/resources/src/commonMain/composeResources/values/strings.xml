@@ -151,4 +151,15 @@
     <string name="season_summer">Summer</string>
     <string name="season_fall">Fall</string>
     <string name="season_of_year">%1$s %2$d</string>
+    <!-- The languages that voice actors speak. -->
+    <string name="language_japanese">Japanese</string>
+    <string name="language_english">English</string>
+    <string name="language_korean">Korean</string>
+    <string name="language_italian">Italian</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_portuguese">Portuguese</string>
+    <string name="language_french">French</string>
+    <string name="language_german">German</string>
+    <string name="language_hebrew">Hebrew</string>
+    <string name="language_hungarian">Hungarian</string>
 </resources>

@@ -59,7 +59,8 @@ interface PagedListDao {
      */
     @Query(
         """
-        SELECT remote_keys.label AS label, remote_keys.fetchedAt AS fetchedAt, item.edge AS edge, media.*,
+        SELECT remote_keys.label AS label, remote_keys.fetchedAt AS fetchedAt, remote_keys.nextPage AS nextPage,
+            item.edge AS edge, media.*,
             person.kind AS person_kind, person.id AS person_id, person.nameFirst AS person_nameFirst,
             person.nameMiddle AS person_nameMiddle, person.nameLast AS person_nameLast,
             person.nameFull AS person_nameFull, person.nameNative AS person_nameNative,

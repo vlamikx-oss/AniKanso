@@ -21,6 +21,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
+import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 
 @FormFactorPreviews
 @Composable
@@ -53,10 +54,19 @@ private fun previewPerson(kind: PersonKind, first: String, last: String?, hasPic
     image = if (hasPicture) PersonImage(medium = PREVIEW_URL, large = PREVIEW_URL) else null,
 )
 
+/** Titles with a short name, a long one, no score, and an adult one. */
+internal val PreviewTitles = listOf(
+    PreviewMedia.copy(id = 5, title = MediaTitle("Hoshizora Kissa", null, null)),
+    PreviewMedia.copy(id = 6, title = MediaTitle("The Clockmaker Who Mended a Hundred Rainy Afternoons", null, null)),
+    PreviewMedia.copy(id = 7, weightedScore = null),
+    PreviewMedia.copy(id = 8, title = MediaTitle("Mayonaka", null, null), isAdult = true),
+)
+
 private val PreviewVoice = previewPerson(PersonKind.STAFF, "Yui", "Hoshimachida")
 
 internal val PreviewSections = MediaSections(
-    characters = listOf(
+    characters = SectionStart(
+        listOf(
         MediaCharacter(previewPerson(PersonKind.CHARACTER, "Minato", "Shiosaki"), CharacterRole.MAIN, PreviewVoice),
         MediaCharacter(previewPerson(PersonKind.CHARACTER, "Orochi", null), CharacterRole.MAIN, voiceActor = null),
         MediaCharacter(
@@ -65,11 +75,14 @@ internal val PreviewSections = MediaSections(
             PreviewVoice,
         ),
         MediaCharacter(previewPerson(PersonKind.CHARACTER, "Poppo", null), CharacterRole.BACKGROUND, PreviewVoice),
+        ),
+        hasMore = true,
     ),
     staff = listOf("Director", "Key Animation (eps 3, 7)", "Theme Song Performance (OP1, OP2)").map {
         MediaStaff(previewPerson(PersonKind.STAFF, "Harumichi", "Tokunoe"), it)
-    },
-    relations = listOf(
+    }.let { SectionStart(it, hasMore = true) },
+    relations = SectionStart(
+        listOf(
         RelatedMedia(
             PreviewMedia.copy(id = 2, type = MediaType.MANGA, nextAiringEpisode = null),
             MediaRelation.SOURCE,
@@ -79,7 +92,9 @@ internal val PreviewSections = MediaSections(
             MediaRelation.SIDE_STORY,
         ),
         RelatedMedia(PreviewMedia.copy(id = 4, weightedScore = null, isAdult = true), MediaRelation.OTHER),
+        ),
     ),
+    recommendations = SectionStart(PreviewTitles, hasMore = true),
     titleLanguage = TitleLanguage.ENGLISH,
     nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
 )

@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What a card of each list of a title shows. MediaSections and the operations of the whole lists spread these, so that a
+# later page is like the first.
+fragment CharacterPageFields on CharacterConnection {
+  pageInfo {
+    hasNextPage
+  }
+  edges {
+    role
+    voiceActors(language: $voiceActors, sort: [RELEVANCE, ID]) {
+      ...StaffCardFields
+    }
+    node {
+      ...CharacterCardFields
+    }
+  }
+}
+
+fragment StaffPageFields on StaffConnection {
+  pageInfo {
+    hasNextPage
+  }
+  edges {
+    role
+    node {
+      ...StaffCardFields
+    }
+  }
+}
+
+fragment RelationFields on MediaConnection {
+  edges {
+    relationType(version: 2)
+    node {
+      ...MediaCardFields
+      startDate {
+        year
+        month
+        day
+      }
+    }
+  }
+}
+
+fragment RecommendationPageFields on RecommendationConnection {
+  pageInfo {
+    hasNextPage
+  }
+  nodes {
+    rating
+    mediaRecommendation {
+      ...MediaCardFields
+    }
+  }
+}

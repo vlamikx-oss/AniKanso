@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.feature.discover.presentation
+package dev.vlamikx.anikanso.core.ui.paging
 
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState

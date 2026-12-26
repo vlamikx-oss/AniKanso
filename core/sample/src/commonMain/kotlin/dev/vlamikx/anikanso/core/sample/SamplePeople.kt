@@ -5,11 +5,7 @@ package dev.vlamikx.anikanso.core.sample
 
 import dev.vlamikx.anikanso.core.model.PersonName
 
-/**
- * The characters. Among them are one with a middle name, some with a single name, one with no native name and one with
- * a native name alone, because each reads differently in the Viewer's name language.
- */
-internal val CharacterNames = listOf(
+private val NamedCharacters = listOf(
     personName("Minato", "Shiosaki", "潮崎 湊"),
     personName("Tomoshi", "Akarigi", "灯木 ともし"),
     personName("Yoruko", "Kitte", "切手 夜子"),
@@ -35,6 +31,33 @@ internal val CharacterNames = listOf(
     personName("Captain", "Barley", "バーレイ船長"),
     personName("Shizuku", "Mizukaki", "水垣 雫"),
 )
+
+private val CrowdFamilies = listOf(
+    "Hamabe" to "浜辺",
+    "Kasumi" to "霞",
+    "Tobari" to "帳",
+    "Minazuki" to "水無月",
+    "Sagiri" to "狭霧",
+    "Unohara" to "卯原",
+)
+
+private val CrowdGivenNames = listOf(
+    "Aoi" to "葵",
+    "Ren" to "蓮",
+    "Yuzu" to "柚",
+    "Kohaku" to "琥珀",
+    "Itsuki" to "樹",
+    "Mio" to "澪",
+)
+
+/**
+ * The characters. Among them are one with a middle name, some with a single name, one with no native name and one with
+ * a native name alone, because each reads differently in the Viewer's name language. After them comes a crowd, so
+ * that a title can have more than one page of them.
+ */
+internal val CharacterNames: List<PersonName> = NamedCharacters + CrowdGivenNames.flatMap { (first, nativeFirst) ->
+    CrowdFamilies.map { (last, nativeLast) -> personName(first, last, "$nativeLast $nativeFirst") }
+}
 
 /** The staff, voice actors included. */
 internal val StaffNames = listOf(

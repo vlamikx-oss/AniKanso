@@ -12,8 +12,12 @@ kotlin {
             implementation(project(":features:auth:api"))
             // A genre, a tag and a Season open there.
             implementation(project(":features:discover:api"))
+            // The sheet that edits a title's entry in the Library.
+            implementation(project(":features:library:api"))
             // A Viewer turns adult content on in the Settings, and picks the language of the voice actors.
             implementation(project(":features:settings:api"))
+            // The whole lists come in pages (ADR-0054).
+            implementation(libs.paging.compose)
             // The device's time zone.
             implementation(project(":core:common"))
             // The words for lengths, scores and countdowns.

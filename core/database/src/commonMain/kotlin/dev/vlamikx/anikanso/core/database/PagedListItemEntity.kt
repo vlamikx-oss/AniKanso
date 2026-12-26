@@ -45,12 +45,14 @@ data class PagedPerson(@Embedded val person: PersonEntity, val position: Int, va
 data class FirstMedia(val fetchedAt: Instant, @Embedded val media: MediaEntity?)
 
 /**
- * One item of the paged list called [label], which was fetched at [fetchedAt]. It has neither a [media] nor a [person]
- * when the list is empty, or when the media is adult and those are hidden.
+ * One item of the paged list called [label], which was fetched at [fetchedAt]. AniList has more of it while there is a
+ * [nextPage]. It has neither a [media] nor a [person] when the list is empty, or when the media is adult and those are
+ * hidden.
  */
 data class ListStartRow(
     val label: String,
     val fetchedAt: Instant,
+    val nextPage: Int?,
     val edge: String?,
     @Embedded val media: MediaEntity?,
     @Embedded(prefix = "person_") val person: PersonEntity?,
