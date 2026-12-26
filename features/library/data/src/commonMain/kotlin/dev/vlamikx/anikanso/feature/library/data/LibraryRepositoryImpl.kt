@@ -55,7 +55,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
     ): Flow<LibraryPage?> = onceFetched { options ->
         val showAdult = options.displayAdultContent
         val entries = if (held != null) {
-            library.entriesOf(held, showAdult).map { it.inOrderOf(held) }
+            library.entriesWithStatusOrOf(emptySet(), held.toSet(), showAdult).map { it.inOrderOf(held) }
         } else {
             found(type, search, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
         }

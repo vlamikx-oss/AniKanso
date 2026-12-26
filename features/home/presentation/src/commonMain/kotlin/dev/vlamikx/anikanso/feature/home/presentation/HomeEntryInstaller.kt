@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.home.api.HomeKey
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
+import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -28,8 +29,7 @@ internal class HomeEntryInstaller(private val messages: AppMessages) : EntryInst
                 open = HomeLinks(
                     login = { navigator.navigate(LoginKey) },
                     discover = { navigator.switchTo(DiscoverKey) },
-                    // The app has no screen with the details of an anime or manga to open yet.
-                    media = {},
+                    media = { mediaId -> navigator.navigate(MediaKey(mediaId)) },
                     editEntry = { mediaId -> navigator.navigate(EditEntryKey(mediaId)) },
                 ),
             )

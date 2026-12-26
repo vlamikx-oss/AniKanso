@@ -14,6 +14,8 @@ kotlin {
             implementation(project(":features:discover:api"))
             // The +1, the changes that wait to sync, and the sheet that edits an entry.
             implementation(project(":features:library:api"))
+            // A title opens its details.
+            implementation(project(":features:media:api"))
             // The list layout.
             implementation(project(":features:settings:api"))
             // The "Retry" button.

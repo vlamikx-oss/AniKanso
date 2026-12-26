@@ -23,8 +23,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -108,14 +110,19 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theMenuOfARowEditsItsEntryInBothLayouts() {
+    fun aLongPressOrTheMenuOfARowOpensItsEntry() {
         for (layout in ListLayout.entries) {
             events.clear()
             runComposeUiTest {
                 show(page.copy(layout = layout))
+                val edit = HomeEvent.EditClicked(mediaId = 1)
                 onNodeWithText("Title 1").performTouchInput { longClick() }
+                onNodeWithText("Edit entry").assertDoesNotExist()
+                assertEquals(listOf<HomeEvent>(edit), events)
+
+                onNodeWithText("Title 1").performMouseInput { rightClick() }
                 onNodeWithText("Edit entry").performClick()
-                assertEquals(listOf<HomeEvent>(HomeEvent.EditClicked(mediaId = 1)), events)
+                assertEquals(listOf<HomeEvent>(edit, edit), events)
             }
         }
     }

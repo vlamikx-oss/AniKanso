@@ -186,12 +186,25 @@ private fun Sections(
                 haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                 onEvent(HomeEvent.PlusOneClicked(item.media.id))
             }
-            val menu = persistentListOf(
-                ContextMenuItem(editLabel) { onEvent(HomeEvent.EditClicked(item.media.id)) },
-            )
+            val edit = ContextMenuItem(editLabel) { onEvent(HomeEvent.EditClicked(item.media.id)) }
+            val menu = persistentListOf(edit)
             when (state.layout) {
-                ListLayout.Standard -> StandardItem(item, state.now, open, onPlusOne = plusOne, contextMenu = menu)
-                ListLayout.Compact -> CompactItem(item, open, onPlusOne = plusOne, contextMenu = menu)
+                ListLayout.Standard -> StandardItem(
+                    item = item,
+                    now = state.now,
+                    onClick = open,
+                    onPlusOne = plusOne,
+                    contextMenu = menu,
+                    longPress = edit,
+                )
+
+                ListLayout.Compact -> CompactItem(
+                    item = item,
+                    onClick = open,
+                    onPlusOne = plusOne,
+                    contextMenu = menu,
+                    longPress = edit,
+                )
             }
         }
     }
