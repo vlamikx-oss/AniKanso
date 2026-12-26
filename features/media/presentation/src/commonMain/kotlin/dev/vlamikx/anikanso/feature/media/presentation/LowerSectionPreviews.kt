@@ -43,7 +43,7 @@ internal fun LowerSectionsFailedPreview() {
 
 @Composable
 private fun LowerPreview(content: LowerContent) {
-    CardPreview { LowerSections(content, rememberScrollState(), onEvent = {}) }
+    CardPreview { LowerSections(content, MediaType.ANIME, rememberScrollState(), onEvent = {}) }
 }
 
 private fun previewPerson(kind: PersonKind, first: String, last: String?, hasPicture: Boolean = true) = PersonCard(

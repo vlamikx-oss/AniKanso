@@ -30,6 +30,7 @@ import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaRelation
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
@@ -63,11 +64,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The people and the other titles of the page, which take a request of their own. They ask for it once they are less than
- * a screen below what [scroll] shows, so that they are there when someone arrives.
+ * a screen below what [scroll] shows, so that they are there when someone arrives. [type] is that of the page's title.
  */
 @Composable
 internal fun LowerSections(
     content: LowerContent,
+    type: MediaType,
     scroll: ScrollState,
     onEvent: (MediaEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -90,20 +92,21 @@ internal fun LowerSections(
         // The time left, while AniList asks the app to wait.
         Appearing(visible = isWaiting) { LoadingMessage() }
         val showsPlaceholders = content.isLoading && !isWaiting
-        CharactersCard(content.sections, showsPlaceholders)
+        CharactersCard(content.sections, type, showsPlaceholders)
         StaffCard(content.sections, showsPlaceholders)
         RelationsCard(content.sections, showsPlaceholders, onOpen = { onEvent(MediaEvent.RelationClicked(it)) })
     }
 }
 
 @Composable
-private fun ColumnScope.CharactersCard(sections: MediaSections?, showsPlaceholders: Boolean) {
+private fun ColumnScope.CharactersCard(sections: MediaSections?, type: MediaType, showsPlaceholders: Boolean) {
     val characters = sections?.characters
     RowCard(
         title = Res.string.characters,
         items = characters,
         showsPlaceholders = showsPlaceholders,
-        placeholder = { PersonPosterPlaceholder(hasVoiceActors = true) },
+        // Nobody speaks the characters of a manga.
+        placeholder = { PersonPosterPlaceholder(hasVoiceActors = type == MediaType.ANIME) },
         modifier = Modifier.testTag(TestTags.CHARACTERS),
     ) { item ->
         PersonPoster(
