@@ -4,6 +4,8 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,12 +20,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -38,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import kotlinx.coroutines.flow.filterIsInstance
 
 /**
  * A box with a short number to type over, which a screen reader calls [name]. [onDone] runs when the typing ends: on
@@ -58,6 +63,14 @@ internal fun NumberField(
     var focused by remember { mutableStateOf(false) }
     // The next digit replaces the number. A frame later, or the click that gave the focus would place the cursor after.
     SideEffect(focused, text.revision) { if (focused) text.state.edit { selectAll() } }
+    // The same for a tap on it later. After Done the focus is still here.
+    val interactions = remember { MutableInteractionSource() }
+    LaunchedEffect(interactions, text) {
+        interactions.interactions.filterIsInstance<PressInteraction.Release>().collect {
+            withFrameNanos {}
+            if (!text.isTyping) text.state.edit { selectAll() }
+        }
+    }
     DisposableEffect(Unit) { onDispose { if (focused) currentOnDone() } }
 
     val sidePadding = AniKansoTheme.spacing.small
@@ -80,6 +93,7 @@ internal fun NumberField(
             currentOnDone()
         },
         lineLimits = TextFieldLineLimits.SingleLine,
+        interactionSource = interactions,
         cursorBrush = SolidColor(colors.primary),
         decorator = { field ->
             Surface(

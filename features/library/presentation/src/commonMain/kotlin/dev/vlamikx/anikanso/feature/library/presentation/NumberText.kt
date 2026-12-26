@@ -16,6 +16,7 @@ internal class NumberText(number: String) {
 
     val state = TextFieldState(number)
     val typed: String get() = state.text.toString()
+    val isTyping: Boolean get() = typed != number
 
     /** Goes up each time a number is set. */
     var revision by mutableIntStateOf(0)
@@ -31,6 +32,6 @@ internal class NumberText(number: String) {
 
     /** Sets [number], unless another one is being typed. */
     fun setUnlessTyping(number: String) {
-        if (typed == this.number) set(number)
+        if (!isTyping) set(number)
     }
 }

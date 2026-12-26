@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -23,7 +24,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -36,6 +39,8 @@ import dev.vlamikx.anikanso.feature.library.domain.SectionScore
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+
+private typealias TouchOrMouse = SemanticsNodeInteraction.() -> Unit
 
 /** The control of each Score format. What is picked shows at once, as it does in the app. */
 @OptIn(ExperimentalTestApi::class)
@@ -204,6 +209,31 @@ class ScoreRowTest {
         press(listOf(Key.Enter))
 
         assertEquals(listOf<Double?>(85.0, 9.0), picked)
+    }
+
+    @Test
+    fun aTapOnAFinishedNumberSelectsItAgain() = runComposeUiTest {
+        show(ScoreState(ScoreFormat.POINT_10_DECIMAL, shown = 8.0))
+        val touch: TouchOrMouse = { performTouchInput { click() } }
+        val mouse: TouchOrMouse = { performMouseInput { click() } }
+        for ((number, tap) in listOf(7, 6, 5, 4) zip listOf(touch, touch, mouse, mouse)) {
+            field("Score").tap()
+            // Longer than between the taps of a double one.
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+            field("Score").performTextInput("$number")
+            field("Score").performImeAction()
+            waitForIdle()
+        }
+        assertEquals(listOf<Double?>(7.0, 6.0, 5.0, 4.0), picked)
+
+        // While a number is being typed, a tap only moves the cursor.
+        field("Score").performTextInput("9")
+        field("Score").performTouchInput { click(centerRight) }
+        waitForIdle()
+        field("Score").performTextInput(".5")
+        field("Score").performImeAction()
+        assertEquals(9.5, picked.last())
     }
 
     @Test
