@@ -43,7 +43,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * Media details: the page of an anime or manga in the colours of its cover, or why there is none. Pulling down or Ctrl+R
- * fetches it again. The overflow shares the link when the device [can][canShare], and copies it otherwise.
+ * fetches it again. The button at the top shares the link when the device [can][canShare], and copies it otherwise.
  */
 @Composable
 internal fun MediaScreen(
@@ -72,6 +72,7 @@ private fun DetailsPage(
 ) {
     val scroll = rememberScrollState()
     val bar = remember(scroll) { UnderBar(scroll) }
+    OpenedPicture(page, onClose = { onEvent(MediaEvent.PictureClosed) })
     ScreenScaffold(modifier = modifier, topBar = {}) { contentPadding ->
         Box(Modifier.fillMaxSize()) {
             BannerBar(page.media.title.shownIn(page.titleLanguage), bar, onEvent, canShare)
@@ -83,7 +84,7 @@ private fun DetailsPage(
                 // The wheel scrolls the page from beside it, too.
                 CenteredPane(Modifier.fillMaxSize().verticalScroll(scroll).padding(contentPadding)) {
                     Column {
-                        MediaHero(page, bar, onReveal = { onEvent(MediaEvent.BlurredClicked) })
+                        MediaHero(page, bar, onEvent)
                         StatStrip(page)
                         when (val top = page.top) {
                             is TopContent.Loaded -> Sections(page, top.top, onEvent)

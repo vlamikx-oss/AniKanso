@@ -178,6 +178,8 @@ internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
     MediaEvent.InfoToggled -> copy(info = !info)
     MediaEvent.AllTagsToggled -> copy(allTags = !allTags)
     MediaEvent.SpoilerTagsToggled -> copy(spoilerTags = !spoilerTags)
+    is MediaEvent.PictureClicked -> copy(picture = event.picture)
+    MediaEvent.PictureClosed -> copy(picture = null)
 }
 
 private fun MediaState.Page.opened(event: MediaEvent.Open): MediaSideEffect? = when (event) {

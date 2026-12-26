@@ -18,6 +18,11 @@ class StoredImage private constructor(
     /** Whether it's the picture of an adult title, which the user may want blurred. */
     internal val isAdult: Boolean,
 ) {
+    /** Whether AniList has this picture at all. */
+    val exists: Boolean get() = sizes.isNotEmpty()
+
+    internal val largestUrl: String? get() = sizes.lastOrNull()?.url
+
     /** The smallest size at least [widthPx] wide, else the largest there is. */
     internal fun urlFor(widthPx: Int): String? =
         (sizes.firstOrNull { it.widthPx >= widthPx } ?: sizes.lastOrNull())?.url

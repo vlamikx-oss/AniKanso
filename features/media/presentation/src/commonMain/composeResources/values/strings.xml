@@ -21,14 +21,20 @@
     <!-- A large number in short, such as "3.6k" for 3,649 and "1.2M" for 1,234,567. -->
     <string name="count_thousands">%1$sk</string>
     <string name="count_millions">%1$sM</string>
-    <!-- The menu at the top. -->
-    <string name="more_options">More options</string>
+    <!-- What a tap on the title does, for a screen reader: after "Double-tap to". -->
     <string name="open_on_anilist">Open on AniList</string>
+    <!-- The button at the top that shares the link to the title’s page on AniList, or copies it on the desktop. -->
     <string name="share">Share</string>
     <string name="copy_link">Copy link</string>
     <string name="link_copied">Link copied</string>
-    <!-- What a tap on a blurred cover does, for a screen reader. -->
+    <!-- What a tap on a blurred cover or banner does, for a screen reader. -->
     <string name="show_cover">Show cover</string>
+    <string name="show_banner">Show banner</string>
+    <!-- The cover and the banner open in the whole window, where they have the names below. -->
+    <string name="view_cover">View the cover</string>
+    <string name="view_banner">View the banner</string>
+    <string name="cover_of">Cover of %1$s</string>
+    <string name="banner_of">Banner of %1$s</string>
     <!-- In place of an adult title. A Guest can log in, and a Viewer can change the setting. -->
     <string name="adult_hidden">Adult content is hidden</string>
     <string name="adult_hidden_line">Turn it on in Settings</string>

@@ -16,12 +16,16 @@
     <string name="favourites">Favoriten: %1$s</string>
     <string name="count_thousands">%1$s Tsd.</string>
     <string name="count_millions">%1$s Mio.</string>
-    <string name="more_options">Weitere Optionen</string>
     <string name="open_on_anilist">Auf AniList öffnen</string>
     <string name="share">Teilen</string>
     <string name="copy_link">Link kopieren</string>
     <string name="link_copied">Link kopiert</string>
     <string name="show_cover">Cover zeigen</string>
+    <string name="show_banner">Banner zeigen</string>
+    <string name="view_cover">Cover ansehen</string>
+    <string name="view_banner">Banner ansehen</string>
+    <string name="cover_of">Cover von %1$s</string>
+    <string name="banner_of">Banner von %1$s</string>
     <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>
     <string name="adult_hidden_line">Du kannst sie in den Einstellungen einschalten</string>
     <string name="settings">Einstellungen</string>

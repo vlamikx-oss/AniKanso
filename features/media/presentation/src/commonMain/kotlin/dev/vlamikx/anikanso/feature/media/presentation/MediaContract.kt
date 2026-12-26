@@ -63,7 +63,12 @@ internal data class Unfolded(
     /** Whether every tag shows, and not only the first ones. Those that are spoilers go by [spoilerTags]. */
     val allTags: Boolean = false,
     val spoilerTags: Boolean = false,
+    /** The picture that takes the whole window. */
+    val picture: Picture? = null,
 )
+
+/** The pictures of a title that can be seen whole. */
+internal enum class Picture { Cover, Banner }
 
 /** What the top of the page shows that no list knows. A list may have stored the card alone. */
 @Immutable
@@ -108,6 +113,10 @@ internal sealed interface MediaEvent {
     data object AllTagsToggled : Unfold
 
     data object SpoilerTagsToggled : Unfold
+
+    data class PictureClicked(val picture: Picture) : Unfold
+
+    data object PictureClosed : Unfold
 
     /** Opens something the page names. */
     sealed interface Open : MediaEvent

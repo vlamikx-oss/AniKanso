@@ -303,8 +303,8 @@ class SectionsTest {
         )
         show(top, listOf("Drama"))
 
-        // The two buttons at the top.
-        repeat(3) { press(Key.Tab) }
+        // The two buttons at the top, and the title.
+        repeat(4) { press(Key.Tab) }
         press(Key.Enter)
         // Past the text, which is there for a selection.
         repeat(2) { press(Key.Tab) }
@@ -318,8 +318,8 @@ class SectionsTest {
             MediaEvent.InfoToggled,
             MediaEvent.LinkClicked(Links[0].url),
             MediaEvent.SpoilerTagsToggled,
-            MediaEvent.TagClicked("Food"),
             MediaEvent.TagClicked("Ghost"),
+            MediaEvent.TagClicked("Food"),
             MediaEvent.LinkClicked(Links[1].url),
         )
         for (event in rest) {

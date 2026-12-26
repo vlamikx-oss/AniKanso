@@ -227,7 +227,7 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     Average(Res.drawable.symbol_sentiment_neutral, Res.drawable.symbol_sentiment_neutral_fill),
     Liked(Res.drawable.symbol_sentiment_satisfied, Res.drawable.symbol_sentiment_satisfied_fill),
 
-    /** Clears a score or a field's text. */
+    /** Clears a score or a field's text, or closes a picture that takes the whole window. */
     Clear(Res.drawable.symbol_close, Res.drawable.symbol_close_fill),
 
     // Chrome

@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +32,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -63,8 +60,6 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.copy_link
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.more_options
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.open_on_anilist
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.share
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -88,7 +83,7 @@ internal fun Modifier.onBottom(report: (Float) -> Unit): Modifier =
     onGloballyPositioned { report(it.positionInRoot().y + it.size.height) }
 
 /**
- * The way back and the overflow, over a page that begins with a banner. Below the banner it is a bar like any other, with
+ * The way back and the button that shares the link, over a page that begins with a banner. Below the banner it is a bar like any other, with
  * the [title] once that has scrolled away, and a tap on it goes back to the top. Put it before the page: it comes first
  * for the keyboard and for a screen reader then, as a top bar does, although it lies on top.
  */
@@ -131,7 +126,9 @@ internal fun BannerBar(
         ) {
             BannerButton(isOnBanner = page.isOnBanner) { BackButton(onClick = { onEvent(MediaEvent.BackClicked) }) }
             Box(Modifier.weight(1f)) { BarTitle(title, isVisible = page.showsTitle) }
-            BannerButton(isOnBanner = page.isOnBanner) { Overflow(onEvent, canShare) }
+            BannerButton(isOnBanner = page.isOnBanner) {
+                ShareButton(onClick = { onEvent(MediaEvent.ShareClicked) }, canShare)
+            }
         }
     }
 }
@@ -155,35 +152,10 @@ private fun BarTitle(title: String, isVisible: Boolean) {
 }
 
 @Composable
-private fun Overflow(onEvent: (MediaEvent) -> Unit, canShare: Boolean) {
-    var open by remember { mutableStateOf(false) }
-
-    @Composable
-    fun Choice(icon: AppIcons, label: String, event: MediaEvent) {
-        DropdownMenuItem(
-            text = { Text(label) },
-            onClick = {
-                open = false
-                onEvent(event)
-            },
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            leadingIcon = { Icon(icon.painter(), contentDescription = null) },
-        )
-    }
-
-    Box {
-        ControlHint(stringResource(Res.string.more_options)) { label ->
-            IconButton(onClick = { open = true }, modifier = label.pointerHoverIcon(PointerIcon.Hand)) {
-                Icon(AppIcons.More.painter(), contentDescription = null)
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Choice(AppIcons.OpenInBrowser, stringResource(Res.string.open_on_anilist), MediaEvent.OpenOnAniListClicked)
-            if (canShare) {
-                Choice(AppIcons.Share, stringResource(Res.string.share), MediaEvent.ShareClicked)
-            } else {
-                Choice(AppIcons.Copy, stringResource(Res.string.copy_link), MediaEvent.ShareClicked)
-            }
+private fun ShareButton(onClick: () -> Unit, canShare: Boolean) {
+    ControlHint(stringResource(if (canShare) Res.string.share else Res.string.copy_link)) { label ->
+        IconButton(onClick = onClick, modifier = label.pointerHoverIcon(PointerIcon.Hand)) {
+            Icon((if (canShare) AppIcons.Share else AppIcons.Copy).painter(), contentDescription = null)
         }
     }
 }

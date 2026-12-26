@@ -58,6 +58,11 @@ class MediaScreenTest {
         timeZone = TestTimeZone,
     )
 
+    private val withPictures = page.copy(
+        media = testMedia.copy(cover = testMedia.cover.copy(large = "https://example.com/cover.png")),
+        top = TopContent.Loaded(testTop.copy(bannerImage = "https://example.com/banner.png")),
+    )
+
     @Test
     fun theHeroAndEachNumberSayWhatTheyAre() = runComposeUiTest {
         show(page)
@@ -142,7 +147,7 @@ class MediaScreenTest {
 
     @Test
     fun aTapOnTheBlurredCoverOrBannerRevealsBoth() = runComposeUiTest {
-        show(page.copy(media = testMedia.copy(isAdult = true)))
+        show(withPictures.copy(media = withPictures.media.copy(isAdult = true)))
 
         onNodeWithContentDescription("Show cover").performClick()
         // Beside the buttons at the top, and above the cover.
@@ -152,29 +157,55 @@ class MediaScreenTest {
     }
 
     @Test
-    fun aCoverThatIsNotBlurredIsNoButton() {
-        val adult = testMedia.copy(isAdult = true)
-        for ((state, blur) in listOf(
-            page to true,
-            page.copy(media = adult, revealed = true) to true,
-            page.copy(media = adult) to false,
-        )) {
+    fun aTapOpensTheCoverOrTheBannerWhole() = runComposeUiTest {
+        show(withPictures)
+
+        onNodeWithContentDescription("View the cover").performClick()
+        // Beside the buttons at the top, and above the cover.
+        onNodeWithContentDescription("View the banner").performTouchInput { click(topCenter.copy(y = height / 2f)) }
+
+        assertEquals(
+            listOf<MediaEvent>(MediaEvent.PictureClicked(Picture.Cover), MediaEvent.PictureClicked(Picture.Banner)),
+            events,
+        )
+    }
+
+    @Test
+    fun anOpenedPictureSaysWhatItIsAndCloses() {
+        for ((picture, name) in mapOf(Picture.Cover to "Cover of Lantern", Picture.Banner to "Banner of Lantern")) {
+            events.clear()
             runComposeUiTest {
-                show(state, blurAdultCovers = blur)
-                onNodeWithTag("media-cover").assertHasNoClickAction()
-                onNodeWithContentDescription("Show cover").assertDoesNotExist()
+                show(withPictures.copy(unfolded = Unfolded(picture = picture)))
+                onNodeWithContentDescription(name).assertExists()
+                onNodeWithContentDescription("Close").performClick()
             }
+            assertEquals(listOf<MediaEvent>(MediaEvent.PictureClosed), events)
         }
     }
 
     @Test
-    fun theOverflowSharesTheLinkOrCopiesIt() {
+    fun whatHasNoPictureIsNoButton() = runComposeUiTest {
+        show(page)
+
+        for (tag in listOf("media-cover", "media-banner")) onNodeWithTag(tag).assertHasNoClickAction()
+    }
+
+    @Test
+    fun aTapOnTheTitleOpensAniList() = runComposeUiTest {
+        show(page)
+
+        onNode(hasText("Lantern") and isHeading()).performClick()
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.OpenOnAniListClicked), events)
+    }
+
+    @Test
+    fun theButtonAtTheTopSharesTheLinkOrCopiesIt() {
         for ((canShare, label) in listOf(true to "Share", false to "Copy link")) {
             events.clear()
             runComposeUiTest {
                 show(page, canShare = canShare)
-                onNodeWithContentDescription("More options").performClick()
-                onNodeWithText(label).performClick()
+                onNodeWithContentDescription(label).performClick()
             }
             assertEquals(listOf<MediaEvent>(MediaEvent.ShareClicked), events)
         }
@@ -182,24 +213,22 @@ class MediaScreenTest {
 
     @Test
     fun theKeyboardReachesTheButtonsFirst() = runComposeUiTest {
-        show(page.copy(media = testMedia.copy(isAdult = true)))
+        show(withPictures.copy(media = withPictures.media.copy(isAdult = true)))
 
-        press(Key.Tab)
-        press(Key.Enter)
-        press(Key.Tab)
-        press(Key.Enter)
-        onNodeWithText("Open on AniList").assertIsDisplayed()
-        press(Key.DirectionDown)
-        press(Key.Enter)
-        press(Key.Tab)
-        press(Key.Enter)
+        // The two buttons at the top, the banner, the cover and the title.
+        repeat(5) {
+            press(Key.Tab)
+            press(Key.Enter)
+        }
         onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
         assertEquals(
             listOf(
                 MediaEvent.BackClicked,
-                MediaEvent.OpenOnAniListClicked,
+                MediaEvent.ShareClicked,
                 MediaEvent.BlurredClicked,
+                MediaEvent.BlurredClicked,
+                MediaEvent.OpenOnAniListClicked,
                 MediaEvent.Refresh,
             ),
             events,

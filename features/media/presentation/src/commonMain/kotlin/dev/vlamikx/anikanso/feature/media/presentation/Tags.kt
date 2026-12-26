@@ -20,8 +20,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The first [TAGS_AT_FIRST] tags, or all. Those that give something away come after them, in a colour of their own, once
- * someone wants them. Nothing without any tag.
+ * The first [TAGS_AT_FIRST] tags, or all. Those that give something away come before them, below the button that shows them
+ * and in a colour of their own. Nothing without any tag.
  */
 @Composable
 internal fun TagsCard(
@@ -41,8 +41,8 @@ internal fun TagsCard(
         if (others.isEmpty() && !unfolded.spoilerTags) return@SectionCard
         Column {
             ChipLines {
-                TagChips(if (unfolded.allTags) others else others.take(TAGS_AT_FIRST), onEvent)
                 if (unfolded.spoilerTags) TagChips(spoilers, onEvent)
+                TagChips(if (unfolded.allTags) others else others.take(TAGS_AT_FIRST), onEvent)
             }
             if (others.size > TAGS_AT_FIRST) {
                 ExpandButton(
