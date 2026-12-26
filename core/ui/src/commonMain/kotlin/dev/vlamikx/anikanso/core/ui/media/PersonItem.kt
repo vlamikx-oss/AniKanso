@@ -5,13 +5,11 @@ package dev.vlamikx.anikanso.core.ui.media
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
@@ -60,147 +58,124 @@ fun PersonItem(
     onClick: (() -> Unit)? = null,
     onVoiceActorClick: (() -> Unit)? = null,
 ) {
-    val name = person.nameIn(nameLanguage)
-    PersonItemLayout(
-        modifier = modifier,
-        person = { inside ->
+    PersonItemLayout(modifier) { inside ->
+        val name = person.nameIn(nameLanguage)
+        Side(
+            text = SideText(name, role, spoken = listOfNotNull(name, role).joinToString()),
+            person = person,
+            isMirrored = false,
+            onClick = onClick,
+            modifier = inside,
+        )
+        if (voiceActor != null) {
+            val actorName = voiceActor.nameIn(nameLanguage)
+            val spoken = listOfNotNull(stringResource(Res.string.voiced_by, actorName), voiceActorLanguage)
             Side(
-                person,
-                name,
-                role,
-                listOfNotNull(name, role).joinToString(),
-                onClick,
-                inside,
-                isMirrored = false,
+                text = SideText(actorName, voiceActorLanguage, spoken.joinToString()),
+                person = voiceActor,
+                isMirrored = true,
+                onClick = onVoiceActorClick,
+                modifier = inside,
             )
-        },
-        voiceActor = voiceActor?.let { actor ->
-            { inside ->
-                val actorName = actor.nameIn(nameLanguage)
-                val spoken = listOfNotNull(stringResource(Res.string.voiced_by, actorName), voiceActorLanguage)
-                Side(
-                    actor,
-                    actorName,
-                    voiceActorLanguage,
-                    spoken.joinToString(),
-                    onVoiceActorClick,
-                    inside,
-                    isMirrored = true,
-                )
-            }
-        },
-    )
+        }
+    }
 }
 
 /** What a [PersonItem] leaves room for while its list is loading. */
 @Composable
 fun PersonItemPlaceholder(hasVoiceActor: Boolean, modifier: Modifier = Modifier) {
-    PersonItemLayout(
-        modifier = modifier,
-        person = { inside -> SidePlaceholder(inside, isMirrored = false) },
-        voiceActor = if (hasVoiceActor) {
-            { inside -> SidePlaceholder(inside, isMirrored = true) }
-        } else {
-            null
-        },
-    )
+    PersonItemLayout(modifier) { inside ->
+        SidePlaceholder(isMirrored = false, inside)
+        if (hasVoiceActor) SidePlaceholder(isMirrored = true, inside)
+    }
 }
 
+/** The card, on which each of the [sides] takes the modifier it is given. */
 @Composable
-private fun PersonItemLayout(
-    person: @Composable (Modifier) -> Unit,
-    voiceActor: (@Composable (Modifier) -> Unit)?,
+private fun PersonItemLayout(modifier: Modifier = Modifier, sides: @Composable (Modifier) -> Unit) {
+    ItemCard(modifier.fillMaxWidth()) {
+        FlowRow(
+            maxItemsInEachRow = if (LocalDensity.current.fontScale >= LARGE_TEXT) 1 else 2,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            sides(Modifier.weight(1f))
+        }
+    }
+}
+
+/** The [name] and the [line] below it, and what a screen reader says instead of the two. */
+private class SideText(val name: String, val line: String?, val spoken: String)
+
+/** One of the two people. A [mirrored][isMirrored] one has the portrait at the end of the card. */
+@Composable
+private fun Side(
+    text: SideText,
+    person: PersonCard,
+    isMirrored: Boolean,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    ItemCard(modifier.fillMaxWidth()) {
-        if (LocalDensity.current.fontScale >= LARGE_TEXT) {
-            Column {
-                person(Modifier.fillMaxWidth())
-                voiceActor?.invoke(Modifier.fillMaxWidth())
-            }
-        } else {
-            // Both are as tall as the card, however many lines the names take.
-            Row(Modifier.height(IntrinsicSize.Min)) {
-                person(Modifier.weight(1f).fillMaxHeight())
-                voiceActor?.invoke(Modifier.weight(1f).fillMaxHeight())
+    // On the area itself: where the window cuts it off, its texts may be outside, and it would have no name.
+    OpenableArea(onClick, modifier.semantics { contentDescription = text.spoken }) {
+        SideLayout(person, isMirrored) {
+            val align = if (isMirrored) TextAlign.End else TextAlign.Start
+            Text(
+                text = text.name,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = TEXT_LINES,
+                textAlign = align,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            text.line?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = TEXT_LINES,
+                    textAlign = align,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }
 }
 
-/** One of the two people. A [mirrored][isMirrored] one has the portrait at the end of the card. */
 @Composable
-private fun Side(
-    person: PersonCard,
-    name: String,
-    line: String?,
-    spoken: String,
-    onClick: (() -> Unit)?,
-    modifier: Modifier,
-    isMirrored: Boolean,
-) {
-    // On the area itself: where the window cuts it off, its texts may be outside, and it would have no name.
-    OpenableArea(onClick, modifier.semantics { contentDescription = spoken }) {
-        SideLayout(
-            isMirrored = isMirrored,
-            portrait = {
-                CoverImage(person.portrait(), contentDescription = null, Modifier.size(PortraitSize), PortraitShape)
-            },
-            texts = {
-                val align = if (isMirrored) TextAlign.End else TextAlign.Start
-                Text(
-                    text = name,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = TEXT_LINES,
-                    textAlign = align,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                line?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = TEXT_LINES,
-                        textAlign = align,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            },
-        )
+private fun SidePlaceholder(isMirrored: Boolean, modifier: Modifier = Modifier) {
+    SideLayout(person = null, isMirrored, modifier) {
+        Placeholder(Modifier.size(width = 72.dp, height = 12.dp))
+        Placeholder(Modifier.padding(top = AniKansoTheme.spacing.small).size(width = 48.dp, height = 10.dp))
     }
 }
 
 @Composable
-private fun SidePlaceholder(modifier: Modifier, isMirrored: Boolean) {
-    SideLayout(
-        modifier = modifier,
-        isMirrored = isMirrored,
-        portrait = { Placeholder(Modifier.size(PortraitSize), PortraitShape) },
-        texts = {
-            Placeholder(Modifier.size(width = 72.dp, height = 12.dp))
-            Placeholder(Modifier.padding(top = AniKansoTheme.spacing.small).size(width = 48.dp, height = 10.dp))
-        },
-    )
-}
-
-@Composable
 private fun SideLayout(
+    person: PersonCard?,
     isMirrored: Boolean,
-    portrait: @Composable () -> Unit,
-    texts: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    texts: @Composable () -> Unit,
 ) {
     Row(
-        modifier = modifier.fillMaxSize().padding(AniKansoTheme.spacing.small),
+        modifier = modifier.fillMaxWidth().padding(AniKansoTheme.spacing.small),
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!isMirrored) portrait()
+        if (!isMirrored) Portrait(person)
         Column(
             modifier = Modifier.weight(1f),
             horizontalAlignment = if (isMirrored) Alignment.End else Alignment.Start,
         ) { texts() }
-        if (isMirrored) portrait()
+        if (isMirrored) Portrait(person)
+    }
+}
+
+/** The portrait of [person], or its placeholder while they are null. */
+@Composable
+private fun Portrait(person: PersonCard?) {
+    if (person == null) {
+        Placeholder(Modifier.size(PortraitSize), PortraitShape)
+    } else {
+        CoverImage(person.portrait(), contentDescription = null, Modifier.size(PortraitSize), PortraitShape)
     }
 }
 

@@ -466,10 +466,11 @@ class CatalogueListTest {
         val requests = mutableListOf<Int>()
         val answers = mutableMapOf<Int, suspend () -> Result<CataloguePage>>()
 
-        fun list(maxItems: Int = this.maxItems) = CatalogueList(LABEL, TTL, database, clock, maxItems, pageSize) { number ->
-            requests += number
-            answers[number]?.invoke() ?: Result.success(mediaPage(page(number)))
-        }
+        fun list(maxItems: Int = this.maxItems) =
+            CatalogueList(LABEL, TTL, database, clock, maxItems, pageSize) { number ->
+                requests += number
+                answers[number]?.invoke() ?: Result.success(mediaPage(page(number)))
+            }
 
         @OptIn(ExperimentalPagingApi::class)
         fun pager(onRefreshed: (Throwable?) -> Unit = {}) = Pager(

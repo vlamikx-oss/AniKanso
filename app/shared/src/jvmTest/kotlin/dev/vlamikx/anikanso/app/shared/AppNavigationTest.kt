@@ -54,9 +54,9 @@ import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.syncFailedMessage
-import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey

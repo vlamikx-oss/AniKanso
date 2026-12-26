@@ -50,21 +50,24 @@ internal val testTop =
 internal val testSections = MediaSections(
     characters = SectionStart(
         listOf(
-        MediaCharacter(
-            testPerson(PersonKind.CHARACTER, "Mia"),
-            CharacterRole.MAIN,
-            testPerson(PersonKind.STAFF, "Yui"),
-        ),
-        MediaCharacter(testPerson(PersonKind.CHARACTER, "Tom"), CharacterRole.SUPPORTING, voiceActor = null),
+            MediaCharacter(
+                testPerson(PersonKind.CHARACTER, "Mia"),
+                CharacterRole.MAIN,
+                testPerson(PersonKind.STAFF, "Yui"),
+            ),
+            MediaCharacter(testPerson(PersonKind.CHARACTER, "Tom"), CharacterRole.SUPPORTING, voiceActor = null),
         ),
     ),
     staff = SectionStart(listOf("Director", "Music").map { MediaStaff(testPerson(PersonKind.STAFF, "Ken"), it) }),
     relations = SectionStart(
         listOf(
-        RelatedMedia(
-            testMedia.copy(id = 8, title = MediaTitle(romaji = "Tomoshibi 2", english = "Lantern 2", native = null)),
-            MediaRelation.SEQUEL,
-        ),
+            RelatedMedia(
+                testMedia.copy(
+                    id = 8,
+                    title = MediaTitle(romaji = "Tomoshibi 2", english = "Lantern 2", native = null),
+                ),
+                MediaRelation.SEQUEL,
+            ),
         ),
     ),
     recommendations = SectionStart(

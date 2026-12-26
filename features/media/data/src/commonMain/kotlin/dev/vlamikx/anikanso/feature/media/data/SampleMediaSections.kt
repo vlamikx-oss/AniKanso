@@ -33,7 +33,8 @@ internal fun SampleData.staffOf(media: SampleMedia): List<FetchedStaff> {
     // The first one has two roles.
     val few = (listOf(people.first()) + people).zip(StaffRoles, ::FetchedStaff)
     if (!media.hasEverything) return few
-    return few + (people + people).mapIndexed { index, person -> FetchedStaff(person, "In-Between Animation (ep $index)") }
+    return few +
+        (people + people).mapIndexed { index, person -> FetchedStaff(person, "In-Between Animation (ep $index)") }
 }
 
 /** Other titles of its type, an adult one among them for the title with everything. */

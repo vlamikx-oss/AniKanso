@@ -67,14 +67,14 @@ private val PreviewVoice = previewPerson(PersonKind.STAFF, "Yui", "Hoshimachida"
 internal val PreviewSections = MediaSections(
     characters = SectionStart(
         listOf(
-        MediaCharacter(previewPerson(PersonKind.CHARACTER, "Minato", "Shiosaki"), CharacterRole.MAIN, PreviewVoice),
-        MediaCharacter(previewPerson(PersonKind.CHARACTER, "Orochi", null), CharacterRole.MAIN, voiceActor = null),
-        MediaCharacter(
-            previewPerson(PersonKind.CHARACTER, "Isolde", "Quillfeather-Montgomery", hasPicture = false),
-            CharacterRole.SUPPORTING,
-            PreviewVoice,
-        ),
-        MediaCharacter(previewPerson(PersonKind.CHARACTER, "Poppo", null), CharacterRole.BACKGROUND, PreviewVoice),
+            MediaCharacter(previewPerson(PersonKind.CHARACTER, "Minato", "Shiosaki"), CharacterRole.MAIN, PreviewVoice),
+            MediaCharacter(previewPerson(PersonKind.CHARACTER, "Orochi", null), CharacterRole.MAIN, voiceActor = null),
+            MediaCharacter(
+                previewPerson(PersonKind.CHARACTER, "Isolde", "Quillfeather-Montgomery", hasPicture = false),
+                CharacterRole.SUPPORTING,
+                PreviewVoice,
+            ),
+            MediaCharacter(previewPerson(PersonKind.CHARACTER, "Poppo", null), CharacterRole.BACKGROUND, PreviewVoice),
         ),
         hasMore = true,
     ),
@@ -83,15 +83,15 @@ internal val PreviewSections = MediaSections(
     }.let { SectionStart(it, hasMore = true) },
     relations = SectionStart(
         listOf(
-        RelatedMedia(
-            PreviewMedia.copy(id = 2, type = MediaType.MANGA, nextAiringEpisode = null),
-            MediaRelation.SOURCE,
-        ),
-        RelatedMedia(
-            PreviewMedia.copy(id = 3, title = MediaTitle("Yūbinkyoku: Mada Todokanai Tegami", null, null)),
-            MediaRelation.SIDE_STORY,
-        ),
-        RelatedMedia(PreviewMedia.copy(id = 4, weightedScore = null, isAdult = true), MediaRelation.OTHER),
+            RelatedMedia(
+                PreviewMedia.copy(id = 2, type = MediaType.MANGA, nextAiringEpisode = null),
+                MediaRelation.SOURCE,
+            ),
+            RelatedMedia(
+                PreviewMedia.copy(id = 3, title = MediaTitle("Yūbinkyoku: Mada Todokanai Tegami", null, null)),
+                MediaRelation.SIDE_STORY,
+            ),
+            RelatedMedia(PreviewMedia.copy(id = 4, weightedScore = null, isAdult = true), MediaRelation.OTHER),
         ),
     ),
     recommendations = SectionStart(PreviewTitles, hasMore = true),

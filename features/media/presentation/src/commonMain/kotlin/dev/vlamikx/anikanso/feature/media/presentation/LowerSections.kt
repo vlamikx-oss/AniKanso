@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -88,17 +91,23 @@ internal fun LowerSections(
         }
         // The time left, while AniList asks the app to wait.
         Appearing(visible = isWaiting) { LoadingMessage() }
-        val showsPlaceholders = content.isLoading && !isWaiting
-        val open = LowerSectionActions(canEdit, onEvent)
-        CharactersCard(content.sections, type, showsPlaceholders, open)
-        StaffCard(content.sections, showsPlaceholders, open)
-        RelationsCard(content.sections, showsPlaceholders, open)
-        RecommendationsCard(content.sections, showsPlaceholders, open)
+        val cards = LowerCards(showsPlaceholders = content.isLoading && !isWaiting, canEdit, onEvent)
+        CharactersCard(content.sections, type, cards)
+        StaffCard(content.sections, cards)
+        RelationsCard(content.sections, cards)
+        RecommendationsCard(content.sections, cards)
     }
 }
 
-/** What the cards can do. A title's entry in the Library can only be edited by a Viewer, so [canEdit] is false for a Guest. */
-private class LowerSectionActions(val canEdit: Boolean, private val onEvent: (MediaEvent) -> Unit) {
+/**
+ * What the cards have in common. [showsPlaceholders] is true while they are loading. Only a Viewer has a Library, so
+ * [canEdit] is false for a Guest.
+ */
+private class LowerCards(
+    val showsPlaceholders: Boolean,
+    val canEdit: Boolean,
+    private val onEvent: (MediaEvent) -> Unit,
+) {
     fun seeAll(kind: MediaListKind) = onEvent(MediaEvent.SeeAllClicked(kind))
 
     fun open(mediaId: Int) = onEvent(MediaEvent.TitleClicked(mediaId))
@@ -107,18 +116,12 @@ private class LowerSectionActions(val canEdit: Boolean, private val onEvent: (Me
 }
 
 @Composable
-private fun ColumnScope.CharactersCard(
-    sections: MediaSections?,
-    type: MediaType,
-    showsPlaceholders: Boolean,
-    actions: LowerSectionActions,
-) {
+private fun ColumnScope.CharactersCard(sections: MediaSections?, type: MediaType, cards: LowerCards) {
     val characters = sections?.characters
     RowCard(
         kind = MediaListKind.CHARACTERS,
         start = characters,
-        showsPlaceholders = showsPlaceholders,
-        actions = actions,
+        cards = cards,
         // Nobody speaks the characters of a manga.
         placeholder = { PersonPosterPlaceholder(hasVoiceActors = type == MediaType.ANIME) },
         modifier = Modifier.testTag(TestTags.CHARACTERS),
@@ -135,65 +138,45 @@ private fun ColumnScope.CharactersCard(
 }
 
 @Composable
-private fun ColumnScope.StaffCard(
-    sections: MediaSections?,
-    showsPlaceholders: Boolean,
-    actions: LowerSectionActions,
-) {
+private fun ColumnScope.StaffCard(sections: MediaSections?, cards: LowerCards) {
     RowCard(
         kind = MediaListKind.STAFF,
         start = sections?.staff,
-        showsPlaceholders = showsPlaceholders,
-        actions = actions,
+        cards = cards,
         placeholder = { PersonPosterPlaceholder(hasVoiceActors = false) },
     ) { PersonPoster(it.person, sections?.nameLanguage, it.role) }
 }
 
 @Composable
-private fun ColumnScope.RelationsCard(
-    sections: MediaSections?,
-    showsPlaceholders: Boolean,
-    actions: LowerSectionActions,
-) {
+private fun ColumnScope.RelationsCard(sections: MediaSections?, cards: LowerCards) {
     RowCard(
         kind = MediaListKind.RELATIONS,
         start = sections?.relations,
-        showsPlaceholders = showsPlaceholders,
-        actions = actions,
+        cards = cards,
         placeholder = { MediaPosterPlaceholder(hasLabel = true) },
-    ) { TitlePoster(it.media, sections?.titleLanguage, it.relation, actions) }
+    ) { TitlePoster(it.media, sections?.titleLanguage, it.relation, cards) }
 }
 
 @Composable
-private fun ColumnScope.RecommendationsCard(
-    sections: MediaSections?,
-    showsPlaceholders: Boolean,
-    actions: LowerSectionActions,
-) {
+private fun ColumnScope.RecommendationsCard(sections: MediaSections?, cards: LowerCards) {
     RowCard(
         kind = MediaListKind.RECOMMENDATIONS,
         start = sections?.recommendations,
-        showsPlaceholders = showsPlaceholders,
-        actions = actions,
+        cards = cards,
         placeholder = { MediaPosterPlaceholder() },
-    ) { TitlePoster(it, sections?.titleLanguage, relation = null, actions) }
+    ) { TitlePoster(it, sections?.titleLanguage, relation = null, cards) }
 }
 
 @Composable
-private fun TitlePoster(
-    media: MediaCard,
-    titleLanguage: TitleLanguage?,
-    relation: MediaRelation?,
-    actions: LowerSectionActions,
-) {
-    val edit = editEntry(actions.canEdit) { actions.edit(media.id) }
+private fun TitlePoster(media: MediaCard, titleLanguage: TitleLanguage?, relation: MediaRelation?, cards: LowerCards) {
+    val edit = editEntry(cards.canEdit) { cards.edit(media.id) }
     MediaPoster(
         media = media,
         titleLanguage = titleLanguage,
         label = relation?.let { stringResource(it.label) },
         contextMenu = listOfNotNull(edit).toImmutableList(),
         longPress = edit,
-    ) { actions.open(media.id) }
+    ) { cards.open(media.id) }
 }
 
 /** Opens the sheet of a title's entry, which only a Viewer has. */
@@ -209,18 +192,24 @@ internal fun editEntry(canEdit: Boolean, onEdit: () -> Unit): ContextMenuItem? =
 private fun <T : Any> ColumnScope.RowCard(
     kind: MediaListKind,
     start: SectionStart<T>?,
-    showsPlaceholders: Boolean,
-    actions: LowerSectionActions,
+    cards: LowerCards,
     placeholder: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     item: @Composable (T) -> Unit,
 ) {
-    Appearing(visible = start?.items?.isNotEmpty() ?: showsPlaceholders) {
+    Appearing(visible = start?.items?.isNotEmpty() ?: cards.showsPlaceholders) {
         val title = stringResource(kind.title)
         SectionCard(
             title = title,
             modifier = modifier,
-            action = { if (start?.hasMore == true) SeeAllButton(title, onClick = { actions.seeAll(kind) }) },
+            action = {
+                if (start?.hasMore == true) {
+                    SeeAllButton(title, onClick = { cards.seeAll(kind) })
+                } else {
+                    // The room of the button, so that nothing moves when it comes.
+                    Spacer(Modifier.height(LocalMinimumInteractiveComponentSize.current))
+                }
+            },
         ) {
             Swapping(start, contentKey = { if (it == null) "placeholders" else "items" }) { shown ->
                 if (shown == null) PlaceholderRow(placeholder) else SidewaysRow { items(shown.items) { item(it) } }

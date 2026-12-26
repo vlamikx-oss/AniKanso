@@ -17,12 +17,12 @@ import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -105,7 +105,10 @@ class LowerSectionsTest {
             onNodeWithContentDescription(title).requestFocus().performTouchInput { longClick() }
         }
 
-        assertEquals(listOf<MediaEvent>(MediaEvent.EditEntryClicked(8), MediaEvent.EditEntryClicked(9)), events.takeLast(2))
+        assertEquals(
+            listOf<MediaEvent>(MediaEvent.EditEntryClicked(8), MediaEvent.EditEntryClicked(9)),
+            events.takeLast(2),
+        )
     }
 
     @Test
@@ -131,7 +134,11 @@ class LowerSectionsTest {
 
     @Test
     fun aSectionWithNothingInItIsHidden() = runComposeUiTest {
-        show(LowerContent(testSections.copy(characters = SectionStart(emptyList()), relations = SectionStart(emptyList()))))
+        show(
+            LowerContent(
+                testSections.copy(characters = SectionStart(emptyList()), relations = SectionStart(emptyList())),
+            ),
+        )
 
         onNodeWithText("Staff").assertExists()
         onNodeWithText("Characters").assertDoesNotExist()

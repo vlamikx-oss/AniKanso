@@ -34,16 +34,17 @@ import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 fun LoadingGrid(
     contentPadding: PaddingValues,
     minColumnWidth: Dp,
+    modifier: Modifier = Modifier,
     lineGap: Dp = AniKansoTheme.spacing.medium,
     placeholder: @Composable () -> Unit,
 ) {
     val wait by LocalAniListCountdown.current.collectAsState(initial = null)
     if (wait != null) {
-        LoadingMessage()
+        LoadingMessage(modifier)
     } else {
         AdaptiveGrid(
             // A screen reader hears that something is loading, once.
-            modifier = Modifier.fillMaxSize()
+            modifier = modifier.fillMaxSize()
                 .clearAndSetSemantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
             minColumnWidth = minColumnWidth,
             contentPadding = contentPadding,
@@ -56,8 +57,13 @@ fun LoadingGrid(
 
 /** Why a list has nothing to show. It is a list itself, so that it can be pulled down too. */
 @Composable
-fun FailedList(failure: LoadFailure, onRetry: () -> Unit, contentPadding: PaddingValues) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+fun FailedList(
+    failure: LoadFailure,
+    onRetry: () -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding) {
         item { LoadFailureMessage(failure, onRetry, Modifier.fillParentMaxSize()) }
     }
 }

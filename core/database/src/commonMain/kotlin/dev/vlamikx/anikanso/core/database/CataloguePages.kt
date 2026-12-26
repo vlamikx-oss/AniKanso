@@ -21,9 +21,8 @@ import kotlinx.coroutines.flow.transformLatest
 fun <T : Any> CatalogueList.pages(
     onRefreshed: (failure: Throwable?) -> Unit,
     source: () -> PagingSource<Int, T>,
-): Flow<PagingData<T>> =
-    Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
-        .flow
+): Flow<PagingData<T>> = Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
+    .flow
 
 /**
  * The [pages] of the list with or without adult media, whichever [showAdult] says. A screen keeps the items it has until
@@ -35,10 +34,10 @@ fun <T : Any> pagesByAdult(
     pages: (showAdult: Boolean) -> Flow<PagingData<T>>,
 ): Flow<PagingData<T>> = flow {
     var hadAdult = false
-    val lists = showAdult.transformLatest { showAdult ->
-        if (hadAdult && !showAdult) emit(PagingData.empty(StillLoading))
-        hadAdult = showAdult
-        emitAll(pages(showAdult))
+    val lists = showAdult.transformLatest { hasAdult ->
+        if (hadAdult && !hasAdult) emit(PagingData.empty(StillLoading))
+        hadAdult = hasAdult
+        emitAll(pages(hasAdult))
     }
     emitAll(lists)
 }

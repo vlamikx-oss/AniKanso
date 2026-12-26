@@ -55,7 +55,10 @@ class MediaSectionsRepositoryTest {
         // Someone with two roles.
         staff = FetchedPage(listOf("Director", "Music").map { FetchedStaff(director, it) }, hasNextPage = false),
         relations = listOf(relation(2, MediaRelation.SEQUEL)),
-        recommendations = FetchedPage(listOf(FetchedRecommendation(card.copy(id = 4), rating = 9)), hasNextPage = false),
+        recommendations = FetchedPage(
+            listOf(FetchedRecommendation(card.copy(id = 4), rating = 9)),
+            hasNextPage = false,
+        ),
     )
     private val shown = MediaSections(
         characters = SectionStart(listOf(MediaCharacter(spoken.card, CharacterRole.MAIN, voiceActor)), hasMore = true),

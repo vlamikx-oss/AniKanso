@@ -153,4 +153,3 @@ private val ListLayout.label: StringResource
         ListLayout.Standard -> Res.string.list_layout_standard
         ListLayout.Compact -> Res.string.list_layout_compact
     }
-

@@ -15,8 +15,8 @@ import dev.vlamikx.anikanso.core.database.edgeToJson
 import dev.vlamikx.anikanso.core.database.pagedListLabel
 import dev.vlamikx.anikanso.core.database.toStoredVoiceActor
 import dev.vlamikx.anikanso.core.model.MediaRelation
-import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections

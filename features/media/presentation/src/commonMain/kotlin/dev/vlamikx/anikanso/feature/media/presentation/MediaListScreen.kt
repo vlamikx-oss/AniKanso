@@ -23,6 +23,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -115,7 +116,10 @@ private fun VoiceActorsLine(language: VoiceActorLanguage, onClick: () -> Unit) {
         Box(Modifier.heightIn(min = MinTouchHeight), contentAlignment = Alignment.CenterStart) {
             Text(
                 text = stringResource(Res.string.voice_actors_speak, stringResource(language.label)),
-                modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium),
+                modifier = Modifier.padding(
+                    horizontal = AniKansoTheme.spacing.medium,
+                    vertical = AniKansoTheme.spacing.small,
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -135,10 +139,10 @@ private fun ListContent(
     val refresh = { if (items.itemCount > 0) onEvent(MediaListEvent.Refresh) else items.refresh() }
     KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
     RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
-        val grid = state.kind.grid(contentPadding)
+        val grid = state.grid(contentPadding)
         Swapping(items.loadState.toContent(items.itemCount), contentKey = { it::class }, Modifier.fillMaxSize()) {
             when (it) {
-                PagedContent.Loading -> LoadingGrid(grid.padding, grid.minColumnWidth, grid.lineGap) {
+                PagedContent.Loading -> LoadingGrid(grid.padding, grid.minColumnWidth, lineGap = grid.lineGap) {
                     ItemPlaceholder(state)
                 }
 
@@ -156,14 +160,20 @@ private fun ListContent(
 private class ListGrid(val minColumnWidth: Dp, val lineGap: Dp, val padding: PaddingValues)
 
 @Composable
-private fun MediaListKind.grid(contentPadding: PaddingValues): ListGrid {
+private fun MediaListState.grid(contentPadding: PaddingValues): ListGrid {
     val margin = AniKansoTheme.spacing.medium
-    val padding = contentPadding + PaddingValues(margin)
-    return when (this) {
+    // The line about the voice actors already keeps its distance.
+    val top = if (hasVoiceActors) 0.dp else margin
+    val padding = contentPadding + PaddingValues(start = margin, top = top, end = margin, bottom = margin)
+    return when (kind) {
         MediaListKind.CHARACTERS, MediaListKind.STAFF ->
             ListGrid(AniKansoTheme.sizes.minColumnWidth, PersonItemGap, padding)
 
-        MediaListKind.RELATIONS, MediaListKind.RECOMMENDATIONS -> ListGrid(PosterColumnWidth, margin, padding)
+        MediaListKind.RELATIONS, MediaListKind.RECOMMENDATIONS -> {
+            // Large text needs wider posters, or their titles are cut off after a word.
+            val width = PosterColumnWidth * LocalDensity.current.fontScale.coerceIn(1f, WIDEST_POSTER)
+            ListGrid(width, margin, padding)
+        }
     }
 }
 
@@ -242,4 +252,7 @@ private fun EmptyList(contentPadding: PaddingValues) {
 }
 
 private val PosterColumnWidth = 112.dp
+
+/** How much wider the columns of posters get at most. A phone then has two of them. */
+private const val WIDEST_POSTER = 1.5f
 private val MinTouchHeight = 48.dp

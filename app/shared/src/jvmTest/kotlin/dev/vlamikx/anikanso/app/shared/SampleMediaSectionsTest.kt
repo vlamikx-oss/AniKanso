@@ -4,11 +4,11 @@
 package dev.vlamikx.anikanso.app.shared
 
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -61,7 +61,7 @@ class SampleMediaSectionsTest {
                 // The database works on real threads, which the test's clock doesn't wait for.
                 while (items.last().position < 50) {
                     scrollToEnd()
-                    withContext(Dispatchers.IO) { delay(10.milliseconds) }
+                    withContext(DefaultDispatcherProvider.default) { delay(10.milliseconds) }
                 }
             }
         }

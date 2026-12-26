@@ -82,7 +82,9 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
 
     private suspend inline fun <reified T : Any> answerList(call: Call): Result<T> {
         recorded += call
-        return checkNotNull(pageAnswers.removeFirstOrNull()) { "No answer is queued for $call." }.await().map { it as T }
+        return checkNotNull(pageAnswers.removeFirstOrNull()) {
+            "No answer is queued for $call."
+        }.await().map { it as T }
     }
 
     /** One call: which method, with what, and when by the test clock. */
