@@ -75,10 +75,12 @@ internal fun ChartScreen(
                 refreshing = state.refreshing,
                 margin = PaddingValues(AniKansoTheme.spacing.medium),
                 ranked = state.chart.length != null,
+                library = state.library,
             ),
             actions = ChartActions(
                 onRefresh = { onEvent(ChartEvent.Refresh) },
                 onOpenMedia = { onEvent(ChartEvent.MediaClicked(it)) },
+                onMenu = onEvent,
             ),
             contentPadding = contentPadding,
             // No Chart is ever empty, so AniList's answer was broken.
@@ -87,18 +89,26 @@ internal fun ChartScreen(
     }
 }
 
-/** How a grid of titles shows. The [margin] is around them, inside the window's insets. [ranked] ones are numbered. */
+/**
+ * How a grid of titles shows. The [margin] is around them, inside the window's insets. [ranked] ones are numbered.
+ * [library] is null for a Guest.
+ */
 @Immutable
 internal class ChartGrid(
     val look: ChartLook?,
     val refreshing: Boolean,
     val margin: PaddingValues,
     val ranked: Boolean = false,
+    val library: ViewerLibrary? = null,
 )
 
-/** What a grid of titles can do: fetch them again, and open the title with an id. */
+/** What a grid of titles can do: fetch them again, open the title with an id, and what is picked in the menu of one. */
 @Immutable
-internal class ChartActions(val onRefresh: () -> Unit, val onOpenMedia: (Int) -> Unit)
+internal class ChartActions(
+    val onRefresh: () -> Unit,
+    val onOpenMedia: (Int) -> Unit,
+    val onMenu: (MediaMenuEvent) -> Unit,
+)
 
 /**
  * The titles of a Chart, or why there are none, for which [whenEmpty] is there when AniList has none. Pulling down or
@@ -135,6 +145,9 @@ internal fun ChartContent(
                     layout = look.layout,
                     modifier = Modifier.testTag(TestTags.CHART_TITLE),
                     rank = title.rank.takeIf { grid.ranked },
+                    status = grid.library?.statuses?.get(title.media.id),
+                    contextMenu = mediaMenu(title.media, look.titleLanguage, grid.library, actions.onMenu),
+                    longPress = editEntry(title.media, grid.library, actions.onMenu),
                     onClick = { actions.onOpenMedia(title.media.id) },
                 )
             }
@@ -223,19 +236,20 @@ internal fun ChartLoadMoreFailedPreview() {
 }
 
 @Composable
-private fun ChartPreview(
+internal fun ChartPreview(
     chart: Chart,
     layout: ListLayout,
     titles: Int = PreviewMedia.size,
     refresh: LoadState = Idle,
     append: LoadState = Idle,
+    library: ViewerLibrary? = null,
 ) {
     val items = PreviewMedia.take(titles).mapIndexed { index, media -> RankedTitle(rank = index + 1, media) }
     val loadStates = LoadStates(refresh, prepend = Idle, append)
     AniKansoPreview {
         ChartScreen(
             titles = flowOf(PagingData.from(items, loadStates)).collectAsLazyPagingItems(),
-            state = ChartState(chart, ChartLook(layout, TitleLanguage.ROMAJI)),
+            state = ChartState(chart, ChartLook(layout, TitleLanguage.ROMAJI), library = library),
             onEvent = {},
         )
     }

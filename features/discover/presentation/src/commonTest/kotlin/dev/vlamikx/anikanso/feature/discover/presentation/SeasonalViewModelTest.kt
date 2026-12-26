@@ -215,6 +215,7 @@ class SeasonalViewModelTest {
         settings,
         testClock(Instant.parse("2026-12-31T18:00:00Z")),
         TestTimeZoneProvider,
+        libraryOf(repository),
     )
 
     private companion object {

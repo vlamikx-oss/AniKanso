@@ -43,6 +43,7 @@ internal class SeasonalViewModel(
     settings: DeviceSettings,
     clock: Clock,
     timeZone: TimeZoneProvider,
+    private val library: DiscoverLibrary,
 ) : ContractViewModel<SeasonalState, SeasonalEvent, SeasonalSideEffect>(
     // What is announced for next year is there already.
     stateOf(start, newestYear = currentSeason(clock, timeZone).year + 1),
@@ -60,6 +61,7 @@ internal class SeasonalViewModel(
         .cachedIn(viewModelScope)
 
     init {
+        viewModelScope.launch { library.shown.collect { updateState { copy(library = it) } } }
         viewModelScope.launch {
             combine(settings.listLayout, repository.titleLanguage, ::ChartLook)
                 .collect { look -> updateState { copy(look = look) } }
@@ -68,6 +70,10 @@ internal class SeasonalViewModel(
 
     override fun processEvent(event: SeasonalEvent) {
         when (event) {
+            is MediaMenuEvent.EditEntryClicked -> emitSideEffect(OpenEditEntry(event.mediaId))
+
+            is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
+
             is SeasonalEvent.MediaClicked -> emitSideEffect(SeasonalSideEffect.OpenMedia(event.mediaId))
 
             SeasonalEvent.PreviousClicked -> step { previous }

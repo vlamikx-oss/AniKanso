@@ -29,6 +29,9 @@ interface DiscoverRepository {
     /** The language to show the names of characters and staff in: the Viewer's, or a Guest's. */
     val staffNameLanguage: Flow<StaffNameLanguage>
 
+    /** The Viewer's Library. A Guest has nothing in it. */
+    val libraryStatuses: Flow<LibraryStatuses>
+
     /**
      * The titles of [row], in order. What is stored shows at once, and a collection fetches the first page of the list
      * behind the row when nothing is, when it is old, or with [refresh], for someone who asked for it. Collect again to

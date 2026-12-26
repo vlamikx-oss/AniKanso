@@ -36,6 +36,7 @@ import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaTagCollectionQuer
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
 import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonFormats
 import kotlinx.coroutines.test.runTest
@@ -210,6 +211,8 @@ class ApolloDiscoverRemoteDataSourceTest {
             SearchFilters(country = Country.SOUTH_KOREA) to all.copy(country = Optional.present("KR")),
             SearchFilters(country = Country.CHINA) to all.copy(country = Optional.present("CN")),
             SearchFilters(country = Country.TAIWAN) to all.copy(country = Optional.present("TW")),
+            SearchFilters(library = LibraryFilter.ONLY) to all.copy(onList = Optional.present(true)),
+            SearchFilters(library = LibraryFilter.HIDE) to all.copy(onList = Optional.present(false)),
         )
 
         for ((filter, query) in filters) {

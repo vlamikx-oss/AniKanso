@@ -19,9 +19,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -35,9 +37,11 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -73,6 +77,18 @@ class ChartScreenTest {
         onNodeWithText("Popular manhwa").assertIsDisplayed()
         onNodeWithText("Title 1").assertIsDisplayed()
         onNodeWithText("#1").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTitleShowsItsStatusAndHasTheMenu() = runPagedUiTest {
+        val library = ViewerLibrary(persistentMapOf(1 to MediaListStatus.DROPPED))
+        show(ChartState(Chart.POPULAR_ANIME, look, library = library))
+        events.clear()
+
+        onNode(hasText("Title 1") and hasText("Dropped")).performMouseInput { rightClick() }
+        onNodeWithText("Edit entry").performClick()
+
+        assertEquals(listOf<ChartEvent>(MediaMenuEvent.EditEntryClicked(mediaId = 1)), events)
     }
 
     /** AniList can move a title to the next page between two requests. As the key of both, it would crash the list. */

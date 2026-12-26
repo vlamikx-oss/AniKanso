@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.discover.data
 
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CATALOGUE_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
@@ -13,12 +14,15 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.first
 
 /** Answers from the invented catalogue of the Offline sample, at once and always (ADR-0070). No test uses it. */
 @Inject
-internal class SampleDiscoverRemoteDataSource(private val sample: SampleData) : DiscoverRemoteDataSource {
+internal class SampleDiscoverRemoteDataSource(private val sample: SampleData, private val database: AppDatabase) :
+    DiscoverRemoteDataSource {
 
     override suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
         val ofType = sample.media.filter { it.card.type == chart.type }
@@ -42,11 +46,14 @@ internal class SampleDiscoverRemoteDataSource(private val sample: SampleData) : 
         showAdult: Boolean,
         lane: Lane,
     ): Result<CataloguePage> {
+        // The sample's AniList accepts every edit at once, so its Library is the device's.
+        val library = database.libraryDao().statuses().first().map { it.mediaId }.toSet()
         val found = sample.media.filter { media ->
             val title = media.card.title
             media.card.type == search.type &&
                 listOf(title.romaji, title.english, title.native).match(search.query) &&
-                search.filters.match(media)
+                search.filters.match(media) &&
+                search.filters.matchLibrary(media.card.id in library)
         }
         return Result.success(found.sortedWith(search.order.comparator()).page(page, showAdult))
     }
@@ -82,6 +89,12 @@ private fun SearchFilters.match(media: SampleMedia): Boolean {
         card.genres.none { it in excludedGenres } &&
         media.tags.none { it in excludedTags } &&
         (country == null || media.country == country?.code)
+}
+
+private fun SearchFilters.matchLibrary(isInLibrary: Boolean): Boolean = when (library) {
+    LibraryFilter.ONLY -> isInLibrary
+    LibraryFilter.HIDE -> !isInLibrary
+    null -> true
 }
 
 private fun SearchFilters.matchYear(year: Int?): Boolean =

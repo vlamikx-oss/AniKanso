@@ -46,6 +46,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.resources.generated.resources.edit_entry
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
@@ -62,7 +63,6 @@ import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.browse_discover
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.clear_search
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.edit_entry
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_anime
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_manga
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.empty_tab
@@ -280,7 +280,7 @@ private fun Rows(
     contentPadding: PaddingValues,
     count: String? = null,
 ) {
-    val editLabel = stringResource(Res.string.edit_entry)
+    val editLabel = stringResource(SharedRes.string.edit_entry)
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
         state = rememberLazyGridState(),

@@ -19,11 +19,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -88,6 +91,18 @@ class EditEntryScreenTest {
         for (word in listOf("Reading", "Rereading", "Planning", "Completed", "Paused", "Dropped")) {
             onNodeWithText(word).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun planningIsSuggestedAndEnterPicksIt() = runComposeUiTest {
+        show(watching.copy(status = null))
+        val suggested = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Suggested")
+        onNode(suggested).assert(hasText("Planning")).assertIsFocused()
+        onNode(suggested).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        assertEquals(emptyList(), events)
+
+        press(listOf(Key.Enter))
+        assertEquals(listOf<EditEntryEvent>(EditEntryEvent.AddPicked(MediaListStatus.PLANNING)), events)
     }
 
     @Test

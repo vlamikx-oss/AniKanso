@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
@@ -96,6 +97,7 @@ class SmokeTestTest {
         override val showAdult: Flow<Boolean> = emptyFlow()
         override val titleLanguage: Flow<TitleLanguage> = emptyFlow()
         override val staffNameLanguage: Flow<StaffNameLanguage> = emptyFlow()
+        override val libraryStatuses: Flow<LibraryStatuses> = emptyFlow()
 
         override suspend fun setShownType(type: MediaType) = Result.success(Unit)
 
