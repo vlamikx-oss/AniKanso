@@ -53,6 +53,28 @@ class CheckLicencesTest {
     }
 
     @Test
+    fun `names a library whose licence asks for a notice that is missing`() {
+        val libraries = shippedLibraries(
+            definitions(library("a:one", "BSD"), library("a:two", "BSD"), library("a:three", "MIT")),
+        )
+
+        val violation = noticeViolations(libraries, mapOf("a:one" to "Copyright (c) 2026 One"), TEXTS).single()
+
+        assertContains(
+            violation,
+            "[AF-BUILD-03] the library a:two has no copyright notice, which its licence asks for, at " +
+                "app/shared/aboutlibraries/notices.json. Fix: copy the notice",
+        )
+    }
+
+    @Test
+    fun `a library that states no notice passes once that is written down`() {
+        val libraries = shippedLibraries(definitions(library("a:one", "BSD")))
+
+        assertEquals(emptyList(), noticeViolations(libraries, mapOf("a:one" to null), TEXTS))
+    }
+
+    @Test
     fun `names a library without a licence`() {
         val violation = violations(definitions(library("a:one"))).single()
 
@@ -72,6 +94,7 @@ class CheckLicencesTest {
           "licenses": {
             "Apache-2.0": { "content": "A text", "hash": "Apache-2.0", "name": "Apache License 2.0" },
             "EPL-2.0": { "hash": "EPL-2.0", "url": "https://example.org/epl", "name": "Eclipse Public License 2.0" },
+            "BSD": { "content": "Copyright (c) <year> <owner>. \\n\\nThe terms", "hash": "BSD", "name": "BSD License" },
             "MIT": { "content": "A text", "hash": "MIT", "name": "MIT License" },
             "blank": { "content": " ", "hash": "blank", "name": "Blank" }
           }
