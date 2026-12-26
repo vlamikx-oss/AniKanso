@@ -29,10 +29,8 @@ internal actual val WholeWindow = DialogProperties(usePlatformDefaultWidth = fal
  * Opens Android's share sheet with a copy of the picture. The app that is picked may read that one file, through the
  * provider that the app's manifest declares.
  */
-private class SharedPictures(
-    private val context: Context,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
-) : PictureShare {
+private class SharedPictures(private val context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) :
+    PictureShare {
     override val copies = false
 
     override suspend fun share(picture: ByteArray, fileName: String): Boolean {

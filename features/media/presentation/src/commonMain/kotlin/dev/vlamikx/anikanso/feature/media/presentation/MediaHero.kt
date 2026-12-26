@@ -156,7 +156,11 @@ private fun TitleAndFacts(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall, Alignment.Bottom),
     ) {
-        Title(page, Modifier.onBottom { bar.titleBottom = it }, onClick = { onEvent(MediaEvent.OpenOnAniListClicked) })
+        Title(
+            page = page,
+            onClick = { onEvent(MediaEvent.OpenOnAniListClicked) },
+            modifier = Modifier.onBottom { bar.titleBottom = it },
+        )
         val facts = page.media.facts(duration = (page.top as? TopContent.Loaded)?.top?.duration)
         if (facts.isNotEmpty()) {
             Text(
