@@ -102,6 +102,7 @@ private fun CharactersCard(sections: MediaSections?, showsPlaceholders: Boolean)
         items = characters,
         showsPlaceholders = showsPlaceholders,
         placeholder = { PersonPosterPlaceholder(hasVoiceActors = true) },
+        modifier = Modifier.testTag(TestTags.CHARACTERS),
     ) { item ->
         PersonPoster(
             person = item.character,
@@ -145,10 +146,11 @@ private fun <T> RowCard(
     items: List<T>?,
     showsPlaceholders: Boolean,
     placeholder: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     item: @Composable (T) -> Unit,
 ) {
     if ((items == null && !showsPlaceholders) || items?.isEmpty() == true) return
-    SectionCard(title = stringResource(title)) {
+    SectionCard(title = stringResource(title), modifier = modifier) {
         val margin = AniKansoTheme.spacing.medium
         LazyRow(
             modifier = Modifier.toCardEdges(margin).then(

@@ -87,12 +87,14 @@ appId: dev.vlamikx.anikanso
       id: media-screen
     timeout: 90000
 - scrollUntilVisible:
-    element: Characters
+    element:
+      id: media-characters
     centerElement: true
     timeout: 90000
 - extendedWaitUntil:
     visible:
       id: media-character
-      text: .*Spike Spiegel.*
+      containsDescendants:
+        - text: Spike Spiegel
     timeout: 90000
 - takeScreenshot: media-characters
