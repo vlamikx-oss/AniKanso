@@ -39,7 +39,7 @@ The app now talks to AniList, so this section replaces two parts above:
 - **Selectors and timing.**
   - The flow navigates by Compose test tags exposed as resource ids: `testTagsAsResourceId` at the Android root, and
     Maestro's `id:`.
-  - It asserts AniList's data, never UI strings, so it holds in any device language.
+  - It asserts data, AniList's or a library's name, never UI strings, so it holds in any device language.
   - It takes a screenshot at each step.
   - A run makes about 10–12 requests.
   - Each wait lasts 90 s, longer than a 429's lockout, which the throttle rides out.

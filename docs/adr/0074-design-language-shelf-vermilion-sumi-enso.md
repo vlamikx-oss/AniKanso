@@ -158,3 +158,9 @@ These rules settle what the Decision left open.
 - **Seven accents.** Red `#E53935` is gone from the Colour setting: beside vermilion `#D9381E`, its swatch and its
   scheme looked the same. Vermilion stays, as it is the app's own colour. The accents are orange, yellow, green, teal,
   blue, purple and pink, with the seeds the Decision gives them.
+
+## Amendment (2026-12-26): a long-press on a Library row edits its entry
+A Library row's menu has one item, "Edit entry", so a menu on a long-press was a needless second tap. A long-press now
+opens the edit sheet at once. It still shows the tooltip on a hinted value or an icon button. A right-click, Shift+F10
+and the Menu key open the menu as before, and a screen reader gets "Edit entry" both ways. Other rows and cards keep
+their menu on a long-press, unless they say what it does.

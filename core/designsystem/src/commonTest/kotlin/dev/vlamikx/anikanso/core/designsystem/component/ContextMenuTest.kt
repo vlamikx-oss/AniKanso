@@ -4,16 +4,21 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -79,6 +84,23 @@ class ContextMenuTest {
     }
 
     @Test
+    fun aLongPressOpensTheMenuUnlessTheRowHasSomethingElseForIt() = runComposeUiTest {
+        val picked = mutableListOf<String>()
+        var longPress by mutableStateOf<ContextMenuItem?>(ContextMenuItem("Copy") { picked += "Copy" })
+        setContent { RowWithMenu(onPick = {}, onClick = { picked += "the row" }, longPress = longPress) }
+
+        onNodeWithText("Row").performTouchInput { longClick() }
+        onNodeWithText("Copy").assertDoesNotExist()
+        assertEquals(listOf("Copy"), picked)
+
+        longPress = null
+        waitForIdle()
+        onNodeWithText("Row").performTouchInput { longClick() }
+        onNodeWithText("Copy").assertExists()
+        assertEquals(listOf("Copy"), picked)
+    }
+
+    @Test
     fun aScreenReaderGetsEachItemAsAnAction() = runComposeUiTest {
         val picked = mutableListOf<String>()
         setContent { RowWithMenu(onPick = { picked += it }) }
@@ -91,7 +113,7 @@ class ContextMenuTest {
 }
 
 @androidx.compose.runtime.Composable
-private fun RowWithMenu(onPick: (String) -> Unit, onClick: () -> Unit = {}) {
+private fun RowWithMenu(onPick: (String) -> Unit, onClick: () -> Unit = {}, longPress: ContextMenuItem? = null) {
     AniKansoTheme(colorSource = ColorSource.Vermilion) {
         ClickableSurface(
             onClick = onClick,
@@ -99,6 +121,7 @@ private fun RowWithMenu(onPick: (String) -> Unit, onClick: () -> Unit = {}) {
                 ContextMenuItem("Copy") { onPick("Copy") },
                 ContextMenuItem("Share") { onPick("Share") },
             ),
+            longPress = longPress,
         ) {
             Text("Row")
         }

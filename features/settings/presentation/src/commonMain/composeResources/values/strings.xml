@@ -88,7 +88,13 @@
     <string name="about_source_code">Source code</string>
     <string name="about_privacy_policy">Privacy policy</string>
     <string name="about_report_problem">Report a problem</string>
+    <!-- Opens a list of AniKanso and the libraries in it. The line says which licence AniKanso has: keep its ID. -->
+    <string name="about_licences">Licences</string>
+    <string name="about_licences_line">AniKanso is GPL-3.0-or-later</string>
     <!-- Whose data the app shows. AniList and AnimeThemes.moe are names. -->
     <string name="about_anilist">Data from AniList. AniKanso isn’t affiliated with AniList.</string>
     <string name="about_animethemes">Theme songs from AnimeThemes.moe</string>
+    <!-- That list. A tap on a library opens the text of its licence, which this button closes. -->
+    <string name="licences_title">Licences</string>
+    <string name="licences_close">Close</string>
 </resources>
