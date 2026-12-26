@@ -7,9 +7,13 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.StoredLink
 import dev.vlamikx.anikanso.core.database.StoredStudio
 import dev.vlamikx.anikanso.core.database.StoredTag
+import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaSource
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 
 /**
  * What the media Feature asks AniList for. [ApolloMediaRemoteDataSource] asks it,
@@ -22,6 +26,12 @@ internal interface MediaRemoteDataSource {
 
     /** The top of the page of the media [mediaId], adult or not. A failure is an `AppError`. */
     suspend fun top(mediaId: Int, lane: Lane = Lane.Now): Result<FetchedTop>
+
+    /**
+     * What the page of the media [mediaId] shows further down, with voice actors who speak [voiceActors]. A failure is an
+     * `AppError`.
+     */
+    suspend fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, lane: Lane = Lane.Now): Result<FetchedSections>
 }
 
 /** The top of a media's page: its [card], and the rest that `media_detail` keeps. Null is what AniList doesn't know. */
@@ -52,3 +62,20 @@ internal data class FetchedDate(val year: Int? = null, val month: Int? = null, v
 
 /** The trailer [id] on [site], such as "youtube". */
 internal data class FetchedTrailer(val id: String, val site: String, val thumbnail: String?)
+
+/** The first page of a media's characters and staff, in AniList's order, and all of its relations, in no order. */
+internal data class FetchedSections(
+    val characters: FetchedPage<FetchedCharacter>,
+    val staff: FetchedPage<FetchedStaff>,
+    val relations: List<FetchedRelation>,
+)
+
+internal data class FetchedPage<T>(val items: List<T>, val hasNextPage: Boolean)
+
+/** A character, and one of the voice actors who speak them in the language asked for. */
+internal data class FetchedCharacter(val card: PersonCard, val role: CharacterRole?, val voiceActor: PersonCard?)
+
+/** Someone who worked on a media, and as what. Someone with two roles is there twice. */
+internal data class FetchedStaff(val card: PersonCard, val role: String?)
+
+internal data class FetchedRelation(val card: MediaCard, val relation: MediaRelation, val startDate: FetchedDate)

@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.MediaSeason
@@ -10,6 +11,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZone
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
@@ -19,9 +21,13 @@ import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
+import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -33,7 +39,11 @@ import kotlin.time.Duration.Companion.minutes
 class MediaViewModelTest {
 
     private val session = FakeSession()
+    private val settings = FakeDeviceSettings()
     private val repository = FakeMediaRepository()
+
+    /** Collects the state while the page of [openedWith] is on screen. */
+    private var screen: Job? = null
 
     private val shown = MediaPage.Shown(testMedia, TitleLanguage.ENGLISH, testTop)
     private val fresh = Cached.Content(shown, refreshing = false)
@@ -111,7 +121,8 @@ class MediaViewModelTest {
 
     @Test
     fun aRefreshShowsUntilTheNewPageIsThere() = runViewModelTest {
-        val viewModel = openedWith(fresh)
+        val viewModel = near(sections)
+        val page = page.copy(lower = LowerContent(testSections))
 
         viewModel.test {
             assertEquals(page, awaitState())
@@ -144,7 +155,7 @@ class MediaViewModelTest {
             AppError.NotFound() to MediaSideEffect.GoneFromAniList,
         )
         for ((failure, sideEffect) in sideEffects) {
-            val viewModel = openedWith(fresh)
+            val viewModel = near(sections)
             viewModel.onEvent(MediaEvent.Refresh)
             repository.page.emit(fresh.copy(refreshing = true))
             runCurrent()
@@ -152,7 +163,7 @@ class MediaViewModelTest {
             repository.page.emit(fresh.copy(failure = failure))
 
             assertEquals(sideEffect, viewModel.sideEffects.first())
-            assertEquals(page, viewModel.state.value)
+            assertEquals(page.copy(lower = LowerContent(testSections)), viewModel.state.value)
         }
     }
 
@@ -226,6 +237,7 @@ class MediaViewModelTest {
             MediaEvent.TagClicked("Food") to MediaSideEffect.OpenTag(MediaType.ANIME, "Food"),
             MediaEvent.SeasonClicked to MediaSideEffect.OpenSeason(Season(MediaSeason.WINTER, 2026)),
             MediaEvent.LinkClicked("https://example.com/") to MediaSideEffect.OpenPage("https://example.com/"),
+            MediaEvent.RelationClicked(8) to MediaSideEffect.OpenMedia(8),
         )
         for ((event, sideEffect) in sideEffects) {
             viewModel.onEvent(event)
@@ -273,11 +285,174 @@ class MediaViewModelTest {
         }
     }
 
+    private val sections = Cached.Content(testSections, refreshing = false)
+
+    @Test
+    fun nothingAsksForTheLowerSectionsUntilSomeoneIsNearThemAndThenOnce() = runViewModelTest {
+        val viewModel = openedWith(fresh)
+        assertEquals(emptyList(), repository.sectionLoads)
+        assertEquals(true, viewModel.shownPage().lower.isLoading)
+
+        viewModel.onEvent(MediaEvent.LowerSectionsNear)
+        repository.sections.emit(sections)
+        viewModel.onEvent(MediaEvent.LowerSectionsNear)
+        runCurrent()
+
+        assertEquals(page.copy(lower = LowerContent(testSections)), viewModel.state.value)
+        assertEquals(listOf(VoiceActorLanguage.JAPANESE to false), repository.sectionLoads)
+        // They stay when the page changes.
+        repository.page.emit(fresh.copy(refreshing = true))
+        runCurrent()
+        assertEquals(LowerContent(testSections), viewModel.shownPage().lower)
+    }
+
+    @Test
+    fun anotherVoiceActorLanguageLoadsThemAnewWhileThePageShows() = runViewModelTest {
+        val viewModel = near(sections)
+
+        settings.voiceActorLanguage.value = VoiceActorLanguage.KOREAN
+        repository.sections.emit(sections.copy(testSections.copy(characters = null), refreshing = true))
+        runCurrent()
+
+        assertEquals(
+            listOf(VoiceActorLanguage.JAPANESE to false, VoiceActorLanguage.KOREAN to false),
+            repository.sectionLoads,
+        )
+        assertEquals(LowerContent(testSections.copy(characters = null)), viewModel.shownPage().lower)
+        assertEquals(true, viewModel.shownPage().lower.isLoading)
+    }
+
+    @Test
+    fun aPageThatIsCoveredFollowsTheLanguageOnceItIsBack() = runViewModelTest {
+        val viewModel = near(sections)
+
+        screen?.cancel()
+        runCurrent()
+        settings.voiceActorLanguage.value = VoiceActorLanguage.KOREAN
+        runCurrent()
+        assertEquals(1, repository.sectionLoads.size)
+
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+        assertEquals(VoiceActorLanguage.KOREAN to false, repository.sectionLoads.last())
+        assertEquals(2, repository.sectionLoads.size)
+    }
+
+    @Test
+    fun aLanguagePickedAfterARefreshIsNotOneMore() = runViewModelTest {
+        val viewModel = near(sections)
+        viewModel.onEvent(MediaEvent.Refresh)
+        runCurrent()
+
+        settings.voiceActorLanguage.value = VoiceActorLanguage.KOREAN
+        runCurrent()
+
+        assertEquals(VoiceActorLanguage.KOREAN to false, repository.sectionLoads.last())
+    }
+
+    @Test
+    fun theLowerSectionsSayWhyTheyAreMissingAndRetry() = runViewModelTest {
+        val viewModel = near(Cached.Failed(AppError.Network()))
+        assertEquals(LowerContent(failure = LoadFailure.Offline), viewModel.shownPage().lower)
+
+        viewModel.onEvent(MediaEvent.LowerSectionsRetry)
+        repository.sections.emit(Cached.Loading)
+        runCurrent()
+        // The request is running.
+        viewModel.onEvent(MediaEvent.LowerSectionsRetry)
+        runCurrent()
+
+        assertEquals(LowerContent(), viewModel.shownPage().lower)
+        assertEquals(List(2) { VoiceActorLanguage.JAPANESE to false }, repository.sectionLoads)
+    }
+
+    @Test
+    fun aFailureKeepsTheSectionsThatAreStored() = runViewModelTest {
+        val some = testSections.copy(characters = null)
+        val viewModel = near(Cached.Content(some, refreshing = false, failure = AppError.NotAnswering()))
+        assertEquals(LowerContent(some, LoadFailure.NotAnswering), viewModel.shownPage().lower)
+
+        repository.sections.emit(sections.copy(failure = AppError.NotAnswering()))
+        runCurrent()
+        assertEquals(LowerContent(testSections), viewModel.shownPage().lower)
+    }
+
+    @Test
+    fun aRefreshAsksForBothAndEndsWithTheLaterOne() = runViewModelTest {
+        val viewModel = openedWith(fresh)
+        viewModel.onEvent(MediaEvent.Refresh)
+        repository.sections.emit(sections.copy(refreshing = true))
+        repository.page.emit(fresh)
+        runCurrent()
+        assertEquals(listOf(testMedia.id to false, testMedia.id to true), repository.loads)
+        assertEquals(listOf(VoiceActorLanguage.JAPANESE to true), repository.sectionLoads)
+        assertEquals(true, viewModel.shownPage().refreshing)
+
+        repository.sections.emit(sections)
+        runCurrent()
+        assertEquals(false, viewModel.shownPage().refreshing)
+    }
+
+    @Test
+    fun aRefreshThatFailsTwiceSaysSoOnce() = runViewModelTest {
+        val viewModel = near(sections)
+
+        viewModel.sideEffects.test {
+            viewModel.onEvent(MediaEvent.Refresh)
+            repository.page.emit(fresh.copy(failure = AppError.Network()))
+            repository.sections.emit(sections.copy(failure = AppError.NotAnswering()))
+
+            assertEquals(MediaSideEffect.RefreshFailed(LoadFailure.Offline), awaitItem())
+            runCurrent()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun aRefreshOfWhichTheSecondHalfFailsSaysSo() = runViewModelTest {
+        val viewModel = near(sections)
+
+        viewModel.onEvent(MediaEvent.Refresh)
+        repository.page.emit(fresh)
+        repository.sections.emit(sections.copy(failure = AppError.NotAnswering()))
+
+        assertEquals(MediaSideEffect.RefreshFailed(LoadFailure.NotAnswering), viewModel.sideEffects.first())
+    }
+
+    @Test
+    fun aTitleThatIsHiddenKeepsNothingFresh() = runViewModelTest {
+        val viewModel = near(sections)
+
+        repository.page.emit(Cached.Content(MediaPage.Hidden, refreshing = false))
+        runCurrent()
+        assertEquals(0, repository.sections.subscriptionCount.value)
+
+        repository.page.emit(fresh)
+        viewModel.onEvent(MediaEvent.LowerSectionsNear)
+        runCurrent()
+        assertEquals(2, repository.sectionLoads.size)
+    }
+
+    /** The page once someone is near the lower sections, of which the device has [stored]. */
+    private suspend fun TestScope.near(stored: Cached<MediaSections>): MediaViewModel {
+        val viewModel = openedWith(fresh)
+        repository.sections.emit(stored)
+        viewModel.onEvent(MediaEvent.LowerSectionsNear)
+        runCurrent()
+        return viewModel
+    }
+
+    private fun MediaViewModel.shownPage() = state.value as MediaState.Page
+
     private fun TestScope.viewModel() =
-        MediaViewModel(testMedia.id, repository, session, testClock(), TestTimeZoneProvider)
+        MediaViewModel(testMedia.id, repository, session, settings, testClock(), TestTimeZoneProvider)
 
     private suspend fun TestScope.openedWith(page: Cached<MediaPage>): MediaViewModel {
         repository.page.emit(page)
-        return viewModel().also { runCurrent() }
+        return viewModel().also {
+            // As the screen does.
+            screen = backgroundScope.launch { it.state.collect {} }
+            runCurrent()
+        }
     }
 }

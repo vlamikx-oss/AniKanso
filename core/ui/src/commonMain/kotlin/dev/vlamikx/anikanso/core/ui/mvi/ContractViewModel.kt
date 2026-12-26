@@ -10,6 +10,8 @@ import kotlinx.coroutines.channels.onFailure
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.updateAndGet
 
@@ -26,6 +28,9 @@ abstract class ContractViewModel<State : Any, Event : Any, SideEffect : Any>(ini
         field = MutableStateFlow(initialState)
 
     protected val currentState: State get() = state.value
+
+    /** Whether the UI is showing the state. A screen that another one covers keeps its ViewModel, but doesn't show it. */
+    protected val isShown: Flow<Boolean> = state.subscriptionCount.map { it > 0 }.distinctUntilChanged()
 
     // A buffered channel keeps a side effect that is sent while the UI isn't collecting (rotation, fold, resize) and
     // delivers it once. `receiveAsFlow()` hands each one to a single collector, so a ViewModel has exactly one.

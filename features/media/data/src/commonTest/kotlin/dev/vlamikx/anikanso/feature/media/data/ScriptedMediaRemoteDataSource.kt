@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.media.data
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -17,6 +18,7 @@ import kotlin.time.Instant
 internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRemoteDataSource {
 
     private val topAnswers = ArrayDeque<CompletableDeferred<Result<FetchedTop>>>()
+    private val sectionsAnswers = ArrayDeque<CompletableDeferred<Result<FetchedSections>>>()
     private val recorded = mutableListOf<Call>()
 
     /** Every call so far, the oldest first. */
@@ -31,14 +33,31 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
     fun enqueueLateTop(): CompletableDeferred<Result<FetchedTop>> =
         CompletableDeferred<Result<FetchedTop>>().also { topAnswers += it }
 
+    /** Queues [answer] for the next call of [sections] that has none yet. */
+    fun enqueueSections(answer: Result<FetchedSections>) {
+        enqueueLateSections().complete(answer)
+    }
+
+    fun enqueueLateSections(): CompletableDeferred<Result<FetchedSections>> =
+        CompletableDeferred<Result<FetchedSections>>().also { sectionsAnswers += it }
+
     override suspend fun top(mediaId: Int, lane: Lane): Result<FetchedTop> {
         recorded += Call.Top(mediaId, lane, clock.now())
         return checkNotNull(topAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }.await()
     }
 
+    override suspend fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, lane: Lane): Result<FetchedSections> {
+        recorded += Call.Sections(mediaId, voiceActors, lane, clock.now())
+        return checkNotNull(sectionsAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+            .await()
+    }
+
     /** One call: which method, with what, and when by the test clock. */
     sealed interface Call {
         data class Top(val mediaId: Int, val lane: Lane, val at: Instant) : Call
+
+        data class Sections(val mediaId: Int, val voiceActors: VoiceActorLanguage, val lane: Lane, val at: Instant) :
+            Call
     }
 
     companion object {

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Which cards are in each paged list, in order. A list is named by its [pagedListLabel] and written by its
- * [CatalogueList] alone.
+ * [CatalogueList], or by the [CatalogueListStarts] it is one of, alone.
  */
 @Dao
 interface PagedListDao {
@@ -52,6 +52,27 @@ interface PagedListDao {
         """,
     )
     fun firstMedia(label: String, count: Int, showAdult: Boolean): Flow<List<FirstMedia>>
+
+    /**
+     * What is cached of the lists called [labels], each in its order, all from the same moment. A list that isn't cached
+     * has no row, and one without items has one.
+     */
+    @Query(
+        """
+        SELECT remote_keys.label AS label, remote_keys.fetchedAt AS fetchedAt, item.edge AS edge, media.*,
+            person.kind AS person_kind, person.id AS person_id, person.nameFirst AS person_nameFirst,
+            person.nameMiddle AS person_nameMiddle, person.nameLast AS person_nameLast,
+            person.nameFull AS person_nameFull, person.nameNative AS person_nameNative,
+            person.imageMedium AS person_imageMedium, person.imageLarge AS person_imageLarge
+        FROM remote_keys
+        LEFT JOIN paged_list_item AS item ON item.label = remote_keys.label
+        LEFT JOIN media ON item.kind = 'MEDIA' AND media.id = item.id AND (media.isAdult = 0 OR :showAdult)
+        LEFT JOIN person ON person.kind = item.kind AND person.id = item.id
+        WHERE remote_keys.label IN (:labels)
+        ORDER BY remote_keys.label, item.position
+        """,
+    )
+    fun starts(labels: List<String>, showAdult: Boolean): Flow<List<ListStartRow>>
 
     /** Whether a list has anything to show. Adult media don't count unless [showAdult]. */
     @Query(

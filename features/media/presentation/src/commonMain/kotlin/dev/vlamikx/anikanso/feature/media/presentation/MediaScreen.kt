@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,7 @@ private fun DetailsPage(
                         StatStrip(page)
                         Swapping(page.top, contentKey = { it::class }) { top ->
                             when (top) {
-                                is TopContent.Loaded -> Sections(page, top.top, onEvent)
+                                is TopContent.Loaded -> Sections(page, top.top, scroll, onEvent)
 
                                 TopContent.Loading -> LoadingMessage()
 
@@ -106,9 +107,9 @@ private fun DetailsPage(
     }
 }
 
-/** What the request for the top of the page brought, below its numbers. */
+/** What the request for the top of the page brought, below its numbers, and then what the second one does. */
 @Composable
-private fun Sections(page: MediaState.Page, top: MediaTop, onEvent: (MediaEvent) -> Unit) {
+private fun Sections(page: MediaState.Page, top: MediaTop, scroll: ScrollState, onEvent: (MediaEvent) -> Unit) {
     val spacing = AniKansoTheme.spacing
     Column(
         modifier = Modifier.padding(start = spacing.medium, end = spacing.medium, bottom = spacing.medium),
@@ -119,6 +120,7 @@ private fun Sections(page: MediaState.Page, top: MediaTop, onEvent: (MediaEvent)
         TagsCard(top.tags, page.unfolded, onEvent)
         StreamingCard(page.media.type, top.links, onEvent)
         LinksCard(top.links, onEvent)
+        LowerSections(page.lower, page.media.type, scroll, onEvent)
     }
 }
 

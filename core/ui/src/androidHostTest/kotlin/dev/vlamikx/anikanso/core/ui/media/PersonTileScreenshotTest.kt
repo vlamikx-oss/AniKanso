@@ -15,4 +15,10 @@ class PersonTileScreenshotTest : ScreenshotTest() {
     fun personTile() = captureFormFactors("PersonTile", inspectionMode = true) {
         WithTestCover { PersonTilePreview() }
     }
+
+    /** In a row, with what they are to a title. */
+    @Test
+    fun personPoster() = captureFormFactors("PersonPoster", inspectionMode = true) {
+        WithTestCover { PersonPosterPreview() }
+    }
 }

@@ -123,9 +123,9 @@ private fun PersonTileName(text: String, modifier: Modifier = Modifier) {
 }
 
 /** The portrait of this person, as [CoverImage] draws it. */
-private fun PersonCard.portrait(): StoredImage = StoredImage.portrait(image?.medium, image?.large)
+internal fun PersonCard.portrait(): StoredImage = StoredImage.portrait(image?.medium, image?.large)
 
-private val PortraitShape
+internal val PortraitShape
     @Composable @ReadOnlyComposable
     get() = MaterialTheme.shapes.medium
 
@@ -154,7 +154,7 @@ internal fun PersonTilePreview() {
 
 private val PreviewStudio = PersonCard(PersonKind.STUDIO, id = 1, name = PersonName(full = "Studio Paperlantern"))
 
-private val PreviewPeople = listOf(
+internal val PreviewPeople = listOf(
     previewPerson("Minato", "Shiosaki", image = "https://example.com/person.png"),
     previewPerson("Isolde", "Quillfeather-Montgomery of the Northern Lighthouse", image = null),
     previewPerson("Orochi", last = null, image = "https://example.com/person.png"),

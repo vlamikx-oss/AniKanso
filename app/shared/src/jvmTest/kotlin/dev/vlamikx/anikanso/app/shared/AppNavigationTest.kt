@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -41,6 +42,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -339,6 +341,41 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `a page shows who speaks its characters in the language of the Settings, and its relations open`() =
+        runSampleUiTest { graph ->
+            setContent { App(graph) }
+            awaitScreen("home-screen")
+            onNodeWithTag("app-discover").performClick()
+            awaitScreen("discover-screen")
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithTag("discover-chart-card").fetchSemanticsNodes().isNotEmpty()
+            }
+            onAllNodesWithTag("discover-chart-card").onFirst().performClick()
+            awaitScreen("media-screen")
+            awaitText("Characters")
+            waitUntil(timeoutMillis = 10_000) { voices().isNotEmpty() }
+            val japanese = voices()
+
+            openSettings()
+            awaitScreen("settings-screen")
+            onNodeWithText("Voice actor language").performScrollTo().performClick()
+            onNodeWithText("English").performClick()
+            // The page is still open there.
+            onNodeWithTag("app-discover").performClick()
+            awaitScreen("media-screen")
+            waitUntil(timeoutMillis = 10_000) { voices().let { it.isNotEmpty() && it != japanese } }
+            val source = onNodeWithContentDescription("Source, ", substring = true)
+            source.requestFocus()
+            waitForIdle()
+            source.performClick()
+            // The source of an anime is a manga, whose characters nobody speaks.
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithTag("media-character").fetchSemanticsNodes().isNotEmpty() && voices().isEmpty()
+            }
+            onNodeWithContentDescription("Adaptation, ", substring = true).assertExists()
+        }
+
+    @Test
     fun `a message stays over every destination, and its button closes it`() = runSampleUiTest { graph ->
         setContent { App(graph) }
         awaitScreen("home-screen")
@@ -469,7 +506,12 @@ class AppNavigationTest {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun ComposeUiTest.openSettings() = onRoot().performKeyInput {
+    /** The characters of a page with their voice actors. */
+    private fun ComposeUiTest.voices(): List<String> =
+        onAllNodesWithContentDescription("Voiced by", substring = true).fetchSemanticsNodes()
+            .flatMap { it.config[SemanticsProperties.ContentDescription] }
+
+    private fun ComposeUiTest.openSettings() = onAllNodes(isRoot()).onFirst().performKeyInput {
         withKeyDown(Key.CtrlLeft) { pressKey(Key.Comma) }
     }
 

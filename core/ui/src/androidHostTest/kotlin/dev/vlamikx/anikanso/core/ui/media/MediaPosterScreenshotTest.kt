@@ -15,4 +15,9 @@ class MediaPosterScreenshotTest : ScreenshotTest() {
     fun mediaPoster() = captureFormFactors("MediaPoster", inspectionMode = true) {
         WithTestCover { MediaPosterPreview() }
     }
+
+    @Test
+    fun mediaPosterLabel() = captureFormFactors("MediaPoster_Label", inspectionMode = true) {
+        WithTestCover { MediaPosterLabelPreview() }
+    }
 }

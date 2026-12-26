@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -48,6 +49,7 @@ internal sealed interface MediaState {
         /** The time zone that the next episode's date and time are in. */
         val timeZone: TimeZone,
         val unfolded: Unfolded = Unfolded(),
+        val lower: LowerContent = LowerContent(),
     ) : MediaState
 }
 
@@ -83,6 +85,22 @@ internal sealed interface TopContent {
     data class Loaded(val top: MediaTop) : TopContent
 }
 
+/** What the page shows of the characters, the staff and the relations, which are fetched as they come near. */
+@Immutable
+internal data class LowerContent(
+    /** Null while none of them is known. */
+    val sections: MediaSections? = null,
+    /** Why those that aren't known couldn't be fetched. */
+    val failure: LoadFailure? = null,
+) {
+    /** Whether any of them is still to come. */
+    val isLoading: Boolean get() = failure == null && !sections.isComplete
+}
+
+/** Whether all of them were fetched, although some may have nothing in them. */
+internal val MediaSections?.isComplete: Boolean
+    get() = this != null && characters != null && staff != null && relations != null
+
 /** What Media details reports to its ViewModel. */
 internal sealed interface MediaEvent {
 
@@ -91,6 +109,15 @@ internal sealed interface MediaEvent {
 
     /** Try again, after nothing could be loaded. */
     data object Retry : MediaEvent
+
+    /** What the characters, the staff and the relations ask for. */
+    sealed interface Lower : MediaEvent
+
+    /** Whoever reads the page will soon reach the characters, the staff and the relations. */
+    data object LowerSectionsNear : Lower
+
+    /** Try again to fetch them. */
+    data object LowerSectionsRetry : Lower
 
     /** A minute passed on screen, or the page came back on it. */
     data object MinutePassed : MediaEvent
@@ -130,6 +157,9 @@ internal sealed interface MediaEvent {
     /** The trailer, a link in the synopsis or one to another site. */
     data class LinkClicked(val url: String) : Open
 
+    /** Another title that this one has to do with. */
+    data class RelationClicked(val mediaId: Int) : Open
+
     data object BackClicked : MediaEvent
 
     data object OpenOnAniListClicked : MediaEvent
@@ -143,6 +173,9 @@ internal sealed interface MediaEvent {
 }
 
 internal sealed interface MediaSideEffect {
+
+    /** Opens another page of the app. */
+    sealed interface Navigate : MediaSideEffect
 
     /** The refresh someone asked for failed, and the page still shows what it did. */
     data class RefreshFailed(val failure: LoadFailure) : MediaSideEffect
@@ -158,13 +191,16 @@ internal sealed interface MediaSideEffect {
     data class ShareLink(val url: String) : MediaSideEffect
 
     /** Search the [type] of media that has [genre]. */
-    data class OpenGenre(val type: MediaType, val genre: String) : MediaSideEffect
+    data class OpenGenre(val type: MediaType, val genre: String) : Navigate
 
-    data class OpenTag(val type: MediaType, val tag: String) : MediaSideEffect
+    data class OpenTag(val type: MediaType, val tag: String) : Navigate
 
-    data class OpenSeason(val season: Season) : MediaSideEffect
+    data class OpenSeason(val season: Season) : Navigate
 
-    data object OpenLogin : MediaSideEffect
+    /** Open the page of another title. */
+    data class OpenMedia(val mediaId: Int) : Navigate
 
-    data object OpenSettings : MediaSideEffect
+    data object OpenLogin : Navigate
+
+    data object OpenSettings : Navigate
 }

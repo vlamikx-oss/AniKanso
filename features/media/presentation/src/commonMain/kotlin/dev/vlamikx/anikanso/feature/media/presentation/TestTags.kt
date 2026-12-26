@@ -14,4 +14,10 @@ internal object TestTags {
     const val COVER = "media-cover"
 
     const val BANNER = "media-banner"
+
+    /** The card of the characters, also while they load. */
+    const val CHARACTERS = "media-characters"
+
+    /** A character in their row. */
+    const val CHARACTER = "media-character"
 }
