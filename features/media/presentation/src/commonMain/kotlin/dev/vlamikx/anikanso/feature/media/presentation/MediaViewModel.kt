@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.media.presentation
 import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
@@ -14,6 +15,7 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -21,6 +23,8 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -35,6 +39,7 @@ internal class MediaViewModel(
     private val repository: MediaRepository,
     private val session: Session,
     private val clock: Clock,
+    private val timeZone: TimeZoneProvider,
 ) : ContractViewModel<MediaState, MediaEvent, MediaSideEffect>(MediaState.Opening) {
 
     private var pageJob: Job? = null
@@ -53,15 +58,19 @@ internal class MediaViewModel(
             // What failed isn't stored, so it is fetched without asking for a refresh.
             MediaEvent.Retry -> if (!fetching) load(refresh = false)
 
-            MediaEvent.MinutePassed -> updatePage { copy(now = clock.now()) }
+            MediaEvent.MinutePassed -> updatePage { copy(now = clock.now(), timeZone = timeZone()) }
 
             MediaEvent.BlurredClicked -> updatePage { copy(revealed = true) }
 
+            is MediaEvent.Unfold -> updatePage { copy(unfolded = unfolded.after(event)) }
+
+            is MediaEvent.Open -> withPage { opened(event) }
+
             MediaEvent.BackClicked -> emitSideEffect(MediaSideEffect.GoBack)
 
-            MediaEvent.OpenOnAniListClicked -> withLink { MediaSideEffect.OpenPage(it) }
+            MediaEvent.OpenOnAniListClicked -> withPage { MediaSideEffect.OpenPage(media.aniListUrl()) }
 
-            MediaEvent.ShareClicked -> withLink { MediaSideEffect.ShareLink(it) }
+            MediaEvent.ShareClicked -> withPage { MediaSideEffect.ShareLink(media.aniListUrl()) }
 
             MediaEvent.LogInClicked -> emitSideEffect(MediaSideEffect.OpenLogin)
 
@@ -130,6 +139,8 @@ internal class MediaViewModel(
                 now = clock.now(),
                 refreshing = before?.refreshing == true && refreshing,
                 revealed = before?.revealed == true,
+                timeZone = timeZone(),
+                unfolded = before?.unfoldedFor(page) ?: Unfolded(),
             )
         }
     }
@@ -144,8 +155,9 @@ internal class MediaViewModel(
         }
     }
 
-    private fun withLink(sideEffect: (String) -> MediaSideEffect) {
-        (currentState as? MediaState.Page)?.let { emitSideEffect(sideEffect(it.media.aniListUrl())) }
+    /** Does what [sideEffect] makes of the page, if there is one and it makes something of it. */
+    private fun withPage(sideEffect: MediaState.Page.() -> MediaSideEffect?) {
+        (currentState as? MediaState.Page)?.sideEffect()?.let { emitSideEffect(it) }
     }
 
     private fun updatePage(reducer: MediaState.Page.() -> MediaState.Page) =
@@ -159,6 +171,29 @@ internal class MediaViewModel(
         fun create(mediaId: Int): MediaViewModel
     }
 }
+
+internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
+    MediaEvent.SynopsisToggled -> copy(synopsis = !synopsis)
+    is MediaEvent.SpoilerClicked -> copy(spoilers = (spoilers + event.index).toImmutableSet())
+    MediaEvent.InfoToggled -> copy(info = !info)
+    MediaEvent.AllTagsToggled -> copy(allTags = !allTags)
+    MediaEvent.SpoilerTagsToggled -> copy(spoilerTags = !spoilerTags)
+    is MediaEvent.PictureClicked -> copy(picture = event.picture)
+    MediaEvent.PictureClosed -> copy(picture = null)
+}
+
+private fun MediaState.Page.opened(event: MediaEvent.Open): MediaSideEffect? = when (event) {
+    is MediaEvent.GenreClicked -> MediaSideEffect.OpenGenre(media.type, event.genre)
+    is MediaEvent.TagClicked -> MediaSideEffect.OpenTag(media.type, event.tag)
+    MediaEvent.SeasonClicked -> loadedTop?.season?.let { MediaSideEffect.OpenSeason(it) }
+    is MediaEvent.LinkClicked -> MediaSideEffect.OpenPage(event.url)
+}
+
+private val MediaState.Page.loadedTop: MediaTop? get() = (top as? TopContent.Loaded)?.top
+
+/** What stays open when [page] comes after this one. The spoilers of another synopsis have other numbers. */
+private fun MediaState.Page.unfoldedFor(page: MediaPage.Shown): Unfolded =
+    if (page.top?.description == loadedTop?.description) unfolded else unfolded.copy(spoilers = persistentSetOf())
 
 /** The page of this title on AniList's own site. */
 private fun MediaCard.aniListUrl(): String = when (type) {

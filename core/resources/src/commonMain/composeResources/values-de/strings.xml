@@ -87,4 +87,29 @@
     <string name="sync_failed_not_answering">Synchronisieren fehlgeschlagen. AniList antwortet nicht</string>
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>
+    <string-array name="months_short">
+        <item>Jan.</item>
+        <item>Feb.</item>
+        <item>März</item>
+        <item>Apr.</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>Aug.</item>
+        <item>Sept.</item>
+        <item>Okt.</item>
+        <item>Nov.</item>
+        <item>Dez.</item>
+    </string-array>
+    <string name="date_day">%2$d. %1$s %3$d</string>
+    <string name="date_month">%1$s %2$d</string>
+    <string name="time_am">%1$d:%2$s AM</string>
+    <string name="time_pm">%1$d:%2$s PM</string>
+    <string name="spoiler">Spoiler</string>
+    <string name="show_spoiler">Zeigen</string>
+    <string name="season_winter">Winter</string>
+    <string name="season_spring">Frühling</string>
+    <string name="season_summer">Sommer</string>
+    <string name="season_fall">Herbst</string>
+    <string name="season_of_year">%1$s %2$d</string>
 </resources>

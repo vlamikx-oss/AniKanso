@@ -12,10 +12,16 @@ import dev.vlamikx.anikanso.core.database.cached
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.Trailer
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -73,7 +79,13 @@ internal class MediaRepositoryImpl(
                 flowOf(StoredPage.Hidden)
             } else {
                 catalogue.mediaWithDetail(mediaId, showAdult).map { row ->
-                    row?.let { StoredPage.Shown(it.media.toCard(), it.detail?.toTop(), it.detail?.fetchedAt) }
+                    row?.let {
+                        StoredPage.Shown(
+                            it.media.toCard(),
+                            it.detail?.toTop(it.media.type, showAdult),
+                            it.detail?.fetchedAt,
+                        )
+                    }
                 }
             }
         }.distinctUntilChanged()
@@ -122,7 +134,42 @@ private fun StoredPage.toPage(titleLanguage: TitleLanguage): MediaPage = when (t
     is StoredPage.Shown -> MediaPage.Shown(media, titleLanguage, top)
 }
 
-private fun MediaDetailEntity.toTop() = MediaTop(bannerImage, duration, meanScore, popularity, favourites)
+private fun MediaDetailEntity.toTop(type: MediaType, showAdult: Boolean) = MediaTop(
+    bannerImage = bannerImage,
+    duration = duration,
+    meanScore = meanScore,
+    popularity = popularity,
+    favourites = favourites,
+    description = description,
+    trailer = trailer(),
+    startDate = partialDate(startYear, startMonth, startDay),
+    endDate = partialDate(endYear, endMonth, endDay),
+    // Only anime have Seasons, whatever AniList says of a manga.
+    season = season?.takeIf { type == MediaType.ANIME }?.let { season -> seasonYear?.let { Season(season, it) } },
+    studios = studios.filter { it.isMain }.map { it.name },
+    producers = studios.filterNot { it.isMain }.map { it.name },
+    source = source,
+    synonyms = synonyms,
+    tags = tags.filter { showAdult || !it.isAdult }
+        .sortedByDescending { it.rank ?: 0 }
+        .map { MediaTag(it.name, it.rank, it.description, isSpoiler = it.isMediaSpoiler || it.isGeneralSpoiler) },
+    links = externalLinks.filter { !it.isDisabled && it.url.isWebAddress() }
+        .sortedByDescending { it.isStreaming }
+        .map { MediaLink(it.url, it.site, it.language, it.isStreaming) },
+)
+
+/** Anything else, such as `intent:`, could make the device do something else than open a page. */
+private fun String.isWebAddress(): Boolean =
+    startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
+
+/** Null for a site that the app knows no address of. */
+private fun MediaDetailEntity.trailer(): Trailer? = when (trailerSite) {
+    "youtube" -> Trailer("https://www.youtube.com/watch?v=$trailerId", "YouTube", trailerThumbnail)
+    "dailymotion" -> Trailer("https://www.dailymotion.com/video/$trailerId", "Dailymotion", trailerThumbnail)
+    else -> null
+}
+
+private fun partialDate(year: Int?, month: Int?, day: Int?): PartialDate? = year?.let { PartialDate(it, month, day) }
 
 private fun FetchedTop.toEntity(fetchedAt: Instant, lastOpenedAt: Instant) = MediaDetailEntity(
     mediaId = card.id,

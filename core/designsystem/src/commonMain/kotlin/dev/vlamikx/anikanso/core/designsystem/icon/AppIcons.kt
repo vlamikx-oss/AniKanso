@@ -61,6 +61,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_error
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_error_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_event_available
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_event_available_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_expand_more
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_expand_more_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_explore
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_explore_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_favorite
@@ -89,6 +91,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_pause_c
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_pause_circle_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_person
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_person_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_arrow
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_arrow_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_circle
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_play_circle_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_public
@@ -223,7 +227,7 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     Average(Res.drawable.symbol_sentiment_neutral, Res.drawable.symbol_sentiment_neutral_fill),
     Liked(Res.drawable.symbol_sentiment_satisfied, Res.drawable.symbol_sentiment_satisfied_fill),
 
-    /** Clears a score or a field's text. */
+    /** Clears a score or a field's text, or closes a picture that takes the whole window. */
     Clear(Res.drawable.symbol_close, Res.drawable.symbol_close_fill),
 
     // Chrome
@@ -239,6 +243,9 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     /** The overflow menu. */
     More(Res.drawable.symbol_more_vert, Res.drawable.symbol_more_vert_fill),
     OpenDropdown(Res.drawable.symbol_arrow_drop_down, Res.drawable.symbol_arrow_drop_down_fill),
+
+    /** Unfolds more of what is above it. Turned round, it folds it again. */
+    Expand(Res.drawable.symbol_expand_more, Res.drawable.symbol_expand_more_fill),
     Previous(Res.drawable.symbol_chevron_left, Res.drawable.symbol_chevron_left_fill),
     Next(Res.drawable.symbol_chevron_right, Res.drawable.symbol_chevron_right_fill),
     DragHandle(Res.drawable.symbol_drag_indicator, Res.drawable.symbol_drag_indicator_fill),
@@ -251,6 +258,9 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     HideToken(Res.drawable.symbol_visibility_off, Res.drawable.symbol_visibility_off_fill),
     Copy(Res.drawable.symbol_content_copy, Res.drawable.symbol_content_copy_fill),
     OpenInBrowser(Res.drawable.symbol_open_in_new, Res.drawable.symbol_open_in_new_fill),
+
+    /** Starts a trailer. The status Watching is [Watching]. */
+    Play(Res.drawable.symbol_play_arrow, Res.drawable.symbol_play_arrow_fill),
 
     /** Hands a link to another app. */
     Share(Res.drawable.symbol_share, Res.drawable.symbol_share_fill),

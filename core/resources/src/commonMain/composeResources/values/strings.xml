@@ -115,4 +115,34 @@
     <!-- The switch between the anime and the manga of a screen. -->
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>
+    <!-- The months in dates, as short as they are usually written. -->
+    <string-array name="months_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <!-- A date, such as "Oct 2, 2026", from the month, the day and the year. Then one whose day is unknown. -->
+    <string name="date_day">%1$s %2$d, %3$d</string>
+    <string name="date_month">%1$s %2$d</string>
+    <!-- A time on a 12-hour clock, from the hour and the minutes with two digits, such as "9:05 PM". -->
+    <string name="time_am">%1$d:%2$s AM</string>
+    <string name="time_pm">%1$d:%2$s PM</string>
+    <!-- In place of a part of a text that gives something away. A tap shows that part. -->
+    <string name="spoiler">Spoiler</string>
+    <string name="show_spoiler">Show</string>
+    <!-- A quarter of the year that anime are filed by, and a whole season such as "Fall 2026": its name and its year. -->
+    <string name="season_winter">Winter</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_fall">Fall</string>
+    <string name="season_of_year">%1$s %2$d</string>
 </resources>
