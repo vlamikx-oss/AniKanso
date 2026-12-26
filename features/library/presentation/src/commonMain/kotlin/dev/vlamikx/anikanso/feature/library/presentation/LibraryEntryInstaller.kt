@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
+import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -30,8 +31,7 @@ internal class LibraryEntryInstaller(private val messages: AppMessages) : EntryI
                 picks = navigator.picksOf(LibraryKey),
                 open = LibraryLinks(
                     login = { navigator.navigate(LoginKey) },
-                    // The app has no screen with the details of an anime or manga to open yet.
-                    media = {},
+                    media = { mediaId -> navigator.navigate(MediaKey(mediaId)) },
                     editEntry = { mediaId -> navigator.navigate(EditEntryKey(mediaId)) },
                     discover = { navigator.switchTo(DiscoverKey) },
                 ),

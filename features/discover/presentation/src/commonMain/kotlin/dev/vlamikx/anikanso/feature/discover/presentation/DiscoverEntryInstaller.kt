@@ -16,6 +16,8 @@ import dev.vlamikx.anikanso.feature.discover.api.SearchKey
 import dev.vlamikx.anikanso.feature.discover.api.SeasonalKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
+import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
+import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -26,31 +28,42 @@ import dev.zacsweers.metro.Inject
 internal class DiscoverEntryInstaller(private val messages: AppMessages) : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.install(navigator: Navigator) {
+        val media = MediaLinks(
+            open = { mediaId -> navigator.navigate(MediaKey(mediaId)) },
+            edit = { mediaId -> navigator.navigate(EditEntryKey(mediaId)) },
+        )
         entry<DiscoverKey> {
             DiscoverRoute(
                 messages = messages,
                 onOpenChart = { chart -> navigator.navigate(ChartKey(chart)) },
                 onOpenSeason = { season -> navigator.navigate(SeasonalKey(season.season, season.year)) },
                 onOpenSearch = { type -> navigator.navigate(SearchKey(type)) },
+                media = media,
             )
         }
         entry<ChartKey> { key ->
-            ChartRoute(messages, key.chart, onBack = navigator::back)
+            ChartRoute(messages, key.chart, onBack = navigator::back, media = media)
         }
         entry<SeasonalKey> { key ->
-            SeasonalRoute(messages, Season(key.season, key.year), onBack = navigator::back)
+            SeasonalRoute(messages, Season(key.season, key.year), onBack = navigator::back, media = media)
         }
         entry<SearchKey> { key ->
-            SearchRoute(messages, SearchStart(key.type), focusField = true, onBack = navigator::back)
+            SearchRoute(
+                messages,
+                SearchStart(key.type),
+                focusField = true,
+                onBack = navigator::back,
+                media = media,
+            )
         }
         // Someone who comes for a genre or a tag wants its titles, and no keyboard in front of them.
         entry<GenreSearchKey> { key ->
             val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(genres = setOf(key.genre)))
-            SearchRoute(messages, start, focusField = false, onBack = navigator::back)
+            SearchRoute(messages, start, focusField = false, onBack = navigator::back, media = media)
         }
         entry<TagSearchKey> { key ->
             val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(tags = setOf(key.tag)))
-            SearchRoute(messages, start, focusField = false, onBack = navigator::back)
+            SearchRoute(messages, start, focusField = false, onBack = navigator::back, media = media)
         }
     }
 }

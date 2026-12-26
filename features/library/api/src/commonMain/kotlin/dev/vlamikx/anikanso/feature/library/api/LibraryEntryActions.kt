@@ -25,6 +25,12 @@ interface LibraryEntryActions {
     suspend fun add(mediaId: Int, status: MediaListStatus): Boolean
 
     /**
+     * Takes back an [add] of the media [mediaId]. It removes only an entry that this add created: when AniList turns out to
+     * have had one, or that can't be told, the entry stays.
+     */
+    suspend fun undoAdd(mediaId: Int)
+
+    /**
      * Removes the entry of the media [mediaId]. One that AniList never got leaves nothing behind.
      *
      * With [undoable], [undoRemove] can bring it back, and AniList isn't told before [settleRemove]. Call that once the

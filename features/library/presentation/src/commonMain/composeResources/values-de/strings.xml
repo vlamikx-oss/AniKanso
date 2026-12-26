@@ -38,11 +38,9 @@
     <string name="deletion_lost">%1$s wurde auf einem anderen Gerät geändert und deshalb behalten</string>
     <string name="remove_anyway">Trotzdem entfernen</string>
     <string name="edit_rejected">%1$s konnte nicht gespeichert werden</string>
-    <string name="edit_entry">Eintrag bearbeiten</string>
     <string name="completed_title">%1$s abgeschlossen</string>
     <string name="removed_title">%1$s entfernt</string>
     <string name="rate">Bewerten</string>
-    <string name="undo">Rückgängig</string>
     <string name="entry_guest_title">Behalte diesen Titel im Blick</string>
     <string name="entry_guest_line">Melde dich an, um ihn in deiner Bibliothek zu behalten und mit AniList zu synchronisieren.</string>
     <string name="entry_load_failed">Dieser Titel konnte nicht geladen werden</string>
@@ -58,6 +56,7 @@
         <item quantity="one">%1$d Stern</item>
         <item quantity="other">%1$d Sterne</item>
     </plurals>
+    <string name="suggested">Vorgeschlagen</string>
     <string name="remove">Entfernen</string>
     <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>
     <string name="adult_hidden_line">Schalte sie in den Einstellungen ein</string>

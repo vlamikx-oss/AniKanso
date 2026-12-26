@@ -35,6 +35,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
@@ -81,6 +82,14 @@ internal class DiscoverRepositoryImpl(
 
     override val staffNameLanguage: Flow<StaffNameLanguage> =
         options.map { it.staffNameLanguage }.distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override val libraryStatuses: Flow<LibraryStatuses> = database.libraryDao().run {
+        // The statuses are read after that is known, so they never miss some that the first fetch stored.
+        sync().map { it != null }.distinctUntilChanged().flatMapLatest { isFetched ->
+            statuses().map { entries -> LibraryStatuses(entries.associate { it.mediaId to it.status }, isFetched) }
+        }
+    }.distinctUntilChanged()
 
     override val shownType: Flow<MediaType> = settings.value(ShownType)
 
@@ -276,6 +285,7 @@ private fun MediaSearch.label(showAdult: Boolean): String = pagedListLabel(
         "tag" to filters.tags,
         "tag_not" to filters.excludedTags,
         "country" to listOfNotNull(filters.country?.code),
+        "library" to listOfNotNull(filters.library?.name),
         "sort" to listOf(order.name),
     ),
 )

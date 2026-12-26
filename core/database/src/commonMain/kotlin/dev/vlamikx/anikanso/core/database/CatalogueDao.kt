@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 /**
  * The card tables every Feature shares (ADR-0065, ADR-0067). A `data` Layer writes each media and person it fetched
@@ -32,6 +33,16 @@ abstract class CatalogueDao {
         upsertPeople(people.map(PersonCard::toEntity))
     }
 
+    /** Stores a media's [card] and its [detail], which one response brought, in one transaction. */
+    @Transaction
+    open suspend fun upsertDetail(card: MediaCard, detail: MediaDetailEntity) {
+        upsert(media = listOf(card))
+        upsertDetail(detail)
+    }
+
+    @Upsert
+    protected abstract suspend fun upsertDetail(detail: MediaDetailEntity)
+
     @Upsert
     protected abstract suspend fun upsertMedia(media: List<MediaEntity>)
 
@@ -41,6 +52,22 @@ abstract class CatalogueDao {
     /** The media, or null while it isn't stored, or is adult and [showAdult] is off. */
     @Query("SELECT * FROM media WHERE id = :id AND (isAdult = 0 OR :showAdult)")
     abstract fun media(id: Int, showAdult: Boolean): Flow<MediaEntity?>
+
+    /**
+     * The media with its details, by the rules of [media]. The two always come from the same moment, and the details are
+     * null until they were fetched.
+     */
+    @Transaction
+    @Query("SELECT * FROM media WHERE id = :id AND (isAdult = 0 OR :showAdult)")
+    abstract fun mediaWithDetail(id: Int, showAdult: Boolean): Flow<MediaWithDetail?>
+
+    /** Whether the media is adult, or null while it isn't stored. It is for a page to say why it shows nothing. */
+    @Query("SELECT isAdult FROM media WHERE id = :id")
+    abstract fun isAdult(id: Int): Flow<Boolean?>
+
+    /** Notes that someone opened the page of the media [at] this time, once it has details. */
+    @Query("UPDATE media_detail SET lastOpenedAt = :at WHERE mediaId = :id")
+    abstract suspend fun stampOpened(id: Int, at: Instant)
 
     /** The person or studio, or null while it isn't stored. */
     @Query("SELECT * FROM person WHERE kind = :kind AND id = :id")

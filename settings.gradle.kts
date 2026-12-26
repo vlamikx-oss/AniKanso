@@ -109,3 +109,8 @@ include(":features:home:api")
 include(":features:home:domain")
 include(":features:home:data")
 include(":features:home:presentation")
+
+include(":features:media:api")
+include(":features:media:domain")
+include(":features:media:data")
+include(":features:media:presentation")

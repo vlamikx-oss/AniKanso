@@ -20,6 +20,7 @@ internal fun ChartRoute(
     messages: AppMessages,
     chart: Chart,
     onBack: () -> Unit,
+    media: MediaLinks,
     modifier: Modifier = Modifier,
     viewModel: ChartViewModel = assistedMetroViewModel<ChartViewModel, ChartViewModel.Factory> { create(chart) },
 ) {
@@ -28,6 +29,10 @@ internal fun ChartRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is OpenEditEntry -> media.edit(sideEffect.mediaId)
+
+            is ChartSideEffect.OpenMedia -> media.open(sideEffect.mediaId)
+
             ChartSideEffect.ReloadTitles -> titles.refresh()
 
             is ChartSideEffect.RefreshFailed ->

@@ -17,13 +17,14 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * What Discover's landing shows: the [rows] of [type]. There are none until the type has been read from the settings
- * file, which is quick. [refreshing] is while someone waits for newer rows.
+ * file, which is quick. [refreshing] is while someone waits for newer rows. [library] is null for a Guest.
  */
 @Immutable
 internal data class DiscoverState(
     val type: MediaType? = null,
     val rows: ImmutableList<ShownRow> = persistentListOf(),
     val refreshing: Boolean = false,
+    val library: ViewerLibrary? = null,
 )
 
 /** One [row] and what it shows. Each row loads and fails on its own. */
@@ -45,6 +46,9 @@ internal sealed interface RowContent {
 /** What the landing reports to its ViewModel. */
 internal sealed interface DiscoverEvent {
 
+    /** Open the anime or manga [mediaId]. */
+    data class MediaClicked(val mediaId: Int) : DiscoverEvent
+
     /** The switch was set to [type]. */
     data class TypePicked(val type: MediaType) : DiscoverEvent
 
@@ -65,6 +69,8 @@ internal sealed interface DiscoverEvent {
 }
 
 internal sealed interface DiscoverSideEffect {
+
+    data class OpenMedia(val mediaId: Int) : DiscoverSideEffect
 
     /** The refresh someone asked for failed, and the rows still show what they did. */
     data class RefreshFailed(val failure: LoadFailure) : DiscoverSideEffect

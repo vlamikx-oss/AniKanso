@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The top of Media details: the card, and what only that page shows down to its Info and Links.
+query MediaTop($id: Int!) {
+  Media(id: $id) {
+    ...MediaCardFields
+    synonyms
+    bannerImage
+    description(asHtml: true)
+    startDate {
+      year
+      month
+      day
+    }
+    endDate {
+      year
+      month
+      day
+    }
+    season
+    seasonYear
+    duration
+    source(version: 3)
+    meanScore
+    popularity
+    favourites
+    isFavouriteBlocked
+    trailer {
+      id
+      site
+      thumbnail
+    }
+    genres
+    tags {
+      id
+      name
+      rank
+      description
+      isMediaSpoiler
+      isGeneralSpoiler
+      isAdult
+    }
+    studios {
+      edges {
+        isMain
+        node {
+          id
+          name
+          isAnimationStudio
+        }
+      }
+    }
+    externalLinks {
+      url
+      site
+      type
+      language
+      isDisabled
+    }
+  }
+}

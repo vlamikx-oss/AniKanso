@@ -78,6 +78,16 @@ class DiscoverScreenTest {
 
     /** The smoke test taps it by this tag. */
     @Test
+    fun aPosterOpensItsTitle() = runComposeUiTest {
+        show(RowContent.Loaded(persistentListOf(media(7)), TitleLanguage.ENGLISH))
+        events.clear()
+
+        onNodeWithTag("discover-chart-card").performClick()
+
+        assertEquals(listOf<DiscoverEvent>(DiscoverEvent.MediaClicked(7)), events)
+    }
+
+    @Test
     fun theFieldAtTheTopOpensTheSearch() = runComposeUiTest {
         show(posters)
 

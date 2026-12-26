@@ -238,13 +238,22 @@ internal fun SearchPreview(
     append: LoadState = Idle,
     filters: SearchFilters = SearchFilters(),
     focusField: Boolean = true,
+    library: ViewerLibrary? = null,
 ) {
     val pages = remember { flowOf(PagingData.from(results, LoadStates(refresh, prepend = Idle, append))) }
     val look = SearchLook(ListLayout.Standard, TitleLanguage.ROMAJI, StaffNameLanguage.ROMAJI_WESTERN)
     AniKansoPreview {
         SearchScreen(
             results = pages.collectAsLazyPagingItems(),
-            state = SearchState(type, newestYear = 2027, query, filters, look = look),
+            state = SearchState(
+                type = type,
+                newestYear = 2027,
+                query = query,
+                filters = filters,
+                look = look,
+                library = library,
+                canFilterByLibrary = library != null,
+            ),
             onEvent = {},
             text = rememberTextFieldState(query),
             focusField = focusField,

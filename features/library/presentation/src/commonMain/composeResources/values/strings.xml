@@ -53,15 +53,11 @@
     <string name="deletion_lost">%1$s was changed on another device, so it was kept</string>
     <string name="remove_anyway">Remove anyway</string>
     <string name="edit_rejected">Couldn’t save %1$s</string>
-    <!-- In the menu of a row, and what opens the sheet with the status, the score and more. -->
-    <string name="edit_entry">Edit entry</string>
     <!-- Snackbars. The argument is a title. -->
     <string name="completed_title">Completed %1$s</string>
     <string name="removed_title">Removed %1$s</string>
     <!-- The button of “Completed …”: give the title a score. -->
     <string name="rate">Rate</string>
-    <!-- The button of “Removed …”. -->
-    <string name="undo">Undo</string>
     <!-- The sheet that edits an entry. -->
     <string name="entry_guest_title">Track this title</string>
     <string name="entry_guest_line">Log in to keep it in your Library and sync it with AniList.</string>
@@ -83,6 +79,8 @@
         <item quantity="one">%1$d star</item>
         <item quantity="other">%1$d stars</item>
     </plurals>
+    <!-- What a screen reader says of the status that the sheet suggests to add a title with. -->
+    <string name="suggested">Suggested</string>
     <!-- Removes the title from the Library. -->
     <string name="remove">Remove</string>
     <string name="adult_hidden">Adult content is hidden</string>

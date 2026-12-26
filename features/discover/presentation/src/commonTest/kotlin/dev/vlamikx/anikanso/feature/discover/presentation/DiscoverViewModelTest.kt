@@ -321,6 +321,13 @@ class DiscoverViewModelTest {
     }
 
     @Test
+    fun aPosterOpensItsDetails() = runDiscoverTest {
+        viewModel.onEvent(DiscoverEvent.MediaClicked(7))
+
+        assertEquals(DiscoverSideEffect.OpenMedia(7), viewModel.sideEffects.first())
+    }
+
+    @Test
     fun seeAllOpensTheChart() = runDiscoverTest {
         viewModel.onEvent(DiscoverEvent.SeeAllClicked(LandingRow.POPULAR_MANHWA))
 
@@ -354,7 +361,7 @@ class DiscoverViewModelTest {
 
     /** The ViewModel with its row on screen, showing [row]. */
     private fun runDiscoverTest(now: Instant = TestStart, test: suspend TestScope.() -> Unit) = runViewModelTest {
-        viewModel = DiscoverViewModel(repository, testClock(now), TestTimeZoneProvider)
+        viewModel = DiscoverViewModel(repository, testClock(now), TestTimeZoneProvider, libraryOf(repository))
         test()
     }
 

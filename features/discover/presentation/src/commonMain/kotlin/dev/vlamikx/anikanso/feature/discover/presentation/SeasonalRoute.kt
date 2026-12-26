@@ -28,7 +28,13 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
  * failed for it.
  */
 @Composable
-internal fun SeasonalRoute(messages: AppMessages, season: Season, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SeasonalRoute(
+    messages: AppMessages,
+    season: Season,
+    onBack: () -> Unit,
+    media: MediaLinks,
+    modifier: Modifier = Modifier,
+) {
     // Kept for when Android ends the app in the background and starts it again.
     var shown by rememberSaveable(stateSaver = SeasonalChartSaver) { mutableStateOf(SeasonalChart(season)) }
     val viewModel = assistedMetroViewModel<SeasonalViewModel, SeasonalViewModel.Factory> { create(shown) }
@@ -39,6 +45,10 @@ internal fun SeasonalRoute(messages: AppMessages, season: Season, onBack: () -> 
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is OpenEditEntry -> media.edit(sideEffect.mediaId)
+
+            is SeasonalSideEffect.OpenMedia -> media.open(sideEffect.mediaId)
+
             SeasonalSideEffect.ReloadTitles -> titles.refresh()
 
             is SeasonalSideEffect.RefreshFailed ->

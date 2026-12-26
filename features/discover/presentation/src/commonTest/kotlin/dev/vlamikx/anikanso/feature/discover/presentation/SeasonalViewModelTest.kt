@@ -171,6 +171,8 @@ class SeasonalViewModelTest {
         viewModel.onEvent(SeasonalEvent.BackClicked)
 
         assertEquals(SeasonalSideEffect.GoBack, viewModel.sideEffects.first())
+        viewModel.onEvent(SeasonalEvent.MediaClicked(7))
+        assertEquals(SeasonalSideEffect.OpenMedia(7), viewModel.sideEffects.first())
     }
 
     /** Else its "Retry" would refresh another Season than the one it is about. */
@@ -213,6 +215,7 @@ class SeasonalViewModelTest {
         settings,
         testClock(Instant.parse("2026-12-31T18:00:00Z")),
         TestTimeZoneProvider,
+        libraryOf(repository),
     )
 
     private companion object {

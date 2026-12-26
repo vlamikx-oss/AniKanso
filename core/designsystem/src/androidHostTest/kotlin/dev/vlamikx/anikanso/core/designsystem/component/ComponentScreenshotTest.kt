@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.designsystem.component
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIconsPreview
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverThemePreview
 import dev.vlamikx.anikanso.core.testing.screenshot.ScreenshotTest
+import dev.vlamikx.anikanso.core.testing.screenshot.WithTestCover
 import dev.vlamikx.anikanso.core.testing.screenshot.captureFormFactors
 import kotlin.test.Test
 
@@ -27,6 +28,9 @@ class ComponentScreenshotTest : ScreenshotTest() {
     fun adaptiveGrid() = captureFormFactors("AdaptiveGrid") { AdaptiveGridPreview() }
 
     @Test
+    fun onBanner() = captureFormFactors("OnBanner") { OnBannerPreview() }
+
+    @Test
     fun coverTheme() = captureFormFactors("CoverTheme") { CoverThemePreview() }
 
     @Test
@@ -42,7 +46,15 @@ class ComponentScreenshotTest : ScreenshotTest() {
     fun statTile() = captureFormFactors("StatTile") { StatTilePreview() }
 
     @Test
+    fun expandButton() = captureFormFactors("ExpandButton") { ExpandButtonPreview() }
+
+    @Test
     fun iconToggle() = captureFormFactors("IconToggle") { IconTogglePreview() }
+
+    @Test
+    fun pictureViewer() = captureFormFactors("PictureViewer", inspectionMode = true) {
+        WithTestCover { PictureViewerPreview() }
+    }
 
     @Test
     fun reorderableAdaptiveGrid() = captureFormFactors("ReorderableAdaptiveGrid") { ReorderableAdaptiveGridPreview() }

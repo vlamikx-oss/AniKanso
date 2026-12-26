@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.SearchType
+import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
@@ -22,8 +23,10 @@ import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
@@ -48,6 +51,7 @@ class SearchViewModelTest {
 
     private val repository = FakeDiscoverRepository()
     private val settings = FakeDeviceSettings()
+    private val session = FakeSession()
     private var start = SearchStart(SearchType.ANIME)
     private var now = TestStart
 
@@ -264,6 +268,13 @@ class SearchViewModelTest {
             repository.searchRefreshed(AppError.Network())
             runCurrent()
         }
+    }
+
+    @Test
+    fun aTitleOpensItsDetails() = runTestedViewModel {
+        viewModel.onEvent(SearchEvent.MediaClicked(7))
+
+        assertEquals(SearchSideEffect.OpenMedia(7), viewModel.sideEffects.first())
     }
 
     @Test
@@ -496,6 +507,7 @@ class SearchViewModelTest {
                     excludedGenres = setOf("Horror"),
                     excludedTags = setOf("Ghost", "Space"),
                     country = Country.CHINA,
+                    library = LibraryFilter.HIDE,
                 ),
                 SearchSort.TITLE,
             ),
@@ -507,8 +519,45 @@ class SearchViewModelTest {
         }
     }
 
+    /** It stays set, so that it filters again after the next login. */
+    @Test
+    fun theLibraryFilterWorksOnlyWhileAniListKnowsTheViewer() {
+        val filters = SearchFilters(library = LibraryFilter.ONLY)
+        start = SearchStart(SearchType.ANIME, "kana", filters)
+        session.state.value = SessionState.LoggedIn(viewerId = 7)
+        runSearchTest {
+            assertEquals(true, viewModel.state.value.canFilterByLibrary)
+            assertEquals(listOf(SearchRequest(SearchType.ANIME, "kana", filters)), repository.openSearches)
+            viewModel.onEvent(SearchEvent.Refresh)
+            runCurrent()
+
+            session.state.value = SessionState.Lapsed(viewerId = 7)
+            runCurrent()
+
+            assertEquals(false, viewModel.state.value.canFilterByLibrary)
+            assertEquals(false, viewModel.state.value.isFiltered)
+            assertEquals(false, viewModel.state.value.refreshing)
+            assertEquals(listOf(SearchRequest(SearchType.ANIME, "kana")), repository.openSearches)
+
+            session.state.value = SessionState.LoggedIn(viewerId = 7)
+            runCurrent()
+            assertEquals(listOf(SearchRequest(SearchType.ANIME, "kana", filters)), repository.openSearches)
+        }
+    }
+
+    /** Alone it filters nothing, so there is nothing to search for. */
+    @Test
+    fun aGuestsLinkCanNotFilterByALibrary() {
+        start = SearchStart(SearchType.ANIME, filters = SearchFilters(library = LibraryFilter.ONLY))
+        runSearchTest {
+            assertEquals(null, viewModel.state.value.request)
+            assertEquals(emptyList(), repository.searches)
+        }
+    }
+
     private fun runTestedViewModel(test: suspend TestScope.() -> Unit) = runViewModelTest {
-        viewModel = SearchViewModel(start, repository, settings, testClock(now), TestTimeZoneProvider)
+        val library = libraryOf(repository, session)
+        viewModel = SearchViewModel(start, repository, settings, testClock(now), TestTimeZoneProvider, library)
         test()
     }
 

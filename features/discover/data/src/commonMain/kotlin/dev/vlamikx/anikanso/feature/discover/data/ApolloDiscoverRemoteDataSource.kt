@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.network.asViewer
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.inLane
@@ -40,9 +41,13 @@ internal class ApolloDiscoverRemoteDataSource(private val client: ApolloClient) 
         page: Int,
         showAdult: Boolean,
         lane: Lane,
-    ): Result<CataloguePage> = fetch(search.query(page, showAdult), lane) { data ->
-        val media = data.Page?.media?.map { it?.mediaCardFields }
-        media?.toMediaPage(data.Page.pageInfo?.hasNextPage)
+    ): Result<CataloguePage> {
+        // A Guest would get an answer too, as if the filter wasn't there.
+        val needsViewer = search.filters.library != null
+        return fetch(search.query(page, showAdult), lane, needsViewer) { data ->
+            val media = data.Page?.media?.map { it?.mediaCardFields }
+            media?.toMediaPage(data.Page.pageInfo?.hasNextPage)
+        }
     }
 
     override suspend fun searchPeople(kind: PersonKind, query: String, page: Int, lane: Lane): Result<CataloguePage> =
@@ -72,13 +77,21 @@ internal class ApolloDiscoverRemoteDataSource(private val client: ApolloClient) 
 
     /**
      * Sends [query] and reads the answer. A partial answer may leave out what was asked for, for which [read] gives null.
-     * That isn't the same as an empty page, which would replace what is already stored.
+     * That isn't the same as an empty page, which would replace what is already stored. One that
+     * [needsViewer] isn't sent without the token.
      */
-    private suspend fun <D : Query.Data, T : Any> fetch(query: Query<D>, lane: Lane, read: (D) -> T?): Result<T> =
-        client.query(query).inLane(lane).executeForData().fold(
+    private suspend fun <D : Query.Data, T : Any> fetch(
+        query: Query<D>,
+        lane: Lane,
+        needsViewer: Boolean = false,
+        read: (D) -> T?,
+    ): Result<T> {
+        val call = client.query(query).inLane(lane)
+        return (if (needsViewer) call.asViewer() else call).executeForData().fold(
             onSuccess = { data -> read(data)?.let { Result.success(it) } ?: Result.failure(AppError.Unknown()) },
             onFailure = { Result.failure(it) },
         )
+    }
 }
 
 /** A tag that doesn't say whether it is adult counts as one, so that no Guest sees it. */

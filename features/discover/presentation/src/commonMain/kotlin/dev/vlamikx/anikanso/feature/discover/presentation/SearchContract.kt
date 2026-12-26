@@ -23,7 +23,10 @@ import dev.vlamikx.anikanso.feature.discover.domain.mediaType
  * has too little to search for. The [filters] and the [sort] are for anime and manga: people have none, and the ones that
  * are set stay for the way back. [look] is null until it has been read from the device, which is quick. [refreshing] is
  * while someone waits for newer results. [newestYear] is the last one to filter by, and [genresAndTags] what the picker
- * offers.
+ * offers. [library] is null for a Guest.
+ *
+ * Without [canFilterByLibrary] the filter for the Library is hidden and does nothing. It stays set for when the Viewer
+ * has logged in again.
  */
 @Immutable
 internal data class SearchState(
@@ -35,12 +38,17 @@ internal data class SearchState(
     val look: SearchLook? = null,
     val refreshing: Boolean = false,
     val genresAndTags: GenresAndTagsState = GenresAndTagsState.Loading,
+    val library: ViewerLibrary? = null,
+    val canFilterByLibrary: Boolean = false,
 ) {
+    /** The [filters] that a search can use now. */
+    private val usedFilters: SearchFilters get() = if (canFilterByLibrary) filters else filters.copy(library = null)
+
     /** What is searched for, or null while there is nothing to search for. */
-    val request: SearchRequest? get() = SearchRequest.of(type, query, filters, sort)
+    val request: SearchRequest? get() = SearchRequest.of(type, query, usedFilters, sort)
 
     /** Whether a filter keeps something out of the results. */
-    val isFiltered: Boolean get() = type.mediaType != null && !filters.isEmpty
+    val isFiltered: Boolean get() = type.mediaType != null && !usedFilters.isEmpty
 }
 
 /** How the titles are drawn, and the languages that titles and people are named in. */
@@ -66,6 +74,9 @@ internal sealed interface GenresAndTagsState {
 /** What the search reports to its ViewModel. */
 internal sealed interface SearchEvent {
 
+    /** Open the anime or manga [mediaId]. */
+    data class MediaClicked(val mediaId: Int) : SearchEvent
+
     /** The field has [text] now. */
     data class TextChanged(val text: String) : SearchEvent
 
@@ -88,6 +99,8 @@ internal sealed interface SearchEvent {
 }
 
 internal sealed interface SearchSideEffect {
+
+    data class OpenMedia(val mediaId: Int) : SearchSideEffect
 
     /** The list has to load again: only the one who shows Paging's items can tell it to. */
     data object ReloadResults : SearchSideEffect

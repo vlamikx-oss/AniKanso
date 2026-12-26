@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether an anime or a manga is out yet, after its format and length, such as "TV · 12 episodes · Airing". -->
+    <string name="status_airing">Airing</string>
+    <string name="status_publishing">Publishing</string>
+    <string name="status_finished">Finished</string>
+    <string name="status_not_yet_aired">Not yet aired</string>
+    <string name="status_not_yet_published">Not yet published</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_on_hiatus">On hiatus</string>
+    <!-- How long the only episode takes, as of a movie: hours and minutes, whole hours, or minutes. -->
+    <string name="duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="duration_hours">%1$dh</string>
+    <string name="duration_minutes">%1$d min</string>
+    <!-- When the next episode airs, such as "Ep 7 in 2d 4h". -->
+    <string name="next_episode">Ep %1$d in %2$s</string>
+    <!-- What a number beside an icon is, such as "Mean score: 85%" and "Popularity: 125k". -->
+    <string name="mean_score">Mean score: %1$s</string>
+    <string name="popularity">Popularity: %1$s</string>
+    <string name="favourites">Favourites: %1$s</string>
+    <!-- A large number in short, such as "3.6k" for 3,649 and "1.2M" for 1,234,567. -->
+    <string name="count_thousands">%1$sk</string>
+    <string name="count_millions">%1$sM</string>
+    <!-- What a tap on the title does, for a screen reader: after "Double-tap to". -->
+    <string name="open_on_anilist">Open on AniList</string>
+    <!-- The button at the top that shares the link to the title’s page on AniList, or copies it on the desktop. -->
+    <string name="share">Share</string>
+    <string name="copy_link">Copy link</string>
+    <string name="link_copied">Link copied</string>
+    <!-- What a tap on a blurred cover or banner does, for a screen reader. -->
+    <string name="show_cover">Show cover</string>
+    <string name="show_banner">Show banner</string>
+    <!-- The cover and the banner open in the whole window, where they have the names below. -->
+    <string name="view_cover">View the cover</string>
+    <string name="view_banner">View the banner</string>
+    <string name="cover_of">Cover of %1$s</string>
+    <string name="banner_of">Banner of %1$s</string>
+    <!-- In place of an adult title. A Guest can log in, and a Viewer can change the setting. -->
+    <string name="adult_hidden">Adult content is hidden</string>
+    <string name="adult_hidden_line">Turn it on in Settings</string>
+    <string name="settings">Settings</string>
+    <!-- AniList has no such title, or no longer has it. -->
+    <string name="not_on_anilist">Couldn’t find this on AniList</string>
+    <!-- What the arrow below a synopsis that is cut short does, for a screen reader and as its hint. -->
+    <string name="show_whole_synopsis">Show the whole synopsis</string>
+    <string name="show_less_synopsis">Show less of the synopsis</string>
+    <!-- For a screen reader: the trailer’s picture, which opens it on another site, such as YouTube. -->
+    <string name="watch_trailer">Watch the trailer on %1$s</string>
+    <!-- On the trailer’s picture, such as "Trailer · YouTube". -->
+    <string name="trailer_on_site">Trailer · %1$s</string>
+    <!-- The card with the facts of a title, and the names of its rows. -->
+    <string name="info">Info</string>
+    <!-- With an arrow, below the most important facts: shows the others, and hides them again. -->
+    <string name="more_info">More info</string>
+    <string name="less_info">Less info</string>
+    <string name="info_format">Format</string>
+    <string name="info_episodes">Episodes</string>
+    <string name="info_chapters">Chapters</string>
+    <string name="info_volumes">Volumes</string>
+    <string name="info_duration">Duration</string>
+    <string name="info_status">Status</string>
+    <string name="info_next_airing">Next airing</string>
+    <string name="info_start_date">Start date</string>
+    <string name="info_end_date">End date</string>
+    <string name="info_season">Season</string>
+    <string name="info_studios">Studios</string>
+    <string name="info_producers">Producers</string>
+    <string name="info_source">Source</string>
+    <string name="info_romaji_title">Romaji title</string>
+    <string name="info_english_title">English title</string>
+    <string name="info_native_title">Native title</string>
+    <string name="info_synonyms">Synonyms</string>
+    <plurals name="volume_count">
+        <item quantity="one">%1$d volume</item>
+        <item quantity="other">%1$d volumes</item>
+    </plurals>
+    <!-- How long each episode takes, such as "24 min per episode". -->
+    <string name="duration_per_episode">%1$s per episode</string>
+    <!-- When the next episode airs, such as "Episode 7 · Jan 18, 2027, 21:05": the episode, the date and the time. -->
+    <string name="next_airing_at">Episode %1$d · %2$s, %3$s</string>
+    <!-- What an anime or manga is made from. -->
+    <string name="source_original">Original</string>
+    <string name="source_manga">Manga</string>
+    <string name="source_light_novel">Light novel</string>
+    <string name="source_visual_novel">Visual novel</string>
+    <string name="source_video_game">Video game</string>
+    <string name="source_other">Other</string>
+    <string name="source_novel">Novel</string>
+    <string name="source_doujinshi">Doujinshi</string>
+    <string name="source_anime">Anime</string>
+    <string name="source_web_novel">Web novel</string>
+    <string name="source_live_action">Live action</string>
+    <string name="source_game">Game</string>
+    <string name="source_comic">Comic</string>
+    <string name="source_multimedia_project">Multimedia project</string>
+    <string name="source_picture_book">Picture book</string>
+    <!-- The card with the tags, and what the arrow below the first ones does, for a screen reader and as its hint. -->
+    <string name="tags">Tags</string>
+    <string name="show_all_tags">Show all tags</string>
+    <string name="show_fewer_tags">Show fewer tags</string>
+    <!-- A tag and how well it fits, such as "Time Skip · 85%". -->
+    <string name="tag_with_rank">%1$s · %2$d%</string>
+    <!-- Beside the heading of the tags: shows those that give something about the title away, and hides them again. -->
+    <string name="show_spoilers">Show spoilers</string>
+    <string name="hide_spoilers">Hide spoilers</string>
+    <!-- The cards with the sites that stream an anime or publish a manga online. -->
+    <string name="where_to_watch">Where to watch</string>
+    <string name="where_to_read">Where to read</string>
+    <!-- The card with pages on other sites. A chip is the site and its language, such as "Official Site · Japanese". -->
+    <string name="links">Links</string>
+    <string name="link_with_language">%1$s · %2$s</string>
+</resources>

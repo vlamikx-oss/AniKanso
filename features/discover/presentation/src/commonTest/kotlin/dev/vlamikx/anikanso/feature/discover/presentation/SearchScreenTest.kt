@@ -40,6 +40,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.Dp
@@ -56,6 +57,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
@@ -67,10 +69,12 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -120,6 +124,16 @@ class SearchScreenTest {
         show(state(SearchType.ANIME, "zzzz"))
 
         onNodeWithText("No results").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTitleOpens() = runPagedUiTest {
+        show(state(SearchType.ANIME, "title"))
+        events.clear()
+
+        onNodeWithText("Title 1").performClick()
+
+        assertEquals(listOf<SearchEvent>(SearchEvent.MediaClicked(1)), events)
     }
 
     @Test
@@ -235,6 +249,41 @@ class SearchScreenTest {
 
         onNodeWithContentDescription("Clear filters").performScrollTo().performClick()
         assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(SearchFilters())), events)
+    }
+
+    @Test
+    fun aViewerFiltersByTheirLibrary() = runPagedUiTest {
+        val filters = SearchFilters(library = LibraryFilter.HIDE)
+        show(state(SearchType.ANIME, filters = filters).copy(canFilterByLibrary = true))
+        events.clear()
+
+        onNodeWithContentDescription("In my Library: Hide my titles").performScrollTo().performClick()
+        onNodeWithText("Only my titles").performClick()
+
+        val only = SearchFilters(library = LibraryFilter.ONLY)
+        assertEquals(listOf<SearchEvent>(SearchEvent.FiltersPicked(only)), events)
+    }
+
+    @Test
+    fun withoutAViewerThereIsNoLibraryFilter() = runPagedUiTest {
+        show(state(SearchType.ANIME, filters = SearchFilters(library = LibraryFilter.HIDE)))
+
+        onNodeWithContentDescription("Country").assertExists()
+        onNodeWithContentDescription("In my Library", substring = true).assertDoesNotExist()
+        onNodeWithContentDescription("Clear filters").assertDoesNotExist()
+    }
+
+    /** A card, unlike the portrait of a person, has the status and the menu. */
+    @Test
+    fun aFoundTitleShowsItsStatusAndHasTheMenu() = runPagedUiTest {
+        val library = ViewerLibrary(persistentMapOf(1 to MediaListStatus.PAUSED))
+        show(state(SearchType.ANIME, "title").copy(library = library))
+        events.clear()
+
+        onNode(hasText("Title 1") and hasText("Paused")).performMouseInput { rightClick() }
+        onNodeWithText("Edit entry").performClick()
+
+        assertEquals(listOf<SearchEvent>(MediaMenuEvent.EditEntryClicked(mediaId = 1)), events)
     }
 
     @Test

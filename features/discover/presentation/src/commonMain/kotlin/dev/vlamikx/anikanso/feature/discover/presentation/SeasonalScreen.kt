@@ -62,6 +62,7 @@ import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.BackButton
+import dev.vlamikx.anikanso.core.ui.media.inWords
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.feature.discover.domain.OLDEST_SEASON_YEAR
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
@@ -132,8 +133,13 @@ internal fun SeasonalScreen(
                             end = spacing.medium,
                             bottom = spacing.medium,
                         ),
+                        library = state.library,
                     ),
-                    onRefresh = { onEvent(SeasonalEvent.Refresh) },
+                    actions = ChartActions(
+                        onRefresh = { onEvent(SeasonalEvent.Refresh) },
+                        onOpenMedia = { onEvent(SeasonalEvent.MediaClicked(it)) },
+                        onMenu = onEvent,
+                    ),
                     contentPadding = contentPadding,
                     whenEmpty = { NoAnime(state.chart, contentPadding) },
                 )
@@ -156,7 +162,7 @@ internal fun SeasonalScreen(
 /** An arrow to the Season before, the shown one, which opens the dialog to pick any, and an arrow to the one after. */
 @Composable
 private fun SeasonBar(state: SeasonalState, onEvent: (SeasonalEvent) -> Unit, onPick: () -> Unit) {
-    val shown = state.chart.season.text
+    val shown = state.chart.season.inWords()
     val label = remember { FocusRequester() }
     Row(verticalAlignment = Alignment.CenterVertically) {
         StepButton(
@@ -249,7 +255,7 @@ private fun NoAnime(chart: SeasonalChart, contentPadding: PaddingValues) {
         item {
             StateMessage(
                 icon = AppIcons.Year,
-                title = stringResource(Res.string.no_anime_for_season, chart.season.text),
+                title = stringResource(Res.string.no_anime_for_season, chart.season.inWords()),
                 modifier = Modifier.fillParentMaxSize(),
                 line = stringResource(Res.string.no_anime_for_season_line)
                     .takeIf { chart.formats.size < SeasonFormats.size },

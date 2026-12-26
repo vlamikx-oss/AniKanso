@@ -178,8 +178,9 @@ class LibraryOutboxImplTest {
         fetchAll(first)
         add(2)
         answerEntriesOf()
-        remote.enqueueSave(Result.success(second))
-        answerEntriesOf(second)
+        val added = second.saved { newEntry(2, MediaListStatus.PLANNING).entry.copy(entryId = entryId) }
+        remote.enqueueSave(Result.success(added))
+        answerEntriesOf(added)
         remote.enqueueDelete(Result.success(Unit))
 
         assertEquals(FlushOutcome.Done, flushAnd(whileSaving = { pendingEdits.delete(2) }))

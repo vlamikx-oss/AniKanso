@@ -8,6 +8,7 @@ package dev.vlamikx.anikanso.core.designsystem.component
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Style
 import androidx.compose.foundation.style.animate
@@ -159,11 +160,19 @@ private fun ContextMenu(
         DpOffset(from.x.toDp(), (from.y - areaSize.height).toDp())
     }
     DropdownMenu(expanded = position != null, onDismissRequest = onDismiss, offset = offset) {
+        ContextMenuItems(items, onPick = onDismiss)
+    }
+}
+
+/** The [items] of an open menu, one below the other. [onPick] runs before what the picked one does. */
+@Composable
+fun ContextMenuItems(items: ImmutableList<ContextMenuItem>, modifier: Modifier = Modifier, onPick: () -> Unit = {}) {
+    Column(modifier) {
         items.forEach { item ->
             DropdownMenuItem(
                 text = { Text(item.label) },
                 onClick = {
-                    onDismiss()
+                    onPick()
                     item.onClick()
                 },
             )

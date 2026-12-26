@@ -41,15 +41,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import dev.vlamikx.anikanso.core.common.AppDirs
-import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -61,16 +58,10 @@ import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
-import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
-import java.nio.file.Path
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.createTempDirectory
-import kotlin.io.path.deleteRecursively
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -81,18 +72,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class AppNavigationTest {
 
-    private val folder: Path = createTempDirectory("anikanso-navigation")
     private val escape = DirectNavigationEventInput()
 
-    @AfterTest
-    @OptIn(ExperimentalPathApi::class)
-    fun deleteFolder() {
-        folder.deleteRecursively()
-    }
-
     @Test
-    fun `the app opens on Home, and Settings stays open on Profile until back closes it`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `the app opens on Home, and Settings stays open on Profile until back closes it`() = runSampleUiTest { graph ->
         setContent { App(graph) }
         awaitScreen("home-screen")
 
@@ -113,8 +96,7 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `Ctrl and comma opens Settings within Profile, once, from any destination`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `Ctrl and comma opens Settings within Profile, once, from any destination`() = runSampleUiTest { graph ->
         setContent { App(graph) }
         awaitScreen("home-screen")
 
@@ -130,8 +112,7 @@ class AppNavigationTest {
 
     /** With the list the build wrote. The Android smoke test follows the same way, by the same tags. */
     @Test
-    fun `the gear and Licences lead to the libraries of this build`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `the gear and Licences lead to the libraries of this build`() = runSampleUiTest { graph ->
         setContent { App(graph) }
         awaitScreen("home-screen")
 
@@ -153,8 +134,7 @@ class AppNavigationTest {
 
     /** The desktop has no wallpaper colours, so its default is vermilion. */
     @Test
-    fun `a pick in Settings re-themes the whole app at once`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `a pick in Settings re-themes the whole app at once`() = runSampleUiTest { graph ->
         setContent { App(graph) }
         awaitScreen("home-screen")
         openSettings()
@@ -175,8 +155,7 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `Log out asks first, then leaves a Guest on Home and closes every other screen`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `Log out asks first, then leaves a Guest on Home and closes every other screen`() = runSampleUiTest { graph ->
         // Settings has an account once the Viewer is in the database.
         runBlocking { graph.syncRunner.syncNow() }
         setContent { App(graph) }
@@ -209,30 +188,29 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `a logout that ended after the app was left closes the screens it is restored with`() = runComposeUiTest {
-        val graph = sampleGraph()
-        // What the system does around the process's end: it saves the registry, and a new one starts from that.
-        var registry by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
-        setContent {
-            registry?.let { CompositionLocalProvider(LocalSaveableStateRegistry provides it) { App(graph) } }
+    fun `a logout that ended after the app was left closes the screens it is restored with`() =
+        runSampleUiTest { graph ->
+            // What the system does around the process's end: it saves the registry, and a new one starts from that.
+            var registry by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
+            setContent {
+                registry?.let { CompositionLocalProvider(LocalSaveableStateRegistry provides it) { App(graph) } }
+            }
+            awaitScreen("home-screen")
+            openSettings()
+            awaitScreen("settings-screen")
+
+            val saved = runOnIdle { registry?.performSave().also { registry = null } }
+            waitForIdle()
+            runBlocking { graph.loginRepository.logOut() }
+            runOnIdle { registry = SaveableStateRegistry(saved) { true } }
+
+            awaitScreen("home-screen")
+            onNodeWithTag("app-profile").performClick()
+            awaitScreen("profile-screen")
         }
-        awaitScreen("home-screen")
-        openSettings()
-        awaitScreen("settings-screen")
-
-        val saved = runOnIdle { registry?.performSave().also { registry = null } }
-        waitForIdle()
-        runBlocking { graph.loginRepository.logOut() }
-        runOnIdle { registry = SaveableStateRegistry(saved) { true } }
-
-        awaitScreen("home-screen")
-        onNodeWithTag("app-profile").performClick()
-        awaitScreen("profile-screen")
-    }
 
     @Test
-    fun `a login in the Offline sample returns at once to where it was opened`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `a login in the Offline sample returns at once to where it was opened`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
         awaitScreen("home-screen")
@@ -259,68 +237,67 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `the field on Discover opens the search, which finds titles and people as someone types`() = runComposeUiTest {
-        val graph = sampleGraph()
-        setContent { App(graph) }
-        awaitScreen("home-screen")
-        onNodeWithTag("app-discover").performClick()
-        awaitScreen("discover-screen")
+    fun `the field on Discover opens the search, which finds titles and people as someone types`() =
+        runSampleUiTest { graph ->
+            setContent { App(graph) }
+            awaitScreen("home-screen")
+            onNodeWithTag("app-discover").performClick()
+            awaitScreen("discover-screen")
 
-        onNodeWithTag("discover-open-search").performClick()
-        awaitScreen("discover-search-screen")
-        onNodeWithTag("discover-search-field").assertIsFocused().performTextInput("last tick")
-        // Not by its title: the language of that depends on whether the Viewer has been loaded yet.
-        waitUntil(timeoutMillis = 10_000) {
-            onAllNodesWithTag("discover-search-result").fetchSemanticsNodes().size == 1
-        }
-        onNodeWithTag("discover-search-field").performTextReplacement("paper")
-        onNodeWithText("Studios").performClick()
-        waitUntil(timeoutMillis = 10_000) {
-            onAllNodesWithText("Studio Paperlantern").fetchSemanticsNodes().isNotEmpty()
-        }
+            onNodeWithTag("discover-open-search").performClick()
+            awaitScreen("discover-search-screen")
+            onNodeWithTag("discover-search-field").assertIsFocused().performTextInput("last tick")
+            // Not by its title: the language of that depends on whether the Viewer has been loaded yet.
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithTag("discover-search-result").fetchSemanticsNodes().size == 1
+            }
+            onNodeWithTag("discover-search-field").performTextReplacement("paper")
+            onNodeWithText("Studios").performClick()
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithText("Studio Paperlantern").fetchSemanticsNodes().isNotEmpty()
+            }
 
-        goBack()
-        awaitScreen("discover-screen")
-    }
+            goBack()
+            awaitScreen("discover-screen")
+        }
 
     @Test
-    fun `Ctrl and F searches the Library, and going back leaves the search before the screen`() = runComposeUiTest {
-        val graph = sampleGraph()
-        val escape = DirectNavigationEventInput()
-        setContent {
-            val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
-            DisposableEffect(dispatcher) {
-                dispatcher?.addInput(escape)
-                onDispose { dispatcher?.removeInput(escape) }
+    fun `Ctrl and F searches the Library, and going back leaves the search before the screen`() =
+        runSampleUiTest { graph ->
+            val escape = DirectNavigationEventInput()
+            setContent {
+                val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+                DisposableEffect(dispatcher) {
+                    dispatcher?.addInput(escape)
+                    onDispose { dispatcher?.removeInput(escape) }
+                }
+                App(graph)
             }
-            App(graph)
-        }
-        awaitScreen("home-screen")
-        onNodeWithTag("app-library").performClick()
-        awaitScreen("library-screen")
-        // Nothing else fetches the Library here.
-        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+            awaitScreen("home-screen")
+            onNodeWithTag("app-library").performClick()
+            awaitScreen("library-screen")
+            // Nothing else fetches the Library here.
+            onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
-        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
-        onNodeWithTag("library-search-field").assertIsFocused().performTextInput("zzz")
-        waitUntil(timeoutMillis = 10_000) {
-            onAllNodesWithText("No anime matches ‘zzz’").fetchSemanticsNodes().isNotEmpty()
-        }
+            onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+            onNodeWithTag("library-search-field").assertIsFocused().performTextInput("zzz")
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithText("No anime matches ‘zzz’").fetchSemanticsNodes().isNotEmpty()
+            }
 
-        // As the desktop's window does on Escape, and Android on back.
-        runOnIdle { escape.backCompleted() }
-        waitUntil(timeoutMillis = 10_000) {
-            onAllNodesWithTag("library-search-field").fetchSemanticsNodes().isEmpty()
+            // As the desktop's window does on Escape, and Android on back.
+            runOnIdle { escape.backCompleted() }
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithTag("library-search-field").fetchSemanticsNodes().isEmpty()
+            }
+            awaitScreen("library-screen")
+            runOnIdle { escape.backCompleted() }
+            awaitScreen("home-screen")
         }
-        awaitScreen("library-screen")
-        runOnIdle { escape.backCompleted() }
-        awaitScreen("home-screen")
-    }
 
     @Test
     fun `See all on a Season opens it, and back leaves it however many Seasons were stepped through`() =
-        runComposeUiTest {
-            val graph = sampleGraph()
+        runSampleUiTest { graph ->
             setContent { App(graph) }
             awaitScreen("home-screen")
             onNodeWithTag("app-discover").performClick()
@@ -342,8 +319,27 @@ class AppNavigationTest {
         }
 
     @Test
-    fun `a message stays over every destination, and its button closes it`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `a poster on Discover opens its details, and back returns to the row`() = runSampleUiTest { graph ->
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("discover-chart-card").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        onAllNodesWithTag("discover-chart-card").onFirst().performClick()
+        awaitScreen("media-screen")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithContentDescription("Popularity", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        goBack()
+        awaitScreen("discover-screen")
+    }
+
+    @Test
+    fun `a message stays over every destination, and its button closes it`() = runSampleUiTest { graph ->
         setContent { App(graph) }
         awaitScreen("home-screen")
         var retries = 0
@@ -364,8 +360,7 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `a link to a genre opens the search with it, and one to a tag with that`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `a link to a genre opens the search with it, and one to a tag with that`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
         awaitScreen("home-screen")
@@ -385,8 +380,7 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `an entry is edited in a sheet over the Library, and removed with a way back`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `an entry is edited in a sheet over the Library, and removed with a way back`() = runSampleUiTest { graph ->
         runBlocking { graph.syncRunner.syncNow() }
         val row = runBlocking { graph.libraryRepository.page(MediaType.ANIME, tab = null).first() }!!.rows.first()
         val links = Channel<NavKey>(Channel.BUFFERED)
@@ -418,8 +412,7 @@ class AppNavigationTest {
 
     /** The app draws each screen in the window's new size while the sheet is open, and back still works after it. */
     @Test
-    fun `after a resize under the sheet the app is there once it closes`() = runComposeUiTest {
-        val graph = sampleGraph()
+    fun `after a resize under the sheet the app is there once it closes`() = runSampleUiTest { graph ->
         runBlocking { graph.syncRunner.syncNow() }
         val row = runBlocking { graph.libraryRepository.page(MediaType.ANIME, tab = null).first() }!!.rows.first()
         val links = Channel<NavKey>(Channel.BUFFERED)
@@ -459,21 +452,6 @@ class AppNavigationTest {
     private fun ComposeUiTest.awaitSheet(open: Boolean) = waitUntil(timeoutMillis = 10_000) {
         onAllNodesWithTag("library-edit-entry").fetchSemanticsNodes().isNotEmpty() == open
     }
-
-    /**
-     * The graph of an app on the Offline sample. Its database is in memory and stays open: a screen's last query may
-     * still run once the test is over, and fails on a closed one.
-     */
-    private fun sampleGraph(): SampleGraph = createGraphFactory<SampleGraph.Factory>().create(
-        AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-        BuildInfo(
-            debug = false,
-            offlineSample = true,
-            aniListClientId = "1",
-            versionName = "0.1.0",
-            versionCode = 1000,
-        ),
-    )
 
     private fun schemeOf(source: ColorSource, dark: Boolean) = seedColorScheme(checkNotNull(source.seed), dark)
 
@@ -515,6 +493,7 @@ private const val SYNC_FAILED = "Couldn’t sync. You’re offline"
 private val ScreenTags = listOf(
     "home-screen",
     "library-screen",
+    "media-screen",
     "discover-screen",
     "discover-search-screen",
     "discover-seasonal-screen",

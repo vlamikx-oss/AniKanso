@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
 import dev.vlamikx.anikanso.core.designsystem.component.LapsedBanner
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
@@ -98,7 +99,7 @@ internal fun AccountSection(viewer: ViewerState, blurAdultCovers: Boolean, onEve
             onCheckedChange = { pick(ViewerOption.AdultContent(it)) },
             enabled = enabled,
         )
-        if (options.displayAdultContent) {
+        Appearing(visible = options.displayAdultContent) {
             SwitchRow(
                 label = stringResource(Res.string.blur_adult_covers),
                 checked = blurAdultCovers,

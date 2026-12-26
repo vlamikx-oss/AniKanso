@@ -45,6 +45,8 @@ data class SearchFilters(
     val excludedGenres: Set<String> = emptySet(),
     val excludedTags: Set<String> = emptySet(),
     val country: Country? = null,
+    /** Only a Viewer who is logged in can set it: AniList has to know whose Library it is. */
+    val library: LibraryFilter? = null,
 ) {
     val isEmpty: Boolean get() = this == SearchFilters()
 
@@ -54,6 +56,18 @@ data class SearchFilters(
 
 /** The countries that AniList's titles come from, by its [code] for each. */
 enum class Country(val code: String) { JAPAN("JP"), SOUTH_KOREA("KR"), CHINA("CN"), TAIWAN("TW") }
+
+/**
+ * Which titles of the Viewer's Library a search finds. The names are in the labels of stored lists, so they never
+ * change.
+ */
+enum class LibraryFilter {
+    /** No others. */
+    ONLY,
+
+    /** None of them. */
+    HIDE,
+}
 
 /** What comes first in the results of a search for anime or manga. */
 enum class SearchSort {

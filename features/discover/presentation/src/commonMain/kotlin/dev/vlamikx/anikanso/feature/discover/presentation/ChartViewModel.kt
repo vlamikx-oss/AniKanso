@@ -25,13 +25,18 @@ import kotlinx.coroutines.launch
 
 /** All of one Chart, in the list layout that [settings] has for the app's lists. */
 @AssistedInject
-internal class ChartViewModel(@Assisted chart: Chart, repository: DiscoverRepository, settings: DeviceSettings) :
-    ContractViewModel<ChartState, ChartEvent, ChartSideEffect>(ChartState(chart)) {
+internal class ChartViewModel(
+    @Assisted chart: Chart,
+    repository: DiscoverRepository,
+    settings: DeviceSettings,
+    private val library: DiscoverLibrary,
+) : ContractViewModel<ChartState, ChartEvent, ChartSideEffect>(ChartState(chart)) {
 
     /** The Chart's titles, which keep their place while the screen is recreated. */
     val titles: Flow<PagingData<RankedTitle>> = repository.chart(chart, ::onRefreshed).cachedIn(viewModelScope)
 
     init {
+        viewModelScope.launch { library.shown.collect { updateState { copy(library = it) } } }
         viewModelScope.launch {
             combine(settings.listLayout, repository.titleLanguage, ::ChartLook)
                 .collect { look -> updateState { copy(look = look) } }
@@ -40,6 +45,12 @@ internal class ChartViewModel(@Assisted chart: Chart, repository: DiscoverReposi
 
     override fun processEvent(event: ChartEvent) {
         when (event) {
+            is MediaMenuEvent.EditEntryClicked -> emitSideEffect(OpenEditEntry(event.mediaId))
+
+            is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
+
+            is ChartEvent.MediaClicked -> emitSideEffect(ChartSideEffect.OpenMedia(event.mediaId))
+
             ChartEvent.Refresh -> {
                 updateState { copy(refreshing = true) }
                 emitSideEffect(ChartSideEffect.ReloadTitles)

@@ -18,6 +18,7 @@ query MediaSearch(
   $tags: [String!]
   $excludedTags: [String!]
   $country: CountryCode
+  $onList: Boolean
   $isAdult: Boolean
 ) {
   Page(page: $page, perPage: 50) {
@@ -37,6 +38,7 @@ query MediaSearch(
       tag_in: $tags
       tag_not_in: $excludedTags
       countryOfOrigin: $country
+      onList: $onList
       isAdult: $isAdult
     ) {
       ...MediaCardFields

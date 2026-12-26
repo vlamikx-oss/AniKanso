@@ -17,11 +17,15 @@ class FakeLibraryEntryActions : LibraryEntryActions {
     /** What every +1 comes to. */
     var result: IncrementResult = IncrementResult.Progressed
 
+    /** Whether a title can be added. False is when it already is in the Library. */
+    var adds = true
+
     /** Called with each title that is added, which a test can put into a Library of its own. */
     var onAdd: (mediaId: Int, status: MediaListStatus) -> Unit = { _, _ -> }
 
     private val recorded = mutableListOf<Int>()
     private val recordedAdds = mutableListOf<Pair<Int, MediaListStatus>>()
+    private val recordedUndoneAdds = mutableListOf<Int>()
     private val recordedRemovals = mutableListOf<Removal>()
 
     /** The media of every +1 so far, the oldest first. */
@@ -29,6 +33,9 @@ class FakeLibraryEntryActions : LibraryEntryActions {
 
     /** The media added so far, each with its status, the oldest first. */
     val added: List<Pair<Int, MediaListStatus>> get() = recordedAdds.toList()
+
+    /** The media whose add was undone so far, the oldest first. */
+    val undoneAdds: List<Int> get() = recordedUndoneAdds.toList()
 
     /** What happened to removed entries so far, the oldest first. */
     val removals: List<Removal> get() = recordedRemovals.toList()
@@ -40,8 +47,12 @@ class FakeLibraryEntryActions : LibraryEntryActions {
 
     override suspend fun add(mediaId: Int, status: MediaListStatus): Boolean {
         recordedAdds += mediaId to status
-        onAdd(mediaId, status)
-        return true
+        if (adds) onAdd(mediaId, status)
+        return adds
+    }
+
+    override suspend fun undoAdd(mediaId: Int) {
+        recordedUndoneAdds += mediaId
     }
 
     override suspend fun remove(mediaId: Int, undoable: Boolean) {

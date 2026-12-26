@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.media.data
+
+import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.StoredLink
+import dev.vlamikx.anikanso.core.database.StoredStudio
+import dev.vlamikx.anikanso.core.database.StoredTag
+import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaSeason
+import dev.vlamikx.anikanso.core.model.MediaSource
+
+/**
+ * What the media Feature asks AniList for. [ApolloMediaRemoteDataSource] asks it,
+ * [SampleMediaRemoteDataSource] answers in the Offline sample, and [BoundMediaRemoteDataSource] picks one
+ * of them.
+ *
+ * Every method takes the lane of its request, because only the caller knows whether someone waits for the answer.
+ */
+internal interface MediaRemoteDataSource {
+
+    /** The top of the page of the media [mediaId], adult or not. A failure is an `AppError`. */
+    suspend fun top(mediaId: Int, lane: Lane = Lane.Now): Result<FetchedTop>
+}
+
+/** The top of a media's page: its [card], and the rest that `media_detail` keeps. Null is what AniList doesn't know. */
+internal data class FetchedTop(
+    val card: MediaCard,
+    val synonyms: List<String> = emptyList(),
+    val bannerImage: String? = null,
+    /** The synopsis, in AniList's HTML. */
+    val description: String? = null,
+    val startDate: FetchedDate = FetchedDate(),
+    val endDate: FetchedDate = FetchedDate(),
+    val season: MediaSeason? = null,
+    val seasonYear: Int? = null,
+    val duration: Int? = null,
+    val source: MediaSource? = null,
+    val meanScore: Int? = null,
+    val popularity: Int? = null,
+    val favourites: Int? = null,
+    val isFavouriteBlocked: Boolean = false,
+    val trailer: FetchedTrailer? = null,
+    val tags: List<StoredTag> = emptyList(),
+    val studios: List<StoredStudio> = emptyList(),
+    val externalLinks: List<StoredLink> = emptyList(),
+)
+
+/** A day of which any part may be unknown. */
+internal data class FetchedDate(val year: Int? = null, val month: Int? = null, val day: Int? = null)
+
+/** The trailer [id] on [site], such as "youtube". */
+internal data class FetchedTrailer(val id: String, val site: String, val thumbnail: String?)

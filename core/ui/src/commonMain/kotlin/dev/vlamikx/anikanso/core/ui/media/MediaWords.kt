@@ -8,8 +8,10 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.progressTotal
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_count
@@ -40,6 +42,11 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_fi
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_hiatus
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_not_yet_released
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_releasing
+import dev.vlamikx.anikanso.core.resources.generated.resources.season_fall
+import dev.vlamikx.anikanso.core.resources.generated.resources.season_of_year
+import dev.vlamikx.anikanso.core.resources.generated.resources.season_spring
+import dev.vlamikx.anikanso.core.resources.generated.resources.season_summer
+import dev.vlamikx.anikanso.core.resources.generated.resources.season_winter
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -69,6 +76,19 @@ val MediaStatus.label: StringResource
         MediaStatus.NOT_YET_RELEASED -> Res.string.release_status_not_yet_released
         MediaStatus.CANCELLED -> Res.string.release_status_cancelled
         MediaStatus.HIATUS -> Res.string.release_status_hiatus
+    }
+
+/** Such as "Fall 2026". */
+@Composable
+fun Season.inWords(): String = stringResource(Res.string.season_of_year, stringResource(season.label), year)
+
+/** Such as "Fall". */
+val MediaSeason.label: StringResource
+    get() = when (this) {
+        MediaSeason.WINTER -> Res.string.season_winter
+        MediaSeason.SPRING -> Res.string.season_spring
+        MediaSeason.SUMMER -> Res.string.season_summer
+        MediaSeason.FALL -> Res.string.season_fall
     }
 
 /** The word for a Library entry's status: a manga is read where an anime is watched. */
@@ -104,21 +124,21 @@ val MediaListStatus.icon: AppIcons
 fun MediaCard.formatAndLength(): String = listOfNotNull(formatName(), lengthInWords()).joinedByDots()
 
 /** Facts on one line. The space before a dot doesn't break, so that no line starts with one. */
-internal fun List<String>.joinedByDots(): String = joinToString("\u00A0· ")
+fun List<String>.joinedByDots(): String = joinToString("\u00A0· ")
 
 @Composable
 internal fun MediaCard.formatName(): String? = format?.let { stringResource(it.label) }
 
 /** Such as "25 episodes" or "120 chapters". */
 @Composable
-internal fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
+fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
     val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
     pluralStringResource(words, total, total)
 }
 
 /** The two largest units of a wait, such as "2d 4h" or "3h 20m", or "47m". The last minute counts as one. */
 @Composable
-internal fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents { days, hours, minutes, _, _ ->
+fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents { days, hours, minutes, _, _ ->
     when {
         days > 0 -> stringResource(Res.string.countdown_days, days, hours)
         hours > 0 -> stringResource(Res.string.countdown_hours, hours, minutes)
