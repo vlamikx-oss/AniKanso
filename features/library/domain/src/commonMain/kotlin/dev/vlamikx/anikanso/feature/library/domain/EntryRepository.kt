@@ -25,6 +25,15 @@ interface EntryRepository {
      * and changes nothing, when there is no entry.
      */
     suspend fun pickStatus(mediaId: Int, status: MediaListStatus, last: StatusPick?): StatusPick?
+
+    /**
+     * Scores the entry of the media [mediaId] with [shown], in the Viewer's Score format, or clears its score with null.
+     * One that shows as [shown] already stays as it is, and nothing happens when there is no entry.
+     */
+    suspend fun pickScore(mediaId: Int, shown: Double?)
+
+    /** Scores one [section] of the entry with [value], or clears that with 0. The entry's score follows, as the mean. */
+    suspend fun pickSectionScore(mediaId: Int, section: String, value: Double)
 }
 
 /** A media and what the Viewer has of it. */
@@ -32,6 +41,8 @@ data class EditableTitle(
     val media: MediaCard,
     /** Null when it isn't in the Library. */
     val entry: TrackedEntry?,
+    /** The entry's score, unscored ones too. Null when it isn't in the Library. */
+    val score: EntryScore?,
     val titleLanguage: TitleLanguage,
     /** Whether it is adult and the Viewer has adult content off, so nothing of it may be shown. */
     val hidden: Boolean,

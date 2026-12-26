@@ -105,6 +105,11 @@ How the Viewer scores on AniList: out of 100, out of 10 with one decimal, out of
 changes how scores show, never the scores themselves.
 _Avoid_: score type, rating scale
 
+**Advanced scores**:
+The scores a Viewer can give an entry's sections, such as Story or Visuals, when they turned that on at AniList and
+score out of 100 or out of 10 with one decimal. The entry's score becomes the mean of those that aren't 0.
+_Avoid_: sub-scores, categories
+
 **Caught up**:
 A Library entry being watched or read whose progress has reached every episode aired so far, or the known total. A
 manga is caught up only at its known total, since AniList doesn't know when chapters come out.
