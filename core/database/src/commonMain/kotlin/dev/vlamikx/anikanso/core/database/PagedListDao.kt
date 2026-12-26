@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Which cards are in each paged list, in order. A list is named by its [pagedListLabel] and written by its
- * [CatalogueList] alone.
+ * [CatalogueList], or by the [CatalogueListStarts] it is one of, alone.
  */
 @Dao
 interface PagedListDao {

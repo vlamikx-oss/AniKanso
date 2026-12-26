@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
+import dev.vlamikx.anikanso.core.common.failureOrNull
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
@@ -31,6 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -55,7 +57,7 @@ internal class MediaViewModel(
     /** Why the last request for the page failed, if it did. */
     private var failure: Throwable? = null
 
-    /** The same for the characters, the staff and the relations, which nothing asks for until someone is near them. */
+    /** The same for the characters, the staff and the relations. They wait until someone is near them or refreshes. */
     private var lowerJob: Job? = null
     private var fetchingLower = false
     private var lowerFailure: Throwable? = null
@@ -107,10 +109,7 @@ internal class MediaViewModel(
             is MediaState.Page -> {
                 updatePage { copy(refreshing = true) }
                 if (!fetching) load(refresh = true)
-                // Without the top there is no place for the rest, which asks once there is.
-                if (!fetchingLower && (currentState as? MediaState.Page)?.top is TopContent.Loaded) {
-                    loadLower(refresh = true)
-                }
+                if (!fetchingLower) loadLower(refresh = true)
             }
 
             is MediaState.Failed, MediaState.NotFound -> if (!fetching) load(refresh = false)
@@ -137,7 +136,10 @@ internal class MediaViewModel(
         var force = refresh
         lowerJob?.cancel()
         lowerJob = viewModelScope.launch {
-            settings.voiceActorLanguage.distinctUntilChanged()
+            // A page that another one covers would only spend AniList's requests on it. It catches up when it is back.
+            combine(settings.voiceActorLanguage, isShown) { language, isShown -> language.takeIf { isShown } }
+                .filterNotNull()
+                .distinctUntilChanged()
                 .flatMapLatest { repository.sections(mediaId, it, force.also { force = false }) }
                 .collect(::showLower)
         }
@@ -214,16 +216,6 @@ internal class MediaViewModel(
         }
     }
 
-    private fun MediaPage.Shown.topContent(failure: Throwable?): TopContent {
-        val top = top
-        return when {
-            top != null -> TopContent.Loaded(top)
-            failure == null -> TopContent.Loading
-            failure is AppError.NotFound -> TopContent.NotFound
-            else -> TopContent.Failed(LoadFailure.of(failure))
-        }
-    }
-
     /** Does what [sideEffect] makes of the page, if there is one and it makes something of it. */
     private fun withPage(sideEffect: MediaState.Page.() -> MediaSideEffect?) {
         (currentState as? MediaState.Page)?.sideEffect()?.let { emitSideEffect(it) }
@@ -244,10 +236,14 @@ internal class MediaViewModel(
 private val Cached<*>.isFetching: Boolean
     get() = this is Cached.Loading || (this is Cached.Content && refreshing)
 
-private fun Cached<*>.failureOrNull(): Throwable? = when (this) {
-    Cached.Loading -> null
-    is Cached.Failed -> failure
-    is Cached.Content -> failure
+private fun MediaPage.Shown.topContent(failure: Throwable?): TopContent {
+    val top = top
+    return when {
+        top != null -> TopContent.Loaded(top)
+        failure == null -> TopContent.Loading
+        failure is AppError.NotFound -> TopContent.NotFound
+        else -> TopContent.Failed(LoadFailure.of(failure))
+    }
 }
 
 internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {

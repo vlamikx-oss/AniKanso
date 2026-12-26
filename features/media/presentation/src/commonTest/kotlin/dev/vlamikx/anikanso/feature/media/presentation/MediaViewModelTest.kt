@@ -25,7 +25,9 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -39,6 +41,9 @@ class MediaViewModelTest {
     private val session = FakeSession()
     private val settings = FakeDeviceSettings()
     private val repository = FakeMediaRepository()
+
+    /** Collects the state while the page of [openedWith] is on screen. */
+    private var screen: Job? = null
 
     private val shown = MediaPage.Shown(testMedia, TitleLanguage.ENGLISH, testTop)
     private val fresh = Cached.Content(shown, refreshing = false)
@@ -318,6 +323,22 @@ class MediaViewModelTest {
     }
 
     @Test
+    fun aPageThatIsCoveredFollowsTheLanguageOnceItIsBack() = runViewModelTest {
+        val viewModel = near(sections)
+
+        screen?.cancel()
+        runCurrent()
+        settings.voiceActorLanguage.value = VoiceActorLanguage.KOREAN
+        runCurrent()
+        assertEquals(1, repository.sectionLoads.size)
+
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+        assertEquals(VoiceActorLanguage.KOREAN to false, repository.sectionLoads.last())
+        assertEquals(2, repository.sectionLoads.size)
+    }
+
+    @Test
     fun aLanguagePickedAfterARefreshIsNotOneMore() = runViewModelTest {
         val viewModel = near(sections)
         viewModel.onEvent(MediaEvent.Refresh)
@@ -428,6 +449,10 @@ class MediaViewModelTest {
 
     private suspend fun TestScope.openedWith(page: Cached<MediaPage>): MediaViewModel {
         repository.page.emit(page)
-        return viewModel().also { runCurrent() }
+        return viewModel().also {
+            // As the screen does.
+            screen = backgroundScope.launch { it.state.collect {} }
+            runCurrent()
+        }
     }
 }

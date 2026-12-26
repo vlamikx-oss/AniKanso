@@ -119,7 +119,13 @@ private fun PersonPosterLayout(
             }
             Column { texts() }
         }
-        if (voiceActor != null) Box(Modifier.heightIn(min = VoiceActorSize)) { voiceActor() }
+        if (voiceActor != null) {
+            Box(Modifier.heightIn(min = VoiceActorSize), contentAlignment = Alignment.CenterStart) {
+                // As tall as a name, which at a large font is taller than the face.
+                VoiceActorName(text = "", Modifier.clearAndSetSemantics {})
+                voiceActor()
+            }
+        }
     }
 }
 
@@ -153,13 +159,19 @@ private fun VoiceActor(person: PersonCard, nameLanguage: StaffNameLanguage?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CoverImage(person.portrait(), contentDescription = null, Modifier.size(VoiceActorSize), CircleShape)
-        Text(
-            text = person.nameIn(nameLanguage),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
-            style = MaterialTheme.typography.labelMedium,
-        )
+        VoiceActorName(person.nameIn(nameLanguage))
     }
+}
+
+@Composable
+private fun VoiceActorName(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+        style = MaterialTheme.typography.labelMedium,
+    )
 }
 
 private val PersonPosterWidth = 104.dp

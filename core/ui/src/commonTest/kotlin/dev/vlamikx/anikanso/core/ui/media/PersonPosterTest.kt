@@ -4,7 +4,9 @@
 package dev.vlamikx.anikanso.core.ui.media
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
@@ -46,13 +49,16 @@ class PersonPosterTest {
     @Test
     fun thePostersOfARowAreAsTallAsEachOther() = runComposeUiTest {
         setContent {
-            AniKansoPreview {
-                Row {
-                    val long = character.copy(name = PersonName("Isolde", last = "Quillfeather-Montgomery"))
-                    PersonPoster(character, null, "Main", Modifier.testTag("a"), voiceActor)
-                    PersonPoster(long, null, "Sound Direction, Music", Modifier.testTag("b"), hasVoiceActors = true)
-                    PersonPoster(character, null, role = null, Modifier.testTag("c"), hasVoiceActors = true)
-                    PersonPosterPlaceholder(hasVoiceActors = true, Modifier.testTag("d"))
+            // Where the name of a voice actor is taller than the face.
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 2f)) {
+                AniKansoPreview {
+                    Row {
+                        val long = character.copy(name = PersonName("Isolde", last = "Quillfeather-Montgomery"))
+                        PersonPoster(character, null, "Main", Modifier.testTag("a"), voiceActor)
+                        PersonPoster(long, null, "Sound Direction, Music", Modifier.testTag("b"), hasVoiceActors = true)
+                        PersonPoster(character, null, role = null, Modifier.testTag("c"), hasVoiceActors = true)
+                        PersonPosterPlaceholder(hasVoiceActors = true, Modifier.testTag("d"))
+                    }
                 }
             }
         }

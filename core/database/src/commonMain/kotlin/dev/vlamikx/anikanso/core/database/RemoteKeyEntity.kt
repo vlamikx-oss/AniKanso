@@ -8,8 +8,8 @@ import androidx.room3.PrimaryKey
 import kotlin.time.Instant
 
 /**
- * How far a paged list is cached and how old it is. Its [CatalogueList] writes it in the same transaction as the
- * list's items, so the two always agree.
+ * How far a paged list is cached and how old it is. Its [CatalogueList] or [CatalogueListStarts] writes it in the
+ * same transaction as the list's items, so the two always agree.
  */
 @Entity(tableName = "remote_keys")
 data class RemoteKeyEntity(

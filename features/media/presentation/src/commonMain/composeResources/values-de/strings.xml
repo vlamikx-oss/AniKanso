@@ -102,6 +102,6 @@
     <string name="relation_summary">Zusammenfassung</string>
     <string name="relation_compilation">Zusammenschnitt</string>
     <string name="relation_contains">Enthält</string>
-    <string name="relation_character">Figur</string>
+    <string name="relation_character">Charakter</string>
     <string name="relation_other">Sonstiges</string>
 </resources>

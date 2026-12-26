@@ -36,9 +36,12 @@ private fun roleAt(index: Int): CharacterRole = when {
 /** An anime is dubbed in English too, but for a few of its characters. Nobody speaks a manga's. */
 private fun SampleData.voiceActor(media: SampleMedia, place: Int, language: VoiceActorLanguage): PersonCard? = when {
     media.card.type == MediaType.MANGA -> null
+
     language == VoiceActorLanguage.JAPANESE -> staff[place % staff.size]
+
     language == VoiceActorLanguage.ENGLISH -> staff[(place + staff.size / 2) % staff.size]
         .takeIf { place % UNDUBBED != 0 }
+
     else -> null
 }
 

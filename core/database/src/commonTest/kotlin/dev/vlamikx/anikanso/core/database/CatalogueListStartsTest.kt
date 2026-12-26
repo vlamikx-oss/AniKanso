@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -97,6 +98,22 @@ class CatalogueListStartsTest {
             assertEquals(failure, changed.failure)
         }
         assertEquals(2, fetches)
+    }
+
+    @Test
+    fun theyAreStoredTogetherOrNotAtAll() = runStartsTest {
+        // Storing the last list fails, when the others are written.
+        val broken = object : AbstractList<CatalogueItem>() {
+            override val size = 1
+            override fun get(index: Int): CatalogueItem = error("No such item.")
+        }
+        val answer = Result.success(pages + ("none" to CataloguePage(broken, hasNextPage = false)))
+
+        val shown = starts().items(count = 15, showAdult = false) { answer }.first { it != Cached.Loading }
+
+        assertIs<Cached.Failed>(shown)
+        assertEquals(listOf(null, null, null), LABELS.map { key(it) })
+        assertEquals(0, database.pagedListDao().nextPosition("media"))
     }
 
     @Test
