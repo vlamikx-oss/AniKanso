@@ -10,9 +10,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -105,6 +107,9 @@ private fun Synopsis(html: String, unfolded: Unfolded, onEvent: (MediaEvent) -> 
                 onToggle = { onEvent(MediaEvent.SynopsisToggled) },
                 showsLabel = false,
             )
+        } else {
+            // The arrow has room around it, which the trailer needs without one, too.
+            Spacer(Modifier.height(AniKansoTheme.spacing.small))
         }
     }
 }
