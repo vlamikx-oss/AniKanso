@@ -14,7 +14,7 @@ import dev.vlamikx.anikanso.core.model.isInProgress
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.core.model.progressTotal
 
-/** A Library entry as a [StandardItem] or a [CompactItem] shows it, in the Viewer's title language and Score format. */
+/** A Library entry as a [StandardItem], a [CompactItem] or a [BlockItem] shows it, in the Viewer's title language and Score format. */
 @Immutable
 data class LibraryItem(
     val media: MediaCard,

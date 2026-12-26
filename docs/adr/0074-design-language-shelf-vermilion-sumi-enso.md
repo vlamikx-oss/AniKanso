@@ -172,7 +172,7 @@ Viewer waits for. Home now has two blocks, in sections:
 - **Anime:** Continue watching, New episodes (airing, with episodes to watch) and Airing (Caught up, the next episode
   first). **Manga:** Continue reading. An entry is in one section, and an empty section or block is hidden.
 - **Told apart** by the heading's words and its filled icon, and by colour: the scheme's primary for the anime and its
-  tertiary for the manga, in the headings and in the manga's +1 too. `BlockTheme` makes both.
+  tertiary for the manga, in the headings, the marks and the manga's +1. `BlockTheme` makes both.
 - **A section shows its first rows**, three of an anime section and five of the manga, and "Show all" unfolds the rest.
 - **Side by side** where both blocks have at least 340 dp, each with its own scrolling.
 - **The rows** are flat on the block: the cover, the title, the progress, the countdown and the marks, with +1. They

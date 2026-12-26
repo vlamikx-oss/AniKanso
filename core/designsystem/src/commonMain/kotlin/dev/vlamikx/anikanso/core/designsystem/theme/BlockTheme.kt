@@ -3,11 +3,26 @@
 
 package dev.vlamikx.anikanso.core.designsystem.theme
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
+import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 
 /** The colour that a block of content has in its heading, its buttons and its progress. */
 enum class BlockColor { Primary, Tertiary }
@@ -44,10 +59,11 @@ private fun ColorScheme.of(color: BlockColor, dark: Boolean): ColorScheme {
     } else {
         colored
     }
-    return if (color == BlockColor.Primary) {
-        heading
-    } else {
-        heading.copy(
+    return when (color) {
+        // A mark in the third colour would look like it belongs to the other block.
+        BlockColor.Primary -> heading.copy(tertiary = primary, onTertiary = onPrimary)
+
+        BlockColor.Tertiary -> heading.copy(
             secondaryContainer = heading.primaryContainer,
             onSecondaryContainer = heading.onPrimaryContainer,
         )
@@ -56,3 +72,29 @@ private fun ColorScheme.of(color: BlockColor, dark: Boolean): ColorScheme {
 
 /** How much of the block's colour is in its heading in a dark theme. */
 private const val DARK_HEADING = 0.28f
+
+/** A heading, a button and a mark in each colour. */
+@FormFactorPreviews
+@Composable
+internal fun BlockThemePreview() {
+    AniKansoPreview {
+        Column(Modifier.fillMaxSize()) {
+            BlockColor.entries.forEach { color ->
+                BlockTheme(color) {
+                    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(color.name, Modifier.padding(AniKansoTheme.spacing.medium))
+                    }
+                    Row(
+                        modifier = Modifier.padding(AniKansoTheme.spacing.medium),
+                        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilledTonalButton(onClick = {}) { Text("+1") }
+                        Text("New", color = MaterialTheme.colorScheme.primary)
+                        Icon(AppIcons.CaughtUp.painter(), "Caught up", tint = MaterialTheme.colorScheme.tertiary)
+                    }
+                }
+            }
+        }
+    }
+}

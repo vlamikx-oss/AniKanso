@@ -13,7 +13,7 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
-            // The fixed clock and time zone.
+            // The fixed time.
             implementation(project(":core:testing"))
         }
     }

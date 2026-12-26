@@ -114,7 +114,7 @@ private fun ViewerHome(state: HomeState.Viewer, onEvent: (HomeEvent) -> Unit, mo
 @Composable
 private fun Content(state: HomeState.Viewer, onEvent: (HomeEvent) -> Unit, contentPadding: PaddingValues) {
     when (val content = state.content) {
-        // The rows of the blocks are as small as those of the Compact layout, whatever the layout is.
+        // The rows of the blocks have no cards, like those of the Compact layout, and are close to its size.
         HomeContent.Loading -> LoadingLibraryItems(ListLayout.Compact, contentPadding)
 
         is HomeContent.Failed -> StatePage(

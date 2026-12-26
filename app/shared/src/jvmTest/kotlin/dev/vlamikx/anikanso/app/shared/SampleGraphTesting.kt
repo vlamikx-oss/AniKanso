@@ -11,7 +11,6 @@ import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
-import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
@@ -163,8 +162,6 @@ internal interface SampleGraph : AppGraphBase {
     val dispatchers: RecordingDispatchers
 
     val database: AppDatabase
-
-    val timeZoneProvider: TimeZoneProvider
 
     val homeRepository: HomeRepository
 

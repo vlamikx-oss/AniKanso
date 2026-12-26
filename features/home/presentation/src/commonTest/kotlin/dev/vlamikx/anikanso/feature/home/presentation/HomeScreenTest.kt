@@ -3,10 +3,12 @@
 
 package dev.vlamikx.anikanso.feature.home.presentation
 
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
@@ -36,6 +40,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.ListLayout
@@ -250,6 +255,54 @@ class HomeScreenTest {
         waitForIdle()
         onNodeWithText("Show fewer").performClick()
         assertEquals(2, events.count { it == HomeEvent.SectionToggled(HomeSection.ContinueWatching) })
+        state = page
+        waitForIdle()
+        // Back where the section starts, with its first row at the top.
+        onNodeWithText("Continue watching").assertIsDisplayed()
+        onNodeWithText("Title 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun unfoldingAtTheTopEdgeShowsTheNewRows() = runComposeUiTest {
+        val both = HomeContent.Loaded(
+            persistentListOf(
+                ShownSection(HomeSection.ContinueWatching, (1..9).map(::item).toImmutableList()),
+                ShownSection(HomeSection.ContinueReading, (11..40).map(::item).toImmutableList()),
+            ),
+        )
+        var state by mutableStateOf(page.copy(content = both, unfolded = persistentSetOf(HomeSection.ContinueReading)))
+        showState({ Modifier.requiredWidth(400.dp) }) { state }
+        // A heading, a title and three rows come before the button.
+        onNode(hasScrollToIndexAction()).performScrollToIndex(5)
+        onNodeWithText("Title 2").assertDoesNotExist()
+
+        onNodeWithText("Show all 9").performClick()
+        state = state.copy(unfolded = persistentSetOf(HomeSection.ContinueWatching, HomeSection.ContinueReading))
+        waitForIdle()
+
+        onNodeWithText("Title 4").assertIsDisplayed()
+    }
+
+    @Test
+    fun aResizedWindowStaysWhereItWas() = runComposeUiTest {
+        val both = HomeContent.Loaded(
+            persistentListOf(
+                ShownSection(HomeSection.ContinueWatching, (1..30).map(::item).toImmutableList()),
+                ShownSection(HomeSection.ContinueReading, (31..33).map(::item).toImmutableList()),
+            ),
+        )
+        var width by mutableStateOf(400.dp)
+        val shown = page.copy(content = both, unfolded = persistentSetOf(HomeSection.ContinueWatching))
+        showState({ Modifier.requiredWidth(width) }) { shown }
+        onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+        onNodeWithText("Title 31").assertDoesNotExist()
+
+        width = 900.dp
+        waitForIdle()
+
+        onNodeWithText("Title 31").assertExists()
+        onNodeWithText("Title 1").assertDoesNotExist()
+        onNodeWithText("Title 19").assertExists()
     }
 
     @Test
@@ -304,7 +357,7 @@ class HomeScreenTest {
 
     private fun ComposeUiTest.show(state: HomeState) = showState { state }
 
-    private fun ComposeUiTest.showState(state: () -> HomeState) = setContent {
+    private fun ComposeUiTest.showState(modifier: () -> Modifier = { Modifier }, state: () -> HomeState) = setContent {
         val haptics = object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
                 ticks += hapticFeedbackType
@@ -313,7 +366,7 @@ class HomeScreenTest {
         CompositionLocalProvider(LocalHapticFeedback provides haptics) {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 KeyboardShortcutRoot(actions = emptyMap()) {
-                    HomeScreen(state = state(), onEvent = { events += it })
+                    HomeScreen(state = state(), onEvent = { events += it }, modifier = modifier())
                 }
             }
         }
