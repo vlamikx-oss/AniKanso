@@ -58,28 +58,33 @@ internal data class SettingsChoices(
 /** What the user can do on the settings page. */
 internal sealed interface SettingsEvent {
 
+    /** A pick of one of the Settings, which this device keeps. */
+    sealed interface SettingPicked : SettingsEvent
+
     /** A pick of one of the Viewer options, or a second try after it failed. */
     data class OptionPicked(val option: ViewerOption) : SettingsEvent
 
-    data class BlurAdultCoversSwitched(val on: Boolean) : SettingsEvent
+    data class BlurAdultCoversSwitched(val on: Boolean) : SettingPicked
 
     data object MoreOnAniListClicked : SettingsEvent
 
     data object LogOutClicked : SettingsEvent
 
-    data class ThemePicked(val theme: ThemeSetting) : SettingsEvent
+    data class ThemePicked(val theme: ThemeSetting) : SettingPicked
 
-    data class ColorPicked(val color: ColorSetting) : SettingsEvent
+    data class ColorPicked(val color: ColorSetting) : SettingPicked
 
-    data class PureBlackSwitched(val on: Boolean) : SettingsEvent
+    data class PureBlackSwitched(val on: Boolean) : SettingPicked
 
-    data class ListLayoutPicked(val layout: ListLayout) : SettingsEvent
+    data class ListLayoutPicked(val layout: ListLayout) : SettingPicked
 
-    data class VoiceActorLanguagePicked(val language: VoiceActorLanguage) : SettingsEvent
+    data class VoiceActorLanguagePicked(val language: VoiceActorLanguage) : SettingPicked
 
     data object VersionClicked : SettingsEvent
 
     data class AboutLinkClicked(val link: AboutLink) : SettingsEvent
+
+    data object LicencesClicked : SettingsEvent
 
     data object LogInClicked : SettingsEvent
 
@@ -94,6 +99,8 @@ internal sealed interface SettingsSideEffect {
     data object GoBack : SettingsSideEffect
 
     data object OpenLogin : SettingsSideEffect
+
+    data object OpenLicences : SettingsSideEffect
 
     /** Asks whether to log out. */
     data object OpenLogOut : SettingsSideEffect

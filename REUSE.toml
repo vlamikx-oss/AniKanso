@@ -28,6 +28,14 @@ precedence = "override"
 SPDX-FileCopyrightText = "The AniKanso contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
+# The licences of the libraries the app ships, whose texts the app shows (ADR-0076). They aren't in LICENSES/, whose texts
+# are the licenses of the files here.
+[[annotations]]
+path = "app/shared/aboutlibraries/licenses/*.json"
+precedence = "override"
+SPDX-FileCopyrightText = "The publishers of each license"
+SPDX-License-Identifier = "LicenseRef-Licence-Text"
+
 # AniList's GraphQL schema, downloaded by introspection:
 # `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection` (ADR-0031).
 [[annotations]]
