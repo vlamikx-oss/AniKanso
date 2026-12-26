@@ -35,13 +35,18 @@
     <string name="settings">Settings</string>
     <!-- AniList has no such title, or no longer has it. -->
     <string name="not_on_anilist">Couldn’t find this on AniList</string>
-    <!-- Shows all of something that is cut short, and cuts it short again. -->
-    <string name="more">More</string>
-    <string name="less">Less</string>
-    <!-- For a screen reader: the trailer’s picture, which opens it on another site. -->
-    <string name="watch_trailer">Watch the trailer</string>
+    <!-- What the arrow below a synopsis that is cut short does, for a screen reader and as its hint. -->
+    <string name="show_whole_synopsis">Show the whole synopsis</string>
+    <string name="show_less_synopsis">Show less of the synopsis</string>
+    <!-- For a screen reader: the trailer’s picture, which opens it on another site, such as YouTube. -->
+    <string name="watch_trailer">Watch the trailer on %1$s</string>
+    <!-- On the trailer’s picture, such as "Trailer · YouTube". -->
+    <string name="trailer_on_site">Trailer · %1$s</string>
     <!-- The card with the facts of a title, and the names of its rows. -->
     <string name="info">Info</string>
+    <!-- With an arrow, below the most important facts: shows the others, and hides them again. -->
+    <string name="more_info">More info</string>
+    <string name="less_info">Less info</string>
     <string name="info_format">Format</string>
     <string name="info_episodes">Episodes</string>
     <string name="info_chapters">Chapters</string>
@@ -83,6 +88,10 @@
     <string name="source_comic">Comic</string>
     <string name="source_multimedia_project">Multimedia project</string>
     <string name="source_picture_book">Picture book</string>
+    <!-- The card with the tags, and what the arrow below the first ones does, for a screen reader and as its hint. -->
+    <string name="tags">Tags</string>
+    <string name="show_all_tags">Show all tags</string>
+    <string name="show_fewer_tags">Show fewer tags</string>
     <!-- A tag and how well it fits, such as "Time Skip · 85%". -->
     <string name="tag_with_rank">%1$s · %2$d%</string>
     <!-- Tags that give something about the title away stay hidden until this is tapped. -->
@@ -91,6 +100,9 @@
         <item quantity="other">Show %1$d spoiler tags</item>
     </plurals>
     <string name="hide_spoiler_tags">Hide spoiler tags</string>
+    <!-- The cards with the sites that stream an anime or publish a manga online. -->
+    <string name="where_to_watch">Where to watch</string>
+    <string name="where_to_read">Where to read</string>
     <!-- The card with pages on other sites. A chip is the site and its language, such as "Official Site · Japanese". -->
     <string name="links">Links</string>
     <string name="link_with_language">%1$s · %2$s</string>

@@ -58,7 +58,16 @@ class MediaScreenshotTest : ScreenshotTest() {
     fun info() = capture("InfoCard") { InfoPreview() }
 
     @Test
-    fun infoTags() = capture("InfoCard_Tags") { InfoTagsPreview() }
+    fun infoUnfolded() = capture("InfoCard_Unfolded") { InfoUnfoldedPreview() }
+
+    @Test
+    fun tags() = capture("TagsCard") { TagsPreview() }
+
+    @Test
+    fun tagsUnfolded() = capture("TagsCard_Unfolded") { TagsUnfoldedPreview() }
+
+    @Test
+    fun barBelowTheBanner() = capture("BannerBar") { BannerBarPreview() }
 
     @Test
     fun links() = capture("LinksCard") { LinksPreview() }

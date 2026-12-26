@@ -276,7 +276,7 @@ class MediaRepositoryImplTest {
                 MediaTag("Unranked", null, "About Unranked", isSpoiler = false),
             ),
             links = listOf("Stream 1", "Stream 2", "Site", "Social").map {
-                MediaLink("https://example.com/", it, "Thai")
+                MediaLink("https://example.com/", it, "Thai", isStreaming = it.startsWith("Stream"))
             },
         )
         assertEquals(expected, storedTop())
@@ -300,15 +300,15 @@ class MediaRepositoryImplTest {
 
     @Test
     fun aTrailerIsAPageOfYouTubeOrDailymotion() = runMediaTest {
-        val urls = mapOf(
-            "youtube" to "https://www.youtube.com/watch?v=t",
-            "dailymotion" to "https://www.dailymotion.com/video/t",
+        val trailers = mapOf(
+            "youtube" to Trailer("https://www.youtube.com/watch?v=t", "YouTube", "still"),
+            "dailymotion" to Trailer("https://www.dailymotion.com/video/t", "Dailymotion", "still"),
             "vimeo" to null,
         )
-        for ((site, url) in urls) {
+        for ((site, trailer) in trailers) {
             remote.enqueueTop(Result.success(top.copy(trailer = FetchedTrailer("t", site, "still"))))
             repository.page(card.id, refresh = true).first { it is Cached.Content && !it.refreshing }
-            assertEquals(url?.let { Trailer(it, "still") }, storedTop()?.trailer)
+            assertEquals(trailer, storedTop()?.trailer)
         }
     }
 

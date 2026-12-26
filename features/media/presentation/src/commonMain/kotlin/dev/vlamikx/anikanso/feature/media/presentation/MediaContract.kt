@@ -58,6 +58,8 @@ internal data class Unfolded(
     val synopsis: Boolean = false,
     /** The spoilers in the synopsis that are shown, counted from 0. */
     val spoilers: ImmutableSet<Int> = persistentSetOf(),
+    /** Whether every fact shows, and not only the most important ones. */
+    val info: Boolean = false,
     /** Whether every tag shows, and not only the first ones. Those that are spoilers go by [spoilerTags]. */
     val allTags: Boolean = false,
     val spoilerTags: Boolean = false,
@@ -99,6 +101,9 @@ internal sealed interface MediaEvent {
 
     /** Show the spoiler [index] of the synopsis, counted from 0. */
     data class SpoilerClicked(val index: Int) : Unfold
+
+    /** Show all of the facts, or only the most important ones again. */
+    data object InfoToggled : Unfold
 
     data object AllTagsToggled : Unfold
 

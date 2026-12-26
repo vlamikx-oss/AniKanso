@@ -175,6 +175,7 @@ internal class MediaViewModel(
 internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
     MediaEvent.SynopsisToggled -> copy(synopsis = !synopsis)
     is MediaEvent.SpoilerClicked -> copy(spoilers = (spoilers + event.index).toImmutableSet())
+    MediaEvent.InfoToggled -> copy(info = !info)
     MediaEvent.AllTagsToggled -> copy(allTags = !allTags)
     MediaEvent.SpoilerTagsToggled -> copy(spoilerTags = !spoilerTags)
 }

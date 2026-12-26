@@ -6,16 +6,22 @@ package dev.vlamikx.anikanso.feature.media.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -23,6 +29,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.MediaCard
@@ -54,12 +61,12 @@ class SectionsTest {
     private var unfolded by mutableStateOf(Unfolded())
 
     @Test
-    fun aLongSynopsisHasMoreAndLess() = runComposeUiTest {
+    fun theArrowUnfoldsALongSynopsisAndFoldsItAgain() = runComposeUiTest {
         show(testTop.copy(description = List(9) { "Line $it" }.joinToString("<br>")))
 
-        onNodeWithText("More").performClick()
-        onNodeWithText("Less").performClick()
-        onNodeWithText("More").assertIsDisplayed()
+        onNodeWithContentDescription("Show the whole synopsis").performScrollTo().performClick()
+        onNodeWithContentDescription("Show less of the synopsis").performScrollTo().performClick()
+        onNodeWithContentDescription("Show the whole synopsis").assertIsDisplayed()
 
         assertEquals(listOf<MediaEvent>(MediaEvent.SynopsisToggled, MediaEvent.SynopsisToggled), events)
     }
@@ -69,15 +76,18 @@ class SectionsTest {
         show(testTop.copy(description = List(5) { "Line $it" }.joinToString("<br>")))
 
         onNodeWithText("Line 4", substring = true).assertIsDisplayed()
-        onNodeWithText("More").assertDoesNotExist()
+        onNodeWithContentDescription("Show the whole synopsis").assertDoesNotExist()
     }
 
     @Test
     fun genresAndTheTrailerOpen() = runComposeUiTest {
-        show(testTop.copy(trailer = Trailer("https://www.youtube.com/watch?v=t", thumbnail = null)), listOf("Drama"))
+        show(
+            testTop.copy(trailer = Trailer("https://www.youtube.com/watch?v=t", "YouTube", thumbnail = null)),
+            listOf("Drama"),
+        )
 
         onNodeWithText("Drama").performClick()
-        onNodeWithContentDescription("Watch the trailer").performClick()
+        onNodeWithContentDescription("Watch the trailer on YouTube").performClick()
 
         assertEquals(
             listOf<MediaEvent>(
@@ -89,7 +99,7 @@ class SectionsTest {
     }
 
     @Test
-    fun theFactsComeInTheirOrder() = runComposeUiTest {
+    fun theFactsPeopleLookForComeFirstAndTheOthersWhenAskedFor() = runComposeUiTest {
         val top = testTop.copy(
             startDate = PartialDate(2026, 1, 9),
             endDate = PartialDate(2026, 3),
@@ -101,33 +111,96 @@ class SectionsTest {
         )
         show(top)
 
-        val rows = listOf(
+        val first = listOf(
+            // 22:00 on the 17th in UTC.
+            "Next airing" to "Episode 7 · Jan 18, 2026, ",
+            "Season" to "Winter 2026",
+            "Studios" to "Pier",
+            "Source" to "Light novel",
+        )
+        val others = listOf(
             "Format" to "TV",
             "Episodes" to "12 episodes",
             "Duration" to "24 min per episode",
             "Status" to "Airing",
-            // 22:00 on the 17th in UTC.
-            "Next airing" to "Episode 7 · Jan 18, 2026, ",
             "Start date" to "Jan 9, 2026",
             "End date" to "Mar 2026",
-            "Season" to "Winter 2026",
-            "Studios" to "Pier",
             "Producers" to "Harbour, Lamplight",
-            "Source" to "Light novel",
             "Romaji title" to "Tomoshibi",
             "English title" to "Lantern",
             "Native title" to "灯火",
-            "Synonyms" to "One, Two",
+            "Synonyms" to "One\nTwo",
         )
+        assertInOrder(first)
+        for ((label) in others) onNodeWithText(label).assertDoesNotExist()
+
+        onNodeWithText("More info").performScrollTo().performClick()
+        assertInOrder(first + others)
+
+        onNodeWithText("Winter 2026").performScrollTo().performClick()
+        onNodeWithText("Less info").performScrollTo().performClick()
+        onNodeWithText("Format").assertDoesNotExist()
+        assertEquals(
+            listOf<MediaEvent>(MediaEvent.InfoToggled, MediaEvent.SeasonClicked, MediaEvent.InfoToggled),
+            events,
+        )
+    }
+
+    private fun ComposeUiTest.assertInOrder(rows: List<Pair<String, String>>) {
         val tops = rows.map { (label, value) ->
             // The hero has the English title too.
             onAllNodesWithText(value, substring = value.endsWith(", ")).onLast().assertExists()
             onNodeWithText(label).fetchSemanticsNode().positionInRoot.y
         }
         assertEquals(tops.sorted().distinct(), tops)
+    }
 
-        onNodeWithText("Winter 2026").performScrollTo().performClick()
-        assertEquals(listOf<MediaEvent>(MediaEvent.SeasonClicked), events)
+    @Test
+    fun foldingALongCardGoesBackToItsBeginning() = runComposeUiTest {
+        show(testTop.copy(description = List(90) { "Line $it" }.joinToString("<br>")))
+
+        onNodeWithContentDescription("Show the whole synopsis").performScrollTo().performClick()
+        onNodeWithContentDescription("Show less of the synopsis").performScrollTo().performClick()
+
+        onNodeWithText("Line 0", substring = true).assertIsDisplayed()
+        onNodeWithContentDescription("Show the whole synopsis").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTapOnACutOffSynopsisUnfoldsItAndNeverFoldsIt() = runComposeUiTest {
+        show(testTop.copy(description = List(9) { "Line $it" }.joinToString("<br>")))
+
+        val text = onNodeWithText("Line 0", substring = true)
+        text.performTouchInput { click() }
+        text.performTouchInput { click() }
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.SynopsisToggled), events)
+    }
+
+    @Test
+    fun aMangaCanBeReadWhereItsLinksSay() = runComposeUiTest {
+        show(testTop.copy(links = Links), media = testMedia.copy(type = MediaType.MANGA))
+
+        onNodeWithText("Where to read").assertExists()
+        onNodeWithText("Where to watch").assertDoesNotExist()
+    }
+
+    @Test
+    fun theBarHasTheTitleOnceItScrolledAwayAndGoesBackToTheTop() = runComposeUiTest {
+        show(testTop.copy(description = "Line<br>".repeat(90), links = Links))
+        val hero = onNode(hasText("Lantern") and isHeading())
+        hero.assertIsDisplayed()
+
+        onNodeWithText("Official Site · Japanese").performScrollTo()
+        // Only the unfolded page is longer than the window.
+        onNodeWithContentDescription("Show the whole synopsis").performScrollTo().performClick()
+        onNodeWithText("Official Site · Japanese").performScrollTo()
+        waitForIdle()
+        hero.assertIsNotDisplayed()
+
+        onRoot().performTouchInput { click(Offset(centerX, 32.dp.toPx())) }
+        waitForIdle()
+        hero.assertIsDisplayed()
     }
 
     @Test
@@ -142,6 +215,7 @@ class SectionsTest {
             nextAiringEpisode = null,
         )
         show(MediaTop(null, null, null, null, null), media = manga)
+        onNodeWithText("More info").performScrollTo().performClick()
 
         for (shown in listOf("34 chapters", "1 volume", "Publishing")) onNodeWithText(shown).assertExists()
         val unknown = listOf(
@@ -161,8 +235,9 @@ class SectionsTest {
     @Test
     fun aMovieLastsAsLongAsItsOnlyEpisode() = runComposeUiTest {
         show(testTop.copy(duration = 107), media = testMedia.copy(format = MediaFormat.MOVIE, episodes = 1))
+        onNodeWithText("More info").performScrollTo().performClick()
 
-        onNodeWithText("1h 47m").assertExists()
+        onAllNodesWithText("1h 47m").onLast().assertExists()
     }
 
     @Test
@@ -175,13 +250,13 @@ class SectionsTest {
         onNodeWithText("Tag 10 · 80%").assertDoesNotExist()
         onNodeWithText("Secret 0").assertDoesNotExist()
 
-        onNodeWithText("More").performScrollTo().performClick()
+        onNodeWithContentDescription("Show all tags").performScrollTo().performClick()
         onNodeWithText("Tag 11 · 79%").assertExists()
         onNodeWithText("Show 2 spoiler tags").performScrollTo().performClick()
         onNodeWithText("Secret 1").performScrollTo().performClick()
         onNodeWithText("Hide spoiler tags").performScrollTo().performClick()
         onNodeWithText("Secret 0").assertDoesNotExist()
-        onNodeWithText("Less").performScrollTo().performClick()
+        onNodeWithContentDescription("Show fewer tags").performScrollTo().performClick()
         onNodeWithText("Tag 10 · 80%").assertDoesNotExist()
 
         assertEquals(MediaEvent.TagClicked("Secret 1"), events[2])
@@ -218,7 +293,7 @@ class SectionsTest {
         val top = testTop.copy(
             description = "It was <span class='markdown_spoiler'><span>the clerk</span></span>, says " +
                 "<a href='https://example.com/mia'>Mia</a>." + "<br>And on".repeat(9),
-            trailer = Trailer("https://example.com/trailer", thumbnail = null),
+            trailer = Trailer("https://example.com/trailer", "YouTube", thumbnail = null),
             season = Season(MediaSeason.WINTER, 2026),
             tags = listOf(
                 MediaTag("Food", 90, "About food", isSpoiler = false),
@@ -228,28 +303,37 @@ class SectionsTest {
         )
         show(top, listOf("Drama"))
 
-        // The two buttons at the top, and the text for a selection.
+        // The two buttons at the top.
         repeat(3) { press(Key.Tab) }
-        press(Key.Tab)
+        press(Key.Enter)
+        // Past the text, which is there for a selection.
+        repeat(2) { press(Key.Tab) }
         // The spoiler gives its place to the link after it.
         press(Key.Enter)
         press(Key.Enter)
         val rest = listOf(
             MediaEvent.SynopsisToggled,
-            MediaEvent.GenreClicked("Drama"),
             MediaEvent.LinkClicked("https://example.com/trailer"),
             MediaEvent.SeasonClicked,
-            MediaEvent.TagClicked("Food"),
-            MediaEvent.SpoilerTagsToggled,
+            MediaEvent.InfoToggled,
             MediaEvent.LinkClicked(Links[0].url),
+            MediaEvent.SpoilerTagsToggled,
+            MediaEvent.TagClicked("Food"),
+            MediaEvent.TagClicked("Ghost"),
             MediaEvent.LinkClicked(Links[1].url),
         )
-        repeat(rest.size) {
+        for (event in rest) {
             press(Key.Tab)
+            // The facts are there for a selection as well.
+            if (event == MediaEvent.SeasonClicked) press(Key.Tab)
             press(Key.Enter)
         }
 
-        val first = listOf(MediaEvent.SpoilerClicked(0), MediaEvent.LinkClicked("https://example.com/mia"))
+        val first = listOf(
+            MediaEvent.GenreClicked("Drama"),
+            MediaEvent.SpoilerClicked(0),
+            MediaEvent.LinkClicked("https://example.com/mia"),
+        )
         assertEquals<List<MediaEvent>>(first + rest, events)
     }
 
@@ -288,6 +372,6 @@ class SectionsTest {
 }
 
 private val Links = listOf(
-    MediaLink("https://example.com/stream", "Stream", language = null),
-    MediaLink("https://example.com/", "Official Site", language = "Japanese"),
+    MediaLink("https://example.com/stream", "Stream", language = null, isStreaming = true),
+    MediaLink("https://example.com/", "Official Site", language = "Japanese", isStreaming = false),
 )

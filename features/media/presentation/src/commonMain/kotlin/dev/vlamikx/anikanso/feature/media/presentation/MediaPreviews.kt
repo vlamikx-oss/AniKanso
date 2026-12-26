@@ -139,7 +139,7 @@ internal val PreviewTop = MediaTop(
     popularity = 125_312,
     favourites = 3_649,
     description = PREVIEW_SYNOPSIS,
-    trailer = Trailer("https://example.com/", PREVIEW_URL),
+    trailer = Trailer("https://example.com/", "YouTube", PREVIEW_URL),
     startDate = PartialDate(2026, month = 11, day = 28),
     endDate = PartialDate(2027, month = 2),
     season = Season(MediaSeason.FALL, 2026),
@@ -149,10 +149,10 @@ internal val PreviewTop = MediaTop(
     synonyms = listOf("Post Office at the End of the Pier", "Tomopos"),
     tags = PreviewTags,
     links = listOf(
-        MediaLink("https://example.com/", "Crunchyroll", language = null),
-        MediaLink("https://example.com/", "Netflix", language = "English"),
-        MediaLink("https://example.com/", "Official Site", language = "Japanese"),
-        MediaLink("https://example.com/", "Twitter", language = "Japanese"),
+        MediaLink("https://example.com/", "Crunchyroll", language = null, isStreaming = true),
+        MediaLink("https://example.com/", "Netflix", language = "English", isStreaming = true),
+        MediaLink("https://example.com/", "Official Site", language = "Japanese", isStreaming = false),
+        MediaLink("https://example.com/", "Twitter", language = "Japanese", isStreaming = false),
     ),
 )
 

@@ -61,6 +61,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_error
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_error_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_event_available
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_event_available_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_expand_more
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_expand_more_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_explore
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_explore_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_favorite
@@ -241,6 +243,9 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     /** The overflow menu. */
     More(Res.drawable.symbol_more_vert, Res.drawable.symbol_more_vert_fill),
     OpenDropdown(Res.drawable.symbol_arrow_drop_down, Res.drawable.symbol_arrow_drop_down_fill),
+
+    /** Unfolds more of what is above it. Turned round, it folds it again. */
+    Expand(Res.drawable.symbol_expand_more, Res.drawable.symbol_expand_more_fill),
     Previous(Res.drawable.symbol_chevron_left, Res.drawable.symbol_chevron_left_fill),
     Next(Res.drawable.symbol_chevron_right, Res.drawable.symbol_chevron_right_fill),
     DragHandle(Res.drawable.symbol_drag_indicator, Res.drawable.symbol_drag_indicator_fill),

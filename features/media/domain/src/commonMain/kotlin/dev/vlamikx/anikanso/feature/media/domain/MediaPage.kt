@@ -49,11 +49,14 @@ data class MediaTop(
     val links: List<MediaLink> = emptyList(),
 )
 
-/** The video at [url], and a still of it. */
-data class Trailer(val url: String, val thumbnail: String?)
+/** The video at [url] on [site], such as "YouTube", and a still of it. */
+data class Trailer(val url: String, val site: String, val thumbnail: String?)
 
 /** A tag, and how well it fits: its [rank] is out of 100. A spoiler gives away something about a title. */
 data class MediaTag(val name: String, val rank: Int?, val description: String?, val isSpoiler: Boolean)
 
-/** A page on another [site], and the [language] it is in where AniList names one, such as "Japanese". */
-data class MediaLink(val url: String, val site: String, val language: String?)
+/**
+ * A page on another [site], and the [language] it is in where AniList names one, such as "Japanese". One can watch or read
+ * the title on a [streaming][isStreaming] site.
+ */
+data class MediaLink(val url: String, val site: String, val language: String?, val isStreaming: Boolean)

@@ -3,7 +3,9 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +17,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.model.MediaType
 import kotlinx.collections.immutable.persistentSetOf
 
 // Each card alone, because the whole page is longer than a window. They scroll as the page does.
@@ -40,29 +43,36 @@ internal fun InfoPreview() {
     CardPreview { InfoCard(PreviewPage, PreviewTop, onEvent = {}) }
 }
 
-/** Every tag, below the few facts of a title that AniList knows little about. */
+/** Every fact. */
 @FormFactorPreviews
 @Composable
-internal fun InfoTagsPreview() {
-    val page = PreviewPage.copy(
-        media = PreviewMedia.copy(episodes = null, nextAiringEpisode = null),
-        unfolded = Unfolded(allTags = true, spoilerTags = true),
-    )
-    val top = PreviewTop.copy(
-        duration = null,
-        startDate = null,
-        endDate = null,
-        season = null,
-        producers = emptyList(),
-        synonyms = emptyList(),
-    )
-    CardPreview { InfoCard(page, top, onEvent = {}) }
+internal fun InfoUnfoldedPreview() {
+    CardPreview { InfoCard(PreviewPage.copy(unfolded = Unfolded(info = true)), PreviewTop, onEvent = {}) }
+}
+
+/** The first tags, with the others and the spoilers hidden. */
+@FormFactorPreviews
+@Composable
+internal fun TagsPreview() {
+    CardPreview { TagsCard(PreviewTop.tags, Unfolded(), onEvent = {}) }
 }
 
 @FormFactorPreviews
 @Composable
+internal fun TagsUnfoldedPreview() {
+    CardPreview { TagsCard(PreviewTop.tags, Unfolded(allTags = true, spoilerTags = true), onEvent = {}) }
+}
+
+/** Where to watch it, and the other links. */
+@FormFactorPreviews
+@Composable
 internal fun LinksPreview() {
-    CardPreview { LinksCard(PreviewTop.links, onEvent = {}) }
+    CardPreview {
+        Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium)) {
+            StreamingCard(MediaType.ANIME, PreviewTop.links, onEvent = {})
+            LinksCard(PreviewTop.links, onEvent = {})
+        }
+    }
 }
 
 @Composable

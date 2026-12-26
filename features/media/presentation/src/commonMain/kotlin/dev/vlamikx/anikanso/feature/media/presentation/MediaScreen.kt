@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
@@ -23,6 +24,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
+import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.log_in
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
@@ -60,7 +62,7 @@ internal fun MediaScreen(
     }
 }
 
-/** The page under its two buttons, which stay while it scrolls. */
+/** The page under its bar, which stays while it scrolls. */
 @Composable
 private fun DetailsPage(
     page: MediaState.Page,
@@ -68,20 +70,20 @@ private fun DetailsPage(
     canShare: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val scroll = rememberScrollState()
+    val bar = remember(scroll) { UnderBar(scroll) }
     ScreenScaffold(modifier = modifier, topBar = {}) { contentPadding ->
-        BannerBar(
-            onEvent = onEvent,
-            canShare = canShare,
-        ) {
+        Box(Modifier.fillMaxSize()) {
+            BannerBar(page.media.title.shownIn(page.titleLanguage), bar, onEvent, canShare)
             RefreshBox(
                 refreshing = page.refreshing,
                 onRefresh = { onEvent(MediaEvent.Refresh) },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // The wheel scrolls the page from beside it, too.
-                CenteredPane(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)) {
+                CenteredPane(Modifier.fillMaxSize().verticalScroll(scroll).padding(contentPadding)) {
                     Column {
-                        MediaHero(page, onReveal = { onEvent(MediaEvent.BlurredClicked) })
+                        MediaHero(page, bar, onReveal = { onEvent(MediaEvent.BlurredClicked) })
                         StatStrip(page)
                         when (val top = page.top) {
                             is TopContent.Loaded -> Sections(page, top.top, onEvent)
@@ -110,6 +112,8 @@ private fun Sections(page: MediaState.Page, top: MediaTop, onEvent: (MediaEvent)
     ) {
         SynopsisCard(page, top, onEvent)
         InfoCard(page, top, onEvent)
+        StreamingCard(page.media.type, top.links, onEvent)
+        TagsCard(top.tags, page.unfolded, onEvent)
         LinksCard(top.links, onEvent)
     }
 }

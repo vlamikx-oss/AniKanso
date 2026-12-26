@@ -155,7 +155,7 @@ private fun MediaDetailEntity.toTop(type: MediaType, showAdult: Boolean) = Media
         .map { MediaTag(it.name, it.rank, it.description, isSpoiler = it.isMediaSpoiler || it.isGeneralSpoiler) },
     links = externalLinks.filter { !it.isDisabled && it.url.isWebAddress() }
         .sortedByDescending { it.isStreaming }
-        .map { MediaLink(it.url, it.site, it.language) },
+        .map { MediaLink(it.url, it.site, it.language, it.isStreaming) },
 )
 
 /** Anything else, such as `intent:`, could make the device do something else than open a page. */
@@ -163,13 +163,10 @@ private fun String.isWebAddress(): Boolean =
     startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
 
 /** Null for a site that the app knows no address of. */
-private fun MediaDetailEntity.trailer(): Trailer? {
-    val url = when (trailerSite) {
-        "youtube" -> "https://www.youtube.com/watch?v=$trailerId"
-        "dailymotion" -> "https://www.dailymotion.com/video/$trailerId"
-        else -> return null
-    }
-    return Trailer(url, trailerThumbnail)
+private fun MediaDetailEntity.trailer(): Trailer? = when (trailerSite) {
+    "youtube" -> Trailer("https://www.youtube.com/watch?v=$trailerId", "YouTube", trailerThumbnail)
+    "dailymotion" -> Trailer("https://www.dailymotion.com/video/$trailerId", "Dailymotion", trailerThumbnail)
+    else -> null
 }
 
 private fun partialDate(year: Int?, month: Int?, day: Int?): PartialDate? = year?.let { PartialDate(it, month, day) }

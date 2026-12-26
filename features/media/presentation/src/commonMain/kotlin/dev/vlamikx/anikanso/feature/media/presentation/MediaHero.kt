@@ -47,17 +47,18 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The banner, the cover over its lower edge, and the title with what it is. A tap on a blurred picture calls [onReveal],
- * which shows both sharp.
+ * which shows both
+ * sharp. [bar] learns where the banner and the title are.
  */
 @Composable
-internal fun MediaHero(page: MediaState.Page, onReveal: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MediaHero(page: MediaState.Page, bar: UnderBar, onReveal: () -> Unit, modifier: Modifier = Modifier) {
     val blurred = page.media.isAdult && LocalBlurAdultCovers.current && !page.revealed
     val reveal = onReveal.takeIf { blurred }
     // Beside large text, the cover would leave the title too little room for a word.
     val titleBelow = LocalDensity.current.fontScale >= LARGE_TEXT
     val spacing = AniKansoTheme.spacing
     Box(modifier.fillMaxWidth()) {
-        Banner(page, reveal)
+        Banner(page, reveal, Modifier.onBottom { bar.bannerBottom = it })
         Column(
             modifier = Modifier.padding(start = spacing.medium, top = BannerHeight - Overlap, end = spacing.medium),
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
@@ -65,21 +66,21 @@ internal fun MediaHero(page: MediaState.Page, onReveal: () -> Unit, modifier: Mo
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
                 Cover(page, reveal)
                 if (!titleBelow) {
-                    TitleAndFacts(page, Modifier.padding(top = Overlap).heightIn(min = CoverHeight - Overlap))
+                    TitleAndFacts(page, bar, Modifier.padding(top = Overlap).heightIn(min = CoverHeight - Overlap))
                 }
             }
-            if (titleBelow) TitleAndFacts(page)
+            if (titleBelow) TitleAndFacts(page, bar)
         }
     }
 }
 
 /** The banner, which fades into the page, or the colour of the cover without one. */
 @Composable
-private fun Banner(page: MediaState.Page, onReveal: (() -> Unit)?) {
+private fun Banner(page: MediaState.Page, onReveal: (() -> Unit)?, modifier: Modifier = Modifier) {
     val url = (page.top as? TopContent.Loaded)?.top?.bannerImage
     // For a finger and a mouse. The cover does the same, and is there for the keyboard and a screen reader.
     val tap = if (onReveal == null) Modifier else Modifier.pointerInput(onReveal) { detectTapGestures { onReveal() } }
-    Box(Modifier.testTag(TestTags.BANNER).fillMaxWidth().height(BannerHeight).then(tap)) {
+    Box(modifier.testTag(TestTags.BANNER).fillMaxWidth().height(BannerHeight).then(tap)) {
         CoverImage(
             image = StoredImage.banner(url, MaterialTheme.colorScheme.primaryContainer, page.media.isAdult),
             contentDescription = null,
@@ -114,14 +115,14 @@ private fun Cover(page: MediaState.Page, onReveal: (() -> Unit)?) {
 }
 
 @Composable
-private fun TitleAndFacts(page: MediaState.Page, modifier: Modifier = Modifier) {
+private fun TitleAndFacts(page: MediaState.Page, bar: UnderBar, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall, Alignment.Bottom),
     ) {
         Text(
             text = page.media.title.shownIn(page.titleLanguage),
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.onBottom { bar.titleBottom = it }.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )
         val facts = page.media.facts(duration = (page.top as? TopContent.Loaded)?.top?.duration)

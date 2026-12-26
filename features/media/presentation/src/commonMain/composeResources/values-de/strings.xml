@@ -26,10 +26,13 @@
     <string name="adult_hidden_line">Du kannst sie in den Einstellungen einschalten</string>
     <string name="settings">Einstellungen</string>
     <string name="not_on_anilist">Auf AniList nicht gefunden</string>
-    <string name="more">Mehr</string>
-    <string name="less">Weniger</string>
-    <string name="watch_trailer">Trailer ansehen</string>
+    <string name="show_whole_synopsis">Ganze Beschreibung zeigen</string>
+    <string name="show_less_synopsis">Weniger von der Beschreibung zeigen</string>
+    <string name="watch_trailer">Trailer auf %1$s ansehen</string>
+    <string name="trailer_on_site">Trailer · %1$s</string>
     <string name="info">Info</string>
+    <string name="more_info">Mehr Infos</string>
+    <string name="less_info">Weniger Infos</string>
     <string name="info_format">Format</string>
     <string name="info_episodes">Folgen</string>
     <string name="info_chapters">Kapitel</string>
@@ -68,12 +71,17 @@
     <string name="source_comic">Comic</string>
     <string name="source_multimedia_project">Multimedia-Projekt</string>
     <string name="source_picture_book">Bilderbuch</string>
+    <string name="tags">Tags</string>
+    <string name="show_all_tags">Alle Tags zeigen</string>
+    <string name="show_fewer_tags">Weniger Tags zeigen</string>
     <string name="tag_with_rank">%1$s · %2$d%</string>
     <plurals name="show_spoiler_tags">
         <item quantity="one">%1$d Spoiler-Tag zeigen</item>
         <item quantity="other">%1$d Spoiler-Tags zeigen</item>
     </plurals>
     <string name="hide_spoiler_tags">Spoiler-Tags ausblenden</string>
+    <string name="where_to_watch">Hier ansehen</string>
+    <string name="where_to_read">Hier lesen</string>
     <string name="links">Links</string>
     <string name="link_with_language">%1$s · %2$s</string>
 </resources>

@@ -45,6 +45,9 @@ class ComponentScreenshotTest : ScreenshotTest() {
     fun statTile() = captureFormFactors("StatTile") { StatTilePreview() }
 
     @Test
+    fun expandButton() = captureFormFactors("ExpandButton") { ExpandButtonPreview() }
+
+    @Test
     fun iconToggle() = captureFormFactors("IconToggle") { IconTogglePreview() }
 
     @Test

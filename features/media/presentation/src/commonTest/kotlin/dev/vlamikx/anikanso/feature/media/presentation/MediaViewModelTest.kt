@@ -185,14 +185,17 @@ class MediaViewModelTest {
 
         viewModel.onEvent(MediaEvent.SynopsisToggled)
         viewModel.onEvent(MediaEvent.SpoilerClicked(1))
+        viewModel.onEvent(MediaEvent.InfoToggled)
         viewModel.onEvent(MediaEvent.AllTagsToggled)
         viewModel.onEvent(MediaEvent.SpoilerTagsToggled)
         repository.page.emit(fresh.copy(refreshing = true))
         runCurrent()
-        val all = Unfolded(synopsis = true, spoilers = persistentSetOf(1), allTags = true, spoilerTags = true)
+        val all =
+            Unfolded(synopsis = true, spoilers = persistentSetOf(1), info = true, allTags = true, spoilerTags = true)
         assertEquals(page.copy(unfolded = all), viewModel.state.value)
 
         viewModel.onEvent(MediaEvent.SynopsisToggled)
+        viewModel.onEvent(MediaEvent.InfoToggled)
         viewModel.onEvent(MediaEvent.AllTagsToggled)
         viewModel.onEvent(MediaEvent.SpoilerTagsToggled)
         assertEquals(page.copy(unfolded = Unfolded(spoilers = persistentSetOf(1))), viewModel.state.value)
