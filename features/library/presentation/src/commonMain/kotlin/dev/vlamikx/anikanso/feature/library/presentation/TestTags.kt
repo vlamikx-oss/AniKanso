@@ -9,4 +9,5 @@ package dev.vlamikx.anikanso.feature.library.presentation
  */
 internal object TestTags {
     const val SCREEN = "library-screen"
+    const val SEARCH_FIELD = "library-search-field"
 }

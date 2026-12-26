@@ -42,6 +42,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.component.ChoiceRow
+import dev.vlamikx.anikanso.core.designsystem.component.LeftAndRight
+import dev.vlamikx.anikanso.core.designsystem.component.ListHeading
+import dev.vlamikx.anikanso.core.designsystem.component.YearList
+import dev.vlamikx.anikanso.core.designsystem.component.movesFocus
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme

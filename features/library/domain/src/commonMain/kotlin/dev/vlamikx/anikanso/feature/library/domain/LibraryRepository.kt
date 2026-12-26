@@ -27,4 +27,18 @@ interface LibraryRepository {
         sort: LibrarySort = LibrarySort(),
         held: List<Int>? = null,
     ): Flow<LibraryPage?>
+
+    /**
+     * Every entry of the [type] that [search] finds, whatever its status and lists, as the rows of a page without tabs.
+     * It is null until the Library has been fetched once, and [sort] and [held] are as for [page].
+     */
+    fun search(
+        type: MediaType,
+        search: LibrarySearch,
+        sort: LibrarySort = LibrarySort(),
+        held: List<Int>? = null,
+    ): Flow<LibraryPage?>
+
+    /** Every genre that the Library's media of the [type] have, by AniList's English names, from A to Z. */
+    fun genres(type: MediaType): Flow<List<String>>
 }

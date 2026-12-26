@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.feature.discover.presentation
+package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,21 +40,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.vlamikx.anikanso.core.designsystem.component.FilterLabel
-import dev.vlamikx.anikanso.core.designsystem.component.FilterMenuChip
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.Res
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.any
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.filter_year
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_from
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_range
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_since
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_to
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.year_until
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.feature.discover.domain.OLDEST_SEASON_YEAR
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_year
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_from
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_range
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_since
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_to
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.year_until
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -63,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
  * beyond the other one takes that along.
  */
 @Composable
-internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?, to: Int?) -> Unit) {
+fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?, to: Int?) -> Unit) {
     var first by remember(from, to) { mutableStateOf(from) }
     var last by remember(from, to) { mutableStateOf(to) }
     FilterMenuChip(
@@ -79,13 +76,13 @@ internal fun YearFilter(from: Int?, to: Int?, newest: Int, onApply: (from: Int?,
 
 @Composable
 private fun YearLists(first: Int?, last: Int?, newest: Int, onPick: (first: Int?, last: Int?) -> Unit) {
-    val years = remember(newest) { listOf(null) + (newest downTo OLDEST_SEASON_YEAR) }
+    val years = remember(newest) { listOf(null) + (newest downTo OLDEST_YEAR) }
     Row(
         // A menu has up and down only.
         modifier = Modifier.movesFocus(LeftAndRight),
     ) {
         YearList(stringResource(Res.string.year_from), years, first, onPick = { picked ->
-            onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_SEASON_YEAR))
+            onPick(picked, last?.coerceAtLeast(picked ?: OLDEST_YEAR))
         })
         YearList(stringResource(Res.string.year_to), years, last, onPick = { picked ->
             onPick(first?.coerceAtMost(picked ?: newest), picked)
@@ -107,7 +104,7 @@ private fun yearsText(from: Int?, to: Int?): String? = when {
 
 /** Moves the focus in the direction of a pressed arrow, for the [arrows] that nothing else around does it for. */
 @Composable
-internal fun Modifier.movesFocus(arrows: Map<Key, FocusDirection>): Modifier {
+fun Modifier.movesFocus(arrows: Map<Key, FocusDirection>): Modifier {
     val focusManager = LocalFocusManager.current
     return onKeyEvent { event ->
         val direction = arrows[event.key].takeIf { event.type == KeyEventType.KeyDown }
@@ -115,23 +112,26 @@ internal fun Modifier.movesFocus(arrows: Map<Key, FocusDirection>): Modifier {
     }
 }
 
-internal val LeftAndRight = mapOf(Key.DirectionLeft to FocusDirection.Left, Key.DirectionRight to FocusDirection.Right)
+/** What a menu needs of [movesFocus], as it has up and down itself. */
+val LeftAndRight: Map<Key, FocusDirection> =
+    mapOf(Key.DirectionLeft to FocusDirection.Left, Key.DirectionRight to FocusDirection.Right)
 
 /**
  * The [years] in a list called [name], where null stands for any. It opens where the [picked] one is.
  * [rowFocus] says where the focus goes from each.
  */
 @Composable
-internal fun YearList(
+fun YearList(
     name: String,
     years: List<Int?>,
     picked: Int?,
     onPick: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
     rowFocus: FocusProperties.() -> Unit = {},
 ) {
     // A little above it, so that it shows that there are newer ones.
     val opened = rememberLazyListState((years.indexOf(picked) - 1).coerceAtLeast(0))
-    Column {
+    Column(modifier) {
         ListHeading(name)
         LazyColumn(
             // A menu measures its content before it is laid out, which a lazy list allows only at a fixed size.
@@ -153,10 +153,10 @@ internal fun YearList(
 
 /** The name of a list of choices, above it. */
 @Composable
-internal fun ListHeading(text: String) {
+fun ListHeading(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        modifier = Modifier
+        modifier = modifier
             .padding(horizontal = AniKansoTheme.spacing.medium, vertical = AniKansoTheme.spacing.small)
             .semantics { heading() },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -166,7 +166,7 @@ internal fun ListHeading(text: String) {
 
 /** One choice of a list, with a check on the [picked] one. */
 @Composable
-internal fun ChoiceRow(text: String, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ChoiceRow(text: String, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -181,6 +181,9 @@ internal fun ChoiceRow(text: String, picked: Boolean, onClick: () -> Unit, modif
         }
     }
 }
+
+/** Hardly anything is older, and "Any" as the first year has that too. */
+private const val OLDEST_YEAR = 1940
 
 private val YearListWidth = 136.dp
 
