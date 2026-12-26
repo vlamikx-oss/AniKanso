@@ -18,9 +18,8 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.datetime.LocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -39,27 +38,6 @@ internal fun HomeContinuePreview() = HomePreview(PreviewPage)
 @Composable
 internal fun HomeCompactPreview() = HomePreview(PreviewPage.copy(layout = ListLayout.Compact))
 
-/** One row has been completed and one is Caught up. Both keep their places, while the changes wait to sync. */
-@FormFactorPreviews
-@Composable
-internal fun HomeHeldRowsPreview() = HomePreview(
-    PreviewPage.copy(
-        waitingChanges = 2,
-        content = HomeContent.Loaded(
-            PreviewItems.map { item ->
-                when (item.media.title.romaji) {
-                    "Clockwork Orchard" -> item.copy(progress = 1224)
-
-                    "Snow on the Signal Tower" ->
-                        item.copy(status = MediaListStatus.COMPLETED, progress = 25, showStatus = true)
-
-                    else -> item
-                }
-            }.toImmutableList(),
-        ),
-    ),
-)
-
 @FormFactorPreviews
 @Composable
 internal fun HomeLoadingPreview() = HomePreview(PreviewPage.copy(content = HomeContent.Loading))
@@ -74,39 +52,20 @@ internal fun HomeEmptyPreview() = HomePreview(PreviewPage.copy(content = HomeCon
 
 @FormFactorPreviews
 @Composable
-internal fun HomeCaughtUpPreview() = HomePreview(
-    PreviewPage.copy(
-        content = HomeContent.CaughtUp(
-            NextEpisode(
-                title = PREVIEW_NEXT_TITLE,
-                episode = 6,
-                airingAt = PreviewNow + 30.minutes,
-                inWeek = LocalDateTime.parse("2026-01-15T18:30"),
-            ),
-        ),
-    ),
-)
+internal fun HomeCaughtUpPreview() = HomePreview(PreviewPage.copy(content = HomeContent.CaughtUp))
 
 @FormFactorPreviews
 @Composable
 internal fun HomeLapsedPreview() = HomePreview(PreviewPage.copy(lapsed = true))
 
 @Composable
-private fun HomePreview(state: HomeState) {
+internal fun HomePreview(state: HomeState) {
     AniKansoPreview { HomeScreen(state = state, onEvent = {}) }
 }
 
-private const val PREVIEW_NEXT_TITLE = "Harbour Lights"
-
 private val PreviewNow = Instant.parse("2026-01-15T18:00:00Z")
 
-private val PreviewItems = persistentListOf(
-    previewItem("The Last Ferry", progress = 0, score = 0, episodes = null),
-    previewItem("Clockwork Orchard", progress = 1223, score = 90, episodes = null, next = 1225 to 6.days + 18.hours),
-    previewItem("The Lantern Keeper’s Apprentice", progress = 7, score = 65, episodes = 12, next = 11 to 47.minutes),
-    previewItem("Snow on the Signal Tower", progress = 24, score = 0, episodes = 25),
-    previewItem("A Year of Small Doors", progress = 3, score = 80, episodes = 12)
-        .copy(status = MediaListStatus.REPEATING),
+internal val PreviewManga = persistentListOf(
     previewItem("Paper Boats", progress = 34, score = 75, chapters = 120, format = MediaFormat.MANGA),
     previewItem(
         "I Was Reborn as the Weather Forecast and Now Everyone Plans Their Picnics Around Me",
@@ -114,9 +73,47 @@ private val PreviewItems = persistentListOf(
         score = 0,
         format = MediaFormat.NOVEL,
     ),
+    previewItem("Salt and Cinnamon", progress = 6, score = 90, chapters = 41, format = MediaFormat.MANGA)
+        .copy(status = MediaListStatus.REPEATING),
 )
 
-private val PreviewPage = HomeState.Viewer(now = PreviewNow, content = HomeContent.Loaded(PreviewItems))
+internal val PreviewSections = persistentListOf(
+    ShownSection(
+        HomeSection.ContinueWatching,
+        persistentListOf(
+            previewItem("Snow on the Signal Tower", progress = 24, score = 0, episodes = 25),
+            previewItem("A Year of Small Doors", progress = 3, score = 80, episodes = 12)
+                .copy(status = MediaListStatus.REPEATING),
+            previewItem("The Last Ferry", progress = 0, score = 0, episodes = null),
+            previewItem("Fox and Ferryman", progress = 11, score = 70, episodes = 24),
+            previewItem("Tidewater", progress = 2, score = 0, episodes = 13),
+        ),
+    ),
+    ShownSection(
+        HomeSection.NewEpisodes,
+        persistentListOf(
+            previewItem("Clockwork Orchard", progress = 1223, score = 90, next = 1225 to 6.days + 18.hours),
+            previewItem(
+                "The Lantern Keeper’s Apprentice",
+                progress = 7,
+                score = 65,
+                episodes = 12,
+                next =
+                11 to 47.minutes,
+            ),
+        ),
+    ),
+    ShownSection(
+        HomeSection.Airing,
+        persistentListOf(
+            previewItem("Harbour Lights", progress = 5, score = 85, episodes = 12, next = 6 to 1.hours + 40.minutes),
+            previewItem("Glass Kites", progress = 3, score = 0, episodes = 13, next = 4 to 3.days + 2.hours),
+        ),
+    ),
+    ShownSection(HomeSection.ContinueReading, PreviewManga),
+)
+
+internal val PreviewPage = HomeState.Viewer(now = PreviewNow, content = HomeContent.Loaded(PreviewSections))
 
 /** An entry in progress. An anime with a [next] episode, after some time, is airing. */
 private fun previewItem(

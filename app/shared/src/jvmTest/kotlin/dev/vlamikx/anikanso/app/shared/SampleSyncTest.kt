@@ -15,7 +15,8 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
-import dev.vlamikx.anikanso.feature.home.domain.HomeRules
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
+import dev.vlamikx.anikanso.feature.home.domain.sections
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
@@ -70,15 +71,15 @@ class SampleSyncTest {
     }
 
     @Test
-    fun `Home continues what the sample Viewer is watching after a Sync`() = runSampleTest { graph ->
+    fun `Home has every section of the sample Viewer after a Sync`() = runSampleTest { graph ->
         assertNull(graph.homeRepository.library().first())
         graph.syncRunner.syncNow()
 
         val library = assertNotNull(graph.homeRepository.library().first())
-        val continued = HomeRules(graph.clock, graph.timeZoneProvider).continued(library)
+        val sections = library.sections()
 
-        assertTrue(continued.count { it.media.type == MediaType.ANIME && it.status == MediaListStatus.CURRENT } > 10)
-        assertTrue(continued.any { it.media.type == MediaType.MANGA })
+        assertEquals(HomeSection.entries, sections.keys.toList())
+        assertTrue(sections.values.sumOf { it.size } > 10)
     }
 
     @Test

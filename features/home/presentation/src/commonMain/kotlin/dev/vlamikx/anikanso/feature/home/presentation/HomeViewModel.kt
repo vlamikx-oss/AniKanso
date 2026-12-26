@@ -15,7 +15,8 @@ import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
-import dev.vlamikx.anikanso.feature.home.domain.HomeLibrary
+import dev.vlamikx.anikanso.feature.home.domain.HomeEntry
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
@@ -24,6 +25,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -38,13 +40,13 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
-/** Home. It follows the [session], and shows what to continue while there is a Viewer. */
+/** Home. It follows the [session], and shows what to go on with while there is a Viewer. */
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
 @Inject
 internal class HomeViewModel(
     private val session: Session,
-    private val held: HeldContinue,
+    private val held: HeldSections,
     private val deviceSettings: DeviceSettings,
     private val edits: HomeEdits,
     private val sync: Sync,
@@ -82,6 +84,8 @@ internal class HomeViewModel(
 
             is HomeEvent.PlusOneClicked -> plusOne(event.mediaId)
 
+            is HomeEvent.SectionToggled -> toggle(event.section)
+
             HomeEvent.Refresh -> {
                 updatePage { copy(refreshing = true) }
                 syncNow()
@@ -101,9 +105,15 @@ internal class HomeViewModel(
         }
     }
 
+    private fun toggle(section: HomeSection) = updatePage {
+        copy(unfolded = (if (section in unfolded) unfolded - section else unfolded + section).toImmutableSet())
+    }
+
     private fun plusOne(mediaId: Int) {
         val content = (currentState as? HomeState.Viewer)?.content as? HomeContent.Loaded
-        val item = content?.continued?.firstOrNull { it.media.id == mediaId } ?: return
+        val item = content?.sections?.firstNotNullOfOrNull { shown ->
+            shown.items.firstOrNull { it.media.id == mediaId }
+        } ?: return
         viewModelScope.launch {
             val result = edits.plusOne(mediaId)
             if (result is IncrementResult.Completed) {
@@ -140,14 +150,15 @@ internal class HomeViewModel(
         }
     }
 
-    private fun ContinueRows.toContent(): HomeContent = when {
-        rows.isNotEmpty() -> HomeContent.Loaded(items().toImmutableList())
-        library.isEmpty -> HomeContent.Empty
-        else -> HomeContent.CaughtUp(nextEpisodeOf(library))
-    }
+    private fun SectionRows.toContent(): HomeContent = when {
+        sections.isNotEmpty() -> HomeContent.Loaded(
+            sections.map { (section, rows) -> ShownSection(section, rows.map(::itemOf).toImmutableList()) }
+                .toImmutableList(),
+        )
 
-    private fun nextEpisodeOf(library: HomeLibrary): NextEpisode? = held.nextEpisode(library)?.let { next ->
-        NextEpisode(next.title.shownIn(library.titleLanguage), next.episode, next.airingAt, next.inWeek)
+        library.isEmpty -> HomeContent.Empty
+
+        else -> HomeContent.CaughtUp
     }
 
     private fun updatePage(reducer: HomeState.Viewer.() -> HomeState.Viewer) =
@@ -176,16 +187,14 @@ private fun contentBeforeFirstSync(sync: SyncStatus, lapsed: Boolean): HomeConte
     else -> HomeContent.Failed(canRetry = true)
 }
 
-private fun ContinueRows.items(): List<LibraryItem> = rows.map { entry ->
-    LibraryItem(
-        media = entry.media,
-        status = entry.status,
-        progress = entry.progress,
-        scoreRaw = entry.scoreRaw,
-        scoreFormat = library.scoreFormat,
-        titleLanguage = library.titleLanguage,
-        airedEpisodes = entry.airedEpisodes,
-        // One that is no longer to be continued, such as a completed one, keeps its place and says so.
-        showStatus = !entry.status.isInProgress,
-    )
-}
+private fun SectionRows.itemOf(entry: HomeEntry) = LibraryItem(
+    media = entry.media,
+    status = entry.status,
+    progress = entry.progress,
+    scoreRaw = entry.scoreRaw,
+    scoreFormat = library.scoreFormat,
+    titleLanguage = library.titleLanguage,
+    airedEpisodes = entry.airedEpisodes,
+    // One that is no longer watched or read, such as a completed one, keeps its place and says so.
+    showStatus = !entry.status.isInProgress,
+)

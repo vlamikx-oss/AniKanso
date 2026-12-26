@@ -13,63 +13,92 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
-import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
-class HomeRulesTest {
-
-    private val rules = HomeRules(
-        clock = object : Clock {
-            override fun now(): Instant = TestStart
-        },
-        timeZone = TestTimeZoneProvider,
-    )
+class HomeSectionsTest {
 
     @Test
-    fun onlyWhatIsWatchedOrReadIsInContinue() {
+    fun onlyWhatIsWatchedOrReadIsInASection() {
         for (status in MediaListStatus.entries) {
-            for (type in MediaType.entries) {
+            for ((type, section) in listOf(
+                MediaType.ANIME to HomeSection.ContinueWatching,
+                MediaType.MANGA to HomeSection.ContinueReading,
+            )) {
                 val inProgress = status == MediaListStatus.CURRENT || status == MediaListStatus.REPEATING
-                val entry = entry(type = type).copy(status = status)
-                assertEquals(if (inProgress) listOf(1) else emptyList(), continued(entry), "$status $type")
+                assertEquals(
+                    section.takeIf {
+                        inProgress
+                    },
+                    sectionOf(entry(type = type).copy(status = status)),
+                    "$status $type",
+                )
             }
         }
     }
 
     @Test
-    fun whatIsCaughtUpIsNotInContinue() {
+    fun anEntryIsInTheOneSectionThatSaysWhatToDoWithIt() {
         val airing = entry(status = MediaStatus.RELEASING, total = 12)
         val finished = entry(status = MediaStatus.FINISHED, total = 12)
         val manga = entry(type = MediaType.MANGA, status = MediaStatus.RELEASING, total = 120)
         val cases = listOf(
             // An airing anime goes by the episodes aired so far.
-            Triple("airing, one behind", airing.copy(progress = 6, airedEpisodes = 7), true),
-            Triple("airing, at the aired count", airing.copy(progress = 7, airedEpisodes = 7), false),
-            Triple("airing, past the aired count", airing.copy(progress = 8, airedEpisodes = 7), false),
-            Triple("airing, before its premiere", airing.copy(progress = 0, airedEpisodes = 0), false),
-            Triple("airing, aired count unknown", airing.copy(progress = 7, airedEpisodes = null), true),
+            Triple("airing, one behind", airing.copy(progress = 6, airedEpisodes = 7), HomeSection.NewEpisodes),
+            Triple("airing, at the aired count", airing.copy(progress = 7, airedEpisodes = 7), HomeSection.Airing),
+            Triple("airing, past the aired count", airing.copy(progress = 8, airedEpisodes = 7), HomeSection.Airing),
+            Triple("airing, before its premiere", airing.copy(progress = 0, airedEpisodes = 0), HomeSection.Airing),
+            Triple(
+                "airing, aired count unknown",
+                airing.copy(progress = 7, airedEpisodes = null),
+                HomeSection.ContinueWatching,
+            ),
             // Everything else goes by the total.
-            Triple("finished, one behind", finished.copy(progress = 11), true),
-            Triple("finished, at the total", finished.copy(progress = 12), false),
-            Triple("finished, total unknown", entry(total = null).copy(progress = 500), true),
-            Triple("manga, one behind", manga.copy(progress = 119), true),
-            Triple("manga, at the total", manga.copy(progress = 120), false),
-            Triple("manga, total unknown", entry(type = MediaType.MANGA, total = null).copy(progress = 500), true),
+            Triple("finished, one behind", finished.copy(progress = 11), HomeSection.ContinueWatching),
+            Triple("finished, at the total", finished.copy(progress = 12), null),
+            Triple("finished, total unknown", entry(total = null).copy(progress = 500), HomeSection.ContinueWatching),
+            Triple("manga, one behind", manga.copy(progress = 119), HomeSection.ContinueReading),
+            Triple("manga, at the total", manga.copy(progress = 120), null),
+            Triple(
+                "manga, total unknown",
+                entry(type = MediaType.MANGA, total = null).copy(progress = 500),
+                HomeSection.ContinueReading,
+            ),
         )
-        for ((name, entry, isIn) in cases) {
+        for ((name, entry, section) in cases) {
             for (status in listOf(MediaListStatus.CURRENT, MediaListStatus.REPEATING)) {
-                val expected = if (isIn) listOf(1) else emptyList()
-                assertEquals(expected, continued(entry.copy(status = status)), "$name, $status")
+                assertEquals(section, sectionOf(entry.copy(status = status)), "$name, $status")
             }
         }
+    }
+
+    @Test
+    fun theSectionsAreInOrderAndNoneIsEmpty() {
+        val reading = entry(id = 1, type = MediaType.MANGA)
+        val airing = entry(id = 2, status = MediaStatus.RELEASING).copy(airedEpisodes = 3)
+        val withNew = entry(id = 3, status = MediaStatus.RELEASING).copy(airedEpisodes = 5)
+        val watching = entry(id = 4)
+
+        assertEquals(HomeSection.entries, library(reading, airing, withNew, watching).sections().keys.toList())
+        assertEquals(listOf(HomeSection.Airing), library(airing).sections().keys.toList())
+        assertEquals(emptyMap(), library().sections())
+    }
+
+    @Test
+    fun theNextEpisodeComesFirstAmongTheAiring() {
+        fun airing(id: Int, next: AiringEpisode?) =
+            entry(id = id, status = MediaStatus.RELEASING, next = next).copy(airedEpisodes = 3)
+
+        val order = library(
+            airing(id = 1, next = null),
+            airing(id = 2, next = AiringEpisode(4, TestStart + 2.days)),
+            airing(id = 3, next = AiringEpisode(4, TestStart + 1.hours)),
+        ).sections().getValue(HomeSection.Airing).map { it.media.id }
+
+        assertEquals(listOf(3, 2, 1), order)
     }
 
     @Test
@@ -101,37 +130,10 @@ class HomeRulesTest {
         assertEquals(listOf(3, 4, 2, 1), order)
     }
 
-    @Test
-    fun theNextEpisodeIsTheFirstToComeOfAnAnimeBeingWatched() {
-        val soon = AiringEpisode(6, TestStart + 1.days)
-        val library = library(
-            entry(id = 1, next = AiringEpisode(3, TestStart + 2.days)),
-            entry(id = 2, next = soon).copy(status = MediaListStatus.REPEATING),
-            entry(id = 3, next = AiringEpisode(9, TestStart)),
-            entry(id = 4, next = AiringEpisode(1, TestStart + 1.hours)).copy(status = MediaListStatus.PAUSED),
-            entry(id = 5),
-        )
+    private fun continued(vararg entries: HomeEntry): List<Int> =
+        library(*entries).sections().getValue(HomeSection.ContinueWatching).map { it.media.id }
 
-        // 18:00 UTC is three in the morning of the next day in the test's time zone.
-        val expected = ComingEpisode(titleOf(2), 6, soon.airingAt, LocalDateTime(2026, 1, 17, 3, 0))
-        assertEquals(expected, rules.nextEpisode(library))
-        assertNull(rules.nextEpisode(library(entry(id = 3, next = AiringEpisode(9, TestStart)), entry(id = 5))))
-    }
-
-    @Test
-    fun theDayOfTheWeekOnlyTellsADayWithinAWeek() {
-        // It is three in the morning, so 21 hours are left of the day.
-        for ((wait, isInWeek) in listOf(
-            6.days + 20.hours to true,
-            6.days + 21.hours to false,
-            30.days to false,
-        )) {
-            val next = rules.nextEpisode(library(entry(next = AiringEpisode(6, TestStart + wait))))
-            assertEquals(isInWeek, next?.inWeek != null, "$wait")
-        }
-    }
-
-    private fun continued(vararg entries: HomeEntry): List<Int> = rules.continued(library(*entries)).map { it.media.id }
+    private fun sectionOf(entry: HomeEntry): HomeSection? = library(entry).sections().keys.singleOrNull()
 
     private fun library(vararg entries: HomeEntry) = HomeLibrary(
         isEmpty = false,

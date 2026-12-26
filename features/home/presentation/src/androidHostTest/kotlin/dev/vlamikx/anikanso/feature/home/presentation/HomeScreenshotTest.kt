@@ -25,6 +25,12 @@ class HomeScreenshotTest : ScreenshotTest() {
     fun heldRows() = capture("HomeScreen_HeldRows") { HomeHeldRowsPreview() }
 
     @Test
+    fun unfolded() = capture("HomeScreen_Unfolded") { HomeUnfoldedPreview() }
+
+    @Test
+    fun oneBlock() = capture("HomeScreen_OneBlock") { HomeOneBlockPreview() }
+
+    @Test
     fun loading() = capture("HomeScreen_Loading") { HomeLoadingPreview() }
 
     @Test

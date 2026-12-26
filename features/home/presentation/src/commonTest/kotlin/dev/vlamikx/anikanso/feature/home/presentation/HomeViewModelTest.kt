@@ -7,37 +7,34 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStatus
-import dev.vlamikx.anikanso.core.model.AiringEpisode
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaStatus
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.FakeSync
 import dev.vlamikx.anikanso.core.testing.TestStart
-import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
-import dev.vlamikx.anikanso.feature.home.domain.HomeEntry
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
@@ -102,7 +99,7 @@ class HomeViewModelTest {
             titleLanguage = TitleLanguage.ENGLISH,
             airedEpisodes = 5,
         )
-        assertEquals(persistentListOf(expected), viewModel.page.rows)
+        assertEquals(listOf(expected), viewModel.page.rows)
         assertEquals(ListLayout.Standard, viewModel.page.layout)
 
         deviceSettings.listLayout.value = ListLayout.Compact
@@ -209,19 +206,59 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun withNothingToContinueItNamesTheNextEpisodeUntilThatAirs() = runViewModelTest {
-        val next = AiringEpisode(4, TestStart + 1.hours)
-        repository.entries.value = listOf(caughtUp(id = 1, next))
+    fun aRowKeepsItsSectionUntilTheNextVisit() = runViewModelTest {
+        val airing = homeEntry(id = 1).let { it.copy(media = it.media.copy(status = MediaStatus.RELEASING)) }
+        repository.entries.value = listOf(airing.copy(airedEpisodes = 4), homeEntry(id = 2))
+        val viewModel = openViewModel()
+        viewModel.onEvent(HomeEvent.Shown)
+        runCurrent()
+        val before = mapOf(HomeSection.ContinueWatching to listOf(2), HomeSection.NewEpisodes to listOf(1))
+        assertEquals(before, viewModel.page.shownSections)
+
+        repository.entries.value = listOf(airing.copy(airedEpisodes = 4, progress = 4), homeEntry(id = 2))
+        runCurrent()
+        assertEquals(before, viewModel.page.shownSections)
+
+        viewModel.onEvent(HomeEvent.Left)
+        viewModel.onEvent(HomeEvent.Shown)
+        runCurrent()
+        val after = mapOf(HomeSection.ContinueWatching to listOf(2), HomeSection.Airing to listOf(1))
+        assertEquals(after, viewModel.page.shownSections)
+    }
+
+    @Test
+    fun aSectionGoesWithItsLastRow() = runViewModelTest {
+        val manga = homeEntry(id = 1).let { it.copy(media = it.media.copy(type = MediaType.MANGA)) }
+        repository.entries.value = listOf(manga, homeEntry(id = 2))
         val viewModel = openViewModel()
 
-        val expected = NextEpisode("Title 1", 4, next.airingAt, inWeek = LocalDateTime(2026, 1, 16, 4, 0))
-        assertEquals(HomeContent.CaughtUp(expected), viewModel.page.content)
-
-        advanceTimeBy(1.hours)
-        viewModel.onEvent(HomeEvent.MinutePassed)
+        repository.entries.value = listOf(homeEntry(id = 2))
         runCurrent()
-        assertEquals(HomeContent.CaughtUp(next = null), viewModel.page.content)
-        assertEquals(TestStart + 1.hours, viewModel.page.now)
+
+        assertEquals(mapOf(HomeSection.ContinueWatching to listOf(2)), viewModel.page.shownSections)
+    }
+
+    @Test
+    fun aSectionUnfoldsAndStaysSoOverAVisit() = runViewModelTest {
+        repository.entries.value = listOf(homeEntry(id = 1))
+        val viewModel = openViewModel()
+
+        viewModel.onEvent(HomeEvent.SectionToggled(HomeSection.ContinueWatching))
+        viewModel.onEvent(HomeEvent.Left)
+        viewModel.onEvent(HomeEvent.Shown)
+        runCurrent()
+        assertEquals(setOf(HomeSection.ContinueWatching), viewModel.page.unfolded)
+
+        viewModel.onEvent(HomeEvent.SectionToggled(HomeSection.ContinueWatching))
+        runCurrent()
+        assertEquals(emptySet(), viewModel.page.unfolded)
+    }
+
+    @Test
+    fun withNothingToGoOnWithNorToWaitForTheViewerIsCaughtUp() = runViewModelTest {
+        repository.entries.value = listOf(homeEntry(id = 1).copy(progress = 12))
+
+        assertEquals(HomeContent.CaughtUp, openViewModel().page.content)
     }
 
     @Test
@@ -370,12 +407,9 @@ class HomeViewModelTest {
         return viewModel
     }
 
-    private fun caughtUp(id: Int, next: AiringEpisode): HomeEntry =
-        homeEntry(id).let { it.copy(progress = 12, media = it.media.copy(nextAiringEpisode = next)) }
-
     private fun TestScope.openViewModel(): HomeViewModel = HomeViewModel(
         session,
-        HeldContinue(repository, testClock(), TestTimeZoneProvider),
+        HeldSections(repository),
         deviceSettings,
         HomeEdits(actions, outbox, testClock()),
         sync,
@@ -384,7 +418,12 @@ class HomeViewModelTest {
 
     private val HomeViewModel.page get() = assertIs<HomeState.Viewer>(state.value)
 
-    private val HomeState.Viewer.rows get() = assertIs<HomeContent.Loaded>(content).continued
+    private val HomeState.Viewer.rows get() = assertIs<HomeContent.Loaded>(content).sections.flatMap { it.items }
 
     private val HomeState.Viewer.shownIds get() = rows.map { it.media.id }
+
+    private val HomeState.Viewer.shownSections
+        get() = assertIs<HomeContent.Loaded>(content).sections.associate { shown ->
+            shown.section to shown.items.map { it.media.id }
+        }
 }

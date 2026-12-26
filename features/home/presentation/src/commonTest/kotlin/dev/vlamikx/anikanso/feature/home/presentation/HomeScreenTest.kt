@@ -4,6 +4,9 @@
 package dev.vlamikx.anikanso.feature.home.presentation
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -13,6 +16,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -28,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -39,14 +45,13 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
 
 /** Home. On the JVM it runs with the desktop renderer, offscreen. */
 @OptIn(ExperimentalTestApi::class)
@@ -55,7 +60,7 @@ class HomeScreenTest {
     private val events = mutableListOf<HomeEvent>()
     private val ticks = mutableListOf<HapticFeedbackType>()
 
-    private val loaded = HomeContent.Loaded((1..9).map(::item).toImmutableList())
+    private val loaded = watching((1..9).map(::item))
     private val page = HomeState.Viewer(now = TestStart, content = loaded)
 
     /** The smoke test's flow, `.maestro/smoke.yaml`, waits for this tag, so it is spelled out here. */
@@ -87,7 +92,7 @@ class HomeScreenTest {
     @Test
     fun theKeyboardAloneOpensLogsEditsAndRefreshes() = runComposeUiTest {
         show(page)
-        onNodeWithText("Continue").assertIsDisplayed()
+        onNodeWithText("Continue watching").assertIsDisplayed()
 
         press(listOf(Key.Tab, Key.Enter, Key.Tab, Key.Enter, Key.Tab, Key.Menu))
         // The menu is a window of its own, which has the keyboard while it is open.
@@ -130,13 +135,13 @@ class HomeScreenTest {
     @Test
     fun plusOneTicksAndEndsAtTheLastEpisode() = runComposeUiTest {
         val manga = item(2).let { it.copy(progress = 34, media = it.media.copy(type = MediaType.MANGA)) }
-        val rows = persistentListOf(
+        val rows = listOf(
             item(1).copy(progress = 7),
             manga,
             item(3).copy(progress = 12),
             item(4).copy(status = MediaListStatus.COMPLETED, progress = 11, showStatus = true),
         )
-        show(page.copy(content = HomeContent.Loaded(rows)))
+        show(page.copy(content = watching(rows), unfolded = persistentSetOf(HomeSection.ContinueWatching)))
 
         onNodeWithContentDescription("Read chapter 35").assertIsEnabled()
         onNodeWithContentDescription("Watched episode 13").assertIsNotEnabled()
@@ -208,30 +213,63 @@ class HomeScreenTest {
     }
 
     @Test
-    fun caughtUpNamesTheNextEpisodeWhenItIsKnown() {
-        val thursday = NextEpisode("Title 1", 6, TestStart + 1.hours, inWeek = LocalDateTime(2026, 1, 15, 8, 5))
-        val later = NextEpisode("Title 1", 6, TestStart + 14.days + 23.hours, inWeek = null)
-        for ((next, line) in listOf(
-            thursday to "Next: Title 1 Ep 6 · Thu 08:05",
-            later to "Next: Title 1 Ep 6 · 14d 23h",
-            null to null,
-        )) {
-            runComposeUiTest {
-                show(page.copy(content = HomeContent.CaughtUp(next)))
+    fun animeAndMangaHaveHeadingsOfTheirOwnInWords() = runComposeUiTest {
+        show(
+            page.copy(
+                content = HomeContent.Loaded(
+                    persistentListOf(
+                        ShownSection(HomeSection.Airing, persistentListOf(item(1))),
+                        ShownSection(HomeSection.ContinueReading, persistentListOf(item(2), item(3))),
+                    ),
+                ),
+            ),
+        )
 
-                onNodeWithText("You’re all caught up").assertIsDisplayed()
-                if (line == null) {
-                    onNodeWithText("Next:", substring = true).assertDoesNotExist()
-                } else {
-                    onNodeWithText(line).assertIsDisplayed()
-                }
-            }
+        for (heading in listOf("Anime", "Airing", "Manga", "Continue reading")) {
+            onNode(hasText(heading) and isHeading()).assertIsDisplayed()
         }
+        onNodeWithText("Continue watching").assertDoesNotExist()
+        onNodeWithText("New episodes").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLongSectionUnfoldsWithTheKeyboardAndFoldsAgain() = runComposeUiTest {
+        var state by mutableStateOf(page)
+        showState { state }
+        onNodeWithText("Title 3").assertIsDisplayed()
+        onNodeWithText("Title 4").assertDoesNotExist()
+
+        // Two stops for each of the three rows, and then the button.
+        press(List(7) { Key.Tab } + Key.Enter)
+        assertEquals(listOf<HomeEvent>(HomeEvent.SectionToggled(HomeSection.ContinueWatching)), events)
+
+        state = page.copy(unfolded = persistentSetOf(HomeSection.ContinueWatching))
+        waitForIdle()
+        onNodeWithText("Title 4").assertExists()
+        onNodeWithTag("home-screen").performTouchInput { swipeUp() }
+        waitForIdle()
+        onNodeWithText("Show fewer").performClick()
+        assertEquals(2, events.count { it == HomeEvent.SectionToggled(HomeSection.ContinueWatching) })
+    }
+
+    @Test
+    fun aShortSectionHasNothingToUnfold() = runComposeUiTest {
+        show(page.copy(content = watching((1..3).map(::item))))
+
+        onNodeWithText("Title 3").assertIsDisplayed()
+        onNodeWithText("Show all", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun caughtUpSaysSo() = runComposeUiTest {
+        show(page.copy(content = HomeContent.CaughtUp))
+
+        onNodeWithText("You’re all caught up").assertIsDisplayed()
     }
 
     @Test
     fun pullingDownRefreshesTheRowsAndTheMessages() {
-        for (content in listOf(loaded, HomeContent.Empty, HomeContent.CaughtUp(next = null))) {
+        for (content in listOf(loaded, HomeContent.Empty, HomeContent.CaughtUp)) {
             events.clear()
             runComposeUiTest {
                 show(page.copy(content = content))
@@ -243,6 +281,9 @@ class HomeScreenTest {
             }
         }
     }
+
+    private fun watching(items: List<LibraryItem>) =
+        HomeContent.Loaded(persistentListOf(ShownSection(HomeSection.ContinueWatching, items.toImmutableList())))
 
     private fun item(id: Int) = LibraryItem(
         media = homeEntry(id).media,
@@ -261,7 +302,9 @@ class HomeScreenTest {
         }
     }
 
-    private fun ComposeUiTest.show(state: HomeState) = setContent {
+    private fun ComposeUiTest.show(state: HomeState) = showState { state }
+
+    private fun ComposeUiTest.showState(state: () -> HomeState) = setContent {
         val haptics = object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
                 ticks += hapticFeedbackType
@@ -270,7 +313,7 @@ class HomeScreenTest {
         CompositionLocalProvider(LocalHapticFeedback provides haptics) {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 KeyboardShortcutRoot(actions = emptyMap()) {
-                    HomeScreen(state = state, onEvent = { events += it })
+                    HomeScreen(state = state(), onEvent = { events += it })
                 }
             }
         }

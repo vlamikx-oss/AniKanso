@@ -164,3 +164,19 @@ The menu of a row in the Library or on Home has one item, "Edit entry", so a men
 tap. A long-press now opens the edit sheet at once. It still shows the tooltip on a hinted value or an icon button. A
 right-click, Shift+F10 and the Menu key open the menu as before, and a screen reader gets "Edit entry" both ways. Other
 rows and cards keep their menu on a long-press, unless they say what it does.
+
+## Amendment (2026-12-26): Home has a block for the anime and one for the manga
+One list of cards with everything to continue told anime from manga only by a small icon, and left out the shows the
+Viewer waits for. Home now has two blocks, in sections:
+
+- **Anime:** Continue watching, New episodes (airing, with episodes to watch) and Airing (Caught up, the next episode
+  first). **Manga:** Continue reading. An entry is in one section, and an empty section or block is hidden.
+- **Told apart** by the heading's words and its filled icon, and by colour: the scheme's primary for the anime and its
+  tertiary for the manga, in the headings and in the manga's +1 too. `BlockTheme` makes both.
+- **A section shows its first rows**, three of an anime section and five of the manga, and "Show all" unfolds the rest.
+- **Side by side** where both blocks have at least 340 dp, each with its own scrolling.
+- **The rows** are flat on the block: the cover, the title, the progress, the countdown and the marks, with +1. They
+  leave out the format, the score and the progress bar, which don't help to pick what to watch next. The Compact list
+  layout makes the cover, the title and the button smaller.
+
+The Standard and Compact items stay as they are in the Library.

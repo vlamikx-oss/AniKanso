@@ -60,7 +60,7 @@ import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
-import dev.vlamikx.anikanso.feature.home.domain.HomeRules
+import dev.vlamikx.anikanso.feature.home.domain.sections
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -346,7 +346,7 @@ class AppNavigationTest {
     fun `a title on Home opens its details, and its edit sheet with a long press`() = runSampleUiTest { graph ->
         runBlocking { graph.syncRunner.syncNow() }
         val library = runBlocking { graph.homeRepository.library().first() }!!
-        val first = HomeRules(graph.clock, graph.timeZoneProvider).continued(library).first()
+        val first = library.sections().values.first().first()
         val title = first.media.title.shownIn(library.titleLanguage)
         setContent { App(graph) }
         awaitScreen("home-screen")

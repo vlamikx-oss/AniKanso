@@ -4,17 +4,13 @@
     <string name="guest_title">Mach da weiter, wo du aufgehört hast</string>
     <string name="guest_line">Melde dich an, um zu sehen, was heute läuft, und um deine Anime und Manga fortzusetzen.</string>
     <string name="browse_discover">Entdecken öffnen</string>
-    <string name="continue_title">Weiter</string>
+    <string name="section_continue_watching">Weiterschauen</string>
+    <string name="section_new_episodes">Neue Folgen</string>
+    <string name="section_airing">Läuft gerade</string>
+    <string name="section_continue_reading">Weiterlesen</string>
+    <string name="show_all">Alle %1$d anzeigen</string>
+    <string name="show_fewer">Weniger anzeigen</string>
     <string name="load_failed">Deine Bibliothek konnte nicht geladen werden</string>
     <string name="empty_library">Deine Bibliothek ist leer</string>
     <string name="caught_up">Du bist auf dem neuesten Stand</string>
-    <string name="next_episode">Als Nächstes: %1$s Folge %2$d · %3$s</string>
-    <string name="day_and_time">%1$s %2$s</string>
-    <string name="monday">Mo</string>
-    <string name="tuesday">Di</string>
-    <string name="wednesday">Mi</string>
-    <string name="thursday">Do</string>
-    <string name="friday">Fr</string>
-    <string name="saturday">Sa</string>
-    <string name="sunday">So</string>
 </resources>

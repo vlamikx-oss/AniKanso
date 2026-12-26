@@ -6,8 +6,10 @@ package dev.vlamikx.anikanso.feature.home.presentation
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.datetime.LocalDateTime
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlin.time.Instant
 
 /** What Home shows, which depends on who is using the app. */
@@ -26,6 +28,8 @@ internal sealed interface HomeState {
         val read: Boolean = false,
         val layout: ListLayout = ListLayout.Standard,
         val content: HomeContent = HomeContent.Loading,
+        /** The sections that show all of their rows. */
+        val unfolded: ImmutableSet<HomeSection> = persistentSetOf(),
         /** While someone waits for the Sync they asked for. */
         val refreshing: Boolean = false,
         /** How many changes AniList doesn't have, once one has waited a minute. */
@@ -46,22 +50,16 @@ internal sealed interface HomeContent {
     /** The Library has nothing. */
     data object Empty : HomeContent
 
-    /** The Library has nothing to continue now. The [next] episode is null when none is known. */
-    data class CaughtUp(val next: NextEpisode?) : HomeContent
+    /** The Library has nothing to go on with now, nor anything that airs. */
+    data object CaughtUp : HomeContent
 
-    /** The titles of Continue. A failed Sync doesn't take it away. */
-    data class Loaded(val continued: ImmutableList<LibraryItem>) : HomeContent
+    /** The sections that have something, in their order. A failed Sync doesn't take them away. */
+    data class Loaded(val sections: ImmutableList<ShownSection>) : HomeContent
 }
 
-/** The [episode] of the anime called [title] that the Viewer waits for. */
+/** The rows of a [section], of which there is one at least. */
 @Immutable
-internal data class NextEpisode(
-    val title: String,
-    val episode: Int,
-    val airingAt: Instant,
-    /** The same in the Viewer's time zone, or null when that is a week away or more. */
-    val inWeek: LocalDateTime?,
-)
+internal data class ShownSection(val section: HomeSection, val items: ImmutableList<LibraryItem>)
 
 /** What the user can do on Home. */
 internal sealed interface HomeEvent {
@@ -76,6 +74,9 @@ internal sealed interface HomeEvent {
 
     /** One more episode or chapter. */
     data class PlusOneClicked(val mediaId: Int) : HomeEvent
+
+    /** Show all rows of the [section], or only the first ones again. */
+    data class SectionToggled(val section: HomeSection) : HomeEvent
 
     /** Sync now, with an indicator over what is shown. */
     data object Refresh : HomeEvent
