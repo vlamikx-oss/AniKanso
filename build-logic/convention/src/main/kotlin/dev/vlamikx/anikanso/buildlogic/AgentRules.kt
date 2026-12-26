@@ -268,6 +268,14 @@ internal enum class AgentRule(
         SOURCE_CHECK,
         "0004-derived-minsdk.md",
     ),
+    BUILD_03(
+        "AF-BUILD-03",
+        "Every library the app ships names its licence, and that licence has a committed text.",
+        "check that the licence is compatible with GPL-3.0-or-later, then commit its text in " +
+            "app/shared/aboutlibraries/licenses/",
+        "`checkLicences` in `:app:shared`",
+        "0076-open-source-licences-with-aboutlibraries.md",
+    ),
     L10N_01(
         "AF-L10N-01",
         "The locales Android advertises are exactly the locales the modules' Compose resources are translated into.",

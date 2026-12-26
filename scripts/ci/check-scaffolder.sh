@@ -9,14 +9,19 @@
 #
 #   scripts/ci/check-scaffolder.sh [Gradle arguments for ciCheck]
 #
-# The working tree isn't touched. KEEP=1 keeps the copy for a look afterwards.
+# The working tree isn't touched, but for crash reports of test JVMs in build/reports/crashes/.
+# KEEP=1 keeps the copy for a look afterwards.
 set -eu
 
+repo=$(cd "$(dirname "$0")/../.." && pwd)
 # A copy with one commit, so that `git status` shows whatever a refused run left behind.
 work=$("$(dirname "$0")/copy-repo.sh" check-scaffolder)
 cleanup() { if [ "${KEEP:-0}" = 1 ]; then echo "Kept $work"; else rm -rf "$work"; fi; }
 trap cleanup EXIT
 cd "$work"
+
+# The copy goes with this script, so a crashed test JVM reports to the working tree's folder, which CI uploads.
+export ANIKANSO_CRASH_REPORTS="$repo/build/reports/crashes"
 
 failures=0
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }

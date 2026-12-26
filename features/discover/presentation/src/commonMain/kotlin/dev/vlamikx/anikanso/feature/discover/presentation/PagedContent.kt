@@ -6,6 +6,8 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.compose.runtime.Immutable
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 
 /** What a list that AniList gives in pages shows, by Paging's load states. */
@@ -59,3 +61,12 @@ private fun CombinedLoadStates.listEnd(): ListEnd {
         else -> ListEnd.Nothing
     }
 }
+
+/** An empty list that is still loading, so that the next list doesn't start out as one that has nothing in it. */
+internal fun <T : Any> nothingYet(): PagingData<T> = PagingData.empty(
+    LoadStates(
+        refresh = LoadState.Loading,
+        prepend = LoadState.NotLoading(endOfPaginationReached = false),
+        append = LoadState.NotLoading(endOfPaginationReached = false),
+    ),
+)

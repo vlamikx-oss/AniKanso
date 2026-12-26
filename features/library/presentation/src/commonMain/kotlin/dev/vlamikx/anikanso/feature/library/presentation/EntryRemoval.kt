@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -57,6 +58,8 @@ internal class EntryRemoval(
                         lastUndone.value = UndoneRemoval(mediaId)
                     }
                 },
+                // When something else settles it, such as a logout that asks about what waits.
+                owner = scope.launch { actions.undoable.first { mediaId !in it } },
                 onDismiss = { if (offers.value[mediaId] === offer) actions.settleRemove(mediaId) },
             ),
         )

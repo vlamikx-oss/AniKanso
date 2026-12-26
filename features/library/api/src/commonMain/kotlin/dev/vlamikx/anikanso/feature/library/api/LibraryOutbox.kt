@@ -21,6 +21,12 @@ interface LibraryOutbox {
      */
     val pending: Flow<PendingEdits?>
 
+    /**
+     * Ends every offer to undo a removal, so that those removals count as [pending] and are sent. For whoever is about to
+     * ask what becomes of the changes that wait.
+     */
+    fun settleRemovals()
+
     /** What became of an edit that the Viewer should hear of. An event that nobody collects is lost. */
     val events: Flow<OutboxEvent>
 
@@ -96,6 +102,12 @@ sealed interface OutboxEvent {
      * are those of the entries, each once. There is one such event for a whole flush.
      */
     data class NewerKept(val titles: List<MediaTitle>, val mine: SetAside) : OutboxEvent
+
+    /**
+     * The Viewer added this media here, and AniList had an entry of it that this device didn't know. That one stays, and
+     * [mine] is what they added.
+     */
+    data class AlreadyThere(val mediaId: Int, val title: MediaTitle, val mine: SetAside) : OutboxEvent
 
     /** The [entry] was edited here, and it was removed on another device. So it is gone here too. */
     data class RemovedElsewhere(val mediaId: Int, val title: MediaTitle, val entry: SetAside) : OutboxEvent

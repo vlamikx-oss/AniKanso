@@ -23,6 +23,7 @@ import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -278,6 +280,44 @@ class SyncRunnerTest {
         assertEquals(offline, login.await())
         assertEquals(listOf(7, 7, 8), first.contexts.map { it.viewerId })
         assertEquals(SyncStatus(lastOutcome = offline), runner.status.value, "nothing of theirs has finished")
+    }
+
+    @Test
+    fun cancellingEndsTheSyncAndDropsTheNextOne() = runTest {
+        val ended = mutableListOf<Int>()
+        val slowToEnd = FakeStep(order = 1) {
+            try {
+                delay(1.minutes)
+            } finally {
+                withContext(NonCancellable) { delay(1.seconds) }
+                ended += 1
+            }
+        }
+        val runner = runner(setOf(slowToEnd, first))
+        val running = async { runner.sync(SyncTrigger.Automatic) }
+        delay(30.seconds)
+        val next = async { runner.syncNow() }
+        delay(1.seconds)
+
+        runner.cancelRunning()
+
+        assertEquals(listOf(1), ended, "it waits until nothing of the Sync runs any more")
+        assertNull(running.await())
+        assertNull(next.await())
+        assertEquals(SyncStatus(), runner.status.value)
+        delay(10.minutes)
+        assertEquals(listOf(1), started)
+        assertEquals(SyncOutcome.Done, runner.syncNow(), "the next Viewer's Sync runs")
+    }
+
+    @Test
+    fun cancellingWhenNothingRunsForgetsTheLastSync() = runTest {
+        val runner = runner()
+        runner.syncNow()
+
+        runner.cancelRunning()
+
+        assertEquals(SyncStatus(), runner.status.value)
     }
 
     @Test

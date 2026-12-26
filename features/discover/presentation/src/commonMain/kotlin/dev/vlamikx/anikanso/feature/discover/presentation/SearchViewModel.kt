@@ -4,14 +4,16 @@
 package dev.vlamikx.anikanso.feature.discover.presentation
 
 import androidx.lifecycle.viewModelScope
-import androidx.paging.LoadState
-import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
+import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagOptions
+import dev.vlamikx.anikanso.core.designsystem.component.TagGroup
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
+import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.mediaType
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
@@ -22,6 +24,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,6 +65,9 @@ internal class SearchViewModel(
     /** Waits for the typing to stop. */
     private var pause: Job? = null
 
+    /** Follows what the picker offers, from the first time it opens. */
+    private var genresAndTags: Job? = null
+
     /**
      * What was found. A newer search ends the one before it, along with the request it may wait for. What that one found
      * stays until the newer one has something to show, unless adult content is turned off: then it goes at once.
@@ -82,7 +88,7 @@ internal class SearchViewModel(
         val requests = state.map { it.request }.distinctUntilChanged()
         val found = combine(requests, repository.showAdult, ::Pair).transformLatest { (request, showAdult) ->
             if (request == null || (adultOnScreen && !showAdult)) {
-                emit(NothingYet)
+                emit(nothingYet())
                 adultOnScreen = false
             }
             if (request != null) {
@@ -109,6 +115,8 @@ internal class SearchViewModel(
             is SearchEvent.FiltersPicked -> search { copy(filters = event.filters) }
 
             is SearchEvent.SortPicked -> search { copy(sort = event.sort) }
+
+            SearchEvent.GenresAndTagsNeeded -> loadGenresAndTags()
 
             // The snackbar of a refresh that failed may outlive the search it was for.
             SearchEvent.Refresh -> if (currentState.request != null) {
@@ -144,6 +152,15 @@ internal class SearchViewModel(
         }
     }
 
+    /** Once they are there, or on the way, only the database changes them. A failure is tried again. */
+    private fun loadGenresAndTags() {
+        if (genresAndTags != null && currentState.genresAndTags !is GenresAndTagsState.Failed) return
+        genresAndTags?.cancel()
+        genresAndTags = viewModelScope.launch {
+            repository.genresAndTags().collect { found -> updateState { copy(genresAndTags = found.toContent()) } }
+        }
+    }
+
     /** The first page was fetched again. Only someone who asked for that hears that it failed. */
     private fun onRefreshed(failure: Throwable?) {
         if (!currentState.refreshing) return
@@ -163,6 +180,18 @@ internal class SearchViewModel(
     }
 }
 
+private fun Cached<GenresAndTags>.toContent(): GenresAndTagsState = when (this) {
+    Cached.Loading -> GenresAndTagsState.Loading
+    is Cached.Failed -> GenresAndTagsState.Failed(LoadFailure.of(failure))
+    is Cached.Content -> GenresAndTagsState.Loaded(value.toOptions())
+}
+
+private fun GenresAndTags.toOptions() = GenreAndTagOptions(
+    genres = genres.toImmutableList(),
+    // AniList puts a category and the one it belongs to in one name, such as "Theme-Sci-Fi".
+    tags = tags.map { TagGroup(it.name.replaceFirst("-", " · "), it.tags.toImmutableList()) }.toImmutableList(),
+)
+
 /** Without the spaces that make no difference, so that typing one isn't another search. */
 private fun String.toQuery(): String = trim().replace(Spaces, " ")
 
@@ -172,12 +201,3 @@ private val Spaces = Regex("\\s+")
 private fun String.isTooShort(): Boolean = length < 2
 
 private val TypingPause = 400.milliseconds
-
-/** Loading, so that the next search doesn't start out as one that found nothing. */
-private val NothingYet = PagingData.empty<SearchResult>(
-    LoadStates(
-        refresh = LoadState.Loading,
-        prepend = LoadState.NotLoading(endOfPaginationReached = false),
-        append = LoadState.NotLoading(endOfPaginationReached = false),
-    ),
-)

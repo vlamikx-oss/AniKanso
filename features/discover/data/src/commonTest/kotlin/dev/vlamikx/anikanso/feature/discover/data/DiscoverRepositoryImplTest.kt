@@ -38,12 +38,17 @@ import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.discover.data.ScriptedDiscoverRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.discover.domain.Country
+import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.LandingRow
 import dev.vlamikx.anikanso.feature.discover.domain.RowTitles
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchRequest
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonFormats
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonSort
+import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
+import dev.vlamikx.anikanso.feature.discover.domain.TagCategory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -56,6 +61,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -198,12 +204,167 @@ class DiscoverRepositoryImplTest {
 
         assertEquals(
             listOf(Season(MediaSeason.WINTER, 2027), Season(MediaSeason.SPRING, 2027)),
-            remote.calls.map { assertIs<Call.SeasonPage>(it).season },
+            remote.calls.map { assertIs<Call.SeasonPage>(it).list.season },
         )
-        // The seasonal chart opens on the same list, so its formats and sort are in the label.
         val rest = "|format=MOVIE,ONA,OVA,SPECIAL,TV,TV_SHORT|sort=POPULARITY|adult=0"
         assertNotNull(database.remoteKeyDao().remoteKey("season:2027:WINTER$rest"))
         assertNotNull(database.remoteKeyDao().remoteKey("season:2027:SPRING$rest"))
+    }
+
+    @Test
+    fun aSeasonAsItOpensIsTheListOfItsRow() = runRepositoryTest {
+        val rows = mapOf(
+            LandingRow.POPULAR_THIS_SEASON to thisSeason,
+            LandingRow.UPCOMING_NEXT_SEASON to thisSeason.next(),
+        )
+        for ((row, season) in rows) {
+            remote.enqueueSeason(Result.success(page(1..50)))
+            settledRow(row)
+
+            scope.showPaged(repository.season(SeasonalChart(season))) {
+                runUntilIdle()
+                assertEquals((1..40).toList(), items.map { it.media.id })
+            }
+        }
+        assertEquals(rows.size, remote.calls.size)
+    }
+
+    @Test
+    fun aSeasonGoesOnToItsEndFiftyAtATime() = runRepositoryTest {
+        remote.enqueueSeason(Result.success(page(1..50)))
+        remote.enqueueSeason(Result.success(page(51..70).copy(hasNextPage = false)))
+
+        scope.showPaged(repository.season(SeasonalChart(thisSeason))) {
+            repeat(4) {
+                runUntilIdle()
+                scrollToEnd()
+            }
+            runUntilIdle()
+
+            assertEquals(70, items.last().media.id)
+            assertEquals(true, loadStates.append.endOfPaginationReached)
+        }
+        val list = SeasonList(thisSeason, SeasonFormats, MediaOrder.POPULARITY)
+        assertEquals(
+            listOf<Call>(
+                Call.SeasonPage(list, page = 1, false, Lane.Now, TestStart),
+                Call.SeasonPage(list, page = 2, false, Lane.Now, TestStart),
+            ),
+            remote.calls,
+        )
+    }
+
+    /** The labels name stored rows, so they never change. */
+    @Test
+    fun everySeasonFormatAndSortIsAnotherList() = runRepositoryTest {
+        val all = "format=MOVIE,ONA,OVA,SPECIAL,TV,TV_SHORT"
+        val chart = SeasonalChart(Season(MediaSeason.SPRING, 1998))
+        val labels = mapOf(
+            chart to "season:1998:SPRING|$all|sort=POPULARITY",
+            chart.copy(season = Season(MediaSeason.SPRING, 1999)) to "season:1999:SPRING|$all|sort=POPULARITY",
+            chart.copy(season = Season(MediaSeason.FALL, 1998)) to "season:1998:FALL|$all|sort=POPULARITY",
+            // In whichever order they were turned on.
+            chart.copy(formats = setOf(MediaFormat.OVA, MediaFormat.TV)) to
+                "season:1998:SPRING|format=OVA,TV|sort=POPULARITY",
+            chart.copy(sort = SeasonSort.SCORE) to "season:1998:SPRING|$all|sort=SCORE",
+            chart.copy(sort = SeasonSort.START_DATE) to "season:1998:SPRING|$all|sort=START_DATE",
+            chart.copy(sort = SeasonSort.TITLE) to "season:1998:SPRING|$all|sort=TITLE_ROMAJI",
+        )
+        for ((picked, label) in labels) {
+            remote.enqueueSeason(Result.success(page(1..5).copy(hasNextPage = false)))
+
+            scope.showPaged(repository.season(picked)) {
+                runUntilIdle()
+                assertEquals(5, items.size)
+            }
+
+            val list = assertIs<Call.SeasonPage>(remote.calls.last()).list
+            assertEquals(picked.formats, list.formats.toSet(), label)
+            assertNotNull(database.remoteKeyDao().remoteKey("$label|adult=0"), label)
+        }
+        assertEquals(labels.size, remote.calls.size)
+        val onlyTwo = assertIs<Call.SeasonPage>(remote.calls[3]).list
+        assertEquals(listOf(MediaFormat.TV, MediaFormat.OVA), onlyTwo.formats)
+    }
+
+    @Test
+    fun aSeasonIsFreshForTwelveHours() = runRepositoryTest {
+        repeat(2) { remote.enqueueSeason(Result.success(page(1..10).copy(hasNextPage = false))) }
+        suspend fun open() = scope.showPaged(repository.season(SeasonalChart(thisSeason, sort = SeasonSort.SCORE))) {
+            runUntilIdle()
+            assertEquals(10, items.size)
+        }
+        open()
+
+        delay(12.hours - 1.minutes)
+        open()
+        assertEquals(1, remote.calls.size)
+
+        delay(1.minutes)
+        open()
+        assertEquals(2, remote.calls.size)
+    }
+
+    @Test
+    fun aSeasonFromAToZFollowsTheTitleLanguage() = runRepositoryTest {
+        for (language in TitleLanguage.entries) {
+            database.sessionDataDao().wipe()
+            database.viewerWriteDao().replace(viewer.copy(titleLanguage = language))
+            remote.enqueueSeason(Result.success(page(1..5).copy(hasNextPage = false)))
+
+            scope.showPaged(repository.season(SeasonalChart(thisSeason, sort = SeasonSort.TITLE))) { runUntilIdle() }
+
+            val list = assertIs<Call.SeasonPage>(remote.calls.last()).list
+            assertEquals("TITLE_$language".removeSuffix("_STYLISED"), list.order.name)
+        }
+    }
+
+    /** The states the screen tells "No anime for" from. */
+    @Test
+    fun aSeasonWithoutAnimeIsAListThatEnded() = runRepositoryTest {
+        remote.enqueueSeason(Result.success(CataloguePage(emptyList(), hasNextPage = false)))
+
+        scope.showPaged(repository.season(SeasonalChart(Season(MediaSeason.WINTER, 1940)))) {
+            runUntilIdle()
+
+            assertEquals(emptyList(), items)
+            assertIs<LoadState.NotLoading>(loadStates.refresh)
+            assertEquals(true, loadStates.append.endOfPaginationReached)
+        }
+    }
+
+    @Test
+    fun aViewerWhoShowsAdultContentHasSeasonsOfTheirOwn() = runRepositoryTest {
+        val adult = CataloguePage(listOf(CatalogueItem.Media(card(1).copy(isAdult = true))), hasNextPage = false)
+        remote.enqueueSeason(Result.success(adult))
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+
+        scope.showPaged(repository.season(SeasonalChart(thisSeason))) {
+            runUntilIdle()
+            assertEquals(1, items.size)
+        }
+
+        assertEquals(true, assertIs<Call.SeasonPage>(remote.calls.single()).showAdult)
+    }
+
+    @Test
+    fun aSeasonWithAdultMediaIsGoneBeforeTheOneWithoutThemIsRead() = runRepositoryTest {
+        repeat(2) { remote.enqueueSeason(Result.success(page(1..50))) }
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+
+        scope.showPaged(repository.season(SeasonalChart(thisSeason))) {
+            runUntilIdle()
+            val sizes = mutableListOf(items.size)
+
+            database.viewerWriteDao().replace(viewer.copy(displayAdultContent = false))
+            // One step of the scheduler at a time, to see all that shows on the way.
+            repeat(STEPS_TO_SETTLE) {
+                if (items.size != sizes.last()) sizes += items.size
+                yield()
+            }
+
+            assertEquals(listOf(40, 0, 40), sizes)
+        }
     }
 
     @Test
@@ -348,6 +509,8 @@ class DiscoverRepositoryImplTest {
             SearchFilters(toYear = 2019) to "sort=POPULARITY|to=2019",
             SearchFilters(genres = setOf("Slice of Life", "Drama")) to "genre=Drama,Slice of Life|sort=POPULARITY",
             SearchFilters(tags = setOf("Food")) to "sort=POPULARITY|tag=Food",
+            SearchFilters(excludedGenres = setOf("Drama")) to "genre_not=Drama|sort=POPULARITY",
+            SearchFilters(excludedTags = setOf("Food")) to "sort=POPULARITY|tag_not=Food",
             SearchFilters(country = Country.TAIWAN) to "country=TW|sort=POPULARITY",
             SearchFilters(
                 formats = setOf(MediaFormat.TV),
@@ -501,6 +664,72 @@ class DiscoverRepositoryImplTest {
     }
 
     @Test
+    fun theGenresAndTagsAreFetchedOnceAndKeptForAWeek() = runRepositoryTest {
+        enqueueGenresAndTags()
+        remote.enqueueGenres(Result.success(listOf("Drama")))
+        remote.enqueueTags(Result.success(listOf(StoredTag("Food", "Theme-Arts", isAdult = false))))
+        val expected = GenresAndTags(
+            genres = listOf("Comedy", "Drama"),
+            tags = listOf(
+                TagCategory("Setting-Universe", listOf("Space")),
+                TagCategory("Theme-Arts", listOf("Drawing", "Food")),
+            ),
+        )
+
+        assertEquals(Cached.Content(expected, refreshing = false), settledGenresAndTags())
+        delay(7.days - 1.minutes)
+        assertEquals(Cached.Content(expected, refreshing = false), settledGenresAndTags())
+        val first = listOf<Call>(Call.Genres(Lane.Now, TestStart), Call.Tags(Lane.Now, TestStart))
+        assertEquals(first, remote.calls)
+
+        delay(1.minutes)
+        val newer = GenresAndTags(listOf("Drama"), listOf(TagCategory("Theme-Arts", listOf("Food"))))
+        assertEquals(Cached.Content(newer, refreshing = false), settledGenresAndTags())
+        val later = TestStart + 7.days
+        assertEquals(first + listOf(Call.Genres(Lane.Now, later), Call.Tags(Lane.Now, later)), remote.calls)
+        assertNotNull(database.snapshotDao().snapshot("genres-tags").first())
+    }
+
+    @Test
+    fun aFailureKeepsTheStoredGenresAndTags() = runRepositoryTest {
+        val error = AppError.NotAnswering()
+        enqueueGenresAndTags()
+        val stored = assertIs<Cached.Content<GenresAndTags>>(settledGenresAndTags()).value
+        delay(8.days)
+        // The genres alone aren't stored: the two are one snapshot.
+        remote.enqueueGenres(Result.success(listOf("Horror")))
+        remote.enqueueTags(Result.failure(error))
+
+        assertEquals(Cached.Content(stored, refreshing = false, error), settledGenresAndTags())
+    }
+
+    @Test
+    fun genresThatCannotBeFetchedAskForNoTags() = runRepositoryTest {
+        val error = AppError.Network()
+        remote.enqueueGenres(Result.failure(error))
+
+        assertEquals(Cached.Failed(error), settledGenresAndTags())
+        assertEquals(1, remote.calls.size)
+    }
+
+    @Test
+    fun adultGenresAndTagsAreOnlyForAViewerWithAdultContentOn() = runRepositoryTest {
+        enqueueGenresAndTags()
+        suspend fun shown() = assertIs<Cached.Content<GenresAndTags>>(settledGenresAndTags()).value.let { found ->
+            found.genres + found.tags.flatMap { it.tags }
+        }
+        val forAll = listOf("Comedy", "Drama", "Space", "Drawing", "Food")
+
+        assertEquals(forAll, shown())
+        database.viewerWriteDao().replace(viewer)
+        assertEquals(forAll, shown())
+        database.viewerWriteDao().replace(viewer.copy(displayAdultContent = true))
+        assertEquals(listOf("Comedy", "Drama", "Hentai", "Omegaverse", "Space", "Drawing", "Food"), shown())
+        // From what is stored.
+        assertEquals(2, remote.calls.size)
+    }
+
+    @Test
     fun namesFollowTheViewersNameLanguage() = runRepositoryTest {
         assertEquals(StaffNameLanguage.ROMAJI_WESTERN, repository.staffNameLanguage.first())
 
@@ -522,11 +751,13 @@ class DiscoverRepositoryImplTest {
     }
 
     private fun runRepositoryTest(start: Instant = TestStart, test: suspend RepositoryTest.() -> Unit) = runTest {
-        val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+        val database = inMemoryAppDatabase(dispatchers)
         val clock = testClock(start)
         val remote = ScriptedDiscoverRemoteDataSource(clock)
         InMemorySettingsFile().withStore { settings ->
-            val repository = DiscoverRepositoryImpl(remote, database, settings, clock, TestTimeZoneProvider)
+            val repository =
+                DiscoverRepositoryImpl(remote, database, settings, clock, TestTimeZoneProvider, dispatchers)
             RepositoryTest(this, database, remote, settings, repository).test()
         }
         database.close()
@@ -546,6 +777,24 @@ class DiscoverRepositoryImplTest {
         ): Cached<RowTitles> = repository.row(row, refresh)
             .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
 
+        /** Out of order, as AniList may give them, with an adult one of each. */
+        fun enqueueGenresAndTags() {
+            remote.enqueueGenres(Result.success(listOf("Drama", "Comedy", "Hentai")))
+            remote.enqueueTags(
+                Result.success(
+                    listOf(
+                        StoredTag("Food", "Theme-Arts", isAdult = false),
+                        StoredTag("Space", "Setting-Universe", isAdult = false),
+                        StoredTag("Drawing", "Theme-Arts", isAdult = false),
+                        StoredTag("Omegaverse", "Setting-Universe", isAdult = true),
+                    ),
+                ),
+            )
+        }
+
+        suspend fun settledGenresAndTags(): Cached<GenresAndTags> = repository.genresAndTags()
+            .first { it is Cached.Failed || (it is Cached.Content && !it.refreshing) }
+
         /** What the settings file has for the type: the name and the words are in every installed app. */
         suspend fun storedType(): String =
             settings.value(Setting("discover_type", default = "", encode = { it }, decode = { it })).first()
@@ -556,6 +805,9 @@ class DiscoverRepositoryImplTest {
 
     private fun page(ids: IntRange) = CataloguePage(ids.map { CatalogueItem.Media(card(it)) }, hasNextPage = true)
 }
+
+/** The one that [TestStart] is in. */
+private val thisSeason = Season(MediaSeason.WINTER, 2026)
 
 /** More steps than a list takes to be replaced on the test's dispatcher. */
 private const val STEPS_TO_SETTLE = 1_000

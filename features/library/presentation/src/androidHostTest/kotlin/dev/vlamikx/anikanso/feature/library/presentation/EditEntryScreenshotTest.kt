@@ -4,6 +4,8 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.compose.runtime.Composable
+import dev.vlamikx.anikanso.core.designsystem.preview.FormFactor
+import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorVariant
 import dev.vlamikx.anikanso.core.testing.screenshot.ScreenshotTest
 import dev.vlamikx.anikanso.core.testing.screenshot.WithTestCover
 import dev.vlamikx.anikanso.core.testing.screenshot.captureFormFactors
@@ -17,6 +19,13 @@ class EditEntryScreenshotTest : ScreenshotTest() {
 
     @Test
     fun rewatching() = capture("EditEntryScreen_Rewatching") { EditEntryRewatchingPreview() }
+
+    @Test
+    fun onANarrowPhone() = captureFormFactors(
+        name = "EditEntryScreen_Narrow",
+        variants = listOf(FormFactorVariant(FormFactor.Phone, dark = false, fontScale = 1f)),
+        inspectionMode = true,
+    ) { WithTestCover { EditEntryNarrowPreview() } }
 
     @Test
     fun add() = capture("EditEntryScreen_Add") { EditEntryAddPreview() }

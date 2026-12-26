@@ -55,10 +55,10 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * A row of the landing: its title, and the posters, the placeholders or the failure of its list. [onSeeAll] opens the
- * whole list, from the header and from the last tile. A row without it has nothing to open yet.
+ * whole list, from the header and from the last tile.
  */
 @Composable
-internal fun LandingRowItem(shown: ShownRow, onRetry: () -> Unit, onSeeAll: (() -> Unit)?) {
+internal fun LandingRowItem(shown: ShownRow, onRetry: () -> Unit, onSeeAll: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
         Header(stringResource(shown.row.title), onSeeAll)
         when (val content = shown.content) {
@@ -70,10 +70,9 @@ internal fun LandingRowItem(shown: ShownRow, onRetry: () -> Unit, onSeeAll: (() 
 }
 
 @Composable
-private fun Header(title: String, onSeeAll: (() -> Unit)?) {
+private fun Header(title: String, onSeeAll: () -> Unit) {
     Row(
-        // As tall with the button as without it, so that every row starts as far below its header.
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = AniKansoTheme.spacing.medium),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AniKansoTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -81,19 +80,17 @@ private fun Header(title: String, onSeeAll: (() -> Unit)?) {
             modifier = Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
-        if (onSeeAll != null) {
-            TextButton(onClick = onSeeAll, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
-                Text(stringResource(SharedRes.string.see_all))
-            }
+        TextButton(onClick = onSeeAll, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+            Text(stringResource(SharedRes.string.see_all))
         }
     }
 }
 
 @Composable
-private fun Posters(media: ImmutableList<MediaCard>, titleLanguage: TitleLanguage, onSeeAll: (() -> Unit)?) {
+private fun Posters(media: ImmutableList<MediaCard>, titleLanguage: TitleLanguage, onSeeAll: () -> Unit) {
     LazyRow(contentPadding = RowPadding, horizontalArrangement = Arrangement.spacedBy(PosterGap)) {
         items(media) { MediaPoster(it, titleLanguage, modifier = Modifier.testTag(TestTags.CHART_CARD)) }
-        if (onSeeAll != null) item { SeeAllTile(onSeeAll) }
+        item { SeeAllTile(onSeeAll) }
     }
 }
 

@@ -21,6 +21,9 @@ class AndroidHostTestConventionPlugin : Plugin<Project> {
                 withHostTestBuilder {
                     // By default the host tests would also run everything in `commonTest`, a second time.
                     sourceSetTreeName = ANDROID_HOST_TEST
+                }.configure {
+                    // Robolectric needs the module's resources and theme, to draw a screen or to start an activity.
+                    isIncludeAndroidResources = true
                 }
             }
             sourceSets.matching { it.name == ANDROID_HOST_TEST }.configureEach {

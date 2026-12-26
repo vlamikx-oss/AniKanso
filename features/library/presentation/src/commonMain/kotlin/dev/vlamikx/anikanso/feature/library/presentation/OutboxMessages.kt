@@ -10,18 +10,21 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
+import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageAction
 import dev.vlamikx.anikanso.core.ui.MessageSource
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.MessagesPreview
+import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.add_back
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.already_there
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.deletion_lost
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.edit_rejected
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.newer_kept
@@ -43,11 +46,14 @@ internal class OutboxMessages(
     private val outbox: LibraryOutbox,
     private val repository: LibraryRepository,
     private val messages: AppMessages,
+    private val session: Session,
 ) : MessageSource {
 
     override suspend fun postMessages() = coroutineScope {
         outbox.events.collect { event ->
-            messages.post(event.toMessage(repository.titleLanguage.first()) { launch { bringBack(it) } })
+            val message = event.toMessage(repository.titleLanguage.first()) { launch { bringBack(it) } }
+            // "Sync and log out" ends the Session right after its flush. A Guest has nothing to bring back.
+            if (session.state.value.viewerIdOrNull != null) messages.post(message)
         }
     }
 
@@ -65,6 +71,11 @@ private fun OutboxEvent.toMessage(language: TitleLanguage, bringBack: (SetAside)
         is OutboxEvent.NewerKept -> AppMessage(
             text = titles.singleOrNull()?.let { MessageText.Plain(Res.string.newer_kept, about(it)) }
                 ?: MessageText.Counted(Res.plurals.newer_kept_entries, titles.size),
+            action = MessageAction(Res.string.use_mine) { bringBack(mine) },
+        )
+
+        is OutboxEvent.AlreadyThere -> AppMessage(
+            text = MessageText.Plain(Res.string.already_there, about(title)),
             action = MessageAction(Res.string.use_mine) { bringBack(mine) },
         )
 
@@ -92,6 +103,7 @@ internal fun ConflictMessagesPreview() = EventsPreview(
 @FormFactorPreviews
 @Composable
 internal fun EntryMessagesPreview() = EventsPreview(
+    OutboxEvent.AlreadyThere(mediaId = 1, PreviewTitle, NothingAside),
     OutboxEvent.RemovedElsewhere(mediaId = 1, PreviewTitle, NothingAside),
     OutboxEvent.DeletionLost(mediaId = 1, PreviewTitle, NothingAside),
     OutboxEvent.Rejected(mediaId = 1, PreviewTitle),

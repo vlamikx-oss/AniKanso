@@ -4,13 +4,16 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import dev.vlamikx.anikanso.core.model.MediaTitle
+import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.MessageText
+import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.add_back
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.already_there
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.deletion_lost
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.edit_rejected
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.newer_kept
@@ -35,6 +38,7 @@ class OutboxMessagesTest {
 
     private val outbox = FakeLibraryOutbox()
     private val repository = FakeLibraryRepository()
+    private val session = FakeSession(SessionState.LoggedIn(viewerId = 7))
     private val posted = mutableListOf<AppMessage>()
 
     private val frieren = MediaTitle(romaji = "Sousou no Frieren", english = "Frieren", native = null)
@@ -52,6 +56,11 @@ class OutboxMessagesTest {
             Triple(
                 OutboxEvent.NewerKept(List(3) { this@OutboxMessagesTest.frieren }, setAside),
                 MessageText.Counted(Res.plurals.newer_kept_entries, 3),
+                Res.string.use_mine,
+            ),
+            Triple(
+                OutboxEvent.AlreadyThere(1, this@OutboxMessagesTest.frieren, setAside),
+                MessageText.Plain(Res.string.already_there, frieren),
                 Res.string.use_mine,
             ),
             Triple(
@@ -90,6 +99,16 @@ class OutboxMessagesTest {
     }
 
     @Test
+    fun aGuestIsNotToldWhatBecameOfTheEditsOfWhoLoggedOut() = messagesTest {
+        session.state.value = SessionState.Guest
+
+        outbox.events.emit(OutboxEvent.NewerKept(listOf(frieren), setAside))
+        runCurrent()
+
+        assertEquals(emptyList(), posted)
+    }
+
+    @Test
     fun theTitleIsInTheViewersLanguage() = messagesTest {
         repository.titleLanguage.value = TitleLanguage.ROMAJI
 
@@ -100,7 +119,7 @@ class OutboxMessagesTest {
     }
 
     private fun messagesTest(test: suspend TestScope.() -> Unit) = runTest {
-        backgroundScope.launch { OutboxMessages(outbox, repository, { posted += it }).postMessages() }
+        backgroundScope.launch { OutboxMessages(outbox, repository, { posted += it }, session).postMessages() }
         runCurrent()
         test()
     }

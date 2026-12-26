@@ -9,7 +9,6 @@ import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.sample.SampleData
@@ -32,9 +31,9 @@ internal class SampleDiscoverRemoteDataSource(private val sample: SampleData) : 
         return Result.success(titles.page(page, showAdult))
     }
 
-    override suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
-        val titles = sample.media.filter { it.season == season && it.card.format in SeasonFormats }
-        return Result.success(titles.sortedWith(MostPopular).page(page, showAdult))
+    override suspend fun season(list: SeasonList, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
+        val titles = sample.media.filter { it.season == list.season && it.card.format in list.formats }
+        return Result.success(titles.sortedWith(list.order.comparator()).page(page, showAdult))
     }
 
     override suspend fun searchMedia(
@@ -61,13 +60,18 @@ internal class SampleDiscoverRemoteDataSource(private val sample: SampleData) : 
         val found = people.filter { listOf(it.name.full, it.name.native).match(query) }
         return Result.success(found.map { CatalogueItem.Person(it) }.page(page))
     }
+
+    override suspend fun genres(lane: Lane): Result<List<String>> = Result.success(sample.genres)
+
+    override suspend fun tags(lane: Lane): Result<List<StoredTag>> =
+        Result.success(sample.tags.map { StoredTag(it.name, it.category, it.isAdult) })
 }
 
 /** Whether every word of [query] is in one of these names. */
 private fun List<String?>.match(query: String): Boolean =
     query.split(" ").all { word -> any { it?.contains(word, ignoreCase = true) == true } }
 
-/** As AniList filters: any of the formats and statuses, and every genre and tag. */
+/** As AniList filters: any of the formats and statuses, and every genre and tag, but none of the excluded ones. */
 private fun SearchFilters.match(media: SampleMedia): Boolean {
     val card = media.card
     return (formats.isEmpty() || card.format in formats) &&
@@ -75,6 +79,8 @@ private fun SearchFilters.match(media: SampleMedia): Boolean {
         matchYear(card.startYear) &&
         card.genres.containsAll(genres) &&
         media.tags.containsAll(tags) &&
+        card.genres.none { it in excludedGenres } &&
+        media.tags.none { it in excludedTags } &&
         (country == null || media.country == country?.code)
 }
 
@@ -87,6 +93,7 @@ private fun MediaOrder.comparator(): Comparator<SampleMedia> = when (this) {
     MediaOrder.SCORE -> BestScored
     MediaOrder.TRENDING -> MostTrending
     MediaOrder.NEWEST -> Newest
+    MediaOrder.START_DATE -> Newest.reversed()
     MediaOrder.TITLE_ROMAJI -> byTitle(TitleLanguage.ROMAJI)
     MediaOrder.TITLE_ENGLISH -> byTitle(TitleLanguage.ENGLISH)
     MediaOrder.TITLE_NATIVE -> byTitle(TitleLanguage.NATIVE)

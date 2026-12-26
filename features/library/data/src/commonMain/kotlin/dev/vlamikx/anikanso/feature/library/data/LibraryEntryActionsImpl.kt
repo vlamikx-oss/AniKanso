@@ -14,6 +14,7 @@ import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
 /** The Library's rules on the stored entries. What is removed waits in [removals] while it can be undone. */
@@ -25,6 +26,8 @@ internal class LibraryEntryActionsImpl(
     private val edits: RuledEdits,
     private val removals: UndoableRemovals,
 ) : LibraryEntryActions {
+
+    override val undoable: Flow<Set<Int>> = removals.mediaIds
 
     override suspend fun incrementProgress(mediaId: Int): IncrementResult {
         val after = edits.edit(mediaId) { entry, media ->

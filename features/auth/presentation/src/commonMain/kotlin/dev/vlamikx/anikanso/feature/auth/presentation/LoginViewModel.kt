@@ -12,17 +12,20 @@ import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.auth.domain.LoginAnswer
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRequest
+import dev.vlamikx.anikanso.feature.auth.domain.OthersPendingEdits
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
  * The login. It opens AniList's page once by itself, waits for the redirect and checks the token in it. The screen closes
- * as soon as the [session] says someone is logged in, which in the Offline sample it always does.
+ * as soon as the [session] says someone is logged in, which in the Offline sample it does without the page.
  */
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
@@ -39,6 +42,12 @@ internal class LoginViewModel(
     /** The token AniList gave out for [request], until it turns out to be no good. */
     private var approvedToken: String? = null
 
+    /** Opens AniList's page for the first time. */
+    private var opening: Job? = null
+
+    /** Completes once the user agrees to lose someone else's Pending edits. */
+    private var agreed = CompletableDeferred<Unit>()
+
     /** Whether something has been in front of the screen since it was last resumed. */
     private var wasPaused = false
 
@@ -54,11 +63,19 @@ internal class LoginViewModel(
     override fun processEvent(event: LoginEvent) {
         when (event) {
             is LoginEvent.Resumed -> resumed(event.seenBefore)
+
             LoginEvent.Paused -> wasPaused = true
+
             LoginEvent.OpenAgainClicked -> request?.let { emitSideEffect(LoginSideEffect.OpenPage(it.url)) }
+
             LoginEvent.TryAgainClicked -> approvedToken?.let(::check) ?: openPage()
+
             LoginEvent.PageNotOpened -> updateState { LoginState.Failed(LoadFailure.Other) }
-            LoginEvent.BackClicked -> emitSideEffect(LoginSideEffect.Close)
+
+            LoginEvent.LogInAnywayClicked -> agreed.complete(Unit)
+
+            // The screen goes, and the login that waits for an answer with it.
+            LoginEvent.CancelClicked, LoginEvent.BackClicked -> emitSideEffect(LoginSideEffect.Close)
         }
     }
 
@@ -74,7 +91,10 @@ internal class LoginViewModel(
             // The process died meanwhile, and the login with it.
             seenBefore -> showCancelled()
 
-            else -> openPage()
+            opening?.isActive != true -> opening = viewModelScope.launch {
+                repository.resume()
+                if (session.state.value !is SessionState.LoggedIn) openPage()
+            }
         }
     }
 
@@ -100,13 +120,20 @@ internal class LoginViewModel(
     private fun check(token: String) {
         updateState { LoginState.LoggingIn }
         viewModelScope.launch {
-            repository.logIn(token).onFailure { error ->
+            repository.logIn(token, ::ask).onFailure { error ->
                 val failure = LoadFailure.of(error)
                 // Without an answer from AniList the token may still be good, and the user needn't approve again.
                 approvedToken = token.takeIf { failure != LoadFailure.Other }
                 updateState { LoginState.Failed(failure) }
             }
         }
+    }
+
+    private suspend fun ask(changes: OthersPendingEdits) {
+        agreed = CompletableDeferred()
+        updateState { LoginState.Asking(changes) }
+        agreed.await()
+        updateState { LoginState.LoggingIn }
     }
 
     override fun onCleared() = waitingLogin.stop(onRedirect)

@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.StatusOrder
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 
 /** Reads the Library from the tables that its Sync fills. */
 @ContributesBinding(AppScope::class)
@@ -42,22 +44,46 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
     override val titleLanguage: Flow<TitleLanguage> =
         database.viewerDao().optionValues().map { it.titleLanguage }.distinctUntilChanged()
 
-    /** It reads the entries only once there was a full fetch, so an empty page always means an empty Library. */
-    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    override fun page(
+    override fun page(type: MediaType, tab: LibraryTab?, sort: LibrarySort, held: List<Int>?): Flow<LibraryPage?> =
+        onceFetched { options -> storedPage(type, tab, sort, held, options) }
+
+    override fun search(
         type: MediaType,
-        tab: LibraryTab?,
+        search: LibrarySearch,
         sort: LibrarySort,
         held: List<Int>?,
-    ): Flow<LibraryPage?> =
+    ): Flow<LibraryPage?> = onceFetched { options ->
+        val showAdult = options.displayAdultContent
+        val entries = if (held != null) {
+            library.entriesOf(held, showAdult).map { it.inOrderOf(held) }
+        } else {
+            found(type, search, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
+        }
+        entries.map { it.toPage(tabs = emptyList(), selected = null, options) }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override fun genres(type: MediaType): Flow<List<String>> =
+        database.viewerDao().optionValues().map { it.displayAdultContent }.distinctUntilChanged()
+            .flatMapLatest { showAdult -> library.genres(type, showAdult) }
+            .distinctUntilChanged()
+
+    private fun found(type: MediaType, search: LibrarySearch, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>> {
+        val filters = search.filters
+        return library.search(
+            type = type,
+            patterns = searchPatterns(search.query),
+            genres = Json.encodeToString(filters.genres),
+            excludedGenres = filters.excludedGenres,
+            showAdult = showAdult,
+        ).map { entries -> entries.filter { it.passes(filters) } }
+    }
+
+    /** It [read]s the entries only once there was a full fetch, so an empty page always means an empty Library. */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private fun onceFetched(read: (ViewerOptionValues) -> Flow<LibraryPage>): Flow<LibraryPage?> =
         library.sync().map { it != null }.distinctUntilChanged().flatMapLatest { fetchedOnce ->
-            if (fetchedOnce) {
-                database.viewerDao().optionValues().flatMapLatest { options ->
-                    storedPage(type, tab, sort, held, options)
-                }
-            } else {
-                flowOf(null)
-            }
+            if (fetchedOnce) database.viewerDao().optionValues().flatMapLatest(read) else flowOf(null)
         }.distinctUntilChanged().flowOn(dispatchers.default)
 
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
@@ -76,15 +102,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
             } else {
                 entries(type, selected, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
             }
-            entries.map { inOrder ->
-                LibraryPage(
-                    tabs = tabs,
-                    selected = selected,
-                    rows = inOrder.map { it.toRow() },
-                    titleLanguage = options.titleLanguage,
-                    scoreFormat = options.scoreFormat,
-                )
-            }
+            entries.map { it.toPage(tabs, selected, options) }
         }
     }
 
@@ -139,3 +157,15 @@ private fun LibraryEntryWithMedia.toRow(): LibraryRow {
         airedEpisodes = card.airedEpisodes(newestAired = null),
     )
 }
+
+private fun List<LibraryEntryWithMedia>.toPage(
+    tabs: List<TabCount>,
+    selected: LibraryTab?,
+    options: ViewerOptionValues,
+) = LibraryPage(
+    tabs = tabs,
+    selected = selected,
+    rows = map { it.toRow() },
+    titleLanguage = options.titleLanguage,
+    scoreFormat = options.scoreFormat,
+)

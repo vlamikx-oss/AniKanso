@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.FakeSync
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
@@ -567,7 +568,13 @@ class LibraryViewModelTest {
 
     private fun TestScope.openViewModel(): LibraryViewModel = LibraryViewModel(
         session,
-        OpenLibraryPage(repository, settings, sync, removal()),
+        OpenLibraryPage(
+            repository,
+            settings,
+            sync,
+            removal(),
+            OpenLibrarySearch(repository, testClock(), TestTimeZoneProvider),
+        ),
         deviceSettings,
         LibraryEdits(actions, outbox, testClock()),
         sync,

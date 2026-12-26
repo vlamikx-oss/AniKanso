@@ -214,6 +214,24 @@ class LibraryEntryActionsImplTest {
     }
 
     @Test
+    fun settlingAllRemovalsMakesThemCountAndEndsTheirUndo() = runStepTest {
+        fetchAll(libraryEntry(mediaId = 1), libraryEntry(mediaId = 2))
+        actions.remove(1, undoable = true)
+        actions.remove(2, undoable = true)
+        assertEquals(setOf(1, 2), actions.undoable.first())
+        assertNull(outbox.pending.first())
+        // A login as another Viewer counts what the database has, so these are always among it.
+        assertEquals(2, database.libraryDao().pendingEdits().first().count)
+
+        outbox.settleRemovals()
+        assertEquals(emptySet(), actions.undoable.first())
+        assertEquals(2, outbox.pending.first()?.count)
+
+        actions.undoRemove(1)
+        assertEquals(emptySet(), database.storedIds(MediaType.ANIME))
+    }
+
+    @Test
     fun aRemovalThatCantBeUndoneIsSentAtOnce() = runStepTest {
         fetchAll(libraryEntry(mediaId = 1))
 

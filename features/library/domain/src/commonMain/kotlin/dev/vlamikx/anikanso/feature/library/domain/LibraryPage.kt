@@ -25,12 +25,12 @@ data class TabCount(val tab: LibraryTab, val count: Int)
 data class LibraryPage(
     /**
      * The status tabs and then the Custom lists, each in its order. The ones without an entry are left out, except the
-     * first. There is none when the Library has nothing of the type.
+     * first. There is none when the Library has nothing of the type, nor in a search.
      */
     val tabs: List<TabCount>,
-    /** The open one of the [tabs]. Null when there is none. */
+    /** The open one of the [tabs]. Null when there is none, as in a search. */
     val selected: LibraryTab?,
-    /** What the open tab lists, in its order. */
+    /** What the open tab or the search lists, in its order. */
     val rows: List<LibraryRow>,
     val titleLanguage: TitleLanguage,
     val scoreFormat: ScoreFormat,

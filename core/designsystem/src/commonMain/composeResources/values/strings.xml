@@ -19,4 +19,37 @@
     <!-- The button that turns every filter of a list off, and its tooltip. -->
     <string name="clear_filters_short">Clear</string>
     <string name="clear_filters">Clear filters</string>
+    <!-- The title of the window that picks what titles must have and must not have, and of its two tabs. -->
+    <string name="picker_genres_and_tags">Genres &amp; tags</string>
+    <string name="picker_genres">Genres</string>
+    <string name="picker_tags">Tags</string>
+    <!-- In the field that finds a genre or a tag by its name, while it is empty. -->
+    <string name="picker_filter_genres">Filter genres</string>
+    <string name="picker_filter_tags">Filter tags</string>
+    <!-- What the first, the second and the third tap on a genre do. -->
+    <string name="picker_hint">Tap: include → exclude → off</string>
+    <!-- The same for a screen reader, after "Double-tap to". -->
+    <string name="picker_include">include</string>
+    <string name="picker_exclude">exclude</string>
+    <string name="picker_turn_off">turn off</string>
+    <!-- What a genre is now, for a screen reader. -->
+    <string name="picker_included">Included</string>
+    <string name="picker_excluded">Excluded</string>
+    <!-- No genre or tag has the typed text in its name. -->
+    <string name="picker_no_matches">No matches</string>
+    <!-- The button that closes the window. -->
+    <string name="picker_done">Done</string>
+    <!-- Several values of one filter, such as "TV, Movie". -->
+    <string name="filter_values_joined">%1$s, %2$s</string>
+    <!-- A genre that titles must not have, among those they must have: the minus sign before its name. -->
+    <string name="filter_excluded">−%1$s</string>
+    <!-- The filter by the years that titles started in, the headings of its two lists of years, and what is picked in them. -->
+    <string name="filter_year">Year</string>
+    <string name="year_from">From</string>
+    <string name="year_to">To</string>
+    <string name="year_since">From %1$d</string>
+    <string name="year_until">Until %1$d</string>
+    <string name="year_range">%1$d–%2$d</string>
+    <!-- In those lists, the choice that doesn’t filter. -->
+    <string name="any">Any</string>
 </resources>

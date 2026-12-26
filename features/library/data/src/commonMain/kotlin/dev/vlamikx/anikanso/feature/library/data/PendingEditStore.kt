@@ -47,6 +47,9 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
     /** AniList has answered the edit of the media [mediaId], and the answer is stored. */
     fun answered(mediaId: Int) = unanswered.update { it - mediaId }
 
+    /** The Viewer leaves. What they sent says nothing about the next one's Library. */
+    fun forgetUnanswered() = unanswered.update { emptyMap() }
+
     /**
      * Stores [edited] in place of the entry of the same media, which has to be there. A field that is back at what
      * AniList has isn't pending any more, unless AniList may have taken the edit without the app hearing of it.
@@ -116,7 +119,8 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
 
     /**
      * Deletes the entry of the media [mediaId], and gives what was stored of it, or null when there was none. One that
-     * AniList can't have leaves nothing to send.
+     * AniList can't have leaves nothing to send. An add that a Sync has since found an entry for has no base: the flush
+     * then tells the Viewer of that entry instead of deleting it.
      */
     suspend fun delete(mediaId: Int): RemovedRows? = database.withWriteTransaction {
         val viewerId = database.viewerDao().id() ?: return@withWriteTransaction null
@@ -135,7 +139,8 @@ internal class PendingEditStore(private val database: AppDatabase, private val c
         dao.deletePending(mediaId)
         val hasId = current.entry.entryId != null
         if (hasId || mediaId in unanswered.value) {
-            val base = if (hasId) DeletedEntry.of(current.withoutEdits(edits)).toJson() else null
+            val isKnown = hasId && edits.none { it.isOfAnAdd }
+            val base = if (isKnown) DeletedEntry.of(current.withoutEdits(edits)).toJson() else null
             dao.upsertPending(
                 listOf(PendingEditEntity(mediaId, PendingField.DELETED, base, value = "true", clock.now())),
             )

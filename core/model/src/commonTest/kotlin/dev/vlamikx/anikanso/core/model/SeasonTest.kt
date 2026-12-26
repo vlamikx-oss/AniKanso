@@ -35,6 +35,7 @@ class SeasonTest {
             val season = Season.of(year = 2026, month = case.month)
             assertEquals(case.current, season, "$case")
             assertEquals(case.next, season.next(), "$case")
+            assertEquals(season, season.next().previous(), "$case")
         }
     }
 }

@@ -13,8 +13,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -24,6 +27,7 @@ import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
@@ -39,7 +43,9 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
+import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.navigation.BottomSheetSceneStrategy
+import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
 import dev.vlamikx.anikanso.core.navigation.rememberListDetailSceneStrategy
@@ -51,6 +57,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.withShortcut
+import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.home.api.HomeKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
@@ -90,9 +97,7 @@ fun App(
 
     AniKansoTheme(look.themeMode, look.colorSource, look.pureBlack) {
         ProvideToScreens(graph) {
-            val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
-            val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
-            LaunchedEffect(navigator, newLinks) { newLinks.collect(navigator::openLink) }
+            val navigator = rememberAppNavigator(graph, openedLink, newLinks)
             val entryProvider = remember(graph, navigator) {
                 entryProvider<NavKey> {
                     graph.entryInstallers.forEach { installer -> with(installer) { install(navigator) } }
@@ -133,6 +138,8 @@ fun App(
                             ),
                             onBack = navigator::back,
                             sceneStrategies = listOf(
+                                // First, because a dialog lies over what the next one shows.
+                                remember { DialogSceneStrategy() },
                                 // An entry that is a sheet goes over whatever the other strategies make of the rest.
                                 BottomSheetSceneStrategy(AppSheet),
                                 // Shows a list entry and a detail entry side by side when there is room for both, and
@@ -147,6 +154,33 @@ fun App(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The app's navigator, which also follows [newLinks] and the logout. */
+@Composable
+private fun rememberAppNavigator(graph: AppGraphBase, openedLink: NavKey?, newLinks: Flow<NavKey>): Navigator {
+    val configuration = remember(graph) { navSavedStateConfiguration(graph.navKeySerializers) }
+    val navigator = rememberNavigator(TopLevelDestinations.map { it.key }, configuration, openedLink)
+    StartOverAtLogout(graph.session, navigator)
+    LaunchedEffect(navigator, newLinks) { newLinks.collect(navigator::openLink) }
+    return navigator
+}
+
+/**
+ * Leaves the screens that a Viewer had open once they are a Guest. It follows the Session and not the dialog that asked,
+ * which may be gone by then. Whose screens they are is saved with them: the process may end between a logout in the
+ * background and the user's return.
+ */
+@Composable
+private fun StartOverAtLogout(session: Session, navigator: Navigator) {
+    var ofViewer by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(session, navigator) {
+        session.state.collect { state ->
+            val guest = state == SessionState.Guest
+            if (guest && ofViewer) navigator.startOver()
+            ofViewer = !guest
         }
     }
 }

@@ -7,7 +7,6 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.Season
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -23,6 +22,8 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
     private val chartAnswers = ArrayDeque<Result<CataloguePage>>()
     private val seasonAnswers = ArrayDeque<Result<CataloguePage>>()
     private val searchAnswers = ArrayDeque<Result<CataloguePage>>()
+    private val genreAnswers = ArrayDeque<Result<List<String>>>()
+    private val tagAnswers = ArrayDeque<Result<List<StoredTag>>>()
     private val recorded = mutableListOf<Call>()
 
     /** How long each answer takes. */
@@ -46,13 +47,23 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         searchAnswers += answer
     }
 
+    /** Queues [answer] for the next call of [genres] that has none yet. */
+    fun enqueueGenres(answer: Result<List<String>>) {
+        genreAnswers += answer
+    }
+
+    /** Queues [answer] for the next call of [tags] that has none yet. */
+    fun enqueueTags(answer: Result<List<StoredTag>>) {
+        tagAnswers += answer
+    }
+
     override suspend fun chart(chart: Chart, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
         recorded += Call.ChartPage(chart, page, showAdult, lane, clock.now())
         return next(chartAnswers)
     }
 
-    override suspend fun season(season: Season, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
-        recorded += Call.SeasonPage(season, page, showAdult, lane, clock.now())
+    override suspend fun season(list: SeasonList, page: Int, showAdult: Boolean, lane: Lane): Result<CataloguePage> {
+        recorded += Call.SeasonPage(list, page, showAdult, lane, clock.now())
         return next(seasonAnswers)
     }
 
@@ -71,7 +82,17 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         return next(searchAnswers)
     }
 
-    private suspend fun next(answers: ArrayDeque<Result<CataloguePage>>): Result<CataloguePage> {
+    override suspend fun genres(lane: Lane): Result<List<String>> {
+        recorded += Call.Genres(lane, clock.now())
+        return next(genreAnswers)
+    }
+
+    override suspend fun tags(lane: Lane): Result<List<StoredTag>> {
+        recorded += Call.Tags(lane, clock.now())
+        return next(tagAnswers)
+    }
+
+    private suspend fun <T> next(answers: ArrayDeque<Result<T>>): Result<T> {
         val answer = checkNotNull(answers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
         delay(answerAfter)
         return answer
@@ -88,7 +109,7 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
         ) : Call
 
         data class SeasonPage(
-            val season: Season,
+            val list: SeasonList,
             val page: Int,
             val showAdult: Boolean,
             val lane: Lane,
@@ -110,5 +131,9 @@ internal class ScriptedDiscoverRemoteDataSource(private val clock: Clock) : Disc
             val lane: Lane,
             val at: Instant,
         ) : Call
+
+        data class Genres(val lane: Lane, val at: Instant) : Call
+
+        data class Tags(val lane: Lane, val at: Instant) : Call
     }
 }
