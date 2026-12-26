@@ -43,3 +43,23 @@ enum class MediaListStatus { CURRENT, PLANNING, COMPLETED, DROPPED, PAUSED, REPE
 
 /** What the Viewer can add to their Favourites. */
 enum class FavouriteKind { ANIME, MANGA, CHARACTER, STAFF, STUDIO }
+
+/** How much of a media a character is in. */
+enum class CharacterRole { MAIN, SUPPORTING, BACKGROUND }
+
+/** What another media is to the one it is shown with, such as its [PREQUEL], in the order a page lists them. */
+enum class MediaRelation {
+    SOURCE,
+    ADAPTATION,
+    PREQUEL,
+    SEQUEL,
+    PARENT,
+    SIDE_STORY,
+    SPIN_OFF,
+    ALTERNATIVE,
+    SUMMARY,
+    COMPILATION,
+    CONTAINS,
+    CHARACTER,
+    OTHER,
+}

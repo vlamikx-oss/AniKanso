@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -65,6 +66,26 @@ private fun <T : Any> stateOf(value: T?, refresh: Refresh): Cached<T> = when {
 
     // Being fetched, or just written and about to arrive.
     else -> Cached.Loading
+}
+
+/**
+ * Keeps the last failure with content that is [incomplete][isIncomplete]. [cached] lets go of it when something else
+ * changes the row, such as a Sync, and nothing would say then that the rest isn't on its way.
+ */
+fun <T : Any> Flow<Cached<T>>.keepFailureWhile(isIncomplete: (T) -> Boolean): Flow<Cached<T>> = flow {
+    var failure: Throwable? = null
+    collect { state ->
+        val lacksReason = state is Cached.Content && !state.refreshing && isIncomplete(state.value)
+        val shown = if (lacksReason) state.copy(failure = state.failure ?: failure) else state
+        failure = shown.failureOrNull()
+        emit(shown)
+    }
+}
+
+private fun Cached<*>.failureOrNull(): Throwable? = when (this) {
+    Cached.Loading -> null
+    is Cached.Failed -> failure
+    is Cached.Content -> failure
 }
 
 /** A row from the future is stale: the device's clock was ahead when it was fetched, and it could stay for years. */

@@ -85,4 +85,23 @@
     <string name="where_to_read">Hier lesen</string>
     <string name="links">Links</string>
     <string name="link_with_language">%1$s · %2$s</string>
+    <string name="characters">Charaktere</string>
+    <string name="staff">Mitwirkende</string>
+    <string name="relations">Verwandte Titel</string>
+    <string name="role_main">Hauptrolle</string>
+    <string name="role_supporting">Nebenrolle</string>
+    <string name="role_background">Hintergrund</string>
+    <string name="relation_source">Vorlage</string>
+    <string name="relation_adaptation">Adaption</string>
+    <string name="relation_prequel">Vorgeschichte</string>
+    <string name="relation_sequel">Fortsetzung</string>
+    <string name="relation_parent">Hauptgeschichte</string>
+    <string name="relation_side_story">Nebengeschichte</string>
+    <string name="relation_spin_off">Spin-off</string>
+    <string name="relation_alternative">Alternative</string>
+    <string name="relation_summary">Zusammenfassung</string>
+    <string name="relation_compilation">Zusammenschnitt</string>
+    <string name="relation_contains">Enthält</string>
+    <string name="relation_character">Figur</string>
+    <string name="relation_other">Sonstiges</string>
 </resources>

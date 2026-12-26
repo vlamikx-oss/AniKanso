@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# What Media details shows further down, all in one request: the first page of the characters and of the staff, and every
+# relation, which AniList doesn't page. AniList gives at most 25 items of a list inside a media.
+query MediaSections($id: Int!, $voiceActors: StaffLanguage!) {
+  Media(id: $id) {
+    characters(page: 1, perPage: 25, sort: [ROLE, RELEVANCE, ID]) {
+      pageInfo {
+        hasNextPage
+      }
+      edges {
+        role
+        voiceActors(language: $voiceActors, sort: [RELEVANCE, ID]) {
+          ...StaffCardFields
+        }
+        node {
+          ...CharacterCardFields
+        }
+      }
+    }
+    staff(page: 1, perPage: 25, sort: [RELEVANCE, ID]) {
+      pageInfo {
+        hasNextPage
+      }
+      edges {
+        role
+        node {
+          ...StaffCardFields
+        }
+      }
+    }
+    relations {
+      edges {
+        relationType(version: 2)
+        node {
+          ...MediaCardFields
+          startDate {
+            year
+            month
+            day
+          }
+        }
+      }
+    }
+  }
+}

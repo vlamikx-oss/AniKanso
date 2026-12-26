@@ -14,4 +14,7 @@ internal object TestTags {
     const val COVER = "media-cover"
 
     const val BANNER = "media-banner"
+
+    /** A character in their row. */
+    const val CHARACTER = "media-character"
 }

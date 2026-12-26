@@ -24,6 +24,7 @@ import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.SeasonalKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
+import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.link_copied
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.not_on_anilist
@@ -74,16 +75,7 @@ internal fun MediaRoute(
                 messages.post(AppMessage(MessageText.Plain(Res.string.link_copied), replacesSameText = true))
             }
 
-            MediaSideEffect.OpenLogin -> onOpen(LoginKey)
-
-            MediaSideEffect.OpenSettings -> onOpen(SettingsKey)
-
-            is MediaSideEffect.OpenGenre -> onOpen(GenreSearchKey(sideEffect.type, sideEffect.genre))
-
-            is MediaSideEffect.OpenTag -> onOpen(TagSearchKey(sideEffect.type, sideEffect.tag))
-
-            is MediaSideEffect.OpenSeason ->
-                onOpen(SeasonalKey(sideEffect.season.season, sideEffect.season.year))
+            is MediaSideEffect.Navigate -> onOpen(sideEffect.key())
         }
     }
 
@@ -93,4 +85,13 @@ internal fun MediaRoute(
         modifier = modifier,
         canShare = shareLink != null,
     )
+}
+
+private fun MediaSideEffect.Navigate.key(): NavKey = when (this) {
+    MediaSideEffect.OpenLogin -> LoginKey
+    MediaSideEffect.OpenSettings -> SettingsKey
+    is MediaSideEffect.OpenGenre -> GenreSearchKey(type, genre)
+    is MediaSideEffect.OpenTag -> TagSearchKey(type, tag)
+    is MediaSideEffect.OpenSeason -> SeasonalKey(season.season, season.year)
+    is MediaSideEffect.OpenMedia -> MediaKey(mediaId)
 }

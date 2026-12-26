@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Instant
 
 /** How many items every page of a list asks AniList for: the most it gives. */
 const val CATALOGUE_PAGE_SIZE = 50
@@ -146,10 +147,7 @@ class CatalogueList(
 
     /** Fetches page 1 and puts it in the place of everything cached. Gives whether that is the whole list. */
     private suspend fun refresh(): Result<Boolean> = load(FIRST_PAGE) { page ->
-        val now = clock.now()
-        lists.delete(label)
-        store(page.items, start = 0)
-        keys.upsert(RemoteKeyEntity(label, page.pageAfter(FIRST_PAGE), fetchedAt = now, lastUsedAt = now))
+        database.replaceList(label, page.items, page.pageAfter(FIRST_PAGE), clock.now())
     }
 
     /** Fetches the page after the last one cached and adds it. Gives whether the list has reached its end. */
@@ -164,7 +162,7 @@ class CatalogueList(
             val current = keys.remoteKey(label)?.takeIf { it.nextPage == number && it.fetchedAt == key.fetchedAt }
             replaced = current == null
             if (current != null) {
-                store(page.items, start = lists.nextPosition(label))
+                database.addToList(label, page.items, start = lists.nextPosition(label))
                 keys.upsert(current.copy(nextPage = page.pageAfter(number)))
             }
         }
@@ -202,25 +200,32 @@ class CatalogueList(
         return !lists.showsAnything(label, showAdult)
     }
 
-    private suspend fun store(items: List<CatalogueItem>, start: Int) {
-        database.catalogueDao().upsert(
-            media = items.filterIsInstance<CatalogueItem.Media>().map { it.card },
-            people = items.filterIsInstance<CatalogueItem.Person>().map { it.card },
-        )
-        lists.insert(items.mapIndexed { index, item -> item.at(start + index) })
-    }
-
-    private fun CatalogueItem.at(position: Int) = when (this) {
-        is CatalogueItem.Media -> PagedListItemEntity(label, position, PagedItemKind.MEDIA, card.id, edge)
-        is CatalogueItem.Person -> PagedListItemEntity(label, position, card.kind.asPagedItem, card.id, edge)
-    }
-
     /** The page after page [number], which this is, or null when the list ends with it. */
     private fun CataloguePage.pageAfter(number: Int): Int? =
         (number + 1).takeIf { hasNextPage && number * CATALOGUE_PAGE_SIZE < maxItems }
 }
 
 private const val FIRST_PAGE = 1
+
+/** Puts [items], a list's first page, in the place of everything cached of it. Call it in a transaction. */
+internal suspend fun AppDatabase.replaceList(label: String, items: List<CatalogueItem>, nextPage: Int?, now: Instant) {
+    pagedListDao().delete(label)
+    addToList(label, items, start = 0)
+    remoteKeyDao().upsert(RemoteKeyEntity(label, nextPage, fetchedAt = now, lastUsedAt = now))
+}
+
+private suspend fun AppDatabase.addToList(label: String, items: List<CatalogueItem>, start: Int) {
+    catalogueDao().upsert(
+        media = items.filterIsInstance<CatalogueItem.Media>().map { it.card },
+        people = items.filterIsInstance<CatalogueItem.Person>().map { it.card },
+    )
+    pagedListDao().insert(items.mapIndexed { index, item -> item.at(label, start + index) })
+}
+
+private fun CatalogueItem.at(label: String, position: Int) = when (this) {
+    is CatalogueItem.Media -> PagedListItemEntity(label, position, PagedItemKind.MEDIA, card.id, edge)
+    is CatalogueItem.Person -> PagedListItemEntity(label, position, card.kind.asPagedItem, card.id, edge)
+}
 
 /** Runs [block] on the database. Its failure becomes an [AppError], as every repository promises. */
 internal suspend fun <T> databaseAccess(block: suspend () -> T): Result<T> =

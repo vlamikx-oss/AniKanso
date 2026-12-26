@@ -1,0 +1,175 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.media.presentation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.TestTimeZone
+import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import kotlinx.coroutines.flow.flowOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** The characters, the staff and the relations. */
+@OptIn(ExperimentalTestApi::class)
+class LowerSectionsTest {
+
+    private val events = mutableListOf<MediaEvent>()
+
+    @Test
+    fun everyoneSaysWhoTheyAre() = runComposeUiTest {
+        show(LowerContent(testSections))
+
+        for (title in Titles) onNode(hasText(title) and isHeading()).assertExists()
+        for (person in listOf("Mia, Main, Voiced by Yui", "Tom, Supporting", "Ken, Director", "Ken, Music")) {
+            // The pages of people don't exist yet.
+            onNodeWithContentDescription(person).assertExists().assertHasNoClickAction()
+        }
+    }
+
+    @Test
+    fun aRelationOpens() = runComposeUiTest {
+        show(LowerContent(testSections))
+
+        // The focus scrolls the page to it, and not only its row.
+        onNodeWithContentDescription("Sequel, Lantern 2, Average score: 84%").requestFocus().performClick()
+
+        assertEquals(MediaEvent.RelationClicked(8), events.last())
+    }
+
+    @Test
+    fun theKeyboardWalksAlongARowAndOpensARelation() = runComposeUiTest {
+        show(LowerContent(testSections))
+
+        onNodeWithContentDescription("Ken, Music").requestFocus()
+        for (key in listOf(Key.Tab, Key.Enter)) onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
+
+        assertEquals(MediaEvent.RelationClicked(8), events.last())
+    }
+
+    @Test
+    fun aSectionWithNothingInItIsHidden() = runComposeUiTest {
+        show(LowerContent(testSections.copy(characters = emptyList(), relations = emptyList())))
+
+        onNodeWithText("Staff").assertExists()
+        onNodeWithText("Characters").assertDoesNotExist()
+        onNodeWithText("Relations").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatIsStillToComeHasPlaceholders() = runComposeUiTest {
+        show(LowerContent(testSections.copy(characters = null)))
+
+        for (title in Titles) onNodeWithText(title).assertExists()
+        onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertCountEquals(1)
+        onNodeWithContentDescription("Ken, Music").assertExists()
+    }
+
+    @Test
+    fun aFailureIsSaidOnceWithARetry() = runComposeUiTest {
+        show(LowerContent(failure = LoadFailure.Offline))
+
+        for (title in Titles) onNodeWithText(title).assertDoesNotExist()
+        onNodeWithText("You’re offline").assertExists()
+        onNodeWithText("Retry").performScrollTo().performClick()
+
+        assertEquals(MediaEvent.LowerSectionsRetry, events.last())
+    }
+
+    @Test
+    fun aFailureLeavesTheSectionsThatAreStored() = runComposeUiTest {
+        show(LowerContent(testSections.copy(characters = null), LoadFailure.NotAnswering))
+
+        onNodeWithText("AniList isn’t answering").assertExists()
+        onNodeWithText("Characters").assertDoesNotExist()
+        onNodeWithText("Staff").assertExists()
+    }
+
+    @Test
+    fun whileAniListAsksToWaitTheTimeCountsDown() = runComposeUiTest {
+        show(LowerContent(), wait = 42.seconds)
+
+        onNodeWithText("0:42", substring = true).assertExists()
+        onNodeWithText("Characters").assertDoesNotExist()
+    }
+
+    @Test
+    fun theyAreAskedForOnceTheyAreAScreenAway() = runComposeUiTest {
+        // The hero alone is taller than two of these windows.
+        show(LowerContent(), height = 120.dp)
+        waitForIdle()
+        assertEquals(emptyList(), events)
+
+        repeat(3) { onNodeWithTag("media-screen").performTouchInput { swipeUp() } }
+        waitForIdle()
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.LowerSectionsNear), events)
+    }
+
+    @Test
+    fun aPageThatEndsOnTheScreenAsksAtOnce() = runComposeUiTest {
+        show(LowerContent())
+        waitForIdle()
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.LowerSectionsNear), events)
+        onAllNodesWithContentDescription("Ken, Music").assertCountEquals(0)
+    }
+
+    private fun ComposeUiTest.show(lower: LowerContent, height: Dp? = null, wait: Duration? = null) = setContent {
+        val page = MediaState.Page(
+            media = testMedia,
+            titleLanguage = TitleLanguage.ENGLISH,
+            top = TopContent.Loaded(testTop),
+            now = TestStart,
+            timeZone = TestTimeZone,
+            lower = lower,
+        )
+        CompositionLocalProvider(LocalAniListCountdown provides flowOf(wait)) {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                KeyboardShortcutRoot(actions = emptyMap()) {
+                    Box(if (height == null) Modifier else Modifier.requiredHeight(height)) {
+                        MediaScreen(page, onEvent = { events += it })
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val Titles = listOf("Characters", "Staff", "Relations")

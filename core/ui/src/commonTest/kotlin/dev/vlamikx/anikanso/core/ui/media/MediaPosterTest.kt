@@ -51,6 +51,16 @@ class MediaPosterTest {
     }
 
     @Test
+    fun aLabelIsReadBeforeTheTitle() = runComposeUiTest {
+        setContent {
+            AniKansoPreview { MediaPoster(media.copy(weightedScore = null), titleLanguage = null, label = "Prequel") }
+        }
+
+        onNodeWithText("Tomoshibi").assertTextEquals("Prequel", "Tomoshibi")
+            .assertContentDescriptionEquals("Prequel, Tomoshibi")
+    }
+
+    @Test
     fun aClickOpensIt() = runComposeUiTest {
         var clicks = 0
         setContent { AniKansoPreview { MediaPoster(media, titleLanguage = null, onClick = { clicks++ }) } }

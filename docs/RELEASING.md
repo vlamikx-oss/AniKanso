@@ -170,7 +170,8 @@ R8 shrinks and renames the release, using the libraries' own keep rules and none
 missing only shows when the minified app runs, so `ciSmoke` runs a Guest's way through it, on live AniList (ADR-0060).
 The flow, `.maestro/smoke.yaml`, starts the app with its data cleared and waits for the start screen, Home with a
 Guest's login card. It then opens Profile, the gear and Licences, and waits for a library's name, switches to Discover,
-waits for the first card of its first row, and searches for "Cowboy Bebop". Each Feature on the way adds its own step.
+waits for the first card of its first row, searches for "Cowboy Bebop", opens it and scrolls to "Spike Spiegel" among its
+characters. Each Feature on the way adds its own step.
 
 A step finds screens and controls by their Compose test tags, which are resource IDs on Android: `id: discover-screen`
 is `TestTags.SCREEN` of `features/discover/presentation`. Name a tag `<feature>-<element>`, in kebab case, and keep it

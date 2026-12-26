@@ -44,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A title as a poster, for a row that scrolls sideways: the cover, with AniList's average score on it when there is one,
  * and two lines for the title, which is in [titleLanguage], or in a Guest's when that is null.
+ * A [label] goes above the title, such as what it is to another one.
  *
  * Without [onClick] the poster does nothing, but the keyboard still reaches it, so that it can walk along the row.
  */
@@ -52,35 +53,50 @@ fun MediaPoster(
     media: MediaCard,
     titleLanguage: TitleLanguage?,
     modifier: Modifier = Modifier,
+    label: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
     val name = listOfNotNull(
+        label,
         media.title.shownIn(titleLanguage),
         media.weightedScore?.let {
             stringResource(Res.string.average_score, stringResource(Res.string.score_percent, it))
         },
     ).joinToString()
-    OpenableArea(onClick, modifier.semantics { contentDescription = name }) { Poster(media, titleLanguage) }
+    OpenableArea(onClick, modifier.semantics { contentDescription = name }) {
+        Poster(media, titleLanguage, label)
+    }
 }
 
 @Composable
-private fun Poster(media: MediaCard, titleLanguage: TitleLanguage?) {
+private fun Poster(media: MediaCard, titleLanguage: TitleLanguage?, label: String?) {
     PosterLayout(
         cover = {
             CoverImage(media.cover(), contentDescription = null, Modifier.fillMaxSize(), MaterialTheme.shapes.medium)
             media.weightedScore?.let { AverageScoreBadge(it, Modifier.align(Alignment.BottomStart)) }
         },
+        label = label?.let { { PosterLabel(it) } },
         title = { PosterTitle(media.title.shownIn(titleLanguage)) },
     )
 }
 
 /** What a [MediaPoster] leaves room for while its row is loading. */
 @Composable
-fun MediaPosterPlaceholder(modifier: Modifier = Modifier) {
+fun MediaPosterPlaceholder(modifier: Modifier = Modifier, hasLabel: Boolean = false) {
     PosterLayout(
         modifier = modifier,
         cover = { Placeholder(Modifier.fillMaxSize(), MaterialTheme.shapes.medium) },
+        label = if (hasLabel) {
+            {
+                PosterLabel(text = "", Modifier.clearAndSetSemantics {})
+                Placeholder(
+                    Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 48.dp, height = 10.dp),
+                )
+            }
+        } else {
+            null
+        },
         title = {
             // As tall as a title at any font size, so nothing below moves once the row has loaded.
             PosterTitle(text = "", Modifier.clearAndSetSemantics {})
@@ -94,14 +110,31 @@ private fun PosterLayout(
     cover: @Composable BoxScope.() -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    label: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.width(AniKansoTheme.sizes.posterWidth),
         verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(COVER_RATIO), content = cover)
-        Box { title() }
+        Column {
+            if (label != null) Box { label() }
+            Box { title() }
+        }
     }
+}
+
+/** One line, in the colour of the theme to tell it from the title. */
+@Composable
+private fun PosterLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.primary,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+        style = MaterialTheme.typography.labelMedium,
+    )
 }
 
 /** Always two lines tall, so that the posters of a row are all as tall as each other. */
@@ -153,6 +186,20 @@ internal fun MediaPosterPreview() {
                     MediaPoster(item.media.copy(weightedScore = score), titleLanguage = null)
                 }
                 MediaPosterPlaceholder()
+            }
+        }
+    }
+}
+
+/** With what a title is to another one. */
+@FormFactorPreviews
+@Composable
+internal fun MediaPosterLabelPreview() {
+    AniKansoPreview {
+        Surface(Modifier.fillMaxSize()) {
+            WrappingRow(Modifier.padding(AniKansoTheme.spacing.medium)) {
+                MediaPoster(PreviewItems.first().media, titleLanguage = null, label = "Side story")
+                MediaPosterPlaceholder(hasLabel = true)
             }
         }
     }

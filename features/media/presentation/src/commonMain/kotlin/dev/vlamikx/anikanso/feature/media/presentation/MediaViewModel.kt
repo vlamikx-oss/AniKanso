@@ -15,7 +15,9 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -25,9 +27,11 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -38,6 +42,7 @@ internal class MediaViewModel(
     @Assisted private val mediaId: Int,
     private val repository: MediaRepository,
     private val session: Session,
+    private val settings: DeviceSettings,
     private val clock: Clock,
     private val timeZone: TimeZoneProvider,
 ) : ContractViewModel<MediaState, MediaEvent, MediaSideEffect>(MediaState.Opening) {
@@ -46,6 +51,15 @@ internal class MediaViewModel(
 
     /** Whether a request for the page is running. Another one would only ask the same again. */
     private var fetching = false
+
+    /** Why the last request for the page failed, if it did. */
+    private var failure: Throwable? = null
+
+    /** The same for the characters, the staff and the relations, which nothing asks for until someone is near them. */
+    private var lowerJob: Job? = null
+    private var fetchingLower = false
+    private var lowerFailure: Throwable? = null
+    private var lower = LowerContent()
 
     init {
         load(refresh = false)
@@ -57,6 +71,8 @@ internal class MediaViewModel(
 
             // What failed isn't stored, so it is fetched without asking for a refresh.
             MediaEvent.Retry -> if (!fetching) load(refresh = false)
+
+            is MediaEvent.Lower -> onLower(event)
 
             MediaEvent.MinutePassed -> updatePage { copy(now = clock.now(), timeZone = timeZone()) }
 
@@ -78,11 +94,23 @@ internal class MediaViewModel(
         }
     }
 
+    private fun onLower(event: MediaEvent.Lower) {
+        val isNeeded = when (event) {
+            MediaEvent.LowerSectionsNear -> lowerJob == null
+            MediaEvent.LowerSectionsRetry -> !fetchingLower
+        }
+        if (isNeeded) loadLower(refresh = false)
+    }
+
     private fun refresh() {
         when (currentState) {
             is MediaState.Page -> {
                 updatePage { copy(refreshing = true) }
                 if (!fetching) load(refresh = true)
+                // Without the top there is no place for the rest, which asks once there is.
+                if (!fetchingLower && (currentState as? MediaState.Page)?.top is TopContent.Loaded) {
+                    loadLower(refresh = true)
+                }
             }
 
             is MediaState.Failed, MediaState.NotFound -> if (!fetching) load(refresh = false)
@@ -102,24 +130,64 @@ internal class MediaViewModel(
         }
     }
 
-    private fun show(page: Cached<MediaPage>, isGuest: Boolean) {
-        fetching = page is Cached.Loading || (page is Cached.Content && page.refreshing)
-        val before = currentState as? MediaState.Page
-        updateState { page.toState(isGuest, before) }
-
-        val failure = (page as? Cached.Content)?.failure ?: return
-        // Without the top, the page itself says why it isn't there.
-        val shown = (currentState as? MediaState.Page)?.top is TopContent.Loaded
-        if (before?.refreshing == true && !fetching && shown) {
-            logger.w(failure) { "Refreshing the page failed." }
-            emitSideEffect(
-                if (failure is AppError.NotFound) {
-                    MediaSideEffect.GoneFromAniList
-                } else {
-                    MediaSideEffect.RefreshFailed(LoadFailure.of(failure))
-                },
-            )
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private fun loadLower(refresh: Boolean) {
+        fetchingLower = refresh
+        // Another language of the voice actors is no reason to refresh once more.
+        var force = refresh
+        lowerJob?.cancel()
+        lowerJob = viewModelScope.launch {
+            settings.voiceActorLanguage.distinctUntilChanged()
+                .flatMapLatest { repository.sections(mediaId, it, force.also { force = false }) }
+                .collect(::showLower)
         }
+    }
+
+    /** A hidden title shows none of them, so nothing keeps them fresh. The page asks anew if it shows again. */
+    private fun forgetLower() {
+        lowerJob?.cancel()
+        lowerJob = null
+        fetchingLower = false
+        lowerFailure = null
+        lower = LowerContent()
+    }
+
+    private fun showLower(sections: Cached<MediaSections>) {
+        fetchingLower = sections.isFetching
+        lowerFailure = sections.failureOrNull()
+        val known = (sections as? Cached.Content)?.value
+        lower = LowerContent(known, lowerFailure?.takeUnless { known.isComplete }?.let(LoadFailure::of))
+        updatePage { copy(lower = this@MediaViewModel.lower) }
+        endRefresh()
+    }
+
+    private fun show(page: Cached<MediaPage>, isGuest: Boolean) {
+        fetching = page.isFetching
+        failure = page.failureOrNull()
+        val before = currentState as? MediaState.Page
+        if ((page as? Cached.Content)?.value == MediaPage.Hidden) forgetLower()
+        updateState { page.toState(isGuest, before) }
+        endRefresh()
+    }
+
+    /** Ends the refresh someone asked for once both requests are over, and says so if one failed. */
+    private fun endRefresh() {
+        val page = (currentState as? MediaState.Page)?.takeIf { it.refreshing } ?: return
+        if (fetching || fetchingLower) return
+        updatePage { copy(refreshing = false) }
+
+        // What has no place on the page without it, the page itself says.
+        val reason = failure.takeIf { page.top is TopContent.Loaded }
+            ?: lowerFailure.takeIf { page.lower.sections.isComplete }
+            ?: return
+        logger.w(reason) { "Refreshing the page failed." }
+        emitSideEffect(
+            if (reason is AppError.NotFound) {
+                MediaSideEffect.GoneFromAniList
+            } else {
+                MediaSideEffect.RefreshFailed(LoadFailure.of(reason))
+            },
+        )
     }
 
     /** What the screen shows for this, when [before] was the page it showed last, if it was one. */
@@ -137,10 +205,11 @@ internal class MediaViewModel(
                 titleLanguage = page.titleLanguage,
                 top = page.topContent(failure),
                 now = clock.now(),
-                refreshing = before?.refreshing == true && refreshing,
+                refreshing = before?.refreshing == true,
                 revealed = before?.revealed == true,
                 timeZone = timeZone(),
                 unfolded = before?.unfoldedFor(page) ?: Unfolded(),
+                lower = lower,
             )
         }
     }
@@ -172,6 +241,15 @@ internal class MediaViewModel(
     }
 }
 
+private val Cached<*>.isFetching: Boolean
+    get() = this is Cached.Loading || (this is Cached.Content && refreshing)
+
+private fun Cached<*>.failureOrNull(): Throwable? = when (this) {
+    Cached.Loading -> null
+    is Cached.Failed -> failure
+    is Cached.Content -> failure
+}
+
 internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
     MediaEvent.SynopsisToggled -> copy(synopsis = !synopsis)
     is MediaEvent.SpoilerClicked -> copy(spoilers = (spoilers + event.index).toImmutableSet())
@@ -187,6 +265,7 @@ private fun MediaState.Page.opened(event: MediaEvent.Open): MediaSideEffect? = w
     is MediaEvent.TagClicked -> MediaSideEffect.OpenTag(media.type, event.tag)
     MediaEvent.SeasonClicked -> loadedTop?.season?.let { MediaSideEffect.OpenSeason(it) }
     is MediaEvent.LinkClicked -> MediaSideEffect.OpenPage(event.url)
+    is MediaEvent.RelationClicked -> MediaSideEffect.OpenMedia(event.mediaId)
 }
 
 private val MediaState.Page.loadedTop: MediaTop? get() = (top as? TopContent.Loaded)?.top

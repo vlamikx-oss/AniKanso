@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaSource
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
 import dev.zacsweers.metro.Inject
@@ -26,6 +27,11 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
     override suspend fun top(mediaId: Int, lane: Lane): Result<FetchedTop> {
         val media = sample.media.find { it.card.id == mediaId } ?: return Result.failure(AppError.NotFound())
         return Result.success(media.top())
+    }
+
+    override suspend fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, lane: Lane): Result<FetchedSections> {
+        val media = sample.media.find { it.card.id == mediaId } ?: return Result.failure(AppError.NotFound())
+        return Result.success(sample.sectionsOf(media, voiceActors))
     }
 
     private fun SampleMedia.top(): FetchedTop {

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 
@@ -101,16 +102,19 @@ internal fun ChipStrip(modifier: Modifier = Modifier, chips: @Composable () -> U
     val margin = AniKansoTheme.spacing.medium
     Row(
         modifier = modifier
-            .layout { measurable, constraints ->
-                val margins = 2 * margin.roundToPx()
-                val strip = measurable.measure(constraints.offset(horizontal = margins))
-                layout(strip.width - margins, strip.height) { strip.place(-margins / 2, 0) }
-            }
+            .toCardEdges(margin)
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = margin),
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
     ) { chips() }
+}
+
+/** Makes what is on a [SectionCard] as wide as the card, whose [margin] is on both sides of it. */
+internal fun Modifier.toCardEdges(margin: Dp): Modifier = layout { measurable, constraints ->
+    val margins = 2 * margin.roundToPx()
+    val strip = measurable.measure(constraints.offset(horizontal = margins))
+    layout(strip.width - margins, strip.height) { strip.place(-margins / 2, 0) }
 }
 
 /** Chips on as many lines as they need. */
