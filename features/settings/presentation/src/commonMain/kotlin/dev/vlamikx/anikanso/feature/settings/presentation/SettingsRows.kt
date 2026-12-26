@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.settings.presentation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -41,7 +42,11 @@ internal data class Choice<T>(val value: T, val label: String)
 
 /** A section of the page: its [title] above its rows. */
 @Composable
-internal fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun SettingsSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(modifier) {
         Heading(title, MaterialTheme.typography.titleSmall, MaterialTheme.colorScheme.primary)
         content()

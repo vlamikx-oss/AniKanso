@@ -97,7 +97,10 @@ internal fun BannerBar(
 ) {
     val scope = rememberCoroutineScope()
     val surface = MaterialTheme.colorScheme.surfaceContainer
-    val color by animateColorAsState(if (page.isOnBanner) surface.copy(alpha = 0f) else surface)
+    val color by animateColorAsState(
+        if (page.isOnBanner) surface.copy(alpha = 0f) else surface,
+        MaterialTheme.motionScheme.defaultEffectsSpec(),
+    )
     // On the banner, what is between the buttons belongs to the banner.
     val toTop = if (page.isOnBanner) {
         Modifier
@@ -136,10 +139,11 @@ internal fun BannerBar(
 /** For the eye only: a screen reader has the title on the page. */
 @Composable
 private fun BarTitle(title: String, isVisible: Boolean) {
+    val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = isVisible,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
+        enter = fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / 2 },
+        exit = fadeOut(motion.defaultEffectsSpec()) + slideOutVertically(motion.defaultSpatialSpec()) { it / 2 },
     ) {
         Text(
             text = title,

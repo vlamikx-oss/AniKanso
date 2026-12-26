@@ -53,7 +53,7 @@ fun ExpandButton(
 
 @Composable
 private fun ExpandRow(label: String?, isExpanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val turn by animateFloatAsState(if (isExpanded) HALF_TURN else 0f)
+    val turn by animateFloatAsState(if (isExpanded) HALF_TURN else 0f, MaterialTheme.motionScheme.defaultSpatialSpec())
     val color = MaterialTheme.colorScheme.primary
     Row(
         modifier = modifier

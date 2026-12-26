@@ -13,8 +13,7 @@ The app's look and its adaptive building blocks. Every Feature's `presentation` 
 ## Experimental APIs
 
 Styles and `mediaQuery` are experimental; Grid and FlexBox are stable since CMP 1.13. Prefer wrapping what a Feature
-needs in a stable composable here, so an API change touches one module; a Feature may still opt in where it needs to
-(ADR-0014). A production app can confine them here with `anikanso.strictExperimentalApis=true` (`[AF-UI-01]`).
+needs in a stable composable here; it may still opt in (ADR-0014), unless `anikanso.strictExperimentalApis` is on.
 
 ## Reuse before you build
 
@@ -22,6 +21,7 @@ needs in a stable composable here, so an API change touches one module; a Featur
 - `component/`: `AdaptiveNavigationScaffold` (bar or rail by width) with `NavigationLabel`s, `ScreenScaffold`,
   `ClickableSurface` (hover, focus, context menu), `Tooltip`, `WrappingRow`, `LabeledValues`, `AdaptiveGrid` (columns
   by width), `ReorderableAdaptiveGrid` (its tiles move, ADR-0068), `CenteredPane` (840 dp), `ExpandButton`, `BannerFade`.
+- `motion/`: `Appearing`, `Swapping`, `unfolding`, `movingItem`; speeds from `MaterialTheme.motionScheme` (ADR-0080).
 - `CoverImage` draws every picture from AniList: covers, banners, portraits and avatars. It picks the stored size, shows
   the colour while there is no picture, and blurs adult titles (ADR-0077). `PictureViewer` opens one. No `AsyncImage` in a Feature.
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
