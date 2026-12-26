@@ -9,6 +9,9 @@
 #   scripts/ci/android-smoke.sh <release APK folder, with output-metadata.json> <R8 mapping file> <work folder>
 #
 # ANDROID_SERIAL picks one of several devices; SMOKE_ATTEMPTS (default 2) is how often a failed flow is run.
+# Before each attempt it waits until the device is online and booted, up to DEVICE_TIMEOUT_SECONDS (default 180). An
+# attempt that lost the connection to the device says nothing about the app, so it is repeated and doesn't count.
+# After DEVICE_LOSSES of them (default 3) the test fails, with a message that blames the device.
 # scripts/ci/probe-anilist.sh is asked first: while AniList isn't answering, the test passes with a warning and runs
 # nothing, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the APK never asks AniList, so nor does this.
 set -eu
@@ -25,12 +28,19 @@ mkdir -p "$work"
 app_id=$(sed -n 's/^appId: *//p' "$flow")
 
 attempts=${SMOKE_ATTEMPTS:-2}
-case "$attempts" in
-    '' | *[!0-9]* | 0*)
-        echo "android-smoke: SMOKE_ATTEMPTS is '$attempts'; set it to a positive whole number, such as 2." >&2
-        exit 2
-        ;;
-esac
+device_timeout=${DEVICE_TIMEOUT_SECONDS:-180}
+device_losses=${DEVICE_LOSSES:-3}
+check_number() {
+    case "$2" in
+        '' | *[!0-9]* | 0*)
+            echo "android-smoke: $1 is '$2'; set it to a positive whole number, such as $3." >&2
+            exit 2
+            ;;
+    esac
+}
+check_number SMOKE_ATTEMPTS "$attempts" 2
+check_number DEVICE_TIMEOUT_SECONDS "$device_timeout" 180
+check_number DEVICE_LOSSES "$device_losses" 3
 
 # The APK the variant built, as AGP lists it, never an older file that happens to lie in the folder.
 metadata="$1/output-metadata.json"
@@ -77,6 +87,52 @@ if [ "${OFFLINE_SAMPLE:-false}" != true ]; then
     esac
 fi
 
+# A device that hangs instead of answering would keep adb waiting for ever.
+quick_adb() {
+    if command -v timeout >/dev/null 2>&1; then timeout 15 adb "$@"; else adb "$@"; fi
+}
+
+device_state() { quick_adb get-state 2>&1 | tr -d '\r' | tail -n 1; }
+
+device_ready() {
+    [ "$(device_state)" = device ] &&
+        [ "$(quick_adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]
+}
+
+# Waits until the device is online and booted, and has adb connect to an offline one again. Exits when it stays away.
+wait_for_device() {
+    if device_ready; then return 0; fi
+    state=$(device_state)
+    case "$state" in
+        *"more than one device"*)
+            echo "android-smoke: $state; pick one with ANDROID_SERIAL." >&2
+            exit 1
+            ;;
+    esac
+    echo "android-smoke: the device isn't ready ($state); waiting up to $device_timeout s for it." >&2
+    deadline=$(($(date +%s) + device_timeout))
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+        quick_adb reconnect offline >/dev/null 2>&1 || true
+        sleep 2
+        if device_ready; then
+            echo "android-smoke: the device is back." >&2
+            return 0
+        fi
+    done
+    fail_for_device "wasn't online and booted within $device_timeout s ($(device_state))"
+}
+
+# adb's own log is the only place that says why a connection went.
+keep_adb_log() { cp "${TMPDIR:-/tmp}/adb.$(id -u).log" "$work/adb.log" 2>/dev/null || true; }
+
+fail_for_device() {
+    keep_adb_log
+    echo "[AF-RELEASE-05] the emulator or device failed the smoke test, not the app: it $1, at .maestro/smoke.yaml" \
+        "(adb's log, if it wrote one, in $work/adb.log). Fix: run it again; in GitHub Actions, choose" \
+        "\"Re-run failed jobs\". Why: docs/adr/0060-minified-smoke-test.md" >&2
+    exit 1
+}
+
 # An unsigned APK, from a build without the SIGNING_* variables, is signed in a copy with a throwaway key.
 key_name="CN=AniKanso smoke test"
 if ! apksigner verify "$apk" >/dev/null 2>&1; then
@@ -99,6 +155,7 @@ installed_by_smoke() {
     apksigner verify --print-certs "$work/installed.apk" 2>/dev/null | grep -qF "$key_name"
 }
 
+wait_for_device
 echo "android-smoke: installing $apk"
 if ! output=$(adb install -r "$apk" 2>&1); then
     case "$output" in
@@ -117,6 +174,10 @@ if ! output=$(adb install -r "$apk" 2>&1); then
                     "release from elsewhere. Removing it deletes its data; if that is fine: adb uninstall $app_id" >&2
                 exit 1
             fi
+            ;;
+        *"device offline"* | *"no devices/emulators found"* | *"device '"*"' not found"*)
+            printf '%s\n' "$output" >&2
+            fail_for_device "went offline during the install"
             ;;
         *)
             printf '%s\n' "$output" >&2
@@ -149,14 +210,38 @@ adb shell dumpsys window 2>/dev/null | tr -d '\r' | sed -n 's/.*Application Not 
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 device=
 [ -n "${ANDROID_SERIAL:-}" ] && device="--device=$ANDROID_SERIAL"
+
+# Whether the failed attempt with its files in $1 lost the connection to the device: adb told Maestro so, or the device
+# isn't there now. When the app's process crashed as well, the attempt counts as the app's failure.
+lost_device() {
+    if device_ready && ! find "$1" -name maestro.log -exec cat {} + 2>/dev/null |
+        grep -qE "\(host:transport[^)]*\): device (offline|'[^']*' not found)"; then
+        return 1
+    fi
+    wait_for_device
+    ! adb logcat -b crash -d 2>/dev/null | grep -qF "$app_id"
+}
+
 attempt=1
+losses=0
 while :; do
-    rm -rf "$work/maestro/attempt-$attempt"
+    wait_for_device
+    files="$work/maestro/attempt-$attempt"
+    rm -rf "$files"
     # shellcheck disable=SC2086 # $device is empty or one argument.
-    if maestro $device test --format junit --output "$work/report.xml" \
-        --test-output-dir "$work/maestro/attempt-$attempt" "$flow"; then
+    if maestro $device test --format junit --output "$work/report.xml" --test-output-dir "$files" "$flow"; then
         echo "android-smoke: the minified app passed the smoke flow (attempt $attempt of $attempts)."
         exit 0
+    fi
+    if lost_device "$files"; then
+        losses=$((losses + 1))
+        keep_adb_log
+        rm -rf "$files-lost-$losses"
+        [ ! -d "$files" ] || mv "$files" "$files-lost-$losses"
+        [ "$losses" -lt "$device_losses" ] || fail_for_device "lost its connection to adb in $losses attempts"
+        echo "android-smoke: adb lost the device during the flow, which says nothing about the app; repeating" \
+            "attempt $attempt of $attempts." >&2
+        continue
     fi
     [ "$attempt" -lt "$attempts" ] || break
     attempt=$((attempt + 1))
