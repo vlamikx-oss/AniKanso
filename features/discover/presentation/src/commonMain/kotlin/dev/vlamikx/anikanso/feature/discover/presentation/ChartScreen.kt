@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -129,7 +130,8 @@ internal fun ChartContent(
         // Drawn in the wrong layout first, the list would jump.
         val look = grid.look ?: return@RefreshBox
         val gridPadding = contentPadding + grid.margin
-        when (val content = titles.loadState.toContent(titles.itemCount)) {
+        Swapping(titles.loadState.toContent(titles.itemCount)) { content ->
+            when (content) {
             PagedContent.Loading -> LoadingGrid(gridPadding, AniKansoTheme.sizes.minColumnWidth) {
                 CatalogueCardPlaceholder(look.layout, Modifier.fillMaxWidth())
             }
@@ -150,6 +152,7 @@ internal fun ChartContent(
                     longPress = editEntry(title.media, grid.library, actions.onMenu),
                     onClick = { actions.onOpenMedia(title.media.id) },
                 )
+            }
             }
         }
     }

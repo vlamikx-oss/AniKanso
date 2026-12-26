@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 
 // The app's animations (ADR-0080). Their speeds are Material's own, from `MaterialTheme.motionScheme`: a "spatial" spec
@@ -52,13 +53,33 @@ fun ColumnScope.Appearing(visible: Boolean, modifier: Modifier = Modifier, conte
     ) { content() }
 }
 
+/** The same for what needs a [value] to show: it goes with the last one that there was, once there is none. */
+@Composable
+fun <T : Any> ColumnScope.Appearing(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    val last = remember { LastValue<T>() }
+    if (value != null) last.value = value
+    Appearing(visible = value != null, modifier) { last.value?.let { content(it) } }
+}
+
+private class LastValue<T> {
+    var value: T? = null
+}
+
 /**
  * Fades from one [content] to another in the same place, such as from a placeholder to what has loaded, once the
- * [contentKey] of [state] changes. What only changes within one content is not animated. The size changes at once: a
- * page would otherwise be cut off while it grows, and lose its place.
+ * [contentKey] of [state] changes: another type of state, unless you say otherwise. What only changes within one content
+ * is not animated. The size changes at once: a page would otherwise be cut off while it grows, and lose its place.
+ *
+ * The key is a text because what [content] saves, such as where its list was scrolled to, is kept under the key's hash.
+ * That of a text is the same after Android ended the app, and that of a class or an enum isn't.
  */
 @Composable
-fun <T> Swapping(state: T, contentKey: (T) -> Any?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+fun <T : Any> Swapping(
+    state: T,
+    modifier: Modifier = Modifier,
+    contentKey: (T) -> String = { it::class.toString() },
+    content: @Composable (T) -> Unit,
+) {
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = state,

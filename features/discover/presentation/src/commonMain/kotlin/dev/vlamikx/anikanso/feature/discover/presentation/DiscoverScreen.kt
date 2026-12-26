@@ -3,6 +3,8 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import dev.vlamikx.anikanso.core.designsystem.motion.movingItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -59,6 +61,7 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
             onRefresh = { onEvent(DiscoverEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {
+            val motion = MaterialTheme.motionScheme
             val listState = rememberLazyListState()
             ReportRowsOnScreen(listState) { onEvent(DiscoverEvent.RowsOnScreen(it)) }
             LazyColumn(
@@ -86,6 +89,7 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
                             onOpenMedia = { onEvent(DiscoverEvent.MediaClicked(it)) },
                             onMenu = onEvent,
                         ),
+                        modifier = movingItem(motion),
                     )
                 }
             }

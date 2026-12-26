@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -114,7 +115,7 @@ internal fun SearchScreen(
                     vertical = AniKansoTheme.spacing.small,
                 ),
             )
-            state.type.mediaType?.let { type ->
+            Appearing(state.type.mediaType) { type ->
                 SearchFilterRow(
                     type = type,
                     state = state,

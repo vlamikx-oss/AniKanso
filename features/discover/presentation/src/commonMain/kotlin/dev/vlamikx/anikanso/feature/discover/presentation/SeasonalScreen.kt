@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -188,13 +189,18 @@ private fun SeasonBar(state: SeasonalState, onEvent: (SeasonalEvent) -> Unit, on
                     end = AniKansoTheme.spacing.small,
                 ),
             ) {
-                Text(
-                    text = shown,
+                Swapping(
+                    state = shown,
                     modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},
+                    contentKey = { it },
+                ) { season ->
+                    Text(
+                        text = season,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
-                )
+                    )
+                }
                 Icon(AppIcons.OpenDropdown.painter(), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
             }
         }

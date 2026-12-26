@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.core.designsystem.motion
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -59,8 +60,22 @@ class MotionTest {
     }
 
     @Test
+    fun whatGoesKeepsItsLastValue() = runComposeUiTest {
+        var value by mutableStateOf<String?>("Filters")
+        setContent { AniKansoTheme { Column { Appearing(value) { Text(it) } } } }
+
+        mainClock.autoAdvance = false
+        value = null
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        onNodeWithText("Filters").assertExists()
+
+        mainClock.autoAdvance = true
+        onNodeWithText("Filters").assertDoesNotExist()
+    }
+
+    @Test
     fun oneContentGivesWayToTheOther() = runComposeUiTest {
-        setContent { AniKansoTheme { Swapping(state, contentKey = { it.first() }) { Text(it) } } }
+        setContent { AniKansoTheme { Swapping(state, contentKey = { it.take(1) }) { Text(it) } } }
 
         mainClock.autoAdvance = false
         state = "Done"
@@ -76,7 +91,7 @@ class MotionTest {
 
     @Test
     fun whatHasTheSameKeyChangesAtOnce() = runComposeUiTest {
-        setContent { AniKansoTheme { Swapping(state, contentKey = { it.first() }) { Text(it) } } }
+        setContent { AniKansoTheme { Swapping(state, contentKey = { it.take(1) }) { Text(it) } } }
 
         mainClock.autoAdvance = false
         state = "Loaded"

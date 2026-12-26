@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,10 +69,11 @@ internal class LandingRowActions(
  * status of each title in their [library].
  */
 @Composable
-internal fun LandingRowItem(shown: ShownRow, library: ViewerLibrary?, actions: LandingRowActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
+internal fun LandingRowItem(shown: ShownRow, library: ViewerLibrary?, actions: LandingRowActions, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
         Header(stringResource(shown.row.title), actions.onSeeAll)
-        when (val content = shown.content) {
+        Swapping(shown.content) { content ->
+            when (content) {
             RowContent.Loading -> LoadingPosters()
 
             is RowContent.Failed -> LoadFailureMessage(
@@ -81,6 +83,7 @@ internal fun LandingRowItem(shown: ShownRow, library: ViewerLibrary?, actions: L
             )
 
             is RowContent.Loaded -> Posters(content, library, actions)
+            }
         }
     }
 }

@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,7 +58,8 @@ internal fun Results(
         val spacing = AniKansoTheme.spacing
         val gridPadding = contentPadding +
             PaddingValues(start = spacing.medium, top = spacing.small, end = spacing.medium, bottom = spacing.medium)
-        when (val content = results.loadState.toContent(results.itemCount)) {
+        Swapping(results.loadState.toContent(results.itemCount)) { content ->
+            when (content) {
             PagedContent.Loading -> LoadingResults(state.type, look, gridPadding)
 
             is PagedContent.Failed -> FailedList(content.failure, results::refresh, contentPadding)
@@ -79,6 +81,7 @@ internal fun Results(
             is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding) { media ->
                 MediaResult(media, look, state.library, onEvent)
             }
+            }
         }
     }
 }
@@ -97,8 +100,9 @@ private fun ResultGrid(
 ) {
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
-        // By what is there, and not by the picked type: the results of the last one stay for a moment.
-        minColumnWidth = columnWidth(portraits = results.peek(0).isPortrait()),
+        // By what is there, and not by the picked type: the results of the last one stay for a moment. None are
+        // there while the list fades out.
+        minColumnWidth = columnWidth(portraits = (if (results.itemCount > 0) results.peek(0) else null).isPortrait()),
         contentPadding = contentPadding,
     ) {
         items(results.itemCount, key = results.itemKey { it.position }) { index ->
