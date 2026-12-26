@@ -53,6 +53,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.SingleChoiceFilter
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -188,13 +189,18 @@ private fun SeasonBar(state: SeasonalState, onEvent: (SeasonalEvent) -> Unit, on
                     end = AniKansoTheme.spacing.small,
                 ),
             ) {
-                Text(
-                    text = shown,
+                Swapping(
+                    state = shown,
                     modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                    contentKey = { it },
+                ) { season ->
+                    Text(
+                        text = season,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
                 Icon(AppIcons.OpenDropdown.painter(), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
             }
         }

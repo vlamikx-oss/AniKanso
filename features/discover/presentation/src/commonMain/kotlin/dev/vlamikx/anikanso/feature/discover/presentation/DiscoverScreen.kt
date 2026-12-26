@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
+import dev.vlamikx.anikanso.core.designsystem.motion.movingItem
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -59,6 +61,7 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
             onRefresh = { onEvent(DiscoverEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {
+            val motion = MaterialTheme.motionScheme
             val listState = rememberLazyListState()
             ReportRowsOnScreen(listState) { onEvent(DiscoverEvent.RowsOnScreen(it)) }
             LazyColumn(
@@ -86,6 +89,7 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
                             onOpenMedia = { onEvent(DiscoverEvent.MediaClicked(it)) },
                             onMenu = onEvent,
                         ),
+                        modifier = movingItem(motion),
                     )
                 }
             }
