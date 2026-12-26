@@ -34,6 +34,12 @@ internal class StandInSmoke(private val folder: File) {
         /** adb loses the device in the middle and has it back at once, as on CI's emulator. */
         LOSES_DEVICE,
 
+        /** The same, but Maestro's error is that its command was closed; the reason follows in the stack trace. */
+        LOSES_DEVICE_IN_A_COMMAND,
+
+        /** The same, but Maestro's error says nothing; the reason follows in the stack trace. */
+        LOSES_DEVICE_WITHOUT_REASON,
+
         /** adb loses the device, and the app crashed too. */
         CRASHES_AND_LOSES_DEVICE,
 
@@ -115,10 +121,12 @@ internal class StandInSmoke(private val folder: File) {
                 PASSES) exit 0 ;;
                 FAILS*) echo "[ERROR] CommandFailed: Assertion is false: id: home-guest-card is visible" >>"${'$'}log" ;;
                 KILLS_DEVICE) echo 100000 >"${'$'}STAND_IN/offline" ;;
+                *COMMAND) echo "[ERROR] CommandFailed: Command failed (shell,v2,raw:pm list packages): closed" >>"${'$'}log" ;;
+                *REASON) echo "[ERROR] CommandFailed: null" >>"${'$'}log" ;;
                 *) echo "[ERROR] CommandFailed: ${'$'}offline" >>"${'$'}log" ;;
             esac
             case "${'$'}flow" in
-                FAILS_THEN*) echo "Caused by: java.io.IOException: ${'$'}offline" >>"${'$'}log" ;;
+                FAILS_THEN* | *COMMAND | *REASON) echo "Caused by: java.io.IOException: ${'$'}offline" >>"${'$'}log" ;;
             esac
             case "${'$'}flow" in
                 CRASHES*) echo "Process: dev.vlamikx.anikanso, PID: 4711" >"${'$'}STAND_IN/crash" ;;

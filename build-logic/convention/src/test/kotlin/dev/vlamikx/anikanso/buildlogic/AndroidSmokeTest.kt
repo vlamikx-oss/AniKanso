@@ -75,6 +75,16 @@ class AndroidSmokeTest {
     }
 
     @Test
+    fun `knows a lost device by every error Maestro reports it with`() {
+        smoke.flows = listOf(Flow.LOSES_DEVICE_IN_A_COMMAND, Flow.LOSES_DEVICE_WITHOUT_REASON, Flow.PASSES)
+
+        val result = run()
+
+        assertEquals(0, result.code, result.output)
+        assertContains(result.output, "passed the smoke flow (attempt 1 of 2)")
+    }
+
+    @Test
     fun `losing the device doesn't give a failing app more attempts`() {
         smoke.flows = listOf(Flow.LOSES_DEVICE, Flow.FAILS)
 

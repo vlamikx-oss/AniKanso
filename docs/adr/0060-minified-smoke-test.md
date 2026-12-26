@@ -84,6 +84,6 @@ The app now talks to AniList, so this section replaces two parts above:
   adb reconnect an offline one, for at most three minutes. An attempt that lost the connection says nothing about the
   app, so it is repeated and doesn't count. The fifth one fails the job: some emulators lost it three times in a row.
 - **What it never does.** `SMOKE_ATTEMPTS` still limits the failures on a live device. An attempt counts as
-  lost only when adb's error is its first one and the app didn't crash in it; any doubt makes it the app's failure.
+  lost only when its first error is adb's and the app didn't crash in it; any doubt makes it the app's failure.
 - **The message.** When the device stays away, `[AF-RELEASE-05]` says that the emulator or device failed, not the app.
   The job fails all the same. `adb.log` joins the uploaded files.

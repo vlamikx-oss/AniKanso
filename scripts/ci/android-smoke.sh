@@ -228,11 +228,11 @@ failed_by_device() {
     gone="\(host:transport[^)]*\): device (offline|'[^']*' not found)"
     error=$(printf '%s\n' "$log" | grep '\[ERROR\]' | head -n 1)
     case "$error" in
-        # Maestro names no reason, and adb's follows in the stack trace.
-        *"CommandFailed: null"*) printf '%s\n' "$log" | grep -qE "$gone" ;;
+        # An adb command of Maestro's failed, or it names no reason; that the device was gone may follow in the trace.
+        *"CommandFailed: Command failed ("* | *"CommandFailed: null"*) printf '%s\n' "$log" | grep -qE "$gone" ;;
         # It never came to a step that failed.
         '') ! printf '%s\n' "$log" | grep -q FAILED && [ "$(device_state)" != device ] ;;
-        *) printf '%s\n' "$error" | grep -qE "$gone" ;;
+        *) return 1 ;;
     esac
 }
 
