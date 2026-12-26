@@ -90,8 +90,12 @@ internal fun BlockThemePreview() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         FilledTonalButton(onClick = {}) { Text("+1") }
-                        Text("New", color = MaterialTheme.colorScheme.primary)
-                        Icon(AppIcons.CaughtUp.painter(), "Caught up", tint = MaterialTheme.colorScheme.tertiary)
+                        Text(color.name, color = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            AppIcons.CaughtUp.painter(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                        )
                     }
                 }
             }
