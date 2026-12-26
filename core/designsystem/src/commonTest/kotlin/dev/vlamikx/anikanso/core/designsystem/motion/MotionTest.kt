@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
@@ -47,7 +48,7 @@ class MotionTest {
     }
 
     @Test
-    fun withAnimationsRemovedItIsThereAtOnce() = runComposeUiTest(effectContext = NoMotion) {
+    fun withAnimationsRemovedItIsThereAtOnce() = runComposeUiTest(ComposeUiTestConfig(effectContext = NoMotion)) {
         showRow()
 
         mainClock.autoAdvance = false
