@@ -62,6 +62,7 @@ class PictureShareTest {
 private class FakeClipboard : Clipboard {
     var entry: ClipEntry? = null
 
+    @Deprecated("Clipboard deprecates it.")
     override val nativeClipboard: NativeClipboard get() = error("Not needed.")
 
     override suspend fun getClipEntry(): ClipEntry? = entry
