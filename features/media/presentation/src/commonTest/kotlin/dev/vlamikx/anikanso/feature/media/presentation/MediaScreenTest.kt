@@ -1,0 +1,298 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.media.presentation
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.Density
+import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaStatus
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
+import dev.vlamikx.anikanso.core.ui.LoadFailure
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+
+/** Media details. On the JVM it runs with the desktop renderer, offscreen. */
+@OptIn(ExperimentalTestApi::class)
+class MediaScreenTest {
+
+    private val events = mutableListOf<MediaEvent>()
+    private val page = MediaState.Page(testMedia, TitleLanguage.ENGLISH, TopContent.Loaded(testTop), now = TestStart)
+
+    @Test
+    fun theHeroAndEachNumberSayWhatTheyAre() = runComposeUiTest {
+        show(page)
+
+        onNodeWithText("Lantern").assertIsDisplayed()
+        onNodeWithText("TV\u00A0· 12 episodes\u00A0· Airing").assertIsDisplayed()
+        val tiles = mapOf(
+            "Ep 7 in 2d 4h" to "Episode 7 airs in 2d 4h",
+            "84%" to "Average score: 84%",
+            "85%" to "Mean score: 85%",
+            "125k" to "Popularity: 125k",
+            "3.6k" to "Favourites: 3.6k",
+        )
+        for (hint in tiles.values) onNodeWithContentDescription(hint).assertExists()
+    }
+
+    @Test
+    fun aTileWithoutAValueIsLeftOut() = runComposeUiTest {
+        val media = testMedia.copy(weightedScore = null, nextAiringEpisode = null)
+        show(page.copy(media = media, top = TopContent.Loaded(testTop.copy(meanScore = null, favourites = null))))
+
+        onNodeWithContentDescription("Popularity: 125k").assertExists()
+        for (hint in listOf("Episode", "Average score", "Mean score", "Favourites")) {
+            onNodeWithContentDescription(hint, substring = true).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun anEpisodeThatHasAiredIsNoLongerNext() = runComposeUiTest {
+        show(page.copy(now = TestStart + 3.days))
+
+        onNodeWithContentDescription("Episode 7", substring = true).assertDoesNotExist()
+        onNodeWithContentDescription("Average score: 84%").assertExists()
+    }
+
+    @Test
+    fun theFactsHaveTheWordsOfTheType() {
+        val anime = testMedia.copy(episodes = null)
+        val manga = testMedia.copy(type = MediaType.MANGA, format = MediaFormat.MANGA, episodes = null, chapters = 34)
+        val movie = testMedia.copy(format = MediaFormat.MOVIE, episodes = 1, status = MediaStatus.FINISHED)
+        val facts = listOf(
+            Triple(manga, null, "Manga\u00A0· 34 chapters\u00A0· Publishing"),
+            Triple(
+                manga.copy(status = MediaStatus.NOT_YET_RELEASED),
+                null,
+                "Manga\u00A0· 34 chapters\u00A0· Not yet published",
+            ),
+            Triple(anime.copy(status = MediaStatus.NOT_YET_RELEASED), 24, "TV\u00A0· Not yet aired"),
+            Triple(anime.copy(status = MediaStatus.HIATUS), 24, "TV\u00A0· On hiatus"),
+            Triple(anime.copy(status = MediaStatus.CANCELLED), 24, "TV\u00A0· Cancelled"),
+            Triple(movie, 107, "Movie\u00A0· 1h 47m\u00A0· Finished"),
+            Triple(movie, 120, "Movie\u00A0· 2h\u00A0· Finished"),
+            Triple(movie, 24, "Movie\u00A0· 24 min\u00A0· Finished"),
+            Triple(movie, null, "Movie\u00A0· 1 episode\u00A0· Finished"),
+        )
+        for ((media, duration, line) in facts) {
+            runComposeUiTest {
+                show(page.copy(media = media, top = TopContent.Loaded(testTop.copy(duration = duration))))
+                onNodeWithText(line).assertExists()
+            }
+        }
+    }
+
+    @Test
+    fun largeNumbersAreShort() {
+        val counts = mapOf(
+            950 to "950",
+            1_000 to "1k",
+            9_999 to "9.9k",
+            12_345 to "12k",
+            999_999 to "999k",
+            1_234_567 to "1.2M",
+            12_345_678 to "12M",
+        )
+        for ((count, text) in counts) {
+            runComposeUiTest {
+                show(page.copy(top = TopContent.Loaded(testTop.copy(popularity = count))))
+                onNodeWithContentDescription("Popularity: $text").assertExists()
+            }
+        }
+    }
+
+    @Test
+    fun aTapOnTheBlurredCoverOrBannerRevealsBoth() = runComposeUiTest {
+        show(page.copy(media = testMedia.copy(isAdult = true)))
+
+        onNodeWithContentDescription("Show cover").performClick()
+        // Beside the buttons at the top, and above the cover.
+        onNodeWithTag("media-banner").performTouchInput { click(topCenter.copy(y = height / 2f)) }
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.BlurredClicked, MediaEvent.BlurredClicked), events)
+    }
+
+    @Test
+    fun aCoverThatIsNotBlurredIsNoButton() {
+        val adult = testMedia.copy(isAdult = true)
+        for ((state, blur) in listOf(
+            page to true,
+            page.copy(media = adult, revealed = true) to true,
+            page.copy(media = adult) to false,
+        )) {
+            runComposeUiTest {
+                show(state, blurAdultCovers = blur)
+                onNodeWithTag("media-cover").assertHasNoClickAction()
+                onNodeWithContentDescription("Show cover").assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test
+    fun theOverflowSharesTheLinkOrCopiesIt() {
+        for ((canShare, label) in listOf(true to "Share", false to "Copy link")) {
+            events.clear()
+            runComposeUiTest {
+                show(page, canShare = canShare)
+                onNodeWithContentDescription("More options").performClick()
+                onNodeWithText(label).performClick()
+            }
+            assertEquals(listOf<MediaEvent>(MediaEvent.ShareClicked), events)
+        }
+    }
+
+    @Test
+    fun theKeyboardReachesTheButtonsFirst() = runComposeUiTest {
+        show(page.copy(media = testMedia.copy(isAdult = true)))
+
+        press(Key.Tab)
+        press(Key.Enter)
+        press(Key.Tab)
+        press(Key.Enter)
+        onNodeWithText("Open on AniList").assertIsDisplayed()
+        press(Key.DirectionDown)
+        press(Key.Enter)
+        press(Key.Tab)
+        press(Key.Enter)
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+
+        assertEquals(
+            listOf(
+                MediaEvent.BackClicked,
+                MediaEvent.OpenOnAniListClicked,
+                MediaEvent.BlurredClicked,
+                MediaEvent.Refresh,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun aHiddenTitleSaysWhatToDo() {
+        for ((isGuest, button, event) in listOf(
+            Triple(true, "Log in", MediaEvent.LogInClicked),
+            Triple(false, "Settings", MediaEvent.SettingsClicked),
+        )) {
+            events.clear()
+            runComposeUiTest {
+                show(MediaState.Hidden(isGuest))
+                onNodeWithText("Adult content is hidden").assertIsDisplayed()
+                onNodeWithText("Turn it on in Settings").run {
+                    if (isGuest) assertDoesNotExist() else assertIsDisplayed()
+                }
+                onNodeWithText(button).performClick()
+            }
+            assertEquals(listOf(event), events)
+        }
+    }
+
+    @Test
+    fun aTitleThatIsNotFoundOffersNoRetry() {
+        for (state in listOf(MediaState.NotFound, page.copy(top = TopContent.NotFound))) {
+            runComposeUiTest {
+                show(state)
+                onNodeWithText("Couldn’t find this on AniList").assertExists()
+                onNodeWithText("Retry").assertDoesNotExist()
+            }
+        }
+    }
+
+    @Test
+    fun aFailureIsRetried() {
+        for (state in listOf(
+            MediaState.Failed(LoadFailure.Offline),
+            page.copy(top = TopContent.Failed(LoadFailure.Offline)),
+        )) {
+            events.clear()
+            runComposeUiTest {
+                show(state)
+                onNodeWithText("You’re offline").assertExists()
+                onNodeWithText("Retry").performClick()
+            }
+            assertEquals(listOf<MediaEvent>(MediaEvent.Retry), events)
+        }
+    }
+
+    @Test
+    fun pullingDownRefreshes() = runComposeUiTest {
+        show(page)
+
+        onNodeWithTag("media-screen").performTouchInput { swipeDown(startY = centerY) }
+        waitForIdle()
+
+        assertTrue(MediaEvent.Refresh in events)
+    }
+
+    @Test
+    fun largeTextPutsTheTitleBelowTheCover() = runComposeUiTest {
+        show(page, fontScale = 2f)
+
+        val cover = onNodeWithTag("media-cover").getUnclippedBoundsInRoot()
+        val title = onNodeWithText("Lantern").getUnclippedBoundsInRoot()
+        assertTrue(title.top >= cover.bottom)
+        assertEquals(cover.left, title.left)
+    }
+
+    @Test
+    fun beforeTheDeviceIsReadNothingIsDrawn() = runComposeUiTest {
+        show(MediaState.Opening)
+
+        onNodeWithTag("media-screen").assertDoesNotExist()
+        onAllNodesWithContentDescription("Back").fetchSemanticsNodes().let { assertEquals(0, it.size) }
+    }
+
+    private fun ComposeUiTest.press(key: Key) {
+        // An open menu is a root of its own, on top of the screen's.
+        onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.show(
+        state: MediaState,
+        canShare: Boolean = true,
+        blurAdultCovers: Boolean = true,
+        fontScale: Float = 1f,
+    ) = setContent {
+        CompositionLocalProvider(
+            LocalBlurAdultCovers provides blurAdultCovers,
+            LocalDensity provides Density(LocalDensity.current.density, fontScale),
+        ) {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                // The app's root, which runs the shortcuts and moves the focus with the arrow keys.
+                KeyboardShortcutRoot(actions = emptyMap()) {
+                    MediaScreen(state = state, onEvent = { events += it }, canShare = canShare)
+                }
+            }
+        }
+    }
+}

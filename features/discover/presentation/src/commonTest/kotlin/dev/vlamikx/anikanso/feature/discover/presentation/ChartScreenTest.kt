@@ -153,6 +153,15 @@ class ChartScreenTest {
     }
 
     @Test
+    fun aTitleOpens() = runPagedUiTest {
+        show(ChartState(Chart.TRENDING_ANIME, look))
+
+        onNodeWithText("Title 2").performClick()
+
+        assertEquals(listOf<ChartEvent>(ChartEvent.MediaClicked(2)), events)
+    }
+
+    @Test
     fun theArrowGoesBack() = runPagedUiTest {
         show(ChartState(Chart.TRENDING_ANIME, look))
 

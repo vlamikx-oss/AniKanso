@@ -255,9 +255,9 @@ No manifest uses `tools:overrideLibrary`.
 
 ## AF-BUILD-03
 
-Every library the app ships names its licence, and that licence has a committed text.
+Every library the app ships names its licence, whose text is committed, and so is the copyright notice that the licence asks for.
 
-- Fix: check that the licence is compatible with GPL-3.0-or-later, then commit its text in app/shared/aboutlibraries/licenses/.
+- Fix: check that the licence is compatible with GPL-3.0-or-later, then commit its text in app/shared/aboutlibraries/licenses/, or the notice in notices.json beside it.
 - Checked by: `checkLicences` in `:app:shared`.
 - Why: [adr/0076-open-source-licences-with-aboutlibraries.md](adr/0076-open-source-licences-with-aboutlibraries.md)
 

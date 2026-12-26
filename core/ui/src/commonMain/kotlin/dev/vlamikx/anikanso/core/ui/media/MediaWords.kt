@@ -104,14 +104,14 @@ val MediaListStatus.icon: AppIcons
 fun MediaCard.formatAndLength(): String = listOfNotNull(formatName(), lengthInWords()).joinedByDots()
 
 /** Facts on one line. The space before a dot doesn't break, so that no line starts with one. */
-internal fun List<String>.joinedByDots(): String = joinToString("\u00A0· ")
+fun List<String>.joinedByDots(): String = joinToString("\u00A0· ")
 
 @Composable
 internal fun MediaCard.formatName(): String? = format?.let { stringResource(it.label) }
 
 /** Such as "25 episodes" or "120 chapters". */
 @Composable
-internal fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
+fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
     val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
     pluralStringResource(words, total, total)
 }

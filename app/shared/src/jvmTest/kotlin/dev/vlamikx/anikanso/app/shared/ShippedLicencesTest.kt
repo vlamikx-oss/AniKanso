@@ -32,6 +32,17 @@ class ShippedLicencesTest {
         assertContains(definitions().appLicence, "GNU GENERAL PUBLIC LICENSE")
     }
 
+    /** What the MIT and BSD licences ask for: the notice itself, not the place their general texts leave for it. */
+    @Test
+    fun everyLicenceHasTheCopyrightNoticeOfItsLibrary() = runTest {
+        val texts = libraries().associate { library ->
+            library.uniqueId to library.licenses.joinToString { it.licenseContent.orEmpty() }
+        }
+
+        assertEquals(emptySet(), texts.filterValues { "Copyright (c) <year>" in it }.keys)
+        assertContains(texts.getValue("com.github.ajalt.colormath:colormath"), "Copyright 2021 AJ Alt")
+    }
+
     private suspend fun definitions() = LicenceBindings.provideShippedLicences().read()
 
     private suspend fun libraries() = Libs.Builder().withJson(definitions().libraries).build().libraries

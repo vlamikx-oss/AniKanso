@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.media.data
+
+import com.apollographql.apollo.ApolloClient
+import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.StoredLink
+import dev.vlamikx.anikanso.core.database.StoredStudio
+import dev.vlamikx.anikanso.core.database.StoredTag
+import dev.vlamikx.anikanso.core.network.executeForData
+import dev.vlamikx.anikanso.core.network.graphql.type.ExternalLinkType
+import dev.vlamikx.anikanso.core.network.inLane
+import dev.vlamikx.anikanso.core.network.toMediaCard
+import dev.vlamikx.anikanso.core.network.toModel
+import dev.vlamikx.anikanso.feature.media.data.graphql.MediaTopQuery
+import dev.zacsweers.metro.Inject
+
+/** Asks AniList, with the operations in `src/commonMain/graphql`. */
+@Inject
+internal class ApolloMediaRemoteDataSource(private val client: ApolloClient) : MediaRemoteDataSource {
+
+    override suspend fun top(mediaId: Int, lane: Lane): Result<FetchedTop> =
+        client.query(MediaTopQuery(mediaId)).inLane(lane).executeForData().fold(
+            // A media of a type the app doesn't know has no page here, as one that AniList leaves out.
+            onSuccess = { data ->
+                data.Media?.toTop()?.let { Result.success(it) } ?: Result.failure(AppError.NotFound())
+            },
+            onFailure = { Result.failure(it) },
+        )
+}
+
+private fun MediaTopQuery.Media.toTop(): FetchedTop? {
+    val card = mediaCardFields.toMediaCard() ?: return null
+    return FetchedTop(
+        card = card,
+        synonyms = synonyms.orEmpty().filterNotNull(),
+        bannerImage = bannerImage,
+        description = description,
+        startDate = FetchedDate(startDate?.year, startDate?.month, startDate?.day),
+        endDate = FetchedDate(endDate?.year, endDate?.month, endDate?.day),
+        season = season.toModel(),
+        seasonYear = seasonYear,
+        duration = duration,
+        source = source.toModel(),
+        meanScore = meanScore,
+        popularity = popularity,
+        favourites = favourites,
+        isFavouriteBlocked = isFavouriteBlocked,
+        trailer = trailer?.toTrailer(),
+        tags = tags.orEmpty().mapNotNull { it?.toTag() },
+        studios = studios?.edges.orEmpty().mapNotNull { it?.toStudio() },
+        externalLinks = externalLinks.orEmpty().mapNotNull { it?.toLink() },
+    )
+}
+
+/** Null without what a link to it needs. */
+private fun MediaTopQuery.Trailer.toTrailer(): FetchedTrailer? {
+    return FetchedTrailer(id ?: return null, site ?: return null, thumbnail)
+}
+
+/** What AniList doesn't say about a tag counts as the worse case, as in a card: a spoiler, and adult. */
+private fun MediaTopQuery.Tag.toTag() = StoredTag(
+    id = id,
+    name = name,
+    rank = rank,
+    description = description,
+    isMediaSpoiler = isMediaSpoiler ?: true,
+    isGeneralSpoiler = isGeneralSpoiler ?: true,
+    isAdult = isAdult ?: true,
+)
+
+private fun MediaTopQuery.Edge.toStudio(): StoredStudio? =
+    node?.let { StoredStudio(it.id, it.name, isMain = isMain, isAnimationStudio = it.isAnimationStudio) }
+
+private fun MediaTopQuery.ExternalLink.toLink(): StoredLink? = url?.let {
+    StoredLink(
+        url = it,
+        site = site,
+        isStreaming = type == ExternalLinkType.STREAMING,
+        language = language,
+        isDisabled = isDisabled ?: false,
+    )
+}

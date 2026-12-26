@@ -77,3 +77,16 @@ Compose 1.12, both older than the app's.
   narrow windows and large fonts.
 - **The configuration cache is reused** with version 15.3.0. `scripts/ci/check-configuration-cache.sh` proves it on
   every pull request.
+
+## Amendment (2026-12-24): each library's own copyright notice
+MIT and BSD-3-Clause ask that the library's copyright notice goes with every copy, and a general text with placeholders
+doesn't do that.
+- **The notices are committed** in `app/shared/aboutlibraries/notices.json`, copied from the licence in each library's
+  artifact or repository, with that source beside them. Where a library's own licence states none, the notice is `null`,
+  and the text says so.
+- **The build puts each notice into the licence.** The line `Copyright (c) <year> …` of a general text is where it goes,
+  so the dialog shows the licence as the library gives it.
+- **`[AF-BUILD-03]` also fails** for a library whose licence has such a line and that has no entry in the file. It can't
+  tell when a library changes its notice; the version in the source says when it was last read.
+- **NOTICE files.** Apache-2.0 asks to pass on a NOTICE file. None of the shipped libraries under it had one in its
+  artifact on this date, and no check looks for one.

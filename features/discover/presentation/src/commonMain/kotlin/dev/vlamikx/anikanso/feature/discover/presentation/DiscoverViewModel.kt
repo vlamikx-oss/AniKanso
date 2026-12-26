@@ -65,6 +65,8 @@ internal class DiscoverViewModel(
 
     override fun processEvent(event: DiscoverEvent) {
         when (event) {
+            is DiscoverEvent.MediaClicked -> emitSideEffect(DiscoverSideEffect.OpenMedia(event.mediaId))
+
             is DiscoverEvent.TypePicked -> pick(event.type)
 
             DiscoverEvent.SearchClicked ->

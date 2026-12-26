@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.media.presentation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.vlamikx.anikanso.core.ui.AppMessage
+import dev.vlamikx.anikanso.core.ui.AppMessages
+import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
+import dev.vlamikx.anikanso.core.ui.MessageText
+import dev.vlamikx.anikanso.core.ui.copyIfPossible
+import dev.vlamikx.anikanso.core.ui.job
+import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
+import dev.vlamikx.anikanso.core.ui.openIfPossible
+import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
+import dev.vlamikx.anikanso.core.ui.systemConfirmsCopies
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.link_copied
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.not_on_anilist
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+
+/** Connects Media details of [mediaId] to its ViewModel, and does what its side effects ask for. */
+@Composable
+internal fun MediaRoute(
+    messages: AppMessages,
+    mediaId: Int,
+    onBack: () -> Unit,
+    onLogIn: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: MediaViewModel = assistedMetroViewModel<MediaViewModel, MediaViewModel.Factory> { create(mediaId) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboard.current
+    val shareLink = rememberShareLink()
+
+    EveryMinuteOnScreen { viewModel.onEvent(MediaEvent.MinutePassed) }
+    viewModel.sideEffects.CollectSideEffects { sideEffect ->
+        when (sideEffect) {
+            is MediaSideEffect.RefreshFailed ->
+                messages.post(
+                    refreshFailedMessage(sideEffect.failure, viewModel) {
+                        viewModel.onEvent(MediaEvent.Refresh)
+                    },
+                )
+
+            MediaSideEffect.GoneFromAniList ->
+                messages.post(
+                    AppMessage(
+                        text = MessageText.Plain(Res.string.not_on_anilist),
+                        owner = viewModel.job,
+                        replacesSameText = true,
+                    ),
+                )
+
+            MediaSideEffect.GoBack -> onBack()
+
+            is MediaSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
+
+            is MediaSideEffect.ShareLink -> if (shareLink != null) {
+                shareLink(sideEffect.url)
+            } else if (clipboard.copyIfPossible(sideEffect.url) && !systemConfirmsCopies) {
+                messages.post(AppMessage(MessageText.Plain(Res.string.link_copied), replacesSameText = true))
+            }
+
+            MediaSideEffect.OpenLogin -> onLogIn()
+
+            MediaSideEffect.OpenSettings -> onOpenSettings()
+        }
+    }
+
+    MediaScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        modifier = modifier,
+        canShare = shareLink != null,
+    )
+}

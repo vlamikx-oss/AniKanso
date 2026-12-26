@@ -255,6 +255,9 @@ expect AF-BUILD-01 "android-minSdk 23 is below the minSdk"
 
 rm "$work/app/shared/aboutlibraries/licenses/MIT.json"
 expect AF-BUILD-03 "as MIT.json"
+sed "s/\"androidx.datastore:datastore-preferences-external-protobuf\"/\"selftest:planted\"/" \
+    "$repo/app/shared/aboutlibraries/notices.json" >"$work/app/shared/aboutlibraries/notices.json"
+expect AF-BUILD-03 "the library androidx.datastore:datastore-preferences-external-protobuf has no copyright notice"
 
 put features/settings/presentation/src/commonMain/composeResources/values-eo/strings.xml '<resources />'
 expect AF-L10N-01 "Locale 'eo' is translated"

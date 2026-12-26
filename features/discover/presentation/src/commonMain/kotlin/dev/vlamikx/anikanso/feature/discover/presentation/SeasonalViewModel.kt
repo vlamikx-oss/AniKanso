@@ -68,6 +68,8 @@ internal class SeasonalViewModel(
 
     override fun processEvent(event: SeasonalEvent) {
         when (event) {
+            is SeasonalEvent.MediaClicked -> emitSideEffect(SeasonalSideEffect.OpenMedia(event.mediaId))
+
             SeasonalEvent.PreviousClicked -> step { previous }
 
             SeasonalEvent.NextClicked -> step { next }

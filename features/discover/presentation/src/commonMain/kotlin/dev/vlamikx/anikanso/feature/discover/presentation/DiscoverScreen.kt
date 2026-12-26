@@ -81,6 +81,7 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
                         shown = shown,
                         onRetry = { onEvent(DiscoverEvent.Retry(shown.row)) },
                         onSeeAll = { onEvent(DiscoverEvent.SeeAllClicked(shown.row)) },
+                        onOpenMedia = { onEvent(DiscoverEvent.MediaClicked(it)) },
                     )
                 }
             }

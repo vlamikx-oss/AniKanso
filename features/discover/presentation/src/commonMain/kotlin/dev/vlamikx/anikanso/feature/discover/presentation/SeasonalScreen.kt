@@ -133,7 +133,10 @@ internal fun SeasonalScreen(
                             bottom = spacing.medium,
                         ),
                     ),
-                    onRefresh = { onEvent(SeasonalEvent.Refresh) },
+                    actions = ChartActions(
+                        onRefresh = { onEvent(SeasonalEvent.Refresh) },
+                        onOpenMedia = { onEvent(SeasonalEvent.MediaClicked(it)) },
+                    ),
                     contentPadding = contentPadding,
                     whenEmpty = { NoAnime(state.chart, contentPadding) },
                 )

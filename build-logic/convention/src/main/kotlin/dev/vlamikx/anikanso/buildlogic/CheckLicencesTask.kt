@@ -11,6 +11,7 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -21,8 +22,9 @@ import org.gradle.kotlin.dsl.register
 import org.gradle.work.DisableCachingByDefault
 
 /**
- * Fails with `[AF-BUILD-03]` for every licence of a library the app ships whose text isn't committed, and for every
- * library that names no licence (ADR-0076).
+ * Fails with `[AF-BUILD-03]` for every licence of a library the app ships whose text isn't committed, for every
+ * library that names no licence, and for every library whose licence asks for a copyright notice that isn't committed
+ * (ADR-0076).
  */
 @DisableCachingByDefault(because = "It reads two small files and writes a one-line report.")
 abstract class CheckLicencesTask : DefaultTask() {
@@ -34,6 +36,11 @@ abstract class CheckLicencesTask : DefaultTask() {
     /** Where the texts belong, from the root of the repository. */
     @get:Input
     abstract val textsFolder: Property<String>
+
+    /** The libraries' own copyright notices. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val notices: RegularFileProperty
 
     /** Written when the check passes, so Gradle skips it until a list changes. */
     @get:OutputFile
@@ -47,7 +54,8 @@ abstract class CheckLicencesTask : DefaultTask() {
                 check(it.isNotEmpty()) { "checkLicences found no library in $file." }
             }
         }
-        val violations = licenceViolations(libraries, textsFolder.get())
+        val violations = licenceViolations(libraries, textsFolder.get()) +
+            noticeViolations(libraries, copyrightNotices(notices.get().asFile.readText()), textsFolder.get())
         if (violations.isNotEmpty()) throw GradleException(violations.joinToString(separator = "\n"))
         report.get().asFile.writeText("The licences of all ${libraries.distinct().size} libraries have a text.\n")
     }
@@ -57,7 +65,14 @@ abstract class CheckLicencesTask : DefaultTask() {
 internal data class ShippedLibrary(val id: String, val licences: List<ShippedLicence>)
 
 /** [key] is the licence's SPDX ID, or a hash of its name and address where AboutLibraries doesn't know it. */
-internal data class ShippedLicence(val key: String, val name: String, val url: String?, val hasText: Boolean)
+internal data class ShippedLicence(
+    val key: String,
+    val name: String,
+    val url: String?,
+    val hasText: Boolean,
+    /** Whether its text has a place for the library's own copyright notice. */
+    val asksForNotice: Boolean = false,
+)
 
 /** Reads the [definitions] that AboutLibraries writes. */
 internal fun shippedLibraries(definitions: String): List<ShippedLibrary> {
@@ -69,6 +84,7 @@ internal fun shippedLibraries(definitions: String): List<ShippedLibrary> {
             name = licence["name"] as String,
             url = licence["url"] as String?,
             hasText = !(licence["content"] as String?).isNullOrBlank(),
+            asksForNotice = asksForNotice((licence["content"] as String?).orEmpty()),
         )
     }.associateBy { it.key }
     return (root["libraries"] as List<*>).map { value ->
@@ -111,6 +127,24 @@ internal fun licenceViolations(libraries: List<ShippedLibrary>, textsFolder: Str
     return withoutText + withoutLicence
 }
 
+/** The `[AF-BUILD-03]` messages for the [libraries] whose licence asks for a notice that [notices] lacks. */
+internal fun noticeViolations(
+    libraries: List<ShippedLibrary>,
+    notices: Map<String, String?>,
+    textsFolder: String,
+): List<String> = libraries
+    .filter { library -> library.id !in notices && library.licences.any { it.asksForNotice } }
+    .map { it.id }.distinct().sorted()
+    .map { library ->
+        AgentRule.BUILD_03.message(
+            what = "the library $library has no copyright notice, which its licence asks for",
+            where = "${textsFolder.substringBeforeLast('/')}/$NOTICES_FILE",
+            fix =
+            "copy the notice from the licence in the library's artifact or repository, never from memory, and add " +
+                "it there with its source; when that licence states none, the notice is null",
+        )
+    }
+
 /** The first few of [libraries]: a widespread licence has over a hundred. */
 private fun namesOf(libraries: List<String>): String {
     val names = libraries.distinct().sorted()
@@ -123,8 +157,9 @@ private const val NAMED = 3
 internal fun Project.registerCheckLicences(): TaskProvider<CheckLicencesTask> {
     val check = tasks.register<CheckLicencesTask>("checkLicences") {
         group = "verification"
-        description = "Checks that the licence of every library the app ships has a committed text."
+        description = "Checks that the licence of every library the app ships has a committed text and notice."
         textsFolder.set("${path.trim(':').substringBeforeLast(':').replace(':', '/')}/$CONFIG_FOLDER/licenses")
+        notices.set(layout.projectDirectory.file("$CONFIG_FOLDER/$NOTICES_FILE"))
         report.set(layout.buildDirectory.file("reports/checkLicences.txt"))
     }
     ciCheck(check)

@@ -27,6 +27,7 @@ internal fun SearchRoute(
     start: SearchStart,
     focusField: Boolean,
     onBack: () -> Unit,
+    onOpenMedia: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Kept like the text of the field, for when Android ends the app in the background and starts it again.
@@ -39,6 +40,8 @@ internal fun SearchRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is SearchSideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+
             SearchSideEffect.ReloadResults -> results.refresh()
 
             is SearchSideEffect.RefreshFailed ->
