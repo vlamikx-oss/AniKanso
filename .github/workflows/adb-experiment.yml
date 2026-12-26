@@ -17,11 +17,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [default, trace, noburst, novsock]
-        copy: [1, 2, 3, 4]
+        variant: [inflow, before, drop, death]
+        copy: [1, 2, 3, 4, 5, 6, 7, 8]
+        exclude:
+          - { variant: drop, copy: 3 }
+          - { variant: drop, copy: 4 }
+          - { variant: drop, copy: 5 }
+          - { variant: drop, copy: 6 }
+          - { variant: drop, copy: 7 }
+          - { variant: drop, copy: 8 }
+          - { variant: death, copy: 2 }
+          - { variant: death, copy: 3 }
+          - { variant: death, copy: 4 }
+          - { variant: death, copy: 5 }
+          - { variant: death, copy: 6 }
+          - { variant: death, copy: 7 }
+          - { variant: death, copy: 8 }
     env:
-      ADB_TRACE: ${{ matrix.variant == 'trace' && 'transport' || '' }}
-      ADB_BURST_MODE: ${{ matrix.variant == 'noburst' && '0' || '1' }}
+      VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,7 +55,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim ${{ matrix.variant == 'novsock' && '-feature -VirtioVsockPipe' || '' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: sh scripts/ci/adb-experiment.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
