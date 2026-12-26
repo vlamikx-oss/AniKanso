@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onLast
@@ -35,6 +37,7 @@ import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.TestTimeZone
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import kotlin.test.Test
@@ -47,13 +50,24 @@ import kotlin.time.Duration.Companion.days
 class MediaScreenTest {
 
     private val events = mutableListOf<MediaEvent>()
-    private val page = MediaState.Page(testMedia, TitleLanguage.ENGLISH, TopContent.Loaded(testTop), now = TestStart)
+    private val page = MediaState.Page(
+        media = testMedia,
+        titleLanguage = TitleLanguage.ENGLISH,
+        top = TopContent.Loaded(testTop),
+        now = TestStart,
+        timeZone = TestTimeZone,
+    )
+
+    private val withPictures = page.copy(
+        media = testMedia.copy(cover = testMedia.cover.copy(large = "https://example.com/cover.png")),
+        top = TopContent.Loaded(testTop.copy(bannerImage = "https://example.com/banner.png")),
+    )
 
     @Test
     fun theHeroAndEachNumberSayWhatTheyAre() = runComposeUiTest {
         show(page)
 
-        onNodeWithText("Lantern").assertIsDisplayed()
+        onNode(hasText("Lantern") and isHeading()).assertIsDisplayed()
         onNodeWithText("TV\u00A0· 12 episodes\u00A0· Airing").assertIsDisplayed()
         val tiles = mapOf(
             "Ep 7 in 2d 4h" to "Episode 7 airs in 2d 4h",
@@ -133,7 +147,7 @@ class MediaScreenTest {
 
     @Test
     fun aTapOnTheBlurredCoverOrBannerRevealsBoth() = runComposeUiTest {
-        show(page.copy(media = testMedia.copy(isAdult = true)))
+        show(withPictures.copy(media = withPictures.media.copy(isAdult = true)))
 
         onNodeWithContentDescription("Show cover").performClick()
         // Beside the buttons at the top, and above the cover.
@@ -143,29 +157,55 @@ class MediaScreenTest {
     }
 
     @Test
-    fun aCoverThatIsNotBlurredIsNoButton() {
-        val adult = testMedia.copy(isAdult = true)
-        for ((state, blur) in listOf(
-            page to true,
-            page.copy(media = adult, revealed = true) to true,
-            page.copy(media = adult) to false,
-        )) {
+    fun aTapOpensTheCoverOrTheBannerWhole() = runComposeUiTest {
+        show(withPictures)
+
+        onNodeWithContentDescription("View the cover").performClick()
+        // Beside the buttons at the top, and above the cover.
+        onNodeWithContentDescription("View the banner").performTouchInput { click(topCenter.copy(y = height / 2f)) }
+
+        assertEquals(
+            listOf<MediaEvent>(MediaEvent.PictureClicked(Picture.Cover), MediaEvent.PictureClicked(Picture.Banner)),
+            events,
+        )
+    }
+
+    @Test
+    fun anOpenedPictureSaysWhatItIsAndCloses() {
+        for ((picture, name) in mapOf(Picture.Cover to "Cover of Lantern", Picture.Banner to "Banner of Lantern")) {
+            events.clear()
             runComposeUiTest {
-                show(state, blurAdultCovers = blur)
-                onNodeWithTag("media-cover").assertHasNoClickAction()
-                onNodeWithContentDescription("Show cover").assertDoesNotExist()
+                show(withPictures.copy(unfolded = Unfolded(picture = picture)))
+                onNodeWithContentDescription(name).assertExists()
+                onNodeWithContentDescription("Close").performClick()
             }
+            assertEquals(listOf<MediaEvent>(MediaEvent.PictureClosed), events)
         }
     }
 
     @Test
-    fun theOverflowSharesTheLinkOrCopiesIt() {
+    fun whatHasNoPictureIsNoButton() = runComposeUiTest {
+        show(page)
+
+        for (tag in listOf("media-cover", "media-banner")) onNodeWithTag(tag).assertHasNoClickAction()
+    }
+
+    @Test
+    fun aTapOnTheTitleOpensAniList() = runComposeUiTest {
+        show(page)
+
+        onNode(hasText("Lantern") and isHeading()).performClick()
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.OpenOnAniListClicked), events)
+    }
+
+    @Test
+    fun theButtonAtTheTopSharesTheLinkOrCopiesIt() {
         for ((canShare, label) in listOf(true to "Share", false to "Copy link")) {
             events.clear()
             runComposeUiTest {
                 show(page, canShare = canShare)
-                onNodeWithContentDescription("More options").performClick()
-                onNodeWithText(label).performClick()
+                onNodeWithContentDescription(label).performClick()
             }
             assertEquals(listOf<MediaEvent>(MediaEvent.ShareClicked), events)
         }
@@ -173,24 +213,22 @@ class MediaScreenTest {
 
     @Test
     fun theKeyboardReachesTheButtonsFirst() = runComposeUiTest {
-        show(page.copy(media = testMedia.copy(isAdult = true)))
+        show(withPictures.copy(media = withPictures.media.copy(isAdult = true)))
 
-        press(Key.Tab)
-        press(Key.Enter)
-        press(Key.Tab)
-        press(Key.Enter)
-        onNodeWithText("Open on AniList").assertIsDisplayed()
-        press(Key.DirectionDown)
-        press(Key.Enter)
-        press(Key.Tab)
-        press(Key.Enter)
+        // The two buttons at the top, the banner, the cover and the title.
+        repeat(5) {
+            press(Key.Tab)
+            press(Key.Enter)
+        }
         onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
         assertEquals(
             listOf(
                 MediaEvent.BackClicked,
-                MediaEvent.OpenOnAniListClicked,
+                MediaEvent.ShareClicked,
                 MediaEvent.BlurredClicked,
+                MediaEvent.BlurredClicked,
+                MediaEvent.OpenOnAniListClicked,
                 MediaEvent.Refresh,
             ),
             events,
@@ -258,7 +296,7 @@ class MediaScreenTest {
         show(page, fontScale = 2f)
 
         val cover = onNodeWithTag("media-cover").getUnclippedBoundsInRoot()
-        val title = onNodeWithText("Lantern").getUnclippedBoundsInRoot()
+        val title = onNode(hasText("Lantern") and isHeading()).getUnclippedBoundsInRoot()
         assertTrue(title.top >= cover.bottom)
         assertEquals(cover.left, title.left)
     }

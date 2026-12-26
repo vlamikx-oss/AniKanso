@@ -10,23 +10,33 @@ import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.MediaDetailEntity
+import dev.vlamikx.anikanso.core.database.StoredLink
+import dev.vlamikx.anikanso.core.database.StoredStudio
+import dev.vlamikx.anikanso.core.database.StoredTag
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaSeason
+import dev.vlamikx.anikanso.core.model.MediaSource
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PartialDate
 import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.media.data.ScriptedMediaRemoteDataSource.Call
+import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
+import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.Trailer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -221,6 +231,100 @@ class MediaRepositoryImplTest {
     }
 
     @Test
+    fun theSectionsGetWhatTheyShowInTheirOrder() = runMediaTest {
+        visit(
+            top.copy(
+                description = "<i>d</i>",
+                startDate = FetchedDate(2026, 4, 1),
+                endDate = FetchedDate(month = 6),
+                season = MediaSeason.SPRING,
+                seasonYear = 2026,
+                source = MediaSource.MANGA,
+                synonyms = listOf("Other"),
+                studios = listOf(
+                    StoredStudio(1, "Producer", isMain = false, isAnimationStudio = false),
+                    StoredStudio(2, "Studio", isMain = true, isAnimationStudio = true),
+                ),
+                tags = listOf(
+                    tag("Low", rank = 20),
+                    tag("Unranked", rank = null),
+                    tag("High", rank = 90).copy(isGeneralSpoiler = true),
+                    tag("Middle", rank = 50).copy(isMediaSpoiler = true),
+                ),
+                externalLinks = listOf(
+                    link("Site", isStreaming = false),
+                    link("Stream 1", isStreaming = true),
+                    link("Dead", isStreaming = true).copy(isDisabled = true),
+                    link("Social", isStreaming = false),
+                    link("Stream 2", isStreaming = true),
+                ),
+            ),
+        )
+
+        val expected = shownTop.copy(
+            description = "<i>d</i>",
+            startDate = PartialDate(2026, 4, 1),
+            season = Season(MediaSeason.SPRING, 2026),
+            source = MediaSource.MANGA,
+            synonyms = listOf("Other"),
+            studios = listOf("Studio"),
+            producers = listOf("Producer"),
+            tags = listOf(
+                MediaTag("High", 90, "About High", isSpoiler = true),
+                MediaTag("Middle", 50, "About Middle", isSpoiler = true),
+                MediaTag("Low", 20, "About Low", isSpoiler = false),
+                MediaTag("Unranked", null, "About Unranked", isSpoiler = false),
+            ),
+            links = listOf("Stream 1", "Stream 2", "Site", "Social").map {
+                MediaLink("https://example.com/", it, "Thai", isStreaming = it.startsWith("Stream"))
+            },
+        )
+        assertEquals(expected, storedTop())
+    }
+
+    @Test
+    fun aMangaHasNoSeason() = runMediaTest {
+        val manga = card.copy(type = MediaType.MANGA)
+        visit(top.copy(card = manga, season = MediaSeason.SPRING, seasonYear = 2026))
+
+        assertNull(storedTop()?.season)
+    }
+
+    @Test
+    fun aLinkIsAPageOnTheWeb() = runMediaTest {
+        val urls = listOf("intent://x", "HTTPS://example.com/", "http://example.com/")
+        visit(top.copy(externalLinks = urls.map { link("Site", isStreaming = false).copy(url = it) }))
+
+        assertEquals(urls.drop(1), storedTop()?.links?.map { it.url })
+    }
+
+    @Test
+    fun aTrailerIsAPageOfYouTubeOrDailymotion() = runMediaTest {
+        val trailers = mapOf(
+            "youtube" to Trailer("https://www.youtube.com/watch?v=t", "YouTube", "still"),
+            "dailymotion" to Trailer("https://www.dailymotion.com/video/t", "Dailymotion", "still"),
+            "vimeo" to null,
+        )
+        for ((site, trailer) in trailers) {
+            remote.enqueueTop(Result.success(top.copy(trailer = FetchedTrailer("t", site, "still"))))
+            repository.page(card.id, refresh = true).first { it is Cached.Content && !it.refreshing }
+            assertEquals(trailer, storedTop()?.trailer)
+        }
+    }
+
+    @Test
+    fun adultTagsAreThereOnlyWhileAdultContentIsOn() = runMediaTest {
+        visit(top.copy(tags = listOf(tag("Adult", 90).copy(isAdult = true), tag("Food", 80))))
+        assertEquals(listOf("Food"), storedTop()?.tags?.map { it.name })
+
+        logIn(showAdult = false)
+        assertEquals(listOf("Food"), storedTop()?.tags?.map { it.name })
+
+        logIn(showAdult = true)
+        assertEquals(listOf("Adult", "Food"), storedTop()?.tags?.map { it.name })
+    }
+
+    @Test
     fun aCardFromAListDoesNotMakeThePageNewer() = runMediaTest {
         visit(top)
         scope.advanceTimeBy(24.hours)
@@ -314,6 +418,10 @@ class MediaRepositoryImplTest {
             repository.page(top.card.id).first { it is Cached.Content && !it.refreshing }
         }
 
+        /** The top of the page as someone sees it now. */
+        suspend fun storedTop(): MediaTop? =
+            ((repository.page(card.id).first() as Cached.Content).value as MediaPage.Shown).top
+
         suspend fun detail(): MediaDetailEntity? =
             database.catalogueDao().mediaWithDetail(card.id, showAdult = true).first()?.detail
 
@@ -341,6 +449,12 @@ private val card = MediaCard(
     genres = listOf("Drama"),
     nextAiringEpisode = null,
 )
+
+private fun tag(name: String, rank: Int?) =
+    StoredTag(1, name, rank, "About $name", isMediaSpoiler = false, isGeneralSpoiler = false, isAdult = false)
+
+private fun link(site: String, isStreaming: Boolean) =
+    StoredLink("https://example.com/", site, isStreaming, "Thai", isDisabled = false)
 
 private val testViewer = ViewerEntity(
     id = 7,

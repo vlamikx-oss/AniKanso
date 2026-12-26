@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.core.designsystem.component
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -31,14 +33,20 @@ import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 
-/** A dark disc under an icon button on a banner, so that its icon shows on any picture. */
+/**
+ * A dark disc under an icon button on a banner, so that its icon shows on any picture. The disc goes away once the button
+ * is no longer [on a banner][isOnBanner] but on a bar in the page's colours.
+ */
 @Composable
-fun BannerButton(modifier: Modifier = Modifier, button: @Composable () -> Unit) {
+fun BannerButton(modifier: Modifier = Modifier, isOnBanner: Boolean = true, button: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val disc by animateColorAsState(colors.scrim.copy(alpha = if (isOnBanner) DISC_ALPHA else 0f))
+    val icon by animateColorAsState(if (isOnBanner) Color.White else colors.onSurface)
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.scrim.copy(alpha = DISC_ALPHA),
-        contentColor = Color.White,
+        color = disc,
+        contentColor = icon,
         content = button,
     )
 }

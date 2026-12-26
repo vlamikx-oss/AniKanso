@@ -4,6 +4,9 @@
 package dev.vlamikx.anikanso.feature.media.domain
 
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaSource
+import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 
 /** What the device has for the page of an anime or manga. */
@@ -27,4 +30,33 @@ data class MediaTop(
     val popularity: Int?,
     /** How many people have it among their Favourites. */
     val favourites: Int?,
+    /** The synopsis, in AniList's HTML. */
+    val description: String? = null,
+    val trailer: Trailer? = null,
+    val startDate: PartialDate? = null,
+    val endDate: PartialDate? = null,
+    /** The Season it starts in. Only that of an anime is one to browse. */
+    val season: Season? = null,
+    /** The names of the studios that made it, and of its producers. */
+    val studios: List<String> = emptyList(),
+    val producers: List<String> = emptyList(),
+    val source: MediaSource? = null,
+    /** The other names AniList knows it by. */
+    val synonyms: List<String> = emptyList(),
+    /** The best fitting one first. Adult ones only while adult content is on. */
+    val tags: List<MediaTag> = emptyList(),
+    /** Where to watch or read it, and then the other pages about it. */
+    val links: List<MediaLink> = emptyList(),
 )
+
+/** The video at [url] on [site], such as "YouTube", and a still of it. */
+data class Trailer(val url: String, val site: String, val thumbnail: String?)
+
+/** A tag, and how well it fits: its [rank] is out of 100. A spoiler gives away something about a title. */
+data class MediaTag(val name: String, val rank: Int?, val description: String?, val isSpoiler: Boolean)
+
+/**
+ * A page on another [site], and the [language] it is in where AniList names one, such as "Japanese". One can watch or read
+ * the title on a [streaming][isStreaming] site.
+ */
+data class MediaLink(val url: String, val site: String, val language: String?, val isStreaming: Boolean)
