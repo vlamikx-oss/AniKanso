@@ -24,6 +24,7 @@ import dev.vlamikx.anikanso.feature.library.api.SetAside
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.add_back
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.already_there
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.deletion_lost
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.edit_rejected
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.newer_kept
@@ -73,6 +74,11 @@ private fun OutboxEvent.toMessage(language: TitleLanguage, bringBack: (SetAside)
             action = MessageAction(Res.string.use_mine) { bringBack(mine) },
         )
 
+        is OutboxEvent.AlreadyThere -> AppMessage(
+            text = MessageText.Plain(Res.string.already_there, about(title)),
+            action = MessageAction(Res.string.use_mine) { bringBack(mine) },
+        )
+
         is OutboxEvent.RemovedElsewhere -> AppMessage(
             text = MessageText.Plain(Res.string.removed_elsewhere, about(title)),
             action = MessageAction(Res.string.add_back) { bringBack(entry) },
@@ -97,6 +103,7 @@ internal fun ConflictMessagesPreview() = EventsPreview(
 @FormFactorPreviews
 @Composable
 internal fun EntryMessagesPreview() = EventsPreview(
+    OutboxEvent.AlreadyThere(mediaId = 1, PreviewTitle, NothingAside),
     OutboxEvent.RemovedElsewhere(mediaId = 1, PreviewTitle, NothingAside),
     OutboxEvent.DeletionLost(mediaId = 1, PreviewTitle, NothingAside),
     OutboxEvent.Rejected(mediaId = 1, PreviewTitle),

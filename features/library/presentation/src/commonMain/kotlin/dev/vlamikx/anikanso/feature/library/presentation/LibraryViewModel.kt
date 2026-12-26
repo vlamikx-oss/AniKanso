@@ -9,10 +9,12 @@ import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.model.viewerIdOrNull
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
+import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
@@ -77,9 +79,9 @@ internal class LibraryViewModel(
 
             is LibraryEvent.LayoutPicked -> keep { deviceSettings.setListLayout(event.layout) }
 
-            is LibraryEvent.TitleClicked -> emitSideEffect(LibrarySideEffect.OpenMedia(event.mediaId))
+            is LibraryEvent.Opening -> emitSideEffect(event.sideEffect())
 
-            is LibraryEvent.PlusOneClicked -> viewModelScope.launch { edits.plusOne(event.mediaId) }
+            is LibraryEvent.PlusOneClicked -> plusOne(event.mediaId)
 
             is LibraryEvent.Shown -> openPage.shown(event.picks)
 
@@ -90,11 +92,19 @@ internal class LibraryViewModel(
 
             LibraryEvent.Retry -> syncNow()
 
-            LibraryEvent.LogInClicked -> emitSideEffect(LibrarySideEffect.OpenLogin)
-
-            LibraryEvent.BrowseDiscoverClicked -> emitSideEffect(LibrarySideEffect.OpenDiscover)
-
             LibraryEvent.MinutePassed -> updatePage { copy(now = clock.now()) }
+        }
+    }
+
+    private fun plusOne(mediaId: Int) {
+        // Its row may be gone from the tab once it is completed.
+        val item = (currentState as? LibraryState.Viewer)?.content?.items?.firstOrNull { it.media.id == mediaId }
+        viewModelScope.launch {
+            val result = edits.plusOne(mediaId)
+            if (result is IncrementResult.Completed && item != null) {
+                val title = item.media.title.shownIn(item.titleLanguage)
+                emitSideEffect(LibrarySideEffect.Completed(mediaId, title, result.scored))
+            }
         }
     }
 
@@ -178,6 +188,13 @@ private fun LibraryPage?.toContent(searched: LibrarySearch?, sync: SyncStatus, l
     if (searched != null) return LibraryContent.Found(searched, items().toImmutableList())
     val open = selected ?: return LibraryContent.Empty
     return LibraryContent.Loaded(tabs.toImmutableList(), open, items().toImmutableList())
+}
+
+private fun LibraryEvent.Opening.sideEffect(): LibrarySideEffect = when (this) {
+    is LibraryEvent.TitleClicked -> LibrarySideEffect.OpenMedia(mediaId)
+    is LibraryEvent.EditClicked -> LibrarySideEffect.OpenEditEntry(mediaId)
+    LibraryEvent.LogInClicked -> LibrarySideEffect.OpenLogin
+    LibraryEvent.BrowseDiscoverClicked -> LibrarySideEffect.OpenDiscover
 }
 
 private fun LibraryPage.items(): List<LibraryItem> = rows.map { row ->

@@ -21,7 +21,18 @@ data class TrackedEntry(
     val rewatches: Int,
     val startedOn: PartialDate?,
     val completedOn: PartialDate?,
-)
+) {
+    companion object {
+        /** What a title that isn't in the Library starts from. It is as good as planned: nothing of it is done. */
+        val New = TrackedEntry(MediaListStatus.PLANNING, 0, 0, 0, startedOn = null, completedOn = null)
+    }
+}
+
+/**
+ * A status that the Viewer picked: the entry [before] it, and [after] it with all that the status filled in. The next pick
+ * takes it back.
+ */
+data class StatusPick(val before: TrackedEntry, val after: TrackedEntry)
 
 /** A day of which any part may be unknown. */
 data class PartialDate(val year: Int?, val month: Int?, val day: Int?)
@@ -41,6 +52,37 @@ class EntryRules(private val clock: Clock, private val timeZone: TimeZoneProvide
         val further = entry.underWay().copy(progress = entry.progress + 1)
         val total = media.progressTotal
         return if (total != null && further.progress >= total) further.completed(media) else further
+    }
+
+    /**
+     * The [entry] of [media] with this [status]. Completing it fills in the totals and the day, a Rewatch begins at 0, and
+     * watching starts an entry that was only planned. For one that is new to the Library, [entry] is [TrackedEntry.New].
+     *
+     * It takes the place of the [last] pick, whose changes go, except of a field that has been changed again since then.
+     */
+    fun pick(entry: TrackedEntry, media: MediaCard, status: MediaListStatus, last: StatusPick? = null): StatusPick {
+        val before = last?.takenBackFrom(entry) ?: entry
+        val after = when (status) {
+            before.status -> before
+            MediaListStatus.CURRENT -> before.underWay().copy(status = status)
+            MediaListStatus.REPEATING -> before.copy(status = status, progress = 0, progressVolumes = 0)
+            MediaListStatus.COMPLETED -> before.completed(media)
+            MediaListStatus.PLANNING, MediaListStatus.PAUSED, MediaListStatus.DROPPED -> before.copy(status = status)
+        }
+        return StatusPick(before, after)
+    }
+
+    private fun StatusPick.takenBackFrom(entry: TrackedEntry): TrackedEntry {
+        fun <T> untouched(field: TrackedEntry.() -> T): T =
+            if (entry.field() == after.field()) before.field() else entry.field()
+        return TrackedEntry(
+            status = untouched { status },
+            progress = untouched { progress },
+            progressVolumes = untouched { progressVolumes },
+            rewatches = untouched { rewatches },
+            startedOn = untouched { startedOn },
+            completedOn = untouched { completedOn },
+        )
     }
 
     private fun TrackedEntry.underWay(): TrackedEntry = when (status) {

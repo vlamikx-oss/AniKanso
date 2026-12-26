@@ -17,12 +17,14 @@ import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.testClock
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The rules of +1, a table for each. It is already the 16th in the test's time zone, and still the 15th in UTC. */
+/** The rules of +1 and of picking a status, a table for each. It is already the 16th in the test's time zone, and still the 15th in UTC. */
 class EntryRulesTest {
+
+    private val rules = EntryRules(TestScope().testClock(), TestTimeZoneProvider)
 
     private val today = PartialDate(2026, 1, 16)
     private val someYear = PartialDate(2019, null, null)
@@ -87,10 +89,103 @@ class EntryRulesTest {
         Case(entry(CURRENT, 6), airing, entry(CURRENT, 7), aired = null),
     )
 
+    @Test
+    fun completingFillsInTheTotalsAndTheDayAndNeverAStart() = checkPicks(
+        Pick(entry(CURRENT, 3), anime, COMPLETED, entry(COMPLETED, 12, completedOn = today)),
+        Pick(entry(PLANNING, 0), anime, COMPLETED, entry(COMPLETED, 12, completedOn = today)),
+        Pick(entry(PAUSED, 3, completedOn = someYear), anime, COMPLETED, entry(COMPLETED, 12, completedOn = someYear)),
+        Pick(entry(DROPPED, 7, volumes = 1), manga, COMPLETED, entry(COMPLETED, 40, volumes = 5, completedOn = today)),
+        // Nobody knows how many there are.
+        Pick(entry(CURRENT, 3), media(episodes = null), COMPLETED, entry(COMPLETED, 3, completedOn = today)),
+        Pick(TrackedEntry.New, anime, COMPLETED, entry(COMPLETED, 12, completedOn = today)),
+    )
+
+    @Test
+    fun watchingStartsOnlyWhatWasPlannedOrIsNew() = checkPicks(
+        Pick(entry(PLANNING, 0), anime, CURRENT, entry(CURRENT, 0, startedOn = today)),
+        Pick(entry(PLANNING, 2, startedOn = someYear), anime, CURRENT, entry(CURRENT, 2, startedOn = someYear)),
+        Pick(TrackedEntry.New, anime, CURRENT, entry(CURRENT, 0, startedOn = today)),
+        Pick(entry(PAUSED, 3), anime, CURRENT, entry(CURRENT, 3)),
+        Pick(entry(DROPPED, 3), anime, CURRENT, entry(CURRENT, 3)),
+        Pick(entry(REPEATING, 3), anime, CURRENT, entry(CURRENT, 3)),
+        Pick(entry(COMPLETED, 12), anime, CURRENT, entry(CURRENT, 12)),
+    )
+
+    @Test
+    fun aRewatchBeginsAtNothingAndCountsOnceItIsDone() = checkPicks(
+        Pick(
+            entry(COMPLETED, 40, volumes = 5, rewatches = 1, startedOn = someYear, completedOn = someYear),
+            manga,
+            REPEATING,
+            entry(REPEATING, 0, volumes = 0, rewatches = 1, startedOn = someYear, completedOn = someYear),
+        ),
+        Pick(TrackedEntry.New, anime, REPEATING, entry(REPEATING, 0)),
+        Pick(
+            entry(REPEATING, 4, rewatches = 1, completedOn = someYear),
+            anime,
+            COMPLETED,
+            entry(COMPLETED, 12, rewatches = 2, completedOn = someYear),
+        ),
+    )
+
+    @Test
+    fun theOtherStatusesChangeNothingElse() = checkPicks(
+        Pick(entry(CURRENT, 3), anime, PAUSED, entry(PAUSED, 3)),
+        Pick(entry(CURRENT, 3), anime, DROPPED, entry(DROPPED, 3)),
+        Pick(
+            entry(COMPLETED, 12, completedOn = someYear),
+            anime,
+            PLANNING,
+            entry(PLANNING, 12, completedOn = someYear),
+        ),
+        Pick(TrackedEntry.New, anime, PLANNING, entry(PLANNING, 0)),
+    )
+
+    @Test
+    fun theStatusItHasChangesNothing() =
+        checkPicks(*MediaListStatus.entries.map { Pick(entry(it, 3), anime, it, entry(it, 3)) }.toTypedArray())
+
+    @Test
+    fun theNextPickTakesTheLastOneBack() {
+        val watching = entry(CURRENT, 3)
+        val completed = rules.pick(watching, anime, COMPLETED)
+
+        assertEquals(entry(PAUSED, 3), rules.pick(completed.after, anime, PAUSED, completed).after)
+        assertEquals(watching, rules.pick(completed.after, anime, CURRENT, completed).after)
+
+        // Through any number of picks, and what was completed before them comes back whole.
+        val before = entry(COMPLETED, 12, rewatches = 1, completedOn = someYear)
+        val again = rules.pick(before, anime, REPEATING)
+        val watchingAgain = rules.pick(again.after, anime, CURRENT, again)
+        assertEquals(entry(CURRENT, 12, rewatches = 1, completedOn = someYear), watchingAgain.after)
+        assertEquals(before, rules.pick(watchingAgain.after, anime, COMPLETED, watchingAgain).after)
+    }
+
+    @Test
+    fun aFieldChangedSinceTheLastPickStays() {
+        val completed = rules.pick(entry(CURRENT, 3), anime, COMPLETED)
+        val touched = completed.after.copy(progress = 11, startedOn = someYear)
+
+        assertEquals(entry(PAUSED, 11, startedOn = someYear), rules.pick(touched, anime, PAUSED, completed).after)
+    }
+
+    private class Pick(
+        val entry: TrackedEntry,
+        val media: MediaCard,
+        val status: MediaListStatus,
+        val after: TrackedEntry,
+    )
+
+    private fun checkPicks(vararg picks: Pick) {
+        for (pick in picks) {
+            val expected = StatusPick(pick.entry, pick.after)
+            assertEquals(expected, rules.pick(pick.entry, pick.media, pick.status), "${pick.status} for ${pick.entry}")
+        }
+    }
+
     private class Case(val entry: TrackedEntry, val media: MediaCard, val after: TrackedEntry?, val aired: Int? = null)
 
-    private fun check(vararg cases: Case) = runTest {
-        val rules = EntryRules(testClock(), TestTimeZoneProvider)
+    private fun check(vararg cases: Case) {
         for (case in cases) {
             assertEquals(case.after, rules.plusOne(case.entry, case.media, case.aired), "${case.entry}")
         }

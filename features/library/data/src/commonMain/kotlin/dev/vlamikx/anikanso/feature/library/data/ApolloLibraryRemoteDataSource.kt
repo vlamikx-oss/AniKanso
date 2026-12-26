@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.PendingField
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.asViewer
@@ -19,6 +20,7 @@ import dev.vlamikx.anikanso.core.network.toMediaCard
 import dev.vlamikx.anikanso.feature.library.data.graphql.DeleteLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
+import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryMediaQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryPageQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.SaveLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.fragment.LibraryEntryFields
@@ -68,6 +70,11 @@ internal class ApolloLibraryRemoteDataSource(private val client: ApolloClient) :
                 LibraryPage(entries.mapNotNull { it?.libraryEntryFields?.toLibraryEntry() }, hasNext)
             }
         }
+
+    /** Not as the Viewer: a Guest gets the same, and so does a Viewer whose Session lapsed. */
+    override suspend fun media(mediaId: Int, lane: Lane): Result<MediaCard> =
+        client.query(LibraryMediaQuery(mediaId)).inLane(lane).executeForData()
+            .mapPresent { it.Media?.mediaCardFields?.toMediaCard() }
 
     override suspend fun save(edit: EntrySave, lane: Lane): Result<RemoteLibraryEntry> =
         client.mutation(edit.toMutation()).inLane(lane).asViewer().executeForData()

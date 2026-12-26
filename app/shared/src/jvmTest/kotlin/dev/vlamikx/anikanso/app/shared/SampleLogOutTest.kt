@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.filterIsInstance
@@ -62,6 +63,25 @@ class SampleLogOutTest {
 
         assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
         assertNotNull(graph.database.viewerDao().id())
+        graph.database.close()
+    }
+
+    @Test
+    fun `a removal that can still be undone is sent when its Viewer syncs and logs out`() = runTest {
+        val graph = sampleGraph()
+        graph.syncRunner.syncNow()
+        val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows.first()
+        graph.libraryEntryActions.remove(row.media.id, undoable = true)
+        assertNull(graph.libraryOutbox.pending.first())
+
+        graph.libraryOutbox.settleRemovals()
+        assertEquals(1, graph.libraryOutbox.pending.first()?.count)
+        assertEquals(FlushOutcome.Done, graph.libraryOutbox.flush(someoneWaits = true))
+        graph.loginRepository.logOut()
+        graph.loginRepository.resume()
+        graph.syncRunner.syncNow()
+
+        assertNull(graph.database.libraryEditWriteDao().entry(row.media.id))
         graph.database.close()
     }
 

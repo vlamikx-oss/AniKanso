@@ -299,7 +299,7 @@ class OutboxConflictsTest {
         val save = saves().single()
         assertEquals(ENTRY_IDS + 2, save.entryId)
         assertEquals(mapOf(PendingField.SCORE_RAW to "90"), save.fields)
-        assertIs<OutboxEvent.NewerKept>(events.single())
+        assertIs<OutboxEvent.AlreadyThere>(events.single())
         assertEquals(merged.entry, storedEntry(2))
     }
 

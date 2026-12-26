@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The card of one media, for the edit sheet of a title that the device doesn't know yet.
+query LibraryMedia($id: Int!) {
+  Media(id: $id) {
+    ...MediaCardFields
+  }
+}

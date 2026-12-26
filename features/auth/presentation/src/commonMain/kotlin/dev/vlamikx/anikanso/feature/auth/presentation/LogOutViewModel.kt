@@ -38,6 +38,8 @@ internal class LogOutViewModel(
     private var sendingJob: Job? = null
 
     init {
+        // An undo that is still offered would be lost with the logout. The changes to ask about include those removals.
+        outbox.settleRemovals()
         viewModelScope.launch {
             combine(session.state, outbox.pending) { state, pending -> state to (pending?.count ?: 0) }
                 .collect { (state, pendingEdits) ->

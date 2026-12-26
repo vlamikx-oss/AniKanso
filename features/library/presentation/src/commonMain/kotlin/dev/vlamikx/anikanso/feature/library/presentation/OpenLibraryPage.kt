@@ -20,12 +20,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.updateAndGet
 
 /**
@@ -37,6 +39,7 @@ internal class OpenLibraryPage(
     private val repository: LibraryRepository,
     private val settings: LibrarySettings,
     sync: Sync,
+    private val removal: EntryRemoval,
     private val search: OpenLibrarySearch,
 ) {
     /** The type, tabs and sort picked here, starting from the stored ones. Null until those have been read. */
@@ -103,21 +106,42 @@ internal class OpenLibraryPage(
         return checkNotNull(selection.updateAndGet { it?.change() })
     }
 
-    /**
-     * The page as it is now, whose rows then hold still: they follow their entries, and keep their places. So nothing
-     * moves away from under a finger. While there is no tab, it waits for one.
-     */
-    private fun heldPage(type: MediaType, tab: LibraryTab?, sort: LibrarySort): Flow<LibraryPage?> = flow {
-        val read = repository.page(type, tab, sort)
-            .onEach { page -> if (page?.selected == null) emit(page) }
-            .first { page -> page?.selected != null } ?: return@flow
-        emitAll(repository.page(type, read.selected, sort, held = read.rows.map { it.media.id }))
-    }
+    /** The page as it is now, whose rows then hold still. While there is no tab, it waits for one. */
+    private fun heldPage(type: MediaType, tab: LibraryTab?, sort: LibrarySort): Flow<LibraryPage?> = holdStill(
+        pages = repository.page(type, tab, sort),
+        isReady = { it.selected != null },
+        held = { page, mediaIds -> repository.page(type, page.selected, sort, held = mediaIds) },
+    )
 
     /** What [searched] finds now, whose rows then hold still too. */
-    private fun heldFinds(type: MediaType, searched: LibrarySearch, sort: LibrarySort): Flow<LibraryPage?> = flow {
-        val read = repository.search(type, searched, sort).onEach { if (it == null) emit(null) }.filterNotNull().first()
-        emitAll(repository.search(type, searched, sort, held = read.rows.map { it.media.id }))
+    private fun heldFinds(type: MediaType, searched: LibrarySearch, sort: LibrarySort): Flow<LibraryPage?> = holdStill(
+        pages = repository.search(type, searched, sort),
+        held = { _, mediaIds -> repository.search(type, searched, sort, held = mediaIds) },
+    )
+
+    /**
+     * The first of the [pages] that [isReady], and then the same rows as [held] gives them: they follow their entries, and
+     * keep their places. So nothing moves away from under a finger.
+     *
+     * An entry whose removal was undone after the rows were read isn't among them, so they are read anew then.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class) // `transformLatest`.
+    private fun holdStill(
+        pages: Flow<LibraryPage?>,
+        isReady: (LibraryPage) -> Boolean = { true },
+        held: (page: LibraryPage, mediaIds: List<Int>) -> Flow<LibraryPage?>,
+    ): Flow<LibraryPage?> = flow {
+        var mediaIds = emptyList<Int>()
+        val reads = removal.undone.filter { it == null || mediaIds.isEmpty() || it.mediaId !in mediaIds }
+        emitAll(
+            reads.transformLatest {
+                val read = pages.onEach { page -> if (page == null || !isReady(page)) emit(page) }
+                    .filterNotNull()
+                    .first(isReady)
+                mediaIds = read.rows.map { row -> row.media.id }
+                emitAll(held(read, mediaIds))
+            },
+        )
     }
 }
 
