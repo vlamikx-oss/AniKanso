@@ -3,7 +3,6 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
-import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +24,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -132,27 +132,27 @@ internal fun ChartContent(
         val gridPadding = contentPadding + grid.margin
         Swapping(titles.loadState.toContent(titles.itemCount)) { content ->
             when (content) {
-            PagedContent.Loading -> LoadingGrid(gridPadding, AniKansoTheme.sizes.minColumnWidth) {
-                CatalogueCardPlaceholder(look.layout, Modifier.fillMaxWidth())
-            }
+                PagedContent.Loading -> LoadingGrid(gridPadding, AniKansoTheme.sizes.minColumnWidth) {
+                    CatalogueCardPlaceholder(look.layout, Modifier.fillMaxWidth())
+                }
 
-            is PagedContent.Failed -> FailedList(content.failure, titles::refresh, contentPadding)
+                is PagedContent.Failed -> FailedList(content.failure, titles::refresh, contentPadding)
 
-            PagedContent.Empty -> whenEmpty()
+                PagedContent.Empty -> whenEmpty()
 
-            is PagedContent.Items -> Titles(titles, content.end, gridPadding) { title ->
-                CatalogueCard(
-                    media = title.media,
-                    titleLanguage = look.titleLanguage,
-                    layout = look.layout,
-                    modifier = Modifier.testTag(TestTags.CHART_TITLE),
-                    rank = title.rank.takeIf { grid.ranked },
-                    status = grid.library?.statuses?.get(title.media.id),
-                    contextMenu = mediaMenu(title.media, look.titleLanguage, grid.library, actions.onMenu),
-                    longPress = editEntry(title.media, grid.library, actions.onMenu),
-                    onClick = { actions.onOpenMedia(title.media.id) },
-                )
-            }
+                is PagedContent.Items -> Titles(titles, content.end, gridPadding) { title ->
+                    CatalogueCard(
+                        media = title.media,
+                        titleLanguage = look.titleLanguage,
+                        layout = look.layout,
+                        modifier = Modifier.testTag(TestTags.CHART_TITLE),
+                        rank = title.rank.takeIf { grid.ranked },
+                        status = grid.library?.statuses?.get(title.media.id),
+                        contextMenu = mediaMenu(title.media, look.titleLanguage, grid.library, actions.onMenu),
+                        longPress = editEntry(title.media, grid.library, actions.onMenu),
+                        onClick = { actions.onOpenMedia(title.media.id) },
+                    )
+                }
             }
         }
     }
