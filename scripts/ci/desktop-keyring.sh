@@ -90,6 +90,11 @@ printf '[D-BUS Service]\nName=org.kde.secretservicecompat\nExec=%s --with-keyrin
     >"$work/services/org.kde.secretservicecompat.service"
 bus_config "<servicedir>$work/services</servicedir>" >"$work/kde-bus.conf"
 
+# How a test JVM starts: a crash writes its report next to the logs, and one that stands still is killed after five
+# minutes. The tests take seconds.
+set -- timeout --kill-after=15 300 "$java" "-XX:ErrorFile=$work/hs_err_%p.log" -XX:-CreateCoredumpOnCrash \
+    -cp "$classpath" org.junit.runner.JUnitCore
+
 # on_a_bus <its configuration> <command…>
 on_a_bus() {
     config=$1
@@ -98,12 +103,12 @@ on_a_bus() {
 }
 
 echo "desktop-keyring: with gnome-keyring open"
-on_a_bus bus.conf "$script" --with-keyring "$java" -cp "$classpath" org.junit.runner.JUnitCore "$open"
+on_a_bus bus.conf "$script" --with-keyring "$@" "$open"
 echo "desktop-keyring: with a keyring that only KDE's name starts"
-on_a_bus kde-bus.conf "$java" -cp "$classpath" org.junit.runner.JUnitCore "$open"
+on_a_bus kde-bus.conf "$@" "$open"
 echo "desktop-keyring: with gnome-keyring locked"
-on_a_bus bus.conf "$script" --with-keyring "$java" -cp "$classpath" org.junit.runner.JUnitCore "$locked"
+on_a_bus bus.conf "$script" --with-keyring "$@" "$locked"
 echo "desktop-keyring: with a bus and no keyring"
-on_a_bus bus.conf "$java" -cp "$classpath" org.junit.runner.JUnitCore "$none"
+on_a_bus bus.conf "$@" "$none"
 echo "desktop-keyring: with no bus"
-DBUS_SESSION_BUS_ADDRESS="unix:path=$work/no-bus" "$java" -cp "$classpath" org.junit.runner.JUnitCore "$none"
+DBUS_SESSION_BUS_ADDRESS="unix:path=$work/no-bus" "$@" "$none"

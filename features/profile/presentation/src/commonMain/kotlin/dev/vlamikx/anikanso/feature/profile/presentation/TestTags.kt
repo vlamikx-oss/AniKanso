@@ -9,4 +9,7 @@ package dev.vlamikx.anikanso.feature.profile.presentation
  */
 internal object TestTags {
     const val SCREEN = "profile-screen"
+
+    /** The gear. */
+    const val OPEN_SETTINGS = "profile-open-settings"
 }

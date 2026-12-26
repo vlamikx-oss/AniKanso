@@ -14,6 +14,8 @@ kotlin {
             implementation(project(":features:auth:api"))
             // The "Retry" button.
             implementation(project(":core:resources"))
+            // The licences list.
+            implementation(appLibs.aboutlibraries.compose.m3)
         }
         commonTest.dependencies {
             implementation(project(":features:auth:testing"))

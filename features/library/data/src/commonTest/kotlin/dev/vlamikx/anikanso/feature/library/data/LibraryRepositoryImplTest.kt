@@ -235,7 +235,10 @@ class LibraryRepositoryImplTest {
 
         suspend fun store(vararg entries: RemoteLibraryEntry) {
             val sync = LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart)
-            assertEquals(Result.success(Unit), LibraryStore(database).write(viewerId = 7, entries.toList(), sync))
+            assertEquals(
+                Result.success(Unit),
+                LibraryStore(database, UndoableRemovals()).write(viewerId = 7, entries.toList(), sync),
+            )
         }
 
         suspend fun page(type: MediaType = MediaType.ANIME, tab: LibraryTab? = null): LibraryPage =

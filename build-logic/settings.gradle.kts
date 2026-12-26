@@ -11,11 +11,15 @@ dependencyResolutionManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
-        mavenCentral()
-        // module-graph-assert and the CycloneDX plugin are published only there.
+        mavenCentral {
+            // Only on the plugin portal, below: not asked for here, where a CI run may be over the rate limit.
+            content { excludeGroup("com.mikepenz.aboutlibraries.plugin") }
+        }
+        // module-graph-assert, the CycloneDX plugin and the AboutLibraries plugin are published only there.
         gradlePluginPortal {
             content {
                 includeGroup("com.jraska.module.graph.assertion")
+                includeGroup("com.mikepenz.aboutlibraries.plugin")
                 includeGroup("org.cyclonedx")
             }
         }
@@ -23,6 +27,9 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
             from(files("../gradle/libs.versions.toml"))
+        }
+        create("appLibs") {
+            from(files("../gradle/app.versions.toml"))
         }
     }
 }

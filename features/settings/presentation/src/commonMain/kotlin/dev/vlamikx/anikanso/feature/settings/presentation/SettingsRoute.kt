@@ -37,6 +37,7 @@ internal fun SettingsRoute(
     messages: AppMessages,
     onBack: () -> Unit,
     onLogIn: () -> Unit,
+    onOpenLicences: () -> Unit,
     onLogOut: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = metroViewModel(),
@@ -50,6 +51,8 @@ internal fun SettingsRoute(
             SettingsSideEffect.GoBack -> onBack()
 
             SettingsSideEffect.OpenLogin -> onLogIn()
+
+            SettingsSideEffect.OpenLicences -> onOpenLicences()
 
             SettingsSideEffect.OpenLogOut -> onLogOut()
 

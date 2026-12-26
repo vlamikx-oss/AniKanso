@@ -22,7 +22,12 @@ import kotlinx.serialization.modules.polymorphic
 @SerialName("library")
 data object LibraryKey : NavKey
 
-/** Registers [LibraryKey]. A key that is missing here crashes the desktop app when it's opened. */
+/** The sheet that edits the Library entry of the media [mediaId], or adds one. Deep link: `/entry/<id>`. */
+@Serializable
+@SerialName("entry")
+data class EditEntryKey(val mediaId: Int) : NavKey
+
+/** Registers the Library's keys. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object LibraryNavKeySerializers {
@@ -31,6 +36,7 @@ object LibraryNavKeySerializers {
     fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(LibraryKey::class, LibraryKey.serializer())
+            subclass(EditEntryKey::class, EditEntryKey.serializer())
         }
     }
 }

@@ -135,7 +135,7 @@ private fun Rank(rank: Int) {
 private fun Facts(facts: List<String>) {
     if (facts.isEmpty()) return
     Text(
-        text = joinFacts(facts),
+        text = facts.joinedByDots(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -148,9 +148,6 @@ private fun AverageScore(media: MediaCard) {
     val value = stringResource(Res.string.score_percent, score)
     IconValue(AppIcons.AverageScore, value, hint = stringResource(Res.string.average_score, value))
 }
-
-@Composable
-private fun MediaCard.formatName(): String? = format?.let { stringResource(it.label) }
 
 private const val SHOWN_GENRES = 3
 private const val LARGE_TEXT = 1.5f

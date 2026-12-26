@@ -17,6 +17,9 @@ class StateAndLoginScreenshotTest : ScreenshotTest() {
     fun loadMoreFailure() = captureFormFactors("LoadMoreFailure") { LoadMoreFailurePreview() }
 
     @Test
+    fun modalSheet() = captureFormFactors("ModalSheet") { ModalSheetPreview() }
+
+    @Test
     fun placeholder() = captureFormFactors("Placeholder") { PlaceholderPreview() }
 
     @Test

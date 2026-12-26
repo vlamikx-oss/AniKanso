@@ -1,0 +1,53 @@
+[
+  {
+    "libraries": ["androidx.datastore:datastore-preferences-external-protobuf"],
+    "source": "META-INF/androidx/datastore/datastore-preferences-external-protobuf/LICENSE.txt in version 1.3.0",
+    "notice": null
+  },
+  {
+    "libraries": [
+      "com.apollographql.apollo:apollo-annotations",
+      "com.apollographql.apollo:apollo-api",
+      "com.apollographql.apollo:apollo-mpp-utils",
+      "com.apollographql.apollo:apollo-runtime"
+    ],
+    "source": "https://github.com/apollographql/apollo-kotlin/blob/v5.2.0/LICENSE",
+    "notice": "Copyright (c) 2016-2024 Apollo Graph, Inc. (Formerly Meteor Development Group, Inc.)"
+  },
+  {
+    "libraries": ["com.benasher44:uuid"],
+    "source": "https://github.com/benasher44/uuid/blob/0.8.4/LICENSE",
+    "notice": "Copyright (c) 2019 Ben Asher"
+  },
+  {
+    "libraries": ["com.github.ajalt.colormath:colormath"],
+    "source": "https://github.com/ajalt/colormath/blob/3.7.1/LICENSE",
+    "notice": "Copyright 2021 AJ Alt"
+  },
+  {
+    "libraries": [
+      "com.github.hypfvieh:dbus-java-core",
+      "com.github.hypfvieh:dbus-java-transport-native-unixsocket"
+    ],
+    "source": "https://github.com/hypfvieh/dbus-java/blob/dbus-java-parent-5.2.2/LICENSE",
+    "notice": "Copyright (c) 2005-2006 Matthew Johnson\n\nCopyright (c) 2017-2021 David M."
+  },
+  {
+    "libraries": [
+      "com.materialkolor:material-color-utilities",
+      "com.materialkolor:material-kolor-core"
+    ],
+    "source": "META-INF/LICENSE-MaterialKolor in version 6.1.0",
+    "notice": "Copyright (c) 2026 Jordon de Hoog"
+  },
+  {
+    "libraries": ["org.purejava:secret-service"],
+    "source": "https://github.com/purejava/secret-service/blob/1.3.3/LICENSE",
+    "notice": "Copyright (c) 2025 Ralph Plawetzki"
+  },
+  {
+    "libraries": ["org.slf4j:slf4j-api"],
+    "source": "META-INF/LICENSE.txt in version 2.0.20",
+    "notice": "Copyright (c) 2004-2023 QOS.ch\n\nAll rights reserved."
+  }
+]

@@ -99,6 +99,23 @@ val MediaListStatus.icon: AppIcons
         MediaListStatus.DROPPED -> AppIcons.Dropped
     }
 
+/** What this media is and how long, such as "TV · 12 episodes". What AniList doesn't know is left out. */
+@Composable
+fun MediaCard.formatAndLength(): String = listOfNotNull(formatName(), lengthInWords()).joinedByDots()
+
+/** Facts on one line. The space before a dot doesn't break, so that no line starts with one. */
+fun List<String>.joinedByDots(): String = joinToString("\u00A0· ")
+
+@Composable
+internal fun MediaCard.formatName(): String? = format?.let { stringResource(it.label) }
+
+/** Such as "25 episodes" or "120 chapters". */
+@Composable
+fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
+    val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
+    pluralStringResource(words, total, total)
+}
+
 /** The two largest units of a wait, such as "2d 4h" or "3h 20m", or "47m". The last minute counts as one. */
 @Composable
 fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents { days, hours, minutes, _, _ ->
@@ -107,14 +124,4 @@ fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents 
         hours > 0 -> stringResource(Res.string.countdown_hours, hours, minutes)
         else -> stringResource(Res.string.countdown_minutes, minutes)
     }
-}
-
-/** The [facts] with dots between them. The space before a dot doesn't break, so that no line starts with one. */
-fun joinFacts(facts: List<String>): String = facts.joinToString("\u00A0· ")
-
-/** Such as "25 episodes" or "120 chapters". */
-@Composable
-fun MediaCard.lengthInWords(): String? = progressTotal?.let { total ->
-    val words = if (type == MediaType.ANIME) Res.plurals.episode_count else Res.plurals.chapter_count
-    pluralStringResource(words, total, total)
 }
