@@ -342,6 +342,27 @@ class AppNavigationTest {
         }
 
     @Test
+    fun `a poster on Discover opens its details, and back returns to the row`() = runComposeUiTest {
+        val graph = sampleGraph()
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-discover").performClick()
+        awaitScreen("discover-screen")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithTag("discover-chart-card").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        onAllNodesWithTag("discover-chart-card").onFirst().performClick()
+        awaitScreen("media-screen")
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithContentDescription("Popularity", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        goBack()
+        awaitScreen("discover-screen")
+    }
+
+    @Test
     fun `a message stays over every destination, and its button closes it`() = runComposeUiTest {
         val graph = sampleGraph()
         setContent { App(graph) }
@@ -515,6 +536,7 @@ private const val SYNC_FAILED = "Couldn’t sync. You’re offline"
 private val ScreenTags = listOf(
     "home-screen",
     "library-screen",
+    "media-screen",
     "discover-screen",
     "discover-search-screen",
     "discover-seasonal-screen",

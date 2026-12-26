@@ -70,4 +70,4 @@ fun StudioCardFields.toPersonCard(): PersonCard =
     PersonCard(kind = PersonKind.STUDIO, id = id, name = PersonName(full = name))
 
 /** The value of [E] with the same name as Apollo's enum value, or null when [E] has none. */
-private inline fun <reified E : Enum<E>> Enum<*>?.toModel(): E? = enumValues<E>().find { it.name == this?.name }
+inline fun <reified E : Enum<E>> Enum<*>?.toModel(): E? = enumValues<E>().find { it.name == this?.name }

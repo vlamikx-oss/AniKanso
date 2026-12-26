@@ -45,6 +45,9 @@ internal sealed interface RowContent {
 /** What the landing reports to its ViewModel. */
 internal sealed interface DiscoverEvent {
 
+    /** Open the anime or manga [mediaId]. */
+    data class MediaClicked(val mediaId: Int) : DiscoverEvent
+
     /** The switch was set to [type]. */
     data class TypePicked(val type: MediaType) : DiscoverEvent
 
@@ -65,6 +68,8 @@ internal sealed interface DiscoverEvent {
 }
 
 internal sealed interface DiscoverSideEffect {
+
+    data class OpenMedia(val mediaId: Int) : DiscoverSideEffect
 
     /** The refresh someone asked for failed, and the rows still show what they did. */
     data class RefreshFailed(val failure: LoadFailure) : DiscoverSideEffect

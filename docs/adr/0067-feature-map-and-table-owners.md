@@ -80,6 +80,10 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
   `viewer` row and every screen follows.
 - The picks of a title and of a name are there too, so every screen shows them the same way.
 
+## Amendment (2026-12-24): `MediaSource`
+- `core:model` also holds `MediaSource`, what an anime or manga is made from. `core:database` stores it in `media_detail`,
+  which `media` fills and shows.
+
 ## Amendment (2026-12-24): when a removal is sent
 - **Only a removal that offers an undo waits.** `remove(mediaId, undoable = true)` keeps the rows and holds the entry back
   from the Outbox. The Undo after an add calls `remove(mediaId)`, which waits for nothing.

@@ -155,6 +155,15 @@ class SeasonalScreenTest {
     }
 
     @Test
+    fun aTitleOpens() = runPagedUiTest {
+        show(fall)
+
+        onNodeWithText("Title 2").performClick()
+
+        assertEquals(listOf<SeasonalEvent>(SeasonalEvent.MediaClicked(2)), events)
+    }
+
+    @Test
     fun aFormatIsTurnedOffAndOn() = runPagedUiTest {
         show(fall.copy(formats = fall.formats - MediaFormat.TV_SHORT))
 

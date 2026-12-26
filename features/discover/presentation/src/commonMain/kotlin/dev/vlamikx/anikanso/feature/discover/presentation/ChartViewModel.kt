@@ -40,6 +40,8 @@ internal class ChartViewModel(@Assisted chart: Chart, repository: DiscoverReposi
 
     override fun processEvent(event: ChartEvent) {
         when (event) {
+            is ChartEvent.MediaClicked -> emitSideEffect(ChartSideEffect.OpenMedia(event.mediaId))
+
             ChartEvent.Refresh -> {
                 updateState { copy(refreshing = true) }
                 emitSideEffect(ChartSideEffect.ReloadTitles)

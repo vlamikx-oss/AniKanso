@@ -22,6 +22,7 @@ internal fun DiscoverRoute(
     onOpenChart: (Chart) -> Unit,
     onOpenSeason: (Season) -> Unit,
     onOpenSearch: (SearchType) -> Unit,
+    onOpenMedia: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DiscoverViewModel = metroViewModel(),
 ) {
@@ -29,6 +30,8 @@ internal fun DiscoverRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
+            is DiscoverSideEffect.OpenMedia -> onOpenMedia(sideEffect.mediaId)
+
             is DiscoverSideEffect.RefreshFailed ->
                 messages.post(
                     refreshFailedMessage(sideEffect.failure, viewModel) {
