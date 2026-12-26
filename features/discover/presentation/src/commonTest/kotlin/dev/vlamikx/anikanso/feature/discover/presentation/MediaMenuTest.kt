@@ -8,13 +8,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
@@ -107,18 +107,20 @@ class MediaMenuTest {
         onNodeWithText("Add to Planning").assertDoesNotExist()
     }
 
+    /** A Guest only opens the details. */
     @Test
     fun aGuestHasNoStatusNoMenuAndNoPrompt() = runComposeUiTest {
         show(library = null)
         events.clear()
 
-        val poster = onNodeWithContentDescription("Title 1").assertHasNoClickAction()
+        val poster = onNodeWithContentDescription("Title 1")
         assertEquals(null, poster.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnLongClick))
-        poster.performTouchInput { longClick() }
+        poster.performMouseInput { rightClick() }
+        poster.performClick()
 
         onNodeWithText("Watching").assertDoesNotExist()
         onNodeWithText("Edit entry").assertDoesNotExist()
-        assertEquals(emptyList(), events)
+        assertEquals(listOf<DiscoverEvent>(DiscoverEvent.MediaClicked(1)), events)
     }
 
     private fun ComposeUiTest.show(library: ViewerLibrary?) {

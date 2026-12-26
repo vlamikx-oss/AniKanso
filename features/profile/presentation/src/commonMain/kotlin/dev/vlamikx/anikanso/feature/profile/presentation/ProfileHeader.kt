@@ -3,13 +3,11 @@
 
 package dev.vlamikx.anikanso.feature.profile.presentation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,8 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -43,9 +39,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.component.BannerButton
+import dev.vlamikx.anikanso.core.designsystem.component.BannerFade
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
+import dev.vlamikx.anikanso.core.designsystem.component.StatusBarTint
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -103,32 +102,10 @@ private fun Banner(url: String?, modifier: Modifier = Modifier) {
             shape = RectangleShape,
         )
         if (url != null) {
-            val page = MaterialTheme.colorScheme.background
-            Box(
-                Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(FADE_START to Color.Transparent, 1f to page)),
-            )
-            StatusBarTint(page)
+            BannerFade()
+            StatusBarTint()
         }
     }
-}
-
-/**
- * The [page]'s colour over the banner behind the status bar. The system's icons contrast with the page, and a banner can
- * be as bright or as dark as they are.
- */
-@Composable
-private fun StatusBarTint(page: Color) {
-    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(
-        Modifier.fillMaxWidth().height(statusBar * TINT_REACH).background(
-            Brush.verticalGradient(
-                0f to page.copy(alpha = TINT_ALPHA),
-                1f / TINT_REACH to page.copy(alpha = TINT_ALPHA),
-                1f to page.copy(alpha = 0f),
-            ),
-        ),
-    )
 }
 
 /** The avatar, or the first letter of the name for someone without one. */
@@ -159,20 +136,9 @@ private fun HeaderButtons(hasPage: Boolean, onEvent: (ProfileEvent) -> Unit, mod
         modifier = modifier.windowInsetsPadding(WindowInsets.statusBars).padding(AniKansoTheme.spacing.small),
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
     ) {
-        OnBanner { SettingsButton(onClick = { onEvent(ProfileEvent.SettingsClicked) }) }
-        if (hasPage) OnBanner { Overflow(onOpenPage = { onEvent(ProfileEvent.OpenOnAniListClicked) }) }
+        BannerButton { SettingsButton(onClick = { onEvent(ProfileEvent.SettingsClicked) }) }
+        if (hasPage) BannerButton { Overflow(onOpenPage = { onEvent(ProfileEvent.OpenOnAniListClicked) }) }
     }
-}
-
-/** A dark disc under a button, so that its icon shows on any banner. */
-@Composable
-private fun OnBanner(button: @Composable () -> Unit) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.scrim.copy(alpha = DISC_ALPHA),
-        contentColor = Color.White,
-        content = button,
-    )
 }
 
 @Composable
@@ -201,15 +167,3 @@ private fun Overflow(onOpenPage: () -> Unit) {
 private val BannerHeight = 168.dp
 private val AvatarSize = 96.dp
 private val AvatarRing = 3.dp
-
-/** From where down the banner fades. */
-private const val FADE_START = 0.6f
-
-/** Strong enough for the status bar's icons on a banner of their own colour. */
-private const val TINT_ALPHA = 0.65f
-
-/** How far the tint fades out, in heights of the status bar. */
-private const val TINT_REACH = 1.6f
-
-/** Dark enough for a white icon on a white banner. */
-private const val DISC_ALPHA = 0.55f

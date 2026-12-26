@@ -29,6 +29,9 @@ internal data class ChartLook(val layout: ListLayout, val titleLanguage: TitleLa
 /** What the screen of a Chart reports to its ViewModel. */
 internal sealed interface ChartEvent {
 
+    /** Open the anime or manga [mediaId]. */
+    data class MediaClicked(val mediaId: Int) : ChartEvent
+
     /** Fetch the Chart again from its start, however new it is. */
     data object Refresh : ChartEvent
 
@@ -36,6 +39,8 @@ internal sealed interface ChartEvent {
 }
 
 internal sealed interface ChartSideEffect {
+
+    data class OpenMedia(val mediaId: Int) : ChartSideEffect
 
     /** The list has to load again: only the one who shows Paging's items can tell it to. */
     data object ReloadTitles : ChartSideEffect

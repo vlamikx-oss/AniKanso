@@ -41,6 +41,7 @@ class SessionDataDaoTest {
         assertNull(database.snapshotDao().snapshot(VIEWER_STATS_KEY).first())
         assertNotNull(database.catalogueDao().media(fullMedia.id, showAdult = true).first())
         assertEquals(null, database.catalogueDao().media(adultMedia.id, showAdult = true).first())
+        assertEquals(1, database.rowsIn("media_detail"), "The adult media's details go with it.")
     }
 
     @Test
@@ -67,6 +68,12 @@ class SessionDataDaoTest {
             media = listOf(fullMedia, adultMedia),
             people = listOf(PersonCard(PersonKind.STUDIO, id = 1, name = PersonName(full = "Studio"))),
         )
+        for (media in listOf(
+            fullMedia,
+            adultMedia,
+        )) {
+            catalogueDao().upsertDetail(media, fullDetail.copy(mediaId = media.id))
+        }
         remoteKeyDao().upsert(RemoteKeyEntity("items", nextPage = 2, fetchedAt = TestStart, lastUsedAt = TestStart))
         pagedListDao().insert(
             listOf(PagedListItemEntity("items", position = 0, PagedItemKind.MEDIA, fullMedia.id, edge = null)),
@@ -108,7 +115,7 @@ private val Wiped = PagedLists + setOf(
 )
 
 /** The Catalogue's tables. Logout deletes only the adult media in them, and the Viewer's Stats. */
-private val Kept = setOf("media", "person", "snapshot")
+private val Kept = setOf("media", "media_detail", "person", "snapshot")
 
 /** The tables of the app's entities, sorted: neither SQLite's own nor Room's. */
 private suspend fun AppDatabase.tables(): List<String> = useReaderConnection { connection ->

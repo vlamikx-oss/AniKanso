@@ -109,6 +109,8 @@ internal class SearchViewModel(
 
             is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
 
+            is SearchEvent.MediaClicked -> emitSideEffect(SearchSideEffect.OpenMedia(event.mediaId))
+
             is SearchEvent.TextChanged -> type(event.text.toQuery())
 
             is SearchEvent.Submitted -> {

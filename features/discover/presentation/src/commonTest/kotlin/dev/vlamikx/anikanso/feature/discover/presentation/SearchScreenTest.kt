@@ -40,6 +40,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.Dp
@@ -123,6 +124,16 @@ class SearchScreenTest {
         show(state(SearchType.ANIME, "zzzz"))
 
         onNodeWithText("No results").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTitleOpens() = runPagedUiTest {
+        show(state(SearchType.ANIME, "title"))
+        events.clear()
+
+        onNodeWithText("Title 1").performClick()
+
+        assertEquals(listOf<SearchEvent>(SearchEvent.MediaClicked(1)), events)
     }
 
     @Test
@@ -269,7 +280,7 @@ class SearchScreenTest {
         show(state(SearchType.ANIME, "title").copy(library = library))
         events.clear()
 
-        onNode(hasText("Title 1") and hasText("Paused")).performClick()
+        onNode(hasText("Title 1") and hasText("Paused")).performMouseInput { rightClick() }
         onNodeWithText("Edit entry").performClick()
 
         assertEquals(listOf<SearchEvent>(MediaMenuEvent.EditEntryClicked(mediaId = 1)), events)

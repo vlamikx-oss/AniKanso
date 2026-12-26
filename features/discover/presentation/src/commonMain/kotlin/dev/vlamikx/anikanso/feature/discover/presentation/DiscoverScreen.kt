@@ -79,10 +79,13 @@ internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Un
                 items(state.rows, key = { it.row }) { shown ->
                     LandingRowItem(
                         shown = shown,
-                        onRetry = { onEvent(DiscoverEvent.Retry(shown.row)) },
                         library = state.library,
-                        onSeeAll = { onEvent(DiscoverEvent.SeeAllClicked(shown.row)) },
-                        onMenu = onEvent,
+                        actions = LandingRowActions(
+                            onRetry = { onEvent(DiscoverEvent.Retry(shown.row)) },
+                            onSeeAll = { onEvent(DiscoverEvent.SeeAllClicked(shown.row)) },
+                            onOpenMedia = { onEvent(DiscoverEvent.MediaClicked(it)) },
+                            onMenu = onEvent,
+                        ),
                     )
                 }
             }

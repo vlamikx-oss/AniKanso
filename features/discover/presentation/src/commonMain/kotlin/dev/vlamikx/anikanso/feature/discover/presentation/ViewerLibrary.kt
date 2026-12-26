@@ -26,6 +26,9 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 @Immutable
 internal data class ViewerLibrary(val statuses: ImmutableMap<Int, MediaListStatus>, val isFetched: Boolean = true)
 
+/** Where a title leads from every screen of Discover: [open] shows its details, and [edit] the sheet of its entry. */
+internal class MediaLinks(val open: (mediaId: Int) -> Unit, val edit: (mediaId: Int) -> Unit)
+
 /** What a Viewer picks in the menu of a title, on every screen of Discover that has titles. */
 internal sealed interface MediaMenuEvent :
     DiscoverEvent,

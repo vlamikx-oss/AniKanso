@@ -74,6 +74,8 @@ internal class SeasonalViewModel(
 
             is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
 
+            is SeasonalEvent.MediaClicked -> emitSideEffect(SeasonalSideEffect.OpenMedia(event.mediaId))
+
             SeasonalEvent.PreviousClicked -> step { previous }
 
             SeasonalEvent.NextClicked -> step { next }

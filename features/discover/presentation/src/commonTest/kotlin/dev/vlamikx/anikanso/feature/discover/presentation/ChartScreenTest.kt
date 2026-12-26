@@ -19,9 +19,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -83,7 +85,7 @@ class ChartScreenTest {
         show(ChartState(Chart.POPULAR_ANIME, look, library = library))
         events.clear()
 
-        onNode(hasText("Title 1") and hasText("Dropped")).performClick()
+        onNode(hasText("Title 1") and hasText("Dropped")).performMouseInput { rightClick() }
         onNodeWithText("Edit entry").performClick()
 
         assertEquals(listOf<ChartEvent>(MediaMenuEvent.EditEntryClicked(mediaId = 1)), events)
@@ -164,6 +166,15 @@ class ChartScreenTest {
         waitForIdle()
 
         assertTrue(ChartEvent.Refresh in events)
+    }
+
+    @Test
+    fun aTitleOpens() = runPagedUiTest {
+        show(ChartState(Chart.TRENDING_ANIME, look))
+
+        onNodeWithText("Title 2").performClick()
+
+        assertEquals(listOf<ChartEvent>(ChartEvent.MediaClicked(2)), events)
     }
 
     @Test

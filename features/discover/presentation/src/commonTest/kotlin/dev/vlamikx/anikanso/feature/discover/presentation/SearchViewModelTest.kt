@@ -271,6 +271,13 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun aTitleOpensItsDetails() = runTestedViewModel {
+        viewModel.onEvent(SearchEvent.MediaClicked(7))
+
+        assertEquals(SearchSideEffect.OpenMedia(7), viewModel.sideEffects.first())
+    }
+
+    @Test
     fun backGoesBack() = runTestedViewModel {
         viewModel.onEvent(SearchEvent.BackClicked)
 

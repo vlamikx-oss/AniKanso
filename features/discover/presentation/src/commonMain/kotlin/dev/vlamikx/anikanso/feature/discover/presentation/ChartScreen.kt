@@ -77,7 +77,11 @@ internal fun ChartScreen(
                 ranked = state.chart.length != null,
                 library = state.library,
             ),
-            actions = ChartActions(onRefresh = { onEvent(ChartEvent.Refresh) }, onMenu = onEvent),
+            actions = ChartActions(
+                onRefresh = { onEvent(ChartEvent.Refresh) },
+                onOpenMedia = { onEvent(ChartEvent.MediaClicked(it)) },
+                onMenu = onEvent,
+            ),
             contentPadding = contentPadding,
             // No Chart is ever empty, so AniList's answer was broken.
             whenEmpty = { FailedList(LoadFailure.Other, titles::refresh, contentPadding) },
@@ -98,9 +102,13 @@ internal class ChartGrid(
     val library: ViewerLibrary? = null,
 )
 
-/** What a grid of titles can do: fetch them again, and what is picked in the menu of one. */
+/** What a grid of titles can do: fetch them again, open the title with an id, and what is picked in the menu of one. */
 @Immutable
-internal class ChartActions(val onRefresh: () -> Unit, val onMenu: (MediaMenuEvent) -> Unit)
+internal class ChartActions(
+    val onRefresh: () -> Unit,
+    val onOpenMedia: (Int) -> Unit,
+    val onMenu: (MediaMenuEvent) -> Unit,
+)
 
 /**
  * The titles of a Chart, or why there are none, for which [whenEmpty] is there when AniList has none. Pulling down or
@@ -140,6 +148,7 @@ internal fun ChartContent(
                     status = grid.library?.statuses?.get(title.media.id),
                     contextMenu = mediaMenu(title.media, look.titleLanguage, grid.library, actions.onMenu),
                     longPress = editEntry(title.media, grid.library, actions.onMenu),
+                    onClick = { actions.onOpenMedia(title.media.id) },
                 )
             }
         }

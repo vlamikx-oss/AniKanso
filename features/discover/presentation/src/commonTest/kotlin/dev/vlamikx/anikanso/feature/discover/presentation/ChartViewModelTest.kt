@@ -99,6 +99,13 @@ class ChartViewModelTest {
     }
 
     @Test
+    fun aTitleOpensItsDetails() = runViewModelTest {
+        viewModel.onEvent(ChartEvent.MediaClicked(7))
+
+        assertEquals(ChartSideEffect.OpenMedia(7), viewModel.sideEffects.first())
+    }
+
+    @Test
     fun backGoesBack() = runViewModelTest {
         viewModel.onEvent(ChartEvent.BackClicked)
 

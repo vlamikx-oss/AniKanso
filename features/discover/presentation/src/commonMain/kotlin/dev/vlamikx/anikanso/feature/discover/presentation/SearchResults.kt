@@ -135,6 +135,7 @@ private fun MediaResult(media: MediaCard, look: SearchLook, library: ViewerLibra
         status = library?.statuses?.get(media.id),
         contextMenu = mediaMenu(media, look.titleLanguage, library, onEvent),
         longPress = editEntry(media, library, onEvent),
+        onClick = { onEvent(SearchEvent.MediaClicked(media.id)) },
     )
 }
 

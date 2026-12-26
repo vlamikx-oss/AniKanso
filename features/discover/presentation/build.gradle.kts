@@ -14,6 +14,8 @@ kotlin {
             implementation(project(":features:auth:api"))
             // "Edit entry" and "Add to Planning".
             implementation(project(":features:library:api"))
+            // A tap on a title opens its details.
+            implementation(project(":features:media:api"))
             // The list layout that a Chart is shown in.
             implementation(project(":features:settings:api"))
             implementation(libs.paging.compose)

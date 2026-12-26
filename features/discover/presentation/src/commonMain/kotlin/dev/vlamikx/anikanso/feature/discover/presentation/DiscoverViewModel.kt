@@ -71,6 +71,8 @@ internal class DiscoverViewModel(
 
             is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
 
+            is DiscoverEvent.MediaClicked -> emitSideEffect(DiscoverSideEffect.OpenMedia(event.mediaId))
+
             is DiscoverEvent.TypePicked -> pick(event.type)
 
             DiscoverEvent.SearchClicked ->

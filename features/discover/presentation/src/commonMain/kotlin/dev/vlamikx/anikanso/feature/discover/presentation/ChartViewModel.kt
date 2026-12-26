@@ -49,6 +49,8 @@ internal class ChartViewModel(
 
             is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
 
+            is ChartEvent.MediaClicked -> emitSideEffect(ChartSideEffect.OpenMedia(event.mediaId))
+
             ChartEvent.Refresh -> {
                 updateState { copy(refreshing = true) }
                 emitSideEffect(ChartSideEffect.ReloadTitles)
