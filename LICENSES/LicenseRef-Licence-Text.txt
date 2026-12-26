@@ -1,0 +1,4 @@
+The text of a licence
+
+These files hold the texts of other projects' licences, word for word. Each text is the work of whoever published the
+licence, and may be copied and distributed unchanged. It is not covered by this project's own license.

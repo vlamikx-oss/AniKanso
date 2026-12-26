@@ -267,7 +267,7 @@ class SettingsScreenTest {
         onNodeWithText("Compact").performScrollTo().performClick()
 
         assertEquals(
-            listOf(
+            listOf<SettingsEvent>(
                 SettingsEvent.ThemePicked(ThemeSetting.Dark),
                 SettingsEvent.ColorPicked(ColorSetting.Purple),
                 SettingsEvent.PureBlackSwitched(on = true),
@@ -385,10 +385,11 @@ class SettingsScreenTest {
                 "Source code",
                 "Privacy policy",
                 "Report a problem",
+                "Licences | AniKanso is GPL-3.0-or-later",
                 "Data from AniList. AniKanso isn’t affiliated with AniList.",
                 "Theme songs from AnimeThemes.moe",
             ),
-            texts.takeLast(7),
+            texts.takeLast(8),
         )
     }
 
@@ -396,7 +397,7 @@ class SettingsScreenTest {
     fun eachRowOfAboutIsReported() = runComposeUiTest {
         show()
 
-        for (row in listOf("Version", "Source code", "Privacy policy", "Report a problem")) {
+        for (row in listOf("Version", "Source code", "Privacy policy", "Report a problem", "Licences")) {
             onNodeWithText(row).performScrollTo().performClick()
         }
 
@@ -417,7 +418,7 @@ class SettingsScreenTest {
         }
 
         assertEquals(AboutEvents, events)
-        onNodeWithText("Report a problem").assertIsDisplayed()
+        onNodeWithText("Licences").assertIsDisplayed()
     }
 
     private fun ComposeUiTest.showViewer(viewer: ViewerState) = show(
@@ -453,6 +454,7 @@ private val AboutEvents = listOf<SettingsEvent>(
     SettingsEvent.AboutLinkClicked(AboutLink.SourceCode),
     SettingsEvent.AboutLinkClicked(AboutLink.PrivacyPolicy),
     SettingsEvent.AboutLinkClicked(AboutLink.ReportProblem),
+    SettingsEvent.LicencesClicked,
 )
 
 private val Wallpaper = Color.Cyan

@@ -1,6 +1,6 @@
 # 0076. Open-source licences: AboutLibraries, built offline, one committed text per licence
 
-Status: accepted (2026-12-19)
+Status: accepted (2026-12-19), amended 2026-12-24 (below)
 
 ## Context
 Settings' About section lists the open-source libraries the app ships, on Android and the desktop (the Settings
@@ -59,3 +59,21 @@ Compose 1.12, both older than the app's.
 - **REUSE.** The folder of licence texts needs its REUSE annotations in `REUSE.toml` (ADR-0061).
 - **Configuration cache.** Upstream is still making the plugin configuration-cache compatible (issue #1369). The first
   implementation checks that the build still reuses its configuration cache.
+
+## Amendment (2026-12-24): how the list is built and shown
+- **The rule is `[AF-BUILD-03]`.** `checkLicences` in `:app:shared`, part of `ciCheck`, fails for a licence with no
+  committed text and for a library that names no licence.
+- **What the list holds.** The convention plugin `anikanso.licences` reads each platform's runtime classpath, and only
+  that: the plugin's default adds what the code compiles against, so a list could name what the app doesn't ship. BOMs
+  are left out, being lists of versions, and a library's platform artifact is one entry with its common one.
+- **Where the versions are.** The plugin and the library are in `gradle/app.versions.toml`, as the template lacks them
+  (ADR-0029). The plugin is on the Gradle plugin portal only.
+- **The texts** are in `app/shared/aboutlibraries/licenses/`, one JSON file each, named after the licence's SPDX ID.
+  Apache-2.0, BSD-3-Clause and MIT are the first three. MIT and BSD-3-Clause are the licences' general texts, with
+  their placeholders for the year and the holder; the screen names the library's authors above them. `REUSE.toml` gives
+  the files `LicenseRef-Licence-Text`, for they are neither the app's work nor under the licences they quote.
+- **The text opens in a dialog of our own.** AboutLibraries' dialog reads a text as HTML on Android, which drops what
+  stands in angle brackets, and its button opens a website. Ours shows the committed text, its paragraphs reflowed for
+  narrow windows and large fonts.
+- **The configuration cache is reused** with version 15.3.0. `scripts/ci/check-configuration-cache.sh` proves it on
+  every pull request.

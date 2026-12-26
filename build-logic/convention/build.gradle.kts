@@ -10,6 +10,7 @@ plugins {
 group = "dev.vlamikx.anikanso.buildlogic"
 
 dependencies {
+    implementation(appLibs.gradlePlugin.aboutLibraries)
     implementation(libs.apollo.ast)
     implementation(libs.gradlePlugin.android)
     implementation(libs.gradlePlugin.apollo)
@@ -89,6 +90,7 @@ gradlePlugin {
         convention("anikanso.desktop.application", "DesktopApplicationConventionPlugin")
         convention("anikanso.desktop.keyring", "DesktopKeyringConventionPlugin")
         convention("anikanso.bugreport.form", "BugReportFormConventionPlugin")
+        convention("anikanso.licences", "LicencesConventionPlugin")
         convention("anikanso.quality", "QualityConventionPlugin")
         convention("anikanso.test.jvm", "TestJvmConventionPlugin")
         convention("anikanso.architecture.tests", "ArchitectureTestsConventionPlugin")

@@ -5,7 +5,7 @@
 # why: docs/adr/0060-minified-smoke-test.md.
 #
 # - It finds screens and controls by `id:`, their Compose test tags from each Feature's `TestTags`, and asserts only
-#   AniList's data, never a UI string, so it passes in any device language.
+#   data, AniList's or the name of a library, never a UI string, so it passes in any device language.
 # - Each wait lasts 90 s: a first start on a cold emulator is slow, and so is waiting out a 429 from AniList.
 # - Each step ends with a screenshot, named after what it shows.
 appId: dev.vlamikx.anikanso
@@ -18,6 +18,35 @@ appId: dev.vlamikx.anikanso
       id: home-guest-card
     timeout: 90000
 - takeScreenshot: home
+# The licences list: Profile, the gear, Licences. A library's name comes from the list the build wrote, so it was in the
+# APK and parsed.
+- tapOn:
+    id: app-profile
+- extendedWaitUntil:
+    visible:
+      id: profile-screen
+    timeout: 90000
+- tapOn:
+    id: profile-open-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: settings-open-licences
+    timeout: 90000
+- tapOn:
+    id: settings-open-licences
+- extendedWaitUntil:
+    visible:
+      id: settings-licences-list
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      text: Activity
+    timeout: 90000
+- takeScreenshot: licences
 # Discover, by its item in the navigation bar.
 - tapOn:
     id: app-discover

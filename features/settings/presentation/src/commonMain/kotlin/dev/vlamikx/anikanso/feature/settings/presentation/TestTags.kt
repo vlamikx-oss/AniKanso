@@ -9,4 +9,9 @@ package dev.vlamikx.anikanso.feature.settings.presentation
  */
 internal object TestTags {
     const val SCREEN = "settings-screen"
+
+    /** The row of About that opens the licences list. */
+    const val OPEN_LICENCES = "settings-open-licences"
+    const val LICENCES_SCREEN = "settings-licences-screen"
+    const val LICENCES_LIST = "settings-licences-list"
 }
