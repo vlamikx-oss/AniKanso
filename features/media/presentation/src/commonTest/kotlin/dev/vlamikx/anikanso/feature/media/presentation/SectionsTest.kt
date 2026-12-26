@@ -13,6 +13,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
@@ -191,10 +192,10 @@ class SectionsTest {
         val hero = onNode(hasText("Lantern") and isHeading())
         hero.assertIsDisplayed()
 
-        onNodeWithText("Official Site · Japanese").performScrollTo()
+        onNodeWithContentDescription("Official Site · Japanese").performScrollTo()
         // Only the unfolded page is longer than the window.
         onNodeWithContentDescription("Show the whole synopsis").performScrollTo().performClick()
-        onNodeWithText("Official Site · Japanese").performScrollTo()
+        onNodeWithContentDescription("Official Site · Japanese").performScrollTo()
         waitForIdle()
         hero.assertIsNotDisplayed()
 
@@ -283,9 +284,29 @@ class SectionsTest {
         show(testTop.copy(links = Links))
 
         onNodeWithText("Stream").performScrollTo().performClick()
-        onNodeWithText("Official Site · Japanese").performScrollTo().performClick()
+        onNodeWithContentDescription("Official Site · Japanese").performScrollTo().performClick()
 
         assertEquals(Links.map<MediaLink, MediaEvent> { MediaEvent.LinkClicked(it.url) }, events)
+    }
+
+    @Test
+    fun aLinkHasTheShortCodeOfItsLanguageOrTheNameWithoutOne() = runComposeUiTest {
+        assertEquals(listOf("JP", "Klingon"), listOf("Japanese", "Klingon").map(::languageCode))
+        show(testTop.copy(links = Links))
+
+        // A screen reader says the name.
+        onNodeWithContentDescription("Official Site · Japanese").assertExists()
+    }
+
+    @Test
+    fun genresStayInOneLineThatScrolls() = runComposeUiTest {
+        val genres = List(20) { "Genre $it" }
+        show(testTop, genres)
+
+        val tops = genres.map { onNodeWithText(it).getUnclippedBoundsInRoot().top }
+        assertEquals(1, tops.distinct().size)
+        onNodeWithText("Genre 19").performScrollTo().performClick()
+        assertEquals(listOf<MediaEvent>(MediaEvent.GenreClicked("Genre 19")), events)
     }
 
     @Test
@@ -316,10 +337,10 @@ class SectionsTest {
             MediaEvent.LinkClicked("https://example.com/trailer"),
             MediaEvent.SeasonClicked,
             MediaEvent.InfoToggled,
-            MediaEvent.LinkClicked(Links[0].url),
             MediaEvent.SpoilerTagsToggled,
             MediaEvent.TagClicked("Ghost"),
             MediaEvent.TagClicked("Food"),
+            MediaEvent.LinkClicked(Links[0].url),
             MediaEvent.LinkClicked(Links[1].url),
         )
         for (event in rest) {

@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.media.presentation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
@@ -41,18 +42,40 @@ private fun LinkChips(
 ) {
     if (links.isEmpty()) return
     SectionCard(modifier, title) {
-        ChipLines {
-            links.forEach { link ->
-                val language = link.language
-                TonalChip(
-                    label = if (language.isNullOrBlank()) {
-                        link.site
-                    } else {
-                        stringResource(Res.string.link_with_language, link.site, language)
-                    },
-                    onClick = { onEvent(MediaEvent.LinkClicked(link.url)) },
-                )
-            }
+        ChipLines { links.forEach { link -> LinkChip(link, onClick = { onEvent(MediaEvent.LinkClicked(link.url)) }) } }
+    }
+}
+
+/** The language is a short code to look at, and its name in the hint and for a screen reader. */
+@Composable
+private fun LinkChip(link: MediaLink, onClick: () -> Unit) {
+    val language = link.language
+    if (language.isNullOrBlank()) {
+        TonalChip(link.site, onClick)
+    } else {
+        ControlHint(stringResource(Res.string.link_with_language, link.site, language)) { hint ->
+            TonalChip(
+                label = stringResource(Res.string.link_with_language, link.site, languageCode(language)),
+                onClick = onClick,
+                modifier = hint,
+                isSpoken = false,
+            )
         }
     }
 }
+
+/** Such as "JP" for "Japanese", or the [name] itself of a language that AniList has no link in yet. */
+internal fun languageCode(name: String): String = LanguageCodes[name] ?: name
+
+private val LanguageCodes = mapOf(
+    "Chinese" to "CN",
+    "English" to "EN",
+    "French" to "FR",
+    "German" to "DE",
+    "Indonesian" to "ID",
+    "Japanese" to "JP",
+    "Korean" to "KR",
+    "Portuguese" to "PT",
+    "Spanish" to "ES",
+    "Thai" to "TH",
+)

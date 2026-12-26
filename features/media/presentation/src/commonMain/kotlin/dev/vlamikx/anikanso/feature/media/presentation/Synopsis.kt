@@ -72,7 +72,7 @@ internal fun SynopsisCard(
     SectionCard(modifier, isExpanded = page.unfolded.synopsis) {
         // First, where they stay when the text gets longer.
         if (genres.isNotEmpty()) {
-            ChipLines {
+            ChipStrip {
                 genres.forEach { genre -> TonalChip(genre, onClick = { onEvent(MediaEvent.GenreClicked(genre)) }) }
             }
         }

@@ -115,7 +115,7 @@ internal val PreviewMedia = MediaCard(
     volumes = null,
     startYear = 2027,
     weightedScore = 84,
-    genres = listOf("Drama", "Mystery", "Slice of Life"),
+    genres = listOf("Drama", "Mystery", "Slice of Life", "Supernatural", "Adventure"),
     nextAiringEpisode = AiringEpisode(episode = 7, airingAt = PreviewNow + 2.days + 4.hours),
 )
 

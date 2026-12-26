@@ -113,8 +113,8 @@ private fun Sections(page: MediaState.Page, top: MediaTop, onEvent: (MediaEvent)
     ) {
         SynopsisCard(page, top, onEvent)
         InfoCard(page, top, onEvent)
-        StreamingCard(page.media.type, top.links, onEvent)
         TagsCard(top.tags, page.unfolded, onEvent)
+        StreamingCard(page.media.type, top.links, onEvent)
         LinksCard(top.links, onEvent)
     }
 }

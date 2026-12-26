@@ -4,9 +4,11 @@
 package dev.vlamikx.anikanso.feature.media.presentation
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
@@ -30,9 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.offset
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 
 /**
@@ -86,6 +92,27 @@ private fun Modifier.returnsWhenFolded(isExpanded: Boolean): Modifier {
     return bringIntoViewRequester(place)
 }
 
+/**
+ * Chips in one line, which scrolls sideways where they don't fit. It is as wide as the [SectionCard] around it, so that
+ * they go under the card's edges and not under a margin.
+ */
+@Composable
+internal fun ChipStrip(modifier: Modifier = Modifier, chips: @Composable () -> Unit) {
+    val margin = AniKansoTheme.spacing.medium
+    Row(
+        modifier = modifier
+            .layout { measurable, constraints ->
+                val margins = 2 * margin.roundToPx()
+                val strip = measurable.measure(constraints.offset(horizontal = margins))
+                layout(strip.width - margins, strip.height) { strip.place(-margins / 2, 0) }
+            }
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = margin),
+        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
+    ) { chips() }
+}
+
 /** Chips on as many lines as they need. */
 @Composable
 internal fun ChipLines(modifier: Modifier = Modifier, chips: @Composable () -> Unit) {
@@ -99,12 +126,14 @@ internal fun ChipLines(modifier: Modifier = Modifier, chips: @Composable () -> U
 /** What a [TonalChip] does or is: it opens something, changes what is shown here, or gives something away. */
 internal enum class ChipTone { Plain, Toggle, Spoiler }
 
+/** One that isn't [spoken][isSpoken] has its words for a screen reader in [modifier]. */
 @Composable
 internal fun TonalChip(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tone: ChipTone = ChipTone.Plain,
+    isSpoken: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val (container, text) = when (tone) {
@@ -114,7 +143,7 @@ internal fun TonalChip(
     }
     SuggestionChip(
         onClick = onClick,
-        label = { Text(label) },
+        label = { Text(label, if (isSpoken) Modifier else Modifier.clearAndSetSemantics {}) },
         modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
         shape = MaterialTheme.shapes.small,
         colors = SuggestionChipDefaults.suggestionChipColors(containerColor = container, labelColor = text),
