@@ -105,6 +105,7 @@ private fun Posters(
                 modifier = Modifier.testTag(TestTags.CHART_CARD),
                 status = library?.statuses?.get(media.id),
                 contextMenu = mediaMenu(media, titles.titleLanguage, library, onMenu),
+                longPress = editEntry(media, library, onMenu),
             )
         }
         item { SeeAllTile(onSeeAll) }

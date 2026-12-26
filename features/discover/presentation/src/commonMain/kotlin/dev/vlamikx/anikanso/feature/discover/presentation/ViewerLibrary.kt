@@ -47,8 +47,17 @@ internal data class OpenEditEntry(val mediaId: Int) :
     SeasonalSideEffect,
     SearchSideEffect
 
+/** Opens the sheet of [media]. Only a Viewer has it: a Guest's [library] is null. */
+@Composable
+internal fun editEntry(media: MediaCard, library: ViewerLibrary?, onEvent: (MediaMenuEvent) -> Unit): ContextMenuItem? {
+    if (library == null) return null
+    return ContextMenuItem(stringResource(SharedRes.string.edit_entry)) {
+        onEvent(MediaMenuEvent.EditEntryClicked(media.id))
+    }
+}
+
 /**
- * The menu of [media], which only a Viewer has: a Guest's [library] is null. It adds a title only once the Library is
+ * The menu of [media], which only a Viewer has, like [editEntry] in it. It adds a title only once the Library is
  * fetched, or it could replace the status, and Undo the whole entry, that AniList has.
  */
 @Composable
@@ -58,10 +67,8 @@ internal fun mediaMenu(
     library: ViewerLibrary?,
     onEvent: (MediaMenuEvent) -> Unit,
 ): ImmutableList<ContextMenuItem> {
-    if (library == null) return persistentListOf()
-    val edit = ContextMenuItem(stringResource(SharedRes.string.edit_entry)) {
-        onEvent(MediaMenuEvent.EditEntryClicked(media.id))
-    }
+    val edit = editEntry(media, library, onEvent)
+    if (library == null || edit == null) return persistentListOf()
     if (media.id in library.statuses || !library.isFetched) return persistentListOf(edit)
     val add = ContextMenuItem(stringResource(Res.string.add_to_planning)) {
         onEvent(MediaMenuEvent.AddToPlanningClicked(media.id, media.title.shownIn(titleLanguage)))

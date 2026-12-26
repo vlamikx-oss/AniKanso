@@ -16,8 +16,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.test.withKeyDown
@@ -79,12 +81,27 @@ class MediaMenuTest {
         assertEquals(MediaMenuEvent.AddToPlanningClicked(mediaId = 2, title = "Title 2"), events.last())
     }
 
+    @Test
+    fun aLongPressOpensTheSheetAtOnceAndARightClickTheMenu() = runComposeUiTest {
+        show(viewer)
+        for (id in 1..2) {
+            events.clear()
+            onNodeWithContentDescription("Title $id", substring = true).performTouchInput { longClick() }
+            onNodeWithText("Edit entry").assertDoesNotExist()
+            assertEquals(listOf<DiscoverEvent>(MediaMenuEvent.EditEntryClicked(id)), events)
+        }
+
+        onNodeWithContentDescription("Title 2").performMouseInput { rightClick() }
+        onNodeWithText("Edit entry").assertExists()
+        onNodeWithText("Add to Planning").assertExists()
+    }
+
     /** It may be in the Library on AniList, with a status that this would replace. */
     @Test
     fun noTitleIsAddedBeforeTheLibraryIsFetched() = runComposeUiTest {
         show(viewer.copy(isFetched = false))
 
-        onNodeWithContentDescription("Title 2").performTouchInput { longClick() }
+        onNodeWithContentDescription("Title 2").performMouseInput { rightClick() }
 
         onNodeWithText("Edit entry").assertExists()
         onNodeWithText("Add to Planning").assertDoesNotExist()

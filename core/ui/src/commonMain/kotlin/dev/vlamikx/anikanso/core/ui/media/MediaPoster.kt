@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
  * and two lines for the title, which is in [titleLanguage], or in a Guest's when that is null.
  *
  * [status] is the one in the Viewer's Library, and shows as a word on the cover. [contextMenu] is what the poster
- * offers besides.
+ * offers besides, and [longPress] the one of them that a long press does at once.
  *
  * Without [onClick] and a menu the poster does nothing, but the keyboard still reaches it, so that it can walk along
  * the row.
@@ -62,6 +62,7 @@ fun MediaPoster(
     modifier: Modifier = Modifier,
     status: MediaListStatus? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
     onClick: (() -> Unit)? = null,
 ) {
     // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
@@ -72,7 +73,7 @@ fun MediaPoster(
         },
         status?.let { stringResource(it.label(media.type)) },
     ).joinToString()
-    OpenableArea(onClick, modifier.semantics { contentDescription = name }, contextMenu) {
+    OpenableArea(onClick, modifier.semantics { contentDescription = name }, contextMenu, longPress) {
         Poster(media, titleLanguage, status)
     }
 }

@@ -13,9 +13,12 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
@@ -116,6 +119,31 @@ class CatalogueCardTest {
         }
         // The poster says it all in its name, wherever the window cuts it off.
         onNodeWithContentDescription("Tomoshibi, Average score: 85%, Reading").assertExists()
+    }
+
+    @Test
+    fun aLongPressDoesItsItemAtOnceInBothLayouts() = runComposeUiTest {
+        var picks = 0
+        val edit = ContextMenuItem("Edit") { picks++ }
+        setContent {
+            AniKansoPreview {
+                for (layout in ListLayout.entries) {
+                    CatalogueCard(
+                        media = anime,
+                        titleLanguage = null,
+                        layout = layout,
+                        contextMenu = persistentListOf(edit),
+                        longPress = edit,
+                    )
+                }
+            }
+        }
+
+        for (index in ListLayout.entries.indices) {
+            onAllNodesWithText("Tomoshibi")[index].performTouchInput { longClick() }
+        }
+        assertEquals(2, picks)
+        onNodeWithText("Edit").assertDoesNotExist()
     }
 
     /** Until there is something to open, a click opens the menu. */

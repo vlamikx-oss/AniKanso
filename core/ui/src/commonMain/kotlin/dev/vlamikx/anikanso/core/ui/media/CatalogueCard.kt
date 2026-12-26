@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
  * AniList doesn't know is left out. [rank] is the title's place in a list that is a ranking, and shows as "#1".
  *
  * [status] is the one in the Viewer's Library, and shows as a word on a pill. [contextMenu] is what the item offers
- * besides.
+ * besides, and [longPress] the one of them that a long press does at once.
  *
  * Without [onClick] and a menu it does nothing, but the keyboard still reaches it, so that it can walk through the
  * list.
@@ -64,14 +64,17 @@ fun CatalogueCard(
     rank: Int? = null,
     status: MediaListStatus? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
     onClick: (() -> Unit)? = null,
 ) {
     when (layout) {
         ListLayout.Standard -> ItemCard(modifier) {
-            OpenableArea(onClick, contextMenu = contextMenu) { StandardContent(media, titleLanguage, rank, status) }
+            OpenableArea(onClick, contextMenu = contextMenu, longPress = longPress) {
+                StandardContent(media, titleLanguage, rank, status)
+            }
         }
 
-        ListLayout.Compact -> OpenableArea(onClick, modifier, contextMenu) {
+        ListLayout.Compact -> OpenableArea(onClick, modifier, contextMenu, longPress) {
             CompactContent(media, titleLanguage, rank, status)
         }
     }

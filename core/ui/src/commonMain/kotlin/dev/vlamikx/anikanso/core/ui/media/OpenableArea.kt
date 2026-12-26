@@ -18,7 +18,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * An item that a click opens, with a [contextMenu] if that has items. With neither the item does nothing, but the
+ * An item that a click opens, with a [contextMenu] if that has items, and [longPress] as [ClickableSurface] has it. With neither the item does nothing, but the
  * keyboard still reaches it, so that it can walk through its list.
  */
 @Composable
@@ -26,10 +26,11 @@ internal fun OpenableArea(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
+    longPress: ContextMenuItem? = null,
     content: @Composable () -> Unit,
 ) {
     if (onClick != null || contextMenu.isNotEmpty()) {
-        ClickableSurface(onClick, modifier, contextMenu = contextMenu, content = content)
+        ClickableSurface(onClick, modifier, contextMenu = contextMenu, longPress = longPress, content = content)
     } else {
         val interactions = remember { MutableInteractionSource() }
         Box(

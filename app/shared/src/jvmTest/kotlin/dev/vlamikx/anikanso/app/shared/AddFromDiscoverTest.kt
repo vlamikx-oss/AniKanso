@@ -3,12 +3,16 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,8 +20,11 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.room3.executeSQL
@@ -107,6 +114,24 @@ class AddFromDiscoverTest {
         assertEquals(count - 1, runBlocking { graph.database.libraryDao().statuses().first() }.size)
     }
 
+    @Test
+    fun `A long press opens the sheet, where Enter adds the title with Planning`() = runComposeUiTest {
+        val graph = sampleGraph()
+        graph.backgroundWork.start()
+        assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
+        val mediaId = runBlocking { graph.forget(WATCHED, MediaListStatus.CURRENT) }.mediaId
+        openDiscover(graph)
+
+        poster(WATCHED).performTouchInput { longClick() }
+        awaitText("Add to your Library")
+        waitForIdle()
+        onNodeWithText("Planning").assertIsFocused()
+        assertEquals(null, graph.stored(mediaId))
+
+        onNodeWithText("Planning").performKeyInput { pressKey(Key.Enter) }
+        await { graph.stored(mediaId)?.status == MediaListStatus.PLANNING }
+    }
+
     private fun ComposeUiTest.openDiscover(graph: SampleGraph) {
         setContent { App(graph) }
         await { onAllNodesWithTag("home-screen").fetchSemanticsNodes().isNotEmpty() }
@@ -114,13 +139,18 @@ class AddFromDiscoverTest {
         await { onAllNodesWithContentDescription(WATCHED, substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Adds [title] from its menu in the first row. */
-    private fun ComposeUiTest.add(title: String) {
+    /** Scrolls the first row to [title]. */
+    private fun ComposeUiTest.poster(title: String): SemanticsNodeInteraction {
         onAllNodes(
             hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange),
         )
             .onFirst().performScrollToNode(hasContentDescription(title, substring = true))
-        onAllNodesWithContentDescription(title, substring = true).onFirst().performMouseInput { rightClick() }
+        return onAllNodesWithContentDescription(title, substring = true).onFirst()
+    }
+
+    /** Adds [title] from its menu in the first row. */
+    private fun ComposeUiTest.add(title: String) {
+        poster(title).performMouseInput { rightClick() }
         awaitText("Add to Planning")
         onNodeWithText("Add to Planning").performClick()
         awaitText("Added $title to Planning")

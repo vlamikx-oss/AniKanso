@@ -139,6 +139,7 @@ internal fun ChartContent(
                     rank = title.rank.takeIf { grid.ranked },
                     status = grid.library?.statuses?.get(title.media.id),
                     contextMenu = mediaMenu(title.media, look.titleLanguage, grid.library, actions.onMenu),
+                    longPress = editEntry(title.media, grid.library, actions.onMenu),
                 )
             }
         }

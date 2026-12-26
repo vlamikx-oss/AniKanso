@@ -134,6 +134,7 @@ private fun MediaResult(media: MediaCard, look: SearchLook, library: ViewerLibra
         modifier = Modifier.testTag(TestTags.SEARCH_RESULT),
         status = library?.statuses?.get(media.id),
         contextMenu = mediaMenu(media, look.titleLanguage, library, onEvent),
+        longPress = editEntry(media, library, onEvent),
     )
 }
 

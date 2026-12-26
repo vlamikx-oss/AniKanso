@@ -63,6 +63,8 @@
     <string name="entry_guest_line">Log in to keep it in your Library and sync it with AniList.</string>
     <string name="entry_load_failed">Couldn’t load this title</string>
     <string name="add_to_library">Add to your Library</string>
+    <!-- What a screen reader says of the status that the sheet suggests to add a title with. -->
+    <string name="suggested">Suggested</string>
     <!-- Removes the title from the Library. -->
     <string name="remove">Remove</string>
     <string name="adult_hidden">Adult content is hidden</string>
