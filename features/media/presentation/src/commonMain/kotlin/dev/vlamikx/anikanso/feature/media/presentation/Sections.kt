@@ -123,30 +123,28 @@ internal fun ChipLines(modifier: Modifier = Modifier, chips: @Composable () -> U
     ) { chips() }
 }
 
-/** What a [TonalChip] does or is: it opens something, changes what is shown here, or gives something away. */
-internal enum class ChipTone { Plain, Toggle, Spoiler }
-
-/** One that isn't [spoken][isSpoken] has its words for a screen reader in [modifier]. */
+/**
+ * A chip that opens something, in a colour of its own if it [gives something away][isSpoiler]. One that isn't
+ * [spoken][isSpoken] has its words for a screen reader in [modifier].
+ */
 @Composable
 internal fun TonalChip(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tone: ChipTone = ChipTone.Plain,
+    isSpoiler: Boolean = false,
     isSpoken: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    val (container, text) = when (tone) {
-        ChipTone.Plain -> colors.surfaceContainerHighest to colors.onSurfaceVariant
-        ChipTone.Toggle -> colors.secondaryContainer to colors.onSecondaryContainer
-        ChipTone.Spoiler -> colors.tertiaryContainer to colors.onTertiaryContainer
-    }
     SuggestionChip(
         onClick = onClick,
         label = { Text(label, if (isSpoken) Modifier else Modifier.clearAndSetSemantics {}) },
         modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
         shape = MaterialTheme.shapes.small,
-        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = container, labelColor = text),
+        colors = SuggestionChipDefaults.suggestionChipColors(
+            containerColor = if (isSpoiler) colors.tertiaryContainer else colors.surfaceContainerHighest,
+            labelColor = if (isSpoiler) colors.onTertiaryContainer else colors.onSurfaceVariant,
+        ),
         border = null,
     )
 }

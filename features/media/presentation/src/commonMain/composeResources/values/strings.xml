@@ -100,12 +100,9 @@
     <string name="show_fewer_tags">Show fewer tags</string>
     <!-- A tag and how well it fits, such as "Time Skip · 85%". -->
     <string name="tag_with_rank">%1$s · %2$d%</string>
-    <!-- Tags that give something about the title away stay hidden until this is tapped. -->
-    <plurals name="show_spoiler_tags">
-        <item quantity="one">Show %1$d spoiler tag</item>
-        <item quantity="other">Show %1$d spoiler tags</item>
-    </plurals>
-    <string name="hide_spoiler_tags">Hide spoiler tags</string>
+    <!-- Beside the heading of the tags: shows those that give something about the title away, and hides them again. -->
+    <string name="show_spoilers">Show spoilers</string>
+    <string name="hide_spoilers">Hide spoilers</string>
     <!-- The cards with the sites that stream an anime or publish a manga online. -->
     <string name="where_to_watch">Where to watch</string>
     <string name="where_to_read">Where to read</string>

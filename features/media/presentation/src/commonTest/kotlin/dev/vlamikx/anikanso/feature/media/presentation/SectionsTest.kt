@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -116,17 +117,17 @@ class SectionsTest {
             // 22:00 on the 17th in UTC.
             "Next airing" to "Episode 7 · Jan 18, 2026, ",
             "Season" to "Winter 2026",
-            "Studios" to "Pier",
             "Source" to "Light novel",
+            "Studios" to "Pier",
         )
         val others = listOf(
+            "Producers" to "Harbour, Lamplight",
             "Format" to "TV",
             "Episodes" to "12 episodes",
             "Duration" to "24 min per episode",
             "Status" to "Airing",
             "Start date" to "Jan 9, 2026",
             "End date" to "Mar 2026",
-            "Producers" to "Harbour, Lamplight",
             "Romaji title" to "Tomoshibi",
             "English title" to "Lantern",
             "Native title" to "灯火",
@@ -253,14 +254,32 @@ class SectionsTest {
 
         onNodeWithContentDescription("Show all tags").performScrollTo().performClick()
         onNodeWithText("Tag 11 · 79%").assertExists()
-        onNodeWithText("Show 2 spoiler tags").performScrollTo().performClick()
+        onNodeWithText("Show spoilers").performScrollTo().performClick()
         onNodeWithText("Secret 1").performScrollTo().performClick()
-        onNodeWithText("Hide spoiler tags").performScrollTo().performClick()
+        onNodeWithText("Hide spoilers").performScrollTo().performClick()
         onNodeWithText("Secret 0").assertDoesNotExist()
         onNodeWithContentDescription("Show fewer tags").performScrollTo().performClick()
         onNodeWithText("Tag 10 · 80%").assertDoesNotExist()
 
         assertEquals(MediaEvent.TagClicked("Secret 1"), events[2])
+    }
+
+    @Test
+    fun spoilersTakeTheirPlaceByRankAlsoWhileTagsAreFolded() = runComposeUiTest {
+        val tags = listOf(99, 95, 5).map { MediaTag("Secret", it, description = null, isSpoiler = true) } +
+            List(12) { MediaTag("Tag", 98 - it, description = null, isSpoiler = false) }
+        show(testTop.copy(tags = tags.sortedByDescending { it.rank }))
+
+        onNodeWithText("Show spoilers").performScrollTo().performClick()
+
+        val ranks = onAllNodesWithText("%", substring = true).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.Text].first().text }
+            .filter { it.startsWith("Tag") || it.startsWith("Secret") }
+        val expected = listOf("Secret · 99%", "Tag · 98%", "Tag · 97%", "Tag · 96%", "Secret · 95%", "Tag · 95%")
+        assertEquals(expected, ranks.take(6))
+        // Ten tags, and the three.
+        assertEquals("Secret · 5%", ranks.last())
+        assertEquals(13, ranks.size)
     }
 
     @Test
@@ -338,8 +357,8 @@ class SectionsTest {
             MediaEvent.SeasonClicked,
             MediaEvent.InfoToggled,
             MediaEvent.SpoilerTagsToggled,
-            MediaEvent.TagClicked("Ghost"),
             MediaEvent.TagClicked("Food"),
+            MediaEvent.TagClicked("Ghost"),
             MediaEvent.LinkClicked(Links[0].url),
             MediaEvent.LinkClicked(Links[1].url),
         )

@@ -79,11 +79,8 @@
     <string name="show_all_tags">Alle Tags zeigen</string>
     <string name="show_fewer_tags">Weniger Tags zeigen</string>
     <string name="tag_with_rank">%1$s · %2$d%</string>
-    <plurals name="show_spoiler_tags">
-        <item quantity="one">%1$d Spoiler-Tag zeigen</item>
-        <item quantity="other">%1$d Spoiler-Tags zeigen</item>
-    </plurals>
-    <string name="hide_spoiler_tags">Spoiler-Tags ausblenden</string>
+    <string name="show_spoilers">Spoiler zeigen</string>
+    <string name="hide_spoilers">Spoiler ausblenden</string>
     <string name="where_to_watch">Hier ansehen</string>
     <string name="where_to_read">Hier lesen</string>
     <string name="links">Links</string>

@@ -4,24 +4,28 @@
 package dev.vlamikx.anikanso.feature.media.presentation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import dev.vlamikx.anikanso.core.designsystem.component.ExpandButton
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.hide_spoiler_tags
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.hide_spoilers
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.show_all_tags
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.show_fewer_tags
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.show_spoiler_tags
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.show_spoilers
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.tag_with_rank
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.tags
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The first [TAGS_AT_FIRST] tags, or all. Those that give something away come before them, below the button that shows them
- * and in a colour of their own. Nothing without any tag.
+ * The first [TAGS_AT_FIRST] tags, or all, from the best fitting one down. Those that give something away join them in
+ * their places, in a colour of their own, once someone wants them, also while the others are folded. Nothing without any
+ * tag.
  */
 @Composable
 internal fun TagsCard(
@@ -31,19 +35,18 @@ internal fun TagsCard(
     modifier: Modifier = Modifier,
 ) {
     if (tags.isEmpty()) return
-    val (spoilers, others) = tags.partition { it.isSpoiler }
+    val others = tags.filterNot { it.isSpoiler }
+    val first = if (unfolded.allTags) others else others.take(TAGS_AT_FIRST)
+    val shown = tags.filter { if (it.isSpoiler) unfolded.spoilerTags else it in first }
     SectionCard(
         modifier = modifier,
         title = stringResource(Res.string.tags),
-        action = { if (spoilers.isNotEmpty()) SpoilerToggle(spoilers.size, unfolded.spoilerTags, onEvent) },
+        action = { if (others.size < tags.size) SpoilerToggle(unfolded.spoilerTags, onEvent) },
         isExpanded = unfolded.allTags,
     ) {
-        if (others.isEmpty() && !unfolded.spoilerTags) return@SectionCard
+        if (shown.isEmpty()) return@SectionCard
         Column {
-            ChipLines {
-                if (unfolded.spoilerTags) TagChips(spoilers, onEvent)
-                TagChips(if (unfolded.allTags) others else others.take(TAGS_AT_FIRST), onEvent)
-            }
+            ChipLines { TagChips(shown, onEvent) }
             if (others.size > TAGS_AT_FIRST) {
                 ExpandButton(
                     label = stringResource(
@@ -59,15 +62,14 @@ internal fun TagsCard(
 }
 
 @Composable
-private fun SpoilerToggle(count: Int, isShown: Boolean, onEvent: (MediaEvent) -> Unit) = TonalChip(
-    label = if (isShown) {
-        stringResource(Res.string.hide_spoiler_tags)
-    } else {
-        pluralStringResource(Res.plurals.show_spoiler_tags, count, count)
-    },
-    onClick = { onEvent(MediaEvent.SpoilerTagsToggled) },
-    tone = ChipTone.Toggle,
-)
+private fun SpoilerToggle(isShown: Boolean, onEvent: (MediaEvent) -> Unit) {
+    TextButton(
+        onClick = { onEvent(MediaEvent.SpoilerTagsToggled) },
+        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+    ) {
+        Text(stringResource(if (isShown) Res.string.hide_spoilers else Res.string.show_spoilers))
+    }
+}
 
 @Composable
 private fun TagChips(tags: List<MediaTag>, onEvent: (MediaEvent) -> Unit) = tags.forEach { tag ->
@@ -77,7 +79,7 @@ private fun TagChips(tags: List<MediaTag>, onEvent: (MediaEvent) -> Unit) = tags
         TonalChip(
             label = label,
             onClick = { onEvent(MediaEvent.TagClicked(tag.name)) },
-            tone = if (tag.isSpoiler) ChipTone.Spoiler else ChipTone.Plain,
+            isSpoiler = tag.isSpoiler,
         )
     }
     val description = tag.description

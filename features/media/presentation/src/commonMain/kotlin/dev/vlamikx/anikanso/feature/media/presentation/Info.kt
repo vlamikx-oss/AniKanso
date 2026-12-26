@@ -106,21 +106,22 @@ private fun firstRows(page: MediaState.Page, top: MediaTop, onOpenSeason: () -> 
         ),
         row(Res.string.info_season, top.season?.inWords(), onOpenSeason),
         startDate(top).takeIf { top.season == null },
-        row(Res.string.info_studios, top.studios.inOneLine()),
         row(Res.string.info_source, top.source?.let { stringResource(it.label) }),
+        row(Res.string.info_studios, top.studios.inOneLine()),
     )
 
 @Composable
 private fun otherRows(media: MediaCard, top: MediaTop): List<LabeledValue> {
     val length = if (media.type == MediaType.ANIME) Res.string.info_episodes else Res.string.info_chapters
     return listOfNotNull(
+        // Right below the studios.
+        row(Res.string.info_producers, top.producers.inOneLine()),
         row(Res.string.info_format, media.format?.let { stringResource(it.label) }),
         row(length, media.lengthInWords()),
         row(Res.string.info_duration, durationInWords(top.duration, isOnlyEpisode = media.episodes == 1)),
         row(Res.string.info_status, media.status?.let { stringResource(it.words(media.type)) }),
         startDate(top).takeIf { top.season != null },
         row(Res.string.info_end_date, top.endDate?.inWords()),
-        row(Res.string.info_producers, top.producers.inOneLine()),
         row(Res.string.info_romaji_title, media.title.romaji),
         row(Res.string.info_english_title, media.title.english),
         row(Res.string.info_native_title, media.title.native),
