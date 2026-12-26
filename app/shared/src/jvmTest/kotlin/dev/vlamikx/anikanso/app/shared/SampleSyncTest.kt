@@ -6,11 +6,8 @@ package dev.vlamikx.anikanso.app.shared
 import androidx.room3.executeSQL
 import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
-import dev.vlamikx.anikanso.core.common.AppDirs
-import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.SyncOutcome
-import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -18,37 +15,13 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
-import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
-import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
-import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
 import dev.vlamikx.anikanso.feature.home.domain.HomeRules
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
-import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
-import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
-import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
-import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesIntoSet
-import dev.zacsweers.metro.DependencyGraph
-import dev.zacsweers.metro.ExposeImplBinding
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.SingleIn
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metro.createGraphFactory
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.test.runTest
-import java.nio.file.Path
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.createTempDirectory
-import kotlin.io.path.deleteRecursively
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -58,27 +31,8 @@ import kotlin.test.assertTrue
 /** A Sync of the Offline sample through the app's own dependency graph, with every Feature's steps (ADR-0070). */
 class SampleSyncTest {
 
-    private val folder: Path = createTempDirectory("anikanso-sample-sync")
-
-    @AfterTest
-    @OptIn(ExperimentalPathApi::class)
-    fun deleteFolder() {
-        folder.deleteRecursively()
-    }
-
     @Test
-    fun `a Sync succeeds and stores the sample Viewer and their Library`() = runTest {
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(
-                debug = false,
-                offlineSample = true,
-                aniListClientId = "1",
-                versionName = "0.1.0",
-                versionCode = 1000,
-            ),
-        )
-
+    fun `a Sync succeeds and stores the sample Viewer and their Library`() = runSampleTest { graph ->
         assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow())
 
         assertNotNull(graph.database.viewerDao().id())
@@ -98,21 +52,10 @@ class SampleSyncTest {
         val walked = graph.database.libraryDao().entries(MediaType.ANIME, showAdult = true).first().map { it.entry }
         assertEquals(anime.toSet(), walked.toSet())
         assertNotNull(graph.database.libraryDao().sync().first()?.newestUpdatedAt)
-        graph.database.close()
     }
 
     @Test
-    fun `the Library shows the sample in tabs after a Sync`() = runTest {
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(
-                debug = false,
-                offlineSample = true,
-                aniListClientId = "1",
-                versionName = "0.1.0",
-                versionCode = 1000,
-            ),
-        )
+    fun `the Library shows the sample in tabs after a Sync`() = runSampleTest { graph ->
         graph.syncRunner.syncNow()
 
         val anime = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first())
@@ -124,21 +67,10 @@ class SampleSyncTest {
         }
         assertEquals(2, anime.tabs.count { it.tab is LibraryTab.CustomList })
         assertTrue(anime.rows.any { it.airedEpisodes != null })
-        graph.database.close()
     }
 
     @Test
-    fun `Home continues what the sample Viewer is watching after a Sync`() = runTest {
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(
-                debug = false,
-                offlineSample = true,
-                aniListClientId = "1",
-                versionName = "0.1.0",
-                versionCode = 1000,
-            ),
-        )
+    fun `Home continues what the sample Viewer is watching after a Sync`() = runSampleTest { graph ->
         assertNull(graph.homeRepository.library().first())
         graph.syncRunner.syncNow()
 
@@ -147,21 +79,10 @@ class SampleSyncTest {
 
         assertTrue(continued.count { it.media.type == MediaType.ANIME && it.status == MediaListStatus.CURRENT } > 10)
         assertTrue(continued.any { it.media.type == MediaType.MANGA })
-        graph.database.close()
     }
 
     @Test
-    fun `an episode logged in the sample reaches it and stays through the next Sync`() = runTest {
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(
-                debug = false,
-                offlineSample = true,
-                aniListClientId = "1",
-                versionName = "0.1.0",
-                versionCode = 1000,
-            ),
-        )
+    fun `an episode logged in the sample reaches it and stays through the next Sync`() = runSampleTest { graph ->
         graph.syncRunner.syncNow()
         val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows
             .first { row -> row.media.progressLimit(row.airedEpisodes)?.let { row.progress + 1 < it } ?: true }
@@ -176,21 +97,10 @@ class SampleSyncTest {
         val page = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first())
         // The last updated comes first, and the edit is newer than anything in the sample.
         assertEquals(row.media.id to row.progress + 1, page.rows.first().run { media.id to progress })
-        graph.database.close()
     }
 
     @Test
-    fun `a changed Viewer option applies at once, and the next Sync keeps it`() = runTest {
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(
-                debug = false,
-                offlineSample = true,
-                aniListClientId = "1",
-                versionName = "0.1.0",
-                versionCode = 1000,
-            ),
-        )
+    fun `a changed Viewer option applies at once, and the next Sync keeps it`() = runSampleTest { graph ->
         graph.syncRunner.syncNow()
         suspend fun planned() = assertNotNull(
             graph.libraryRepository.page(MediaType.ANIME, LibraryTab.Status(MediaListStatus.PLANNING)).first(),
@@ -214,21 +124,10 @@ class SampleSyncTest {
 
         graph.viewerOptions.update(ViewerOption.AdultContent(shown = true)).getOrThrow()
         assertTrue(adults() > 0)
-        graph.database.close()
     }
 
     @Test
-    fun `Profile shows the Stats of the sample Library after a Sync`() = runTest {
-        val graph = createGraphFactory<SampleGraph.Factory>().create(
-            AppDirs(data = folder.resolve("data"), config = folder.resolve("config"), cache = folder.resolve("cache")),
-            BuildInfo(
-                debug = false,
-                offlineSample = true,
-                aniListClientId = "1",
-                versionName = "0.1.0",
-                versionCode = 1000,
-            ),
-        )
+    fun `Profile shows the Stats of the sample Library after a Sync`() = runSampleTest { graph ->
         graph.syncRunner.syncNow()
 
         val stats = graph.profileRepository.stats().filterIsInstance<Cached.Content<Stats>>().first().value
@@ -238,7 +137,6 @@ class SampleSyncTest {
         val planned = anime.count { it.entry.status == MediaListStatus.PLANNING }
         assertEquals(anime.size - planned, stats.anime.titles)
         assertTrue(stats.manga.titles > 0)
-        graph.database.close()
     }
 }
 
@@ -246,48 +144,5 @@ class SampleSyncTest {
 private suspend fun AppDatabase.customLists(): List<String> = useReaderConnection { connection ->
     connection.usePrepared("SELECT DISTINCT listName FROM custom_list_membership") { statement ->
         buildList { while (statement.step()) add(statement.getText(0)) }
-    }
-}
-
-/** A job in the background that only records whether it was started and stopped. */
-@SingleIn(AppScope::class)
-@ContributesIntoSet(AppScope::class, binding = binding<BackgroundJob>())
-@ExposeImplBinding
-@Inject
-internal class RecordedJob : BackgroundJob {
-    val calls = MutableStateFlow(emptyList<String>())
-
-    override fun start() = calls.update { it + "start" }
-
-    override fun stop() = calls.update { it + "stop" }
-}
-
-/** The desktop's graph, which also gives out its database. */
-@DependencyGraph(AppScope::class)
-internal interface SampleGraph : AppGraphBase {
-
-    val database: AppDatabase
-
-    val timeZoneProvider: TimeZoneProvider
-
-    val homeRepository: HomeRepository
-
-    val libraryRepository: LibraryRepository
-
-    val libraryEntryActions: LibraryEntryActions
-
-    val libraryOutbox: LibraryOutbox
-
-    val profileRepository: ProfileRepository
-
-    val viewerOptions: ViewerOptions
-
-    val loginRepository: LoginRepository
-
-    val recordedJob: RecordedJob
-
-    @DependencyGraph.Factory
-    fun interface Factory {
-        fun create(@Provides appDirs: AppDirs, @Provides buildInfo: BuildInfo): SampleGraph
     }
 }
