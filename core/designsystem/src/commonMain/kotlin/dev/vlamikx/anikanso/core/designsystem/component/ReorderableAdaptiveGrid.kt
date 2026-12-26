@@ -195,11 +195,13 @@ private fun ReorderableTile(
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val elevation by animateDpAsState(if (lifted) LiftedElevation else 0.dp)
-    val scale by animateFloatAsState(if (lifted) LIFTED_SCALE else 1f)
+    val motion = MaterialTheme.motionScheme
+    val elevation by animateDpAsState(if (lifted) LiftedElevation else 0.dp, motion.fastSpatialSpec())
+    val scale by animateFloatAsState(if (lifted) LIFTED_SCALE else 1f, motion.fastSpatialSpec())
     // Keeps the tile's text readable over the tiles it passes.
     val container by animateColorAsState(
         if (lifted) colors.surfaceContainerHighest else colors.surfaceContainerHighest.copy(alpha = 0f),
+        motion.fastEffectsSpec(),
     )
     val earlier = stringResource(Res.string.move_earlier)
     val later = stringResource(Res.string.move_later)

@@ -3,7 +3,6 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +15,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import dev.vlamikx.anikanso.core.designsystem.component.ExpandButton
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
@@ -49,7 +49,7 @@ internal fun TagsCard(
             // Each chip has its own gap, which a hidden one takes with it.
             FlowRow {
                 (if (unfolded.allTags) tags else tags.take(TAGS_AT_FIRST)).forEach { tag ->
-                    AnimatedVisibility(visible = !tag.isSpoiler || unfolded.spoilerTags) {
+                    Appearing(visible = !tag.isSpoiler || unfolded.spoilerTags) {
                         TagChip(tag, onEvent, Modifier.padding(end = AniKansoTheme.spacing.small))
                     }
                 }
