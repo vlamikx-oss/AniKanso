@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -34,6 +35,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
+import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
@@ -58,6 +60,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
 import dev.vlamikx.anikanso.feature.media.domain.MediaListItem
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.adult_hidden
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.list_empty
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.voice_actors_speak
 import kotlinx.collections.immutable.toImmutableList
@@ -85,7 +88,11 @@ internal fun MediaListScreen(
             modifier = modifier.testTag(TestTags.LIST_SCREEN),
             topBar = { ListBar(state, onEvent) },
         ) { contentPadding ->
-            ListContent(items, state, context, onEvent, contentPadding)
+            if (context.isHidden) {
+                StateMessage(AppIcons.Hide, stringResource(Res.string.adult_hidden), Modifier.padding(contentPadding))
+            } else {
+                ListContent(items, state, context, onEvent, contentPadding)
+            }
         }
     }
 }
@@ -99,7 +106,7 @@ private fun ListBar(state: MediaListState, onEvent: (MediaListEvent) -> Unit) {
             title = { Text(stringResource(state.kind.title)) },
             navigationIcon = { BackButton(onClick = { onEvent(MediaListEvent.BackClicked) }) },
         )
-        if (state.hasVoiceActors) {
+        if (state.hasVoiceActors && state.context?.isHidden != true) {
             state.voiceActors?.let { VoiceActorsLine(it, onClick = { onEvent(MediaListEvent.VoiceActorsClicked) }) }
         }
     }
@@ -113,7 +120,10 @@ private fun VoiceActorsLine(language: VoiceActorLanguage, onClick: () -> Unit) {
     // As the bar above.
     val sides = TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal)
     ClickableSurface(onClick, Modifier.fillMaxWidth().windowInsetsPadding(sides)) {
-        Box(Modifier.heightIn(min = MinTouchHeight), contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier.heightIn(min = LocalMinimumInteractiveComponentSize.current),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             Text(
                 text = stringResource(Res.string.voice_actors_speak, stringResource(language.label)),
                 modifier = Modifier.padding(
@@ -251,8 +261,8 @@ private fun EmptyList(contentPadding: PaddingValues) {
     }
 }
 
+/** Three posters beside each other on a phone. */
 private val PosterColumnWidth = 112.dp
 
 /** How much wider the columns of posters get at most. A phone then has two of them. */
 private const val WIDEST_POSTER = 1.5f
-private val MinTouchHeight = 48.dp

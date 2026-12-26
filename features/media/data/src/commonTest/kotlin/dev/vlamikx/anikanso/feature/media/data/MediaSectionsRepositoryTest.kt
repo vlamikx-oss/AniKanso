@@ -225,7 +225,8 @@ class MediaSectionsRepositoryTest {
         visit(fetched.copy(recommendations = FetchedPage(recommended, hasNextPage = false)))
 
         assertEquals(listOf(30, 32), stored()?.recommendations?.items?.map { it.id })
-        val rows = database.pagedListDao().starts(listOf("media:1:recommendations|adult=0"), showAdult = true).first()
+        val label = "media:1:recommendations|adult=0"
+        val rows = database.pagedListDao().starts(listOf(label), count = 100, showAdult = true).first()
         val votes = rows.map { CatalogueItem.Media(card, it.edge).edge(RecommendationEdge.serializer())?.rating }
         assertEquals(listOf<Int?>(9, 8, 8), votes)
     }

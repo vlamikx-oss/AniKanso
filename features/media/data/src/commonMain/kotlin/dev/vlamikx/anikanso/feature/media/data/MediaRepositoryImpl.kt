@@ -136,8 +136,16 @@ internal class MediaRepositoryImpl(
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override fun listContext(mediaId: Int): Flow<MediaListContext> =
         database.viewerDao().optionValues().flatMapLatest { options ->
-            catalogue.media(mediaId, options.displayAdultContent).map { media ->
-                MediaListContext(media?.toCard(), options.titleLanguage, options.staffNameLanguage)
+            combine(
+                catalogue.media(mediaId, options.displayAdultContent),
+                catalogue.isAdult(mediaId),
+            ) { media, isAdult ->
+                MediaListContext(
+                    media = media?.toCard(),
+                    titleLanguage = options.titleLanguage,
+                    nameLanguage = options.staffNameLanguage,
+                    isHidden = isAdult == true && !options.displayAdultContent,
+                )
             }
         }.distinctUntilChanged()
 

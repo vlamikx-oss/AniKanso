@@ -42,7 +42,8 @@ class CatalogueListStarts(
         force: Boolean = false,
         fetch: suspend () -> Result<Map<String, CataloguePage>>,
     ): Flow<Cached<Map<String, CatalogueListStart>>> = cached(
-        row = lists.starts(labels, showAdult).map { rows -> rows.toStarts(count).ifEmpty { null } }
+        // One more, to know whether there is one.
+        row = lists.starts(labels, count + 1, showAdult).map { rows -> rows.toStarts(count).ifEmpty { null } }
             .distinctUntilChanged(),
         // One that is missing makes all of them due.
         fetchedAt = { starts -> labels.minOf { starts[it]?.fetchedAt ?: Instant.DISTANT_PAST } },
@@ -75,8 +76,7 @@ private data class ListStart(val fetchedAt: Instant, val start: CatalogueListSta
 
 private fun List<ListStartRow>.toStarts(count: Int): Map<String, ListStart> = groupBy { it.label }
     .mapValues { (_, rows) ->
-        // One more, to know whether there is one.
-        val items = rows.asSequence().mapNotNull { it.toItem() }.take(count + 1).toList()
+        val items = rows.mapNotNull { it.toItem() }
         val hasMore = items.size > count || rows.first().nextPage != null
         ListStart(rows.first().fetchedAt, CatalogueListStart(items.take(count), hasMore))
     }

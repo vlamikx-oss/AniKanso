@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -42,6 +43,7 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
+import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
 import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
 import dev.vlamikx.anikanso.feature.media.domain.MediaListItem
@@ -49,11 +51,15 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** The four whole lists, on items that Paging loads. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class) // Compose's tests, and `setMain`.
@@ -65,6 +71,7 @@ class MediaListScreenTest {
     /** The pages of the list, and those that fail when they are asked for. */
     private val pages = mutableListOf<List<MediaListItem>>()
     private val failing = mutableSetOf<Int>()
+    private var neverLoads = false
 
     @Test
     fun aCharacterAndTheVoiceActorAreApart() = runPagedUiTest {
@@ -137,6 +144,16 @@ class MediaListScreenTest {
     }
 
     @Test
+    fun theListsOfAHiddenTitleAreHiddenToo() = runPagedUiTest {
+        pages += listOf(character(0))
+        val hidden = context.copy(media = null, isHidden = true)
+        show(MediaListState(MediaListKind.CHARACTERS, hidden, VoiceActorLanguage.JAPANESE))
+
+        onNodeWithText("Adult content is hidden", substring = true).assertIsDisplayed()
+        onNodeWithContentDescription("Person 0, Main").assertDoesNotExist()
+    }
+
+    @Test
     fun nothingIsDrawnBeforeTheColoursAreKnown() = runPagedUiTest {
         pages += listOf(character(0))
         show(MediaListState(MediaListKind.CHARACTERS))
@@ -173,6 +190,15 @@ class MediaListScreenTest {
         waitForIdle()
 
         onNodeWithContentDescription("Person 0, Main").assertIsDisplayed()
+    }
+
+    @Test
+    fun aListThatHasToWaitForAniListCountsDown() = runPagedUiTest {
+        pages += listOf(character(0))
+        neverLoads = true
+        show(MediaListKind.CHARACTERS, countdown = 42.seconds)
+
+        onNodeWithText("42", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -225,15 +251,17 @@ class MediaListScreenTest {
         }
     }
 
-    private fun ComposeUiTest.show(kind: MediaListKind) =
-        show(MediaListState(kind, context, VoiceActorLanguage.JAPANESE))
+    private fun ComposeUiTest.show(kind: MediaListKind, countdown: Duration? = null) =
+        show(MediaListState(kind, context, VoiceActorLanguage.JAPANESE), countdown)
 
-    private fun ComposeUiTest.show(state: MediaListState) {
+    private fun ComposeUiTest.show(state: MediaListState, countdown: Duration? = null) {
         val items = Pager(PagingConfig(pageSize = PAGE)) { Items() }.flow
         setContent {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 KeyboardShortcutRoot(actions = emptyMap()) {
-                    MediaListScreen(items.collectAsLazyPagingItems(), state, onEvent = { events += it })
+                    CompositionLocalProvider(LocalAniListCountdown provides flowOf(countdown)) {
+                        MediaListScreen(items.collectAsLazyPagingItems(), state, onEvent = { events += it })
+                    }
                 }
             }
         }
@@ -243,6 +271,7 @@ class MediaListScreenTest {
     private inner class Items : PagingSource<Int, MediaListItem>() {
         override suspend fun load(params: LoadParams<Int>): LoadResult<Int, MediaListItem> {
             val page = params.key ?: 0
+            if (neverLoads) awaitCancellation()
             if (page in failing) return LoadResult.Error(AppError.Network())
             return LoadResult.Page(pages[page], prevKey = null, nextKey = (page + 1).takeIf { it < pages.size })
         }

@@ -24,11 +24,12 @@ sealed interface MediaListItem {
 }
 
 /**
- * What a whole list needs besides its items: the [media] it is of, null while the device doesn't have it or has to hide
- * it, and the languages that titles and people are named in.
+ * What a whole list needs besides its items: the [media] it is of, null while the device doesn't have it or while it [is
+ * hidden][isHidden], because it is adult and adult content is off, and the languages that titles and people are named in.
  */
 data class MediaListContext(
     val media: MediaCard?,
     val titleLanguage: TitleLanguage,
     val nameLanguage: StaffNameLanguage,
+    val isHidden: Boolean = false,
 )

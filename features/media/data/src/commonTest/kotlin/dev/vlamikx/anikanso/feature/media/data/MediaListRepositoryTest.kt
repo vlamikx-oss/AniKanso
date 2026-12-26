@@ -157,7 +157,7 @@ class MediaListRepositoryTest {
 
         // A Guest sees nothing of an adult title.
         database.catalogueDao().upsert(media = listOf(card.copy(isAdult = true)))
-        assertEquals(none, repository.listContext(card.id).first())
+        assertEquals(none.copy(isHidden = true), repository.listContext(card.id).first())
     }
 
     private fun runListTest(test: suspend ListTest.() -> Unit): TestResult = runTest {
