@@ -87,8 +87,9 @@ jobs:
         with:
           path: ${{ env.DOWNLOADS }}
           key: ${{ steps.downloads.outputs.cache-primary-key }}
+      # Also when the job is cancelled or reaches its limit: that is when a crash report matters most.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         with:
           name: reports
           path: |
@@ -139,6 +140,13 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
       # Plants one violation of every rule in docs/RULES.md and expects each [AF-…] line (ADR-0035).
       - run: scripts/ci/selftest-rules.sh
+      # The crash reports of the copy's test JVMs (docs/CI.md).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: crash-reports-rules
+          path: build/reports/crashes/
+          if-no-files-found: ignore
       - run: scripts/ci/report-downloads.sh
         if: ${{ !cancelled() }}
 
@@ -166,6 +174,13 @@ jobs:
       # Generates a throwaway Feature and a second screen in a copy of the repository, then runs ciCheck there, so
       # the templates can't rot (ADR-0024).
       - run: scripts/ci/check-scaffolder.sh --continue
+      # The crash reports of the copy's test JVMs (docs/CI.md).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: crash-reports-scaffolder
+          path: build/reports/crashes/
+          if-no-files-found: ignore
       - run: scripts/ci/report-downloads.sh
         if: ${{ !cancelled() }}
 
