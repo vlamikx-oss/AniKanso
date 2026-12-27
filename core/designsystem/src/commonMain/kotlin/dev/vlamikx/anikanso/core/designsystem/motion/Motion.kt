@@ -125,9 +125,13 @@ fun Counting(count: Int, modifier: Modifier = Modifier, content: @Composable (In
 /** For what unfolds more of itself in place, such as a card: it grows and shrinks instead of jumping. */
 fun Modifier.unfolding(motion: MotionScheme): Modifier = animateContentSize(motion.defaultSpatialSpec())
 
-/** For an item of a lazy list with keys: it fades in and out, and slides to its new place. */
-fun LazyItemScope.movingItem(motion: MotionScheme): Modifier = Modifier.animateItem(
-    fadeInSpec = motion.defaultEffectsSpec(),
+/**
+ * For an item of a lazy list with keys: it fades in and out, and slides to its new place. One that [fadesIn] shows what
+ * is behind the list for a moment. Where items share a ground of their own, let it not: the items after it uncover it as
+ * they slide away.
+ */
+fun LazyItemScope.movingItem(motion: MotionScheme, fadesIn: Boolean = true): Modifier = Modifier.animateItem(
+    fadeInSpec = if (fadesIn) motion.defaultEffectsSpec() else null,
     placementSpec = motion.defaultSpatialSpec(),
     fadeOutSpec = motion.fastEffectsSpec(),
 )

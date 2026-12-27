@@ -144,7 +144,7 @@ private fun BlockColumn(
     val motion = MaterialTheme.motionScheme
     LazyColumn(modifier.fillMaxSize(), listState, contentPadding) {
         items(rows, key = { it.key }, contentType = { it::class }) { row ->
-            CenteredPane(movingItem(motion)) {
+            CenteredPane(movingItem(motion, fadesIn = false)) {
                 BlockTheme(row.block.color) {
                     when (row) {
                         is BlockRow.Heading -> Heading(row.block, row.count)
