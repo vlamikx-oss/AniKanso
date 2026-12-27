@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -40,6 +41,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.DpSize
@@ -52,11 +54,13 @@ import dev.vlamikx.anikanso.core.designsystem.theme.seedColorScheme
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
+import dev.vlamikx.anikanso.feature.home.domain.sections
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -336,6 +340,26 @@ class AppNavigationTest {
 
         goBack()
         awaitScreen("discover-screen")
+    }
+
+    @Test
+    fun `a title on Home opens its details, and its edit sheet with a long press`() = runSampleUiTest { graph ->
+        runBlocking { graph.syncRunner.syncNow() }
+        val library = runBlocking { graph.homeRepository.library().first() }!!
+        val first = library.sections().values.first().first()
+        val title = first.media.title.shownIn(library.titleLanguage)
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        awaitText(title)
+
+        onNodeWithText(title).performClick()
+        awaitScreen("media-screen")
+        goBack()
+        awaitScreen("home-screen")
+
+        onNodeWithText(title).performTouchInput { longClick() }
+        awaitSheet(open = true)
+        onNodeWithTag("home-screen").assertExists()
     }
 
     @Test

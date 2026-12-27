@@ -88,6 +88,8 @@
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>
     <string name="edit_entry">Eintrag bearbeiten</string>
+    <string name="completed_title">%1$s abgeschlossen</string>
+    <string name="rate">Bewerten</string>
     <string name="undo">Rückgängig</string>
     <string-array name="months_short">
         <item>Jan.</item>

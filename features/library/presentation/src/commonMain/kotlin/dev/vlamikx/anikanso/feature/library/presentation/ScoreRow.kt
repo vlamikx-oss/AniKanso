@@ -67,7 +67,7 @@ internal fun ScoreRow(
             }
             Box(Modifier.weight(1f)) { ScoreControl(state.format, picks, name, onPick) }
             // Its place stays, so a slider keeps its length.
-            Swapping(picks.shown != null, contentKey = { it }, Modifier.size(ClearSize)) { scored ->
+            Swapping(picks.shown != null, Modifier.size(ClearSize), contentKey = { it.toString() }) { scored ->
                 if (scored) ClearButton(onClick = { picks.pick(0) { onPick(null) } })
             }
         }

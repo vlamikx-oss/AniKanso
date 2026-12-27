@@ -192,6 +192,11 @@ that ships the rule over a rule of our own.
 The flow runs on live AniList, because the bundled sample skips Apollo and its parsing. A failed flow runs once more
 (`SMOKE_ATTEMPTS`, default 2) to ride out a failing request; a missing keep rule fails both attempts.
 
+**When the emulator goes offline.** Before each attempt the script waits up to three minutes (`DEVICE_TIMEOUT_SECONDS`)
+until the device is online and booted. An attempt that lost the connection to the device is repeated and doesn't count,
+unless the app crashed too. After five of them (`DEVICE_LOSSES`), or when the device stays away, `[AF-RELEASE-05]` says
+that the emulator failed, not the app: choose "Re-run failed jobs". `adb.log` in the same folder has adb's own reason.
+
 **When AniList is down.** `ciSmoke` first asks AniList one tiny query (`scripts/ci/probe-anilist.sh`). While AniList
 isn't answering, it warns, runs no flow and passes, so an outage doesn't fail a pull request. A release can't skip it:
 `release.yml` runs the same job first, with `-Panikanso.liveChecks.skipOnOutage=false`, and nothing is built or

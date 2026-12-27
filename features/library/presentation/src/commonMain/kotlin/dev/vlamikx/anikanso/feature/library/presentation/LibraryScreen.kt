@@ -3,36 +3,27 @@
 
 package dev.vlamikx.anikanso.feature.library.presentation
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fitInside
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.WindowInsetsRulers
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
@@ -41,7 +32,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.LapsedBanner
 import dev.vlamikx.anikanso.core.designsystem.component.LoginPage
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
-import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
+import dev.vlamikx.anikanso.core.designsystem.component.StatePage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
@@ -50,14 +41,11 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.edit_entry
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
-import dev.vlamikx.anikanso.core.ui.LoadingMessage
-import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.WaitingChanges
 import dev.vlamikx.anikanso.core.ui.media.CompactItem
-import dev.vlamikx.anikanso.core.ui.media.CompactItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
+import dev.vlamikx.anikanso.core.ui.media.LoadingLibraryItems
 import dev.vlamikx.anikanso.core.ui.media.StandardItem
-import dev.vlamikx.anikanso.core.ui.media.StandardItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
@@ -210,9 +198,9 @@ private fun Content(
     contentPadding: PaddingValues,
 ) {
     when (val content = state.content) {
-        LibraryContent.Loading -> LoadingRows(state.layout, contentPadding)
+        LibraryContent.Loading -> LoadingLibraryItems(state.layout, contentPadding)
 
-        is LibraryContent.Failed -> Message(
+        is LibraryContent.Failed -> StatePage(
             icon = AppIcons.Error,
             title = stringResource(Res.string.load_failed),
             contentPadding = contentPadding,
@@ -220,7 +208,7 @@ private fun Content(
                 .takeIf { content.canRetry },
         )
 
-        LibraryContent.Empty -> Message(
+        LibraryContent.Empty -> StatePage(
             icon = AppIcons.Library,
             title = stringResource(
                 if (state.type == MediaType.MANGA) Res.string.empty_manga else Res.string.empty_anime,
@@ -232,14 +220,14 @@ private fun Content(
         )
 
         is LibraryContent.Loaded -> if (content.items.isEmpty()) {
-            Message(content.selected.icon, stringResource(Res.string.empty_tab), contentPadding)
+            StatePage(content.selected.icon, stringResource(Res.string.empty_tab), contentPadding)
         } else {
             // Each tab starts at its top, and so does each sort.
             key(state.type, content.selected, state.sort) { Rows(content.items, state, onEvent, contentPadding) }
         }
 
         is LibraryContent.Found -> if (content.items.isEmpty()) {
-            Message(
+            StatePage(
                 icon = AppIcons.Search,
                 title = content.search.nothingFound(state.type),
                 contentPadding = contentPadding,
@@ -321,41 +309,3 @@ private fun Rows(
         }
     }
 }
-
-/** Placeholders, or the time left while AniList asks the app to wait. */
-@Composable
-private fun LoadingRows(layout: ListLayout, contentPadding: PaddingValues) {
-    val wait by LocalAniListCountdown.current.collectAsState(initial = null)
-    if (wait != null) {
-        LoadingMessage(Modifier.padding(contentPadding))
-    } else {
-        AdaptiveGrid(
-            // A screen reader hears that something is loading, once.
-            modifier = Modifier
-                .fillMaxSize()
-                .clearAndSetSemantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-            contentPadding = contentPadding + PaddingValues(AniKansoTheme.spacing.medium),
-        ) {
-            items(PLACEHOLDERS) {
-                when (layout) {
-                    ListLayout.Standard -> StandardItemPlaceholder()
-                    ListLayout.Compact -> CompactItemPlaceholder()
-                }
-            }
-        }
-    }
-}
-
-/** A message in place of the rows. It scrolls as they do, so that pulling it down starts a Sync too. */
-@Composable
-private fun Message(icon: AppIcons, title: String, contentPadding: PaddingValues, action: LabeledAction? = null) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val windowHeight = maxHeight
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            StateMessage(icon, title, Modifier.heightIn(min = windowHeight).padding(contentPadding), action = action)
-        }
-    }
-}
-
-/** More than fit in any window. */
-private const val PLACEHOLDERS = 30
