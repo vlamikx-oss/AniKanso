@@ -8,7 +8,7 @@ import dev.vlamikx.anikanso.core.testing.screenshot.WithTestCover
 import dev.vlamikx.anikanso.core.testing.screenshot.captureFormFactors
 import kotlin.test.Test
 
-/** The rows of the Library and Continue, and the score they show, in every window of the form-factor matrix. */
+/** The rows of the Library and Home, and the score they show, in every window of the form-factor matrix. */
 class LibraryItemScreenshotTest : ScreenshotTest() {
 
     @Test
@@ -19,6 +19,11 @@ class LibraryItemScreenshotTest : ScreenshotTest() {
     @Test
     fun compactItem() = captureFormFactors("CompactItem", inspectionMode = true) {
         WithTestCover { CompactItemPreview() }
+    }
+
+    @Test
+    fun blockItem() = captureFormFactors("BlockItem", inspectionMode = true) {
+        WithTestCover { BlockItemPreview() }
     }
 
     @Test
