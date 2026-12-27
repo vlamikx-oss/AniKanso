@@ -100,7 +100,7 @@ private fun ViewerProfile(state: ProfileState.Viewer, onEvent: (ProfileEvent) ->
 private fun StatsCards(state: ProfileState.Viewer, onEvent: (ProfileEvent) -> Unit) {
     // The Viewer's row comes before their Stats, which need it.
     val shown = if (state.viewer == null && state.stats is StatsContent.Loaded) StatsContent.Missing else state.stats
-    Swapping(shown, contentKey = { it::class }) { stats ->
+    Swapping(shown) { stats ->
         when (stats) {
             StatsContent.Loading -> LoadingStatsCards()
 
