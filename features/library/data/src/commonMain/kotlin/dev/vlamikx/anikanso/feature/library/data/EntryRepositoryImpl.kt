@@ -32,7 +32,7 @@ internal class EntryRepositoryImpl(
     /** It reads an adult title even while those are off, to say that it is hidden rather than missing. */
     override fun title(mediaId: Int): Flow<EditableTitle?> = combine(
         database.catalogueDao().media(mediaId, showAdult = true),
-        database.libraryDao().entriesOf(listOf(mediaId), showAdult = true),
+        database.libraryDao().entriesWithStatusOrOf(emptySet(), setOf(mediaId), showAdult = true),
         database.viewerDao().optionValues(),
     ) { media, entries, options ->
         media?.let {

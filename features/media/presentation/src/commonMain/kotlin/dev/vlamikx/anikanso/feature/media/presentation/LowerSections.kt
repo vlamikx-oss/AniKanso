@@ -86,8 +86,8 @@ internal fun LowerSections(
     ) {
         val wait by LocalAniListCountdown.current.collectAsState(initial = null)
         val isWaiting = content.isLoading && wait != null
-        Appearing(visible = content.failure != null) {
-            content.failure?.let { LoadFailureMessage(it, onRetry = { onEvent(MediaEvent.LowerSectionsRetry) }) }
+        Appearing(content.failure) { failure ->
+            LoadFailureMessage(failure, onRetry = { onEvent(MediaEvent.LowerSectionsRetry) })
         }
         // The time left, while AniList asks the app to wait.
         Appearing(visible = isWaiting) { LoadingMessage() }
@@ -156,12 +156,19 @@ private fun <T : Any> ColumnScope.RowCard(
 ) {
     Appearing(visible = items?.isNotEmpty() ?: showsPlaceholders) {
         SectionCard(title = stringResource(title), modifier = modifier) {
-            Swapping(items, contentKey = { if (it == null) "placeholders" else "items" }) { shown ->
-                if (shown == null) PlaceholderRow(placeholder) else SidewaysRow { items(shown) { item(it) } }
+            Swapping(RowContent(items), contentKey = { if (it.items == null) "placeholders" else "items" }) { shown ->
+                if (shown.items == null) {
+                    PlaceholderRow(placeholder)
+                } else {
+                    SidewaysRow { items(shown.items) { item(it) } }
+                }
             }
         }
     }
 }
+
+/** The [items] of a row, or null while they are still to come. */
+private data class RowContent<T>(val items: List<T>?)
 
 @Composable
 private fun PlaceholderRow(placeholder: @Composable () -> Unit) {

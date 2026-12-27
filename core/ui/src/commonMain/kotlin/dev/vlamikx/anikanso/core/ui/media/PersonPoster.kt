@@ -121,8 +121,8 @@ private fun PersonPosterLayout(
         }
         if (voiceActor != null) {
             Box(Modifier.heightIn(min = VoiceActorSize), contentAlignment = Alignment.CenterStart) {
-                // As tall as a name, which at a large font is taller than the face.
-                VoiceActorName(text = "", Modifier.clearAndSetSemantics {})
+                // As tall as the longest name, so that the faces of a row are level.
+                VoiceActorName(text = "", Modifier.clearAndSetSemantics {}, minLines = TEXT_LINES)
                 voiceActor()
             }
         }
@@ -164,12 +164,13 @@ private fun VoiceActor(person: PersonCard, nameLanguage: StaffNameLanguage?) {
 }
 
 @Composable
-private fun VoiceActorName(text: String, modifier: Modifier = Modifier) {
+private fun VoiceActorName(text: String, modifier: Modifier = Modifier, minLines: Int = 1) {
     Text(
         text = text,
         modifier = modifier,
         overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
+        maxLines = TEXT_LINES,
+        minLines = minLines,
         style = MaterialTheme.typography.labelMedium,
     )
 }

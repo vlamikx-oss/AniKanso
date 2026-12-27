@@ -14,6 +14,9 @@ class StateAndLoginScreenshotTest : ScreenshotTest() {
     fun stateMessage() = captureFormFactors("StateMessage") { StateMessagePreview() }
 
     @Test
+    fun statePage() = captureFormFactors("StatePage") { StatePagePreview() }
+
+    @Test
     fun loadMoreFailure() = captureFormFactors("LoadMoreFailure") { LoadMoreFailurePreview() }
 
     @Test

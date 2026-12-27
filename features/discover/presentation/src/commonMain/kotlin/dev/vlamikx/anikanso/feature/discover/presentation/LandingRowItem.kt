@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.resources.generated.resources.see_all
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
@@ -68,19 +69,26 @@ internal class LandingRowActions(
  * status of each title in their [library].
  */
 @Composable
-internal fun LandingRowItem(shown: ShownRow, library: ViewerLibrary?, actions: LandingRowActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
+internal fun LandingRowItem(
+    shown: ShownRow,
+    library: ViewerLibrary?,
+    actions: LandingRowActions,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
         Header(stringResource(shown.row.title), actions.onSeeAll)
-        when (val content = shown.content) {
-            RowContent.Loading -> LoadingPosters()
+        Swapping(shown.content) { content ->
+            when (content) {
+                RowContent.Loading -> LoadingPosters()
 
-            is RowContent.Failed -> LoadFailureMessage(
-                content.failure,
-                actions.onRetry,
-                Modifier.heightIn(min = MessageHeight),
-            )
+                is RowContent.Failed -> LoadFailureMessage(
+                    content.failure,
+                    actions.onRetry,
+                    Modifier.heightIn(min = MessageHeight),
+                )
 
-            is RowContent.Loaded -> Posters(content, library, actions)
+                is RowContent.Loaded -> Posters(content, library, actions)
+            }
         }
     }
 }

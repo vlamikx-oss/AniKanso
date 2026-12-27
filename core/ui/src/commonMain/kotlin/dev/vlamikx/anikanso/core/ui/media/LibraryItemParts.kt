@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-// What a Standard and a Compact item are made of.
+// What a Standard, a Compact and a Block item are made of.
 
 /** The cover of [media], blurred by the rules of [CoverImage]. The title beside it names it, so it stays silent. */
 @Composable
