@@ -12,7 +12,9 @@ import androidx.paging.PagingSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.transformLatest
 
 /** The whole list, a page at a time, read from [source]. [onRefreshed] is as for [CatalogueList.mediator]. */
@@ -23,6 +25,16 @@ fun <T : Any> CatalogueList.pages(
     source: () -> PagingSource<Int, T>,
 ): Flow<PagingData<T>> = Pager(CataloguePaging, remoteMediator = mediator(onRefreshed), pagingSourceFactory = source)
     .flow
+
+/**
+ * The [pages] of a list that [starts stored][CatalogueList.startsStored], once it does, and anew each time its first page
+ * is stored again. That went past Paging, which would go on believing that the old list's end is the new one's.
+ */
+@OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+fun <T : Any> CatalogueList.pagesOnceStored(source: () -> PagingSource<Int, T>): Flow<PagingData<T>> =
+    storedAt.flatMapLatest { at ->
+        if (at == null) flowOf(PagingData.empty(StillLoading)) else pages(onRefreshed = {}, source)
+    }
 
 /**
  * The [pages] of the list with or without adult media, whichever [showAdult] says. A screen keeps the items it has until

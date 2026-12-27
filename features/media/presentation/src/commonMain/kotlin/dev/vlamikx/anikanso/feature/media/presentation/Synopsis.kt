@@ -48,6 +48,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.description.DescriptionText
 import dev.vlamikx.anikanso.core.ui.description.hasDescriptionText
+import dev.vlamikx.anikanso.core.ui.TonalChip
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res

@@ -150,6 +150,7 @@ class MediaListViewModelTest {
         val viewModel = shown(MediaListKind.RECOMMENDATIONS)
         val sideEffects = mapOf(
             MediaListEvent.TitleClicked(8) to MediaListSideEffect.OpenMedia(8),
+            MediaListEvent.CharacterClicked(3) to MediaListSideEffect.OpenCharacter(3),
             MediaListEvent.EditEntryClicked(8) to MediaListSideEffect.OpenEditEntry(8),
             MediaListEvent.VoiceActorsClicked to MediaListSideEffect.OpenSettings,
             MediaListEvent.BackClicked to MediaListSideEffect.GoBack,

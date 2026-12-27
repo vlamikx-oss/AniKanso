@@ -240,6 +240,7 @@ class MediaViewModelTest {
             MediaEvent.SeasonClicked to MediaSideEffect.OpenSeason(Season(MediaSeason.WINTER, 2026)),
             MediaEvent.LinkClicked("https://example.com/") to MediaSideEffect.OpenPage("https://example.com/"),
             MediaEvent.TitleClicked(8) to MediaSideEffect.OpenMedia(8),
+            MediaEvent.CharacterClicked(3) to MediaSideEffect.OpenCharacter(3),
             MediaEvent.EditEntryClicked(8) to MediaSideEffect.OpenEditEntry(8),
             MediaEvent.SeeAllClicked(MediaListKind.STAFF) to
                 MediaSideEffect.OpenList(testMedia.id, MediaListKind.STAFF),

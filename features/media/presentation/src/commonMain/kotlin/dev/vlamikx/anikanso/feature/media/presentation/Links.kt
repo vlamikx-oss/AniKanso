@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.ui.TonalChip
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.link_with_language

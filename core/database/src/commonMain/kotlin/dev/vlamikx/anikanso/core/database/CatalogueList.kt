@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.PersonCard
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -71,6 +72,9 @@ sealed interface CatalogueItem {
  * [label] is a [pagedListLabel]. A list fetched longer than [ttl] ago is fetched again when it's opened. [fetch] asks
  * for one page of [pageSize], counted from 1, and fails with an `AppError`. The list ends where AniList's does, or after
  * [maxItems].
+ *
+ * One that [starts stored][startsStored] has its first page from another request, a [SnapshotWithLists]. It fetches only
+ * the pages after that, and [pagesOnceStored] shows it.
  */
 class CatalogueList(
     private val label: String,
@@ -79,6 +83,7 @@ class CatalogueList(
     private val clock: Clock,
     private val maxItems: Int = ANILIST_LIST_CAP,
     private val pageSize: Int = CATALOGUE_PAGE_SIZE,
+    private val startsStored: Boolean = false,
     private val fetch: suspend (page: Int) -> Result<CataloguePage>,
 ) {
     init {
@@ -89,6 +94,9 @@ class CatalogueList(
 
     private val lists = database.pagedListDao()
     private val keys = database.remoteKeyDao()
+
+    /** What starts stored is kept fresh by what stored it. */
+    private val freshFor = if (startsStored) Duration.INFINITE else ttl
 
     /**
      * The first [count] media of the list, for a row, kept fresh as [cached] does: they show from Room at once, and page
@@ -125,7 +133,7 @@ class CatalogueList(
                     keys.stampUsed(label, clock.now())
                     val key = keys.remoteKey(label)
                     // One that only shows something further on has to load, and only a refresh does without items.
-                    key != null && isFresh(key.fetchedAt, ttl, clock.now()) && !hidesAllAndGoesOn()
+                    key != null && isFresh(key.fetchedAt, freshFor, clock.now()) && !hidesAllAndGoesOn()
                 }.getOrDefault(false)
                 return if (fresh) InitializeAction.SKIP_INITIAL_REFRESH else InitializeAction.LAUNCH_INITIAL_REFRESH
             }
@@ -134,7 +142,7 @@ class CatalogueList(
             // also has to be quick: Paging forgets what the list with its first items asks for meanwhile.
             override suspend fun load(loadType: LoadType, state: PagingState<Int, T>): MediatorResult {
                 val result = when (loadType) {
-                    LoadType.REFRESH -> refreshAndReport(onRefreshed)
+                    LoadType.REFRESH -> startAndReport(onRefreshed)
                         .fold(onSuccess = { skipHiddenPages() }, onFailure = { Result.failure(it) })
 
                     LoadType.APPEND -> if (state.isEmpty()) databaseAccess { endedEmpty() } else append()
@@ -146,8 +154,14 @@ class CatalogueList(
             }
         }
 
+    /** When the first page that is stored was fetched, or null while there is none. */
+    internal val storedAt: Flow<Instant?>
+        get() = keys.remoteKeys(listOf(label)).map { it.firstOrNull()?.fetchedAt }.distinctUntilChanged()
+
     /** The [refresh] of a mediator, which says when it is over and how it ended. */
-    private suspend fun refreshAndReport(onRefreshed: (failure: Throwable?) -> Unit): Result<Boolean> {
+    private suspend fun startAndReport(onRefreshed: (failure: Throwable?) -> Unit): Result<Boolean> {
+        // There is nothing to fetch but the pages that hidden ones hold back.
+        if (startsStored) return Result.success(false)
         var failure: Throwable? = null
         try {
             return refresh().onFailure { failure = it }

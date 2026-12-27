@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The two tabs of a character's page. -->
+    <string name="tab_info">Info</string>
+    <string name="tab_media">Media</string>
+    <!-- How many people have the character among their favourites, such as "23k favourites". -->
+    <plurals name="favourite_count">
+        <item quantity="one">%1$s favourite</item>
+        <item quantity="other">%1$s favourites</item>
+    </plurals>
+    <!-- What a screen reader calls the "Spoiler" that hides some of the character's other names. A tap shows them. -->
+    <string name="spoiler_names">Other names, a spoiler</string>
+    <!-- What a tap on the portrait does, for a screen reader, and what the picture is called once it is open. -->
+    <string name="view_portrait">View portrait</string>
+    <string name="portrait_of">Portrait of %1$s</string>
+    <!-- The names of the rows. -->
+    <string name="info_birthday">Birthday</string>
+    <string name="info_age">Age</string>
+    <string name="info_gender">Gender</string>
+    <string name="info_blood_type">Blood type</string>
+    <!-- In place of the rows and the description when AniList has none. -->
+    <string name="info_empty">AniList says nothing more about this character</string>
+    <!-- In place of the titles when AniList has none, or none that can be shown. -->
+    <string name="media_empty">No titles to show</string>
+</resources>

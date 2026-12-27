@@ -82,24 +82,26 @@ internal fun Results(
                 }
             }
 
-            is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding) { media ->
-                MediaResult(media, look, state.library, onEvent)
+            is PagedContent.Items -> ResultGrid(results, content.end, gridPadding) { result ->
+                when (result) {
+                    is SearchResult.Media -> MediaResult(result.media, look, state.library, onEvent)
+                    is SearchResult.Person -> PersonResult(result.person, look, onEvent)
+                }
             }
         }
     }
 }
 
 /**
- * What a search found: titles as cards, which [media] draws, characters and staff as portraits, or studios as lines of
+ * What a search found, as [item] draws it: titles as cards, characters and staff as portraits, or studios as lines of
  * text.
  */
 @Composable
 private fun ResultGrid(
     results: LazyPagingItems<SearchResult>,
-    look: SearchLook,
     end: ListEnd,
     contentPadding: PaddingValues,
-    media: @Composable (MediaCard) -> Unit,
+    item: @Composable (SearchResult) -> Unit,
 ) {
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
@@ -108,11 +110,7 @@ private fun ResultGrid(
         contentPadding = contentPadding,
     ) {
         items(results.itemCount, key = results.itemKey { it.position }) { index ->
-            when (val result = results[index]) {
-                is SearchResult.Media -> media(result.media)
-                is SearchResult.Person -> PersonResult(result.person, look)
-                null -> Unit
-            }
+            results[index]?.let { item(it) }
         }
         listEnd(end, onRetry = results::retry)
     }
@@ -146,10 +144,14 @@ private fun MediaResult(media: MediaCard, look: SearchLook, library: ViewerLibra
 }
 
 @Composable
-private fun PersonResult(person: PersonCard, look: SearchLook) {
+private fun PersonResult(person: PersonCard, look: SearchLook, onEvent: (SearchEvent) -> Unit) {
     val modifier = Modifier.testTag(TestTags.SEARCH_RESULT)
     when (person.kind) {
-        PersonKind.CHARACTER, PersonKind.STAFF -> PersonTile(person, look.nameLanguage, modifier)
+        PersonKind.CHARACTER ->
+            PersonTile(person, look.nameLanguage, modifier) { onEvent(SearchEvent.CharacterClicked(person.id)) }
+
+        PersonKind.STAFF -> PersonTile(person, look.nameLanguage, modifier)
+
         PersonKind.STUDIO -> StudioRow(person, modifier)
     }
 }

@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -42,11 +41,13 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.core.resources.generated.resources.edit_entry
 import dev.vlamikx.anikanso.core.resources.generated.resources.see_all
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.withoutMargins
+import dev.vlamikx.anikanso.core.ui.media.editEntry
+import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.media.MediaPoster
 import dev.vlamikx.anikanso.core.ui.media.MediaPosterPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.PersonPoster
@@ -112,6 +113,8 @@ private class LowerCards(
 
     fun open(mediaId: Int) = onEvent(MediaEvent.TitleClicked(mediaId))
 
+    fun openCharacter(characterId: Int) = onEvent(MediaEvent.CharacterClicked(characterId))
+
     fun edit(mediaId: Int) = onEvent(MediaEvent.EditEntryClicked(mediaId))
 }
 
@@ -133,6 +136,7 @@ private fun ColumnScope.CharactersCard(sections: MediaSections?, type: MediaType
             modifier = Modifier.testTag(TestTags.CHARACTER),
             voiceActor = item.voiceActor,
             hasVoiceActors = characters?.items.orEmpty().any { it.voiceActor != null },
+            onClick = { cards.openCharacter(item.character.id) },
         )
     }
 }
@@ -178,11 +182,6 @@ private fun TitlePoster(media: MediaCard, titleLanguage: TitleLanguage?, relatio
         longPress = edit,
     ) { cards.open(media.id) }
 }
-
-/** Opens the sheet of a title's entry, which only a Viewer has. */
-@Composable
-internal fun editEntry(canEdit: Boolean, onEdit: () -> Unit): ContextMenuItem? =
-    if (canEdit) ContextMenuItem(stringResource(SharedRes.string.edit_entry), onEdit) else null
 
 /**
  * The [start] of the list [kind] in a row on a card, or its placeholders while it is null. With nothing in it there is no
@@ -240,7 +239,7 @@ private fun PlaceholderRow(placeholder: @Composable () -> Unit) {
 private fun SidewaysRow(modifier: Modifier = Modifier, canScroll: Boolean = true, content: LazyListScope.() -> Unit) {
     val margin = AniKansoTheme.spacing.medium
     LazyRow(
-        modifier = Modifier.toCardEdges(margin).then(modifier),
+        modifier = Modifier.withoutMargins(margin).then(modifier),
         contentPadding = PaddingValues(horizontal = margin),
         horizontalArrangement = Arrangement.spacedBy(PosterGap),
         userScrollEnabled = canScroll,

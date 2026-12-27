@@ -7,13 +7,10 @@ import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.resources.generated.resources.score_decimal
 import dev.vlamikx.anikanso.core.ui.media.joinedByDots
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.media.lengthInWords
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.count_millions
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.count_thousands
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.duration_hours
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.duration_hours_minutes
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.duration_minutes
@@ -26,7 +23,6 @@ import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.statu
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.status_publishing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * What this is, such as "TV · 12 episodes · Airing", without what AniList doesn't know. For a single episode, such as a
@@ -66,27 +62,4 @@ internal fun MediaStatus.words(type: MediaType): StringResource = when (this) {
     MediaStatus.HIATUS -> Res.string.status_on_hiatus
 }
 
-/** [count] in two or three digits, rounded down: "950", "3.6k", "125k" or "1.2M". */
-@Composable
-internal fun compactCount(count: Int): String = when {
-    count < THOUSAND -> count.toString()
-    count < MILLION -> stringResource(Res.string.count_thousands, shortened(count, THOUSAND))
-    else -> stringResource(Res.string.count_millions, shortened(count, MILLION))
-}
-
-/** How many times [unit] is in [count], with one decimal below ten unless that is a zero. */
-@Composable
-private fun shortened(count: Int, unit: Int): String {
-    val whole = count / unit
-    val tenths = count % unit / (unit / TENTHS)
-    return if (whole >= TENTHS || tenths == 0) {
-        whole.toString()
-    } else {
-        stringResource(SharedRes.string.score_decimal, whole, tenths)
-    }
-}
-
 private const val MINUTES_PER_HOUR = 60
-private const val THOUSAND = 1_000
-private const val MILLION = 1_000_000
-private const val TENTHS = 10

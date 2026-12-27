@@ -6,7 +6,6 @@ package dev.vlamikx.anikanso.core.ui.media
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,7 +71,7 @@ fun PersonPoster(
                 role?.let { PersonPosterRole(it) }
             },
             voiceActor = if (hasVoiceActors) {
-                { voiceActor?.let { VoiceActor(it, nameLanguage) } }
+                { voiceActor?.let { VoiceActorRow(it, nameLanguage) } }
             } else {
                 null
             },
@@ -152,30 +150,7 @@ private fun PersonPosterRole(text: String, minLines: Int = 1) {
     )
 }
 
-@Composable
-private fun VoiceActor(person: PersonCard, nameLanguage: StaffNameLanguage?) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CoverImage(person.portrait(), contentDescription = null, Modifier.size(VoiceActorSize), CircleShape)
-        VoiceActorName(person.nameIn(nameLanguage))
-    }
-}
-
-@Composable
-private fun VoiceActorName(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
-        style = MaterialTheme.typography.labelMedium,
-    )
-}
-
 private val PersonPosterWidth = 104.dp
-private val VoiceActorSize = 24.dp
 private const val PORTRAIT_RATIO = 3f / 4f
 private const val TEXT_LINES = 2
 

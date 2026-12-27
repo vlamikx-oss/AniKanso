@@ -90,6 +90,6 @@ class CatalogueSnapshot<T : Any>(
     }
 }
 
-private val SnapshotJson = Json { ignoreUnknownKeys = true }
+internal val SnapshotJson = Json { ignoreUnknownKeys = true }
 
 private val log = Logger.withTag("CatalogueSnapshot")

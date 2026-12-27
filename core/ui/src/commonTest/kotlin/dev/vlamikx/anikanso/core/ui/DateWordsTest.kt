@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.PersonDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 
@@ -27,6 +28,20 @@ class DateWordsTest {
             PartialDate(2026, month = 13) to "2026",
         )
         for ((date, words) in dates) assertSays(words) { date.inWords() }
+    }
+
+    @Test
+    fun aBirthdaySaysWhatIsKnownOfIt() {
+        val dates = mapOf(
+            PersonDate(2044, 6, 26) to "Jun 26, 2044",
+            PersonDate(2044) to "2044",
+            PersonDate(month = 6, day = 26) to "Jun 26",
+            PersonDate(month = 6) to "Jun",
+            // A day of no month says nothing.
+            PersonDate(day = 26) to "unknown",
+            PersonDate(month = 13, day = 26) to "unknown",
+        )
+        for ((date, words) in dates) assertSays(words) { date.inWords() ?: "unknown" }
     }
 
     @Test

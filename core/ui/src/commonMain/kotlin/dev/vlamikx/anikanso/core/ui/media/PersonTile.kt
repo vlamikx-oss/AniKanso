@@ -123,7 +123,7 @@ private fun PersonTileName(text: String, modifier: Modifier = Modifier) {
 }
 
 /** The portrait of this person, as [CoverImage] draws it. */
-internal fun PersonCard.portrait(): StoredImage = StoredImage.portrait(image?.medium, image?.large)
+fun PersonCard.portrait(): StoredImage = StoredImage.portrait(image?.medium, image?.large)
 
 internal val PortraitShape
     @Composable @ReadOnlyComposable
