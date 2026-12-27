@@ -4,7 +4,11 @@
 package dev.vlamikx.anikanso.feature.credits.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
@@ -34,10 +38,12 @@ internal fun CharacterRoute(
     onBack: () -> Unit,
     onOpen: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CharacterViewModel =
-        assistedMetroViewModel<CharacterViewModel, CharacterViewModel.Factory> { create(characterId) },
 ) {
+    // Kept with the place on the page, for when Android ends the app in the background and starts it again.
+    var tab by rememberSaveable { mutableStateOf(CharacterTab.Info) }
+    val viewModel = assistedMetroViewModel<CharacterViewModel, CharacterViewModel.Factory> { create(characterId, tab) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    SideEffect { tab = state.tab }
     val media = viewModel.media.collectAsLazyPagingItems()
     val uriHandler = LocalUriHandler.current
     val clipboard = LocalClipboard.current

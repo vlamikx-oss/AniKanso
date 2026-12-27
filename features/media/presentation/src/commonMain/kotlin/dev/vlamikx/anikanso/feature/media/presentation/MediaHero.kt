@@ -41,6 +41,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.ui.PageTitle
 import dev.vlamikx.anikanso.core.ui.media.cover
+import dev.vlamikx.anikanso.core.ui.onBottom
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.banner_of
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.cover_of

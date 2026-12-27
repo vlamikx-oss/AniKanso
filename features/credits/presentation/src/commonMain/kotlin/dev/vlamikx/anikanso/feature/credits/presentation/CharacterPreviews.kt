@@ -131,8 +131,8 @@ private val PreviewPage = CharacterState(
         bloodType = "B",
         description = "<p>Mia looks after the lamp at the end of the pier, as her grandmother did, and reads the " +
             "letters that nobody comes for.</p>\n<p>One night the lamp goes out. To light it again, she has to find " +
-            "whoever wrote the first of the letters, <span class='markdown_spoiler'><span>who was her all along</span>" +
-            "</span>, before the last ferry leaves.</p>",
+            "whoever wrote the first of the letters, " +
+            "<span class='markdown_spoiler'><span>who was her all along</span></span>, before the last ferry leaves.</p>",
     ),
 )
 

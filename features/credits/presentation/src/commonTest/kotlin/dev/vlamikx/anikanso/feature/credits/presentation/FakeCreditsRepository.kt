@@ -21,11 +21,8 @@ internal class FakeCreditsRepository : CreditsRepository {
     /** One for each time the page was collected: with voice actors of which language, and whether that was a refresh. */
     val loads = mutableListOf<Pair<VoiceActorLanguage, Boolean>>()
 
-    override fun character(
-        characterId: Int,
-        voiceActors: VoiceActorLanguage,
-        refresh: Boolean,
-    ): Flow<CharacterPage> = page.onStart { loads += voiceActors to refresh }
+    override fun character(characterId: Int, voiceActors: VoiceActorLanguage, refresh: Boolean): Flow<CharacterPage> =
+        page.onStart { loads += voiceActors to refresh }
 
     var titles: Flow<PagingData<CharacterMedia>> = flowOf(PagingData.empty())
 

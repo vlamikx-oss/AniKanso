@@ -41,7 +41,10 @@ class SnapshotWithListsTest {
 
         assertEquals(SnapshotState("facts", Cached.Content(Unit, refreshing = false)), open())
         assertEquals(1, fetches)
-        assertEquals(RemoteKeyEntity(LABEL, nextPage = 2, TestStart, TestStart), database.remoteKeyDao().remoteKey(LABEL))
+        assertEquals(
+            RemoteKeyEntity(LABEL, nextPage = 2, TestStart, TestStart),
+            database.remoteKeyDao().remoteKey(LABEL),
+        )
         assertEquals(person, database.catalogueDao().person(person.kind, person.id).first()?.toCard())
     }
 
@@ -76,7 +79,9 @@ class SnapshotWithListsTest {
         open()
         val offline = AppError.Network()
 
-        val after = page().state(listOf(LABEL), force = true) { Result.failure(offline) }.first { !it.whole.isRunning() }
+        val after = page().state(listOf(LABEL), force = true) {
+            Result.failure(offline)
+        }.first { !it.whole.isRunning() }
 
         assertEquals(SnapshotState("facts", Cached.Content(Unit, refreshing = false, offline)), after)
     }

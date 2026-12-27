@@ -9,12 +9,12 @@ import androidx.paging.cachedIn
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.failureOrNull
+import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.core.ui.paging.nothingYet
 import dev.vlamikx.anikanso.feature.auth.api.Session
-import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.feature.credits.domain.CharacterMedia
 import dev.vlamikx.anikanso.feature.credits.domain.CharacterPage
 import dev.vlamikx.anikanso.feature.credits.domain.CreditsRepository
@@ -43,14 +43,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
-/** The page of the character [characterId]. One of these is one visit. */
+/** The page of the character [characterId], which opens on [startTab]. One of these is one visit. */
 @AssistedInject
 internal class CharacterViewModel(
     @Assisted private val characterId: Int,
+    @Assisted startTab: CharacterTab,
     private val repository: CreditsRepository,
     settings: DeviceSettings,
     session: Session,
-) : ContractViewModel<CharacterState, CharacterEvent, CharacterSideEffect>(CharacterState()) {
+) : ContractViewModel<CharacterState, CharacterEvent, CharacterSideEffect>(CharacterState(tab = startTab)) {
 
     /**
      * Voice actors of another language are another page, which waits until this one is on screen again: the Settings cover
@@ -62,7 +63,7 @@ internal class CharacterViewModel(
             .distinctUntilChanged()
 
     /** Not read from the state: whoever collects that counts as the screen. */
-    private val mediaOpened = MutableStateFlow(false)
+    private val mediaOpened = MutableStateFlow(startTab == CharacterTab.Media)
 
     /**
      * The titles the character is in, from when their tab is first open. Paging asks for the second page as soon as the
@@ -185,7 +186,7 @@ internal class CharacterViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     fun interface Factory : ManualViewModelAssistedFactory {
-        fun create(characterId: Int): CharacterViewModel
+        fun create(characterId: Int, startTab: CharacterTab): CharacterViewModel
     }
 }
 

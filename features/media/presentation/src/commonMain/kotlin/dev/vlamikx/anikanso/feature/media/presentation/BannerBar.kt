@@ -31,8 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -46,6 +44,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.BarTitle
 import dev.vlamikx.anikanso.core.ui.ShareButton
+import dev.vlamikx.anikanso.core.ui.onBottom
 import kotlinx.coroutines.launch
 
 /**
@@ -61,10 +60,6 @@ internal class UnderBar(val scroll: ScrollState) {
     val isOnBanner by derivedStateOf { bannerBottom > barBottom }
     val showsTitle by derivedStateOf { titleBottom <= barBottom }
 }
-
-/** Reports where the lower edge of this is, on every layout and scroll. */
-internal fun Modifier.onBottom(report: (Float) -> Unit): Modifier =
-    onGloballyPositioned { report(it.positionInRoot().y + it.size.height) }
 
 /**
  * The way back and the button that shares the link, over a page that begins with a banner. Below the banner it is a bar like any other, with

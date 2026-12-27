@@ -1,6 +1,6 @@
 # 0054. Paging 3 with a RemoteMediator for paged lists
 
-Status: accepted (2026-11-21), amended 2026-12-22, 2026-12-23 and 2026-12-26 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
+Status: accepted (2026-11-21), amended 2026-12-22, 2026-12-23, 2026-12-26 and 2026-12-27 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
 
 ## Context
 Ticket 05 pages the characters list. The owner asked for a standard, idiomatic paging library instead of a cursor written by hand in the ViewModel. AndroidX Paging 3 is multiplatform: `paging-common`, `paging-compose` and `paging-testing` ship desktop and Android variants. Room 3 has `room3-paging`, which lets a DAO return a `PagingSource`. Store5 and a network-only `PagingSource` were the alternatives. Store5 brings a second caching model next to Room. A network-only source would page past the Room cache, so the list would no longer work offline (ADR-0007).

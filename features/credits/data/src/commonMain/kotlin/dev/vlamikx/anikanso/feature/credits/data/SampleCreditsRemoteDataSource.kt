@@ -68,8 +68,11 @@ internal class SampleCreditsRemoteDataSource(private val sample: SampleData) : C
     }
 
     private fun PersonCard.description(isLong: Boolean): String {
-        val start = "<p><strong>Occupation:</strong> Invented<br />\n<strong>Hobbies:</strong> Letters, long walks</p>" +
-            "\n<p>${nameIn(language = null)} has never been seen, and <em>everybody</em> has an opinion on them.</p>"
+        val start =
+            "<p><strong>Occupation:</strong> Invented<br />\n<strong>Hobbies:</strong> Letters, long walks</p>" +
+                "\n<p>${nameIn(
+                    language = null,
+                )} has never been seen, and <em>everybody</em> has an opinion on them.</p>"
         if (!isLong) return start
         return "$start\n<p>Some say that they lit the lamp at the end of the pier. In the last chapter, " +
             "<span class='markdown_spoiler'><span>they turn out to be the moon</span></span>, as " +

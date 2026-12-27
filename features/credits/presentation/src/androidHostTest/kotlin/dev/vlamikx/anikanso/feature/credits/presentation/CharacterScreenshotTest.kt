@@ -28,8 +28,7 @@ class CharacterScreenshotTest : ScreenshotTest() {
     fun media() = capture("CharacterScreen_Media") { CharacterMediaPreview() }
 
     @Test
-    fun mediaLoadMoreFailed() =
-        capture("CharacterScreen_MediaLoadMoreFailed") { CharacterMediaLoadMoreFailedPreview() }
+    fun mediaLoadMoreFailed() = capture("CharacterScreen_MediaLoadMoreFailed") { CharacterMediaLoadMoreFailedPreview() }
 
     @Test
     fun mediaLoading() = capture("CharacterScreen_MediaLoading") { CharacterMediaLoadingPreview() }

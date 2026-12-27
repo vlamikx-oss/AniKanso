@@ -24,8 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -60,6 +60,7 @@ import dev.vlamikx.anikanso.core.ui.media.editEntry
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.media.portrait
 import dev.vlamikx.anikanso.core.ui.media.posterColumnWidth
+import dev.vlamikx.anikanso.core.ui.onBottom
 import dev.vlamikx.anikanso.core.ui.paging.PagedContent
 import dev.vlamikx.anikanso.core.ui.paging.listEnd
 import dev.vlamikx.anikanso.core.ui.paging.toContent
@@ -95,7 +96,7 @@ internal fun CharacterScreen(
     }
     OpenedPortrait(state, onClose = { onEvent(CharacterEvent.PortraitClosed) })
     val grid = rememberLazyGridState()
-    val scroll = remember(grid) { PageScroll(grid) }
+    val scroll = rememberSaveable(saver = PageScroll.saver(grid)) { PageScroll(grid) }
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.CHARACTER_SCREEN),
         topBar = { CharacterBar(state, scroll, onEvent, canShare) },

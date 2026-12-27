@@ -96,7 +96,7 @@ private fun TonalCard(modifier: Modifier = Modifier, content: @Composable Column
     ) {
         Column(
             modifier = Modifier.unfolding(MaterialTheme.motionScheme).padding(AniKansoTheme.spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
             content = content,
         )
     }

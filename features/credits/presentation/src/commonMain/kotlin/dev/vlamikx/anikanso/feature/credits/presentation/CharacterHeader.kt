@@ -48,6 +48,7 @@ import dev.vlamikx.anikanso.core.ui.PageTitle
 import dev.vlamikx.anikanso.core.ui.TonalChip
 import dev.vlamikx.anikanso.core.ui.compactCount
 import dev.vlamikx.anikanso.core.ui.media.portrait
+import dev.vlamikx.anikanso.core.ui.onBottom
 import dev.vlamikx.anikanso.feature.credits.domain.CharacterInfo
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.favourite_count
@@ -94,7 +95,9 @@ private fun HeaderLayout(
     val namesGap = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall)
     val isStacked = LocalDensity.current.fontScale >= LARGE_TEXT
     Layout(contents = listOf(portrait, { Column(verticalArrangement = namesGap, content = names) }), modifier) {
-            (portraits, columns), constraints ->
+            (portraits, columns),
+            constraints,
+        ->
         val picture = portraits.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
         val start = if (isStacked) {
             IntOffset(0, picture.height + gap.roundToPx())

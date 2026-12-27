@@ -45,13 +45,13 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.see_all
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
-import dev.vlamikx.anikanso.core.ui.withoutMargins
-import dev.vlamikx.anikanso.core.ui.media.editEntry
-import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.media.MediaPoster
 import dev.vlamikx.anikanso.core.ui.media.MediaPosterPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.PersonPoster
 import dev.vlamikx.anikanso.core.ui.media.PersonPosterPlaceholder
+import dev.vlamikx.anikanso.core.ui.media.editEntry
+import dev.vlamikx.anikanso.core.ui.media.label
+import dev.vlamikx.anikanso.core.ui.withoutMargins
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.SectionStart

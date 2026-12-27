@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.credits.presentation
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
@@ -64,6 +65,9 @@ class CharacterScreenTest {
 
     /** What shows. A tab that is picked opens. */
     private var state by mutableStateOf(CharacterState(isRead = true, character = testCharacter, info = testInfo))
+
+    /** Not while another page covers it. */
+    private var isThere by mutableStateOf(true)
 
     /** The pages of titles, and those that fail when they are asked for. */
     private var pages = listOf(List(PAGE) { testTitle(it) })
@@ -213,6 +217,25 @@ class CharacterScreenTest {
     }
 
     @Test
+    fun thePlaceOfEachTabIsKeptWhileThePageIsAway() = runPagedUiTest {
+        state = state.copy(tab = CharacterTab.Media)
+        show()
+        onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Title 30", substring = true))
+        waitForIdle()
+        onNodeWithTag(TestTags.INFO_TAB).performClick()
+        waitForIdle()
+
+        isThere = false
+        waitForIdle()
+        isThere = true
+        waitForIdle()
+        onNodeWithTag(TestTags.MEDIA_TAB).performClick()
+        waitForIdle()
+
+        onNodeWithContentDescription("Title 30", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun aTabThatStaysAtTheTopDoesNotScrollThePageWhenItIsClicked() = runPagedUiTest {
         state = state.copy(tab = CharacterTab.Media)
         show()
@@ -267,16 +290,24 @@ class CharacterScreenTest {
     private fun ComposeUiTest.show(countdown: Duration? = null) {
         val items = Pager(PagingConfig(pageSize = PAGE)) { Titles() }.flow
         setContent {
+            val places = rememberSaveableStateHolder()
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 KeyboardShortcutRoot(actions = emptyMap()) {
                     CompositionLocalProvider(LocalAniListCountdown provides flowOf(countdown)) {
-                        CharacterScreen(
-                            media = items.collectAsLazyPagingItems(),
-                            state = state,
-                            onEvent = {
-                                if (it is CharacterEvent.TabPicked) state = state.copy(tab = it.tab) else events += it
-                            },
-                        )
+                        if (isThere) {
+                            places.SaveableStateProvider("page") {
+                                CharacterScreen(
+                                    media = items.collectAsLazyPagingItems(),
+                                    state = state,
+                                    onEvent = {
+                                        when (it) {
+                                            is CharacterEvent.TabPicked -> state = state.copy(tab = it.tab)
+                                            else -> events += it
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }

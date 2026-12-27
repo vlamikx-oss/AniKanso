@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res
+import dev.vlamikx.anikanso.core.resources.generated.resources.not_on_anilist
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
@@ -32,8 +34,6 @@ import dev.vlamikx.anikanso.feature.media.api.MediaRecommendationsKey
 import dev.vlamikx.anikanso.feature.media.api.MediaRelationsKey
 import dev.vlamikx.anikanso.feature.media.api.MediaStaffKey
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res
-import dev.vlamikx.anikanso.core.resources.generated.resources.not_on_anilist
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 

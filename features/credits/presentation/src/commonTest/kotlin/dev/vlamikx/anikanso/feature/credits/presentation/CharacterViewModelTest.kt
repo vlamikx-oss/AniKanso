@@ -140,6 +140,17 @@ class CharacterViewModelTest {
     }
 
     @Test
+    fun aPageThatComesBackOnItsTitlesLoadsThemAtOnce() = runViewModelTest {
+        val viewModel = shown(CharacterTab.Media)
+
+        showPaged(viewModel.media) { runUntilIdle() }
+
+        assertEquals(CharacterTab.Media, viewModel.state.value.tab)
+        assertEquals(listOf(JAPANESE), repository.listLoads)
+        endScreen()
+    }
+
+    @Test
     fun anotherLanguageIsFetchedOnceThePageIsBackOnScreen() = runViewModelTest {
         val viewModel = shown()
         viewModel.onEvent(CharacterEvent.TabPicked(CharacterTab.Media))
@@ -223,8 +234,8 @@ class CharacterViewModelTest {
         endScreen()
     }
 
-    private fun TestScope.shown(): CharacterViewModel =
-        CharacterViewModel(testCharacter.id, repository, settings, session).also {
+    private fun TestScope.shown(tab: CharacterTab = CharacterTab.Info): CharacterViewModel =
+        CharacterViewModel(testCharacter.id, tab, repository, settings, session).also {
             show(it)
             runCurrent()
         }
@@ -246,11 +257,8 @@ class CharacterViewModelTest {
         runCurrent()
     }
 
-    private fun page(
-        whole: Cached<Unit>,
-        character: PersonCard? = testCharacter,
-        info: CharacterInfo? = testInfo,
-    ) = CharacterPage(character, info, whole, StaffNameLanguage.ROMAJI, TitleLanguage.ENGLISH)
+    private fun page(whole: Cached<Unit>, character: PersonCard? = testCharacter, info: CharacterInfo? = testInfo) =
+        CharacterPage(character, info, whole, StaffNameLanguage.ROMAJI, TitleLanguage.ENGLISH)
 }
 
 private val JAPANESE = VoiceActorLanguage.JAPANESE
