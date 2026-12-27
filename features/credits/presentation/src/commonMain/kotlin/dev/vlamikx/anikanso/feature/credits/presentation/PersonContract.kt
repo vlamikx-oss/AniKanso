@@ -10,8 +10,11 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * What the page of a character, a staff member or a studio shows. A list may have stored the [person] alone, whose name
@@ -40,11 +43,15 @@ internal data class PersonState(
     val canEdit: Boolean = false,
 ) {
     /** The tabs there are. A studio has none: its page is the titles. */
-    val tabs: List<PersonTab>
+    val tabs: ImmutableList<PersonTab>
         get() = when (kind) {
-            PersonKind.CHARACTER -> listOf(PersonTab.Info, PersonTab.Media)
-            PersonKind.STAFF -> PersonTab.entries.filter { it != PersonTab.Characters || hasCharacters }
-            PersonKind.STUDIO -> emptyList()
+            PersonKind.CHARACTER -> persistentListOf(PersonTab.Info, PersonTab.Media)
+
+            PersonKind.STAFF -> PersonTab.entries.filter {
+                it != PersonTab.Characters || hasCharacters
+            }.toImmutableList()
+
+            PersonKind.STUDIO -> persistentListOf()
         }
 
     val tab: PersonTab

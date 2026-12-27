@@ -56,7 +56,7 @@ fun PersonPoster(
     val name = person.nameIn(nameLanguage)
     // On the poster itself: where the window cuts it off, its texts may be outside, and it would have no name.
     val spoken = listOfNotNull(name, role).joinToString()
-    Column(modifier.posterWidth(fillsWidth)) {
+    Column(modifier.posterWidth(fillsWidth, PersonPosterWidth)) {
         OpenableArea(onClick, Modifier.semantics { contentDescription = spoken }) {
             PersonPosterLayout(
                 portrait = {
@@ -80,7 +80,7 @@ fun PersonPoster(
 /** What a [PersonPoster] leaves room for while its row is loading. */
 @Composable
 fun PersonPosterPlaceholder(hasVoiceActors: Boolean, modifier: Modifier = Modifier, fillsWidth: Boolean = false) {
-    Column(modifier.posterWidth(fillsWidth)) {
+    Column(modifier.posterWidth(fillsWidth, PersonPosterWidth)) {
         PersonPosterLayout(
             portrait = { Placeholder(Modifier.fillMaxSize(), PortraitShape) },
             texts = {
@@ -113,9 +113,6 @@ private fun PersonPosterLayout(portrait: @Composable () -> Unit, texts: @Composa
         }
     }
 }
-
-private fun Modifier.posterWidth(fillsWidth: Boolean): Modifier =
-    if (fillsWidth) fillMaxWidth() else width(PersonPosterWidth)
 
 @Composable
 private fun PersonPosterName(text: String, minLines: Int = 1) {

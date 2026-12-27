@@ -23,4 +23,5 @@
     <string name="info_empty">AniList weiß nicht mehr über diese Figur</string>
     <string name="info_empty_staff">AniList weiß nicht mehr über diese Person</string>
     <string name="media_empty">Keine Titel zum Anzeigen</string>
+    <string name="characters_empty">Keine Figuren zum Anzeigen</string>
 </resources>

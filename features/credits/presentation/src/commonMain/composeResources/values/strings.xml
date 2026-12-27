@@ -31,4 +31,6 @@
     <string name="info_empty_staff">AniList says nothing more about this person</string>
     <!-- In place of the titles when AniList has none, or none that can be shown. -->
     <string name="media_empty">No titles to show</string>
+    <!-- The same for the characters that someone plays. -->
+    <string name="characters_empty">No characters to show</string>
 </resources>

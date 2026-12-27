@@ -33,6 +33,7 @@ import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia.Part
 import dev.vlamikx.anikanso.feature.credits.domain.PlayedCharacter
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.characters_empty
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.media_empty
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -107,9 +108,10 @@ private fun LazyGridScope.withoutItems(
 
         content is PagedContent.Failed -> wide("list-failed") { LoadFailureMessage(content.failure, onRetry) }
 
-        // Without characters there is no tab of them.
         content is PagedContent.Empty -> wide("list-empty") {
-            StateMessage(icon = null, stringResource(Res.string.media_empty))
+            val isMedia = tab.state.tab == PersonTab.Media
+            val text = if (isMedia) Res.string.media_empty else Res.string.characters_empty
+            StateMessage(icon = null, stringResource(text))
         }
 
         tab.isWaiting -> wide("waiting") { LoadingMessage() }
@@ -179,8 +181,8 @@ private fun CharacterPoster(
 /** A few lines of them in most windows. */
 private const val PLACEHOLDERS = 12
 
-/** Someone may have done several things on a title. */
-private const val ROLE_LINES = 2
+/** Someone may have done several things on a title, and only here are they all named. */
+private const val ROLE_LINES = 4
 
 /** Someone that AniList doesn't have comes with no "Retry": it would say the same again. */
 @Composable

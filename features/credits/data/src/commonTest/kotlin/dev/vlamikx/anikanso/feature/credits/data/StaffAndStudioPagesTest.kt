@@ -100,6 +100,21 @@ class StaffAndStudioPagesTest {
         }
     }
 
+    /** Their newest titles may all be adult. */
+    @Test
+    fun charactersBehindAPageOfAdultTitlesAreStillFound() = runCreditsTest {
+        val hidden = List(25) { played(it, "Hidden", isAdult = true) }
+        visit(PersonKind.STAFF, staff(characters = hidden, hasMoreCharacters = true))
+        assertEquals(true, repository.person(PersonKind.STAFF, STAFF_ID, JAPANESE).first().hasCharacters)
+        remote.enqueueCharacters(Result.success(FetchedPage(listOf(played(1, "Shown")), hasNextPage = true)))
+        remote.enqueueCharacters(Result.success(FetchedPage(hidden, hasNextPage = true)))
+        remote.enqueueCharacters(Result.success(FetchedPage(listOf(played(2, "Shown")), hasNextPage = false)))
+
+        show(repository.characters(STAFF_ID)) {
+            assertEquals(listOf(1, 2), items.map { it.character.id })
+        }
+    }
+
     @Test
     fun whoPlaysNobodyHasNoCharacters() = runCreditsTest {
         visit(PersonKind.STAFF, staff(titles = listOf(work(0, "Music"))))

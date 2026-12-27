@@ -11,6 +11,8 @@ import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
 import dev.vlamikx.anikanso.core.sample.castOf
 import dev.vlamikx.anikanso.core.sample.crewOf
+import dev.vlamikx.anikanso.core.sample.place
+import dev.vlamikx.anikanso.core.sample.startingAt
 
 /**
  * What the page of [media] shows further down in the Offline sample. It comes from its id, as the rest does. The first
@@ -43,8 +45,6 @@ internal fun <T> List<T>.page(number: Int): FetchedPage<T> = FetchedPage(
     hasNextPage = size > number * NESTED_PAGE_SIZE,
 )
 
-private val SampleMedia.place: Int get() = card.id % SampleData.FIRST_ID
-
 private val SampleMedia.hasEverything: Boolean get() = place == 0
 
 /** How many of [all] a title has. Every second one has more than its page shows. */
@@ -64,8 +64,6 @@ internal fun SampleData.relationsOf(of: SampleMedia): List<FetchedRelation> {
         sameType.drop(at + AroundIt.size).take(if (of.hasEverything) MANY else 0).map { MediaRelation.OTHER to it }
     return related.map { (relation, media) -> FetchedRelation(media.card, relation, FetchedDate(media.card.startYear)) }
 }
-
-private fun <T> List<T>.startingAt(place: Int): List<T> = (place % size).let { drop(it) + take(it) }
 
 private const val MANY = 20
 private const val FEW = 6

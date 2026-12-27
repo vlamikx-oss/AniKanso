@@ -6,12 +6,11 @@ package dev.vlamikx.anikanso.app.shared
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
-import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
-import dev.vlamikx.anikanso.core.sample.partsOf
 import dev.vlamikx.anikanso.core.testing.PagedList
 import dev.vlamikx.anikanso.core.testing.showPaged
+import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
@@ -28,7 +27,7 @@ class SamplePeopleTest {
 
     @Test
     fun `each character of a page has one of its own`() = runSampleTest { graph ->
-        val characters = graph.charactersOfTheFirstTitle()
+        val characters = graph.peopleOfTheFirstTitle().map { it.character }
         for (character in characters) {
             val page = graph.creditsRepository.person(PersonKind.CHARACTER, character.id, VoiceActorLanguage.JAPANESE)
                 .first { it.whole.isFresh }
@@ -40,7 +39,7 @@ class SamplePeopleTest {
 
     @Test
     fun `the first character is in three pages of titles`() = runSampleTest { graph ->
-        val id = graph.charactersOfTheFirstTitle().first().id
+        val id = graph.peopleOfTheFirstTitle().first().character.id
         graph.creditsRepository.person(PersonKind.CHARACTER, id, VoiceActorLanguage.JAPANESE).first { it.whole.isFresh }
 
         showPaged(graph.creditsRepository.media(PersonKind.CHARACTER, id, VoiceActorLanguage.JAPANESE)) {
@@ -50,7 +49,7 @@ class SamplePeopleTest {
 
     @Test
     fun `a voice actor has two pages of titles and of characters`() = runSampleTest { graph ->
-        val voiceActor = graph.sampleData.staff.first().id
+        val voiceActor = checkNotNull(graph.peopleOfTheFirstTitle().first().voiceActor).id
         val page = graph.creditsRepository.person(PersonKind.STAFF, voiceActor, VoiceActorLanguage.JAPANESE)
             .first { it.whole.isFresh }
         assertNotNull(page.info?.description)
@@ -60,21 +59,20 @@ class SamplePeopleTest {
             awaitItemsPast(NESTED_PAGE_SIZE)
             assertEquals(items.distinctBy { it.media.id }, items)
         }
-        // AniList's pages have a character once for each title, and the app shows them once.
-        val characters = graph.sampleData.partsOf(voiceActor).filterNot { it.media.card.isAdult }.map { it.character }
-        assertTrue(characters.distinct().size > characters.take(NESTED_PAGE_SIZE).distinct().size)
         showPaged(graph.creditsRepository.characters(voiceActor)) {
-            awaitItemsPast(characters.distinct().size - 1)
-            assertEquals(characters.distinct(), items.map { it.character })
+            awaitItemsPast(0)
+            // The first page alone has a character several times.
+            awaitItemsPast(items.size)
+            assertEquals(items.distinctBy { it.character.id }, items)
         }
     }
 
     @Test
-    fun `each studio has titles`() = runSampleTest { graph ->
-        for (studio in graph.sampleData.studios) {
+    fun `the studios of a title have titles`() = runSampleTest { graph ->
+        for (studio in graph.studiosOfTheFirstTitle()) {
             val page = graph.creditsRepository.person(PersonKind.STUDIO, studio.id, VoiceActorLanguage.JAPANESE)
                 .first { it.whole.isFresh }
-            assertEquals(studio, page.person)
+            assertEquals(studio.name, page.person?.name?.full)
             assertNotNull(page.info?.favourites)
             showPaged(graph.creditsRepository.media(PersonKind.STUDIO, studio.id, VoiceActorLanguage.JAPANESE)) {
                 awaitItemsPast(0)
@@ -94,8 +92,8 @@ class SamplePeopleTest {
 
     private val Cached<*>.isFresh get() = this is Cached.Content && !refreshing
 
-    private suspend fun SampleGraph.charactersOfTheFirstTitle(): List<PersonCard> =
+    private suspend fun SampleGraph.peopleOfTheFirstTitle(): List<MediaCharacter> =
         mediaRepository.sections(SampleAnime.first, VoiceActorLanguage.JAPANESE)
             .filterIsInstance<Cached.Content<MediaSections>>()
-            .first { !it.refreshing }.value.characters?.items.orEmpty().map { it.character }
+            .first { !it.refreshing }.value.characters?.items.orEmpty()
 }

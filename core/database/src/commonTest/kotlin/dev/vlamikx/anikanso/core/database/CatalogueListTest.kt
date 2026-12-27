@@ -528,6 +528,32 @@ class CatalogueListTest {
         assertEquals(listOf(1, 2, 3, 4), requests)
     }
 
+    /** Such as a page of which a Feature leaves everything out. */
+    @Test
+    fun anEmptyPageDoesNotEndTheList() = runListTest {
+        val empty = CataloguePage(emptyList(), hasNextPage = true)
+        answers[2] = { Result.success(empty) }
+        answers[3] = { Result.success(empty) }
+        answers[4] = { Result.success(mediaPage(listOf(999), hasNextPage = false)) }
+
+        assertEquals(page(1) + 999, openAndScroll(times = 1))
+        assertEquals(listOf(1, 2, 3, 4), requests)
+    }
+
+    @Test
+    fun aListWhoseFirstPageIsEmptyMayStillHaveItems() = runListTest {
+        val mayHaveItems = database.mayHaveItems(LABEL)
+        assertEquals(false, mayHaveItems.first())
+
+        answers[1] = { Result.success(CataloguePage(emptyList(), hasNextPage = true)) }
+        row().first { it is Cached.Content && !it.refreshing }
+        assertEquals(true, mayHaveItems.first())
+
+        for (number in 2..4) answers[number] = answers.getValue(1)
+        open()
+        assertEquals(false, mayHaveItems.first())
+    }
+
     private fun runListTest(
         maxItems: Int = 5_000,
         pageSize: Int = CATALOGUE_PAGE_SIZE,

@@ -23,14 +23,14 @@ data class PersonPage(
     val whole: Cached<Unit>,
     val nameLanguage: StaffNameLanguage?,
     val titleLanguage: TitleLanguage?,
-    /** Whether there are characters that they play. Only a staff member can have some. */
+    /** Whether there are characters that they play, or further pages may have some. Only a staff member can. */
     val hasCharacters: Boolean = false,
 )
 
 /**
  * What AniList knows of a person. A part that it doesn't know is null or empty, and never blank. So is one that their
- * kind doesn't have: of a studio there are only the [favourites], and only staff have the parts after [bloodType] but
- * the [description].
+ * kind doesn't have: of a studio there are only the [favourites], and only staff have a [dateOfDeath], [yearsActive], a
+ * [homeTown] and [occupations].
  */
 data class PersonInfo(
     val alternativeNames: List<String> = emptyList(),

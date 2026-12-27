@@ -60,7 +60,6 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.shownIn
-import dev.vlamikx.anikanso.core.sample.studiosOf
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.syncFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
@@ -487,9 +486,7 @@ class AppNavigationTest {
 
     @Test
     fun `a studio opens from the facts of a title, and its titles open`() = runSampleUiTest { graph ->
-        val sample = graph.sampleData
-        val studio = sample.studiosOf(sample.media.first { it.card.id == SampleAnime.first }).first { it.isMain }
-        val name = studio.studio.name.full.orEmpty()
+        val name = runBlocking { graph.studiosOfTheFirstTitle().first().name }
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
         awaitScreen("home-screen")

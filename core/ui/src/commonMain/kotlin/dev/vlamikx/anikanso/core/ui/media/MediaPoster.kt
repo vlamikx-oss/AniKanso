@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
@@ -86,8 +87,7 @@ fun MediaPoster(
         },
         status?.let { stringResource(it.label(media.type)) },
     ).joinToString()
-    val width = if (fillsWidth) Modifier.fillMaxWidth() else Modifier.width(AniKansoTheme.sizes.posterWidth)
-    Column(modifier.then(width)) {
+    Column(modifier.posterWidth(fillsWidth, AniKansoTheme.sizes.posterWidth)) {
         OpenableArea(onClick, Modifier.semantics { contentDescription = name }, contextMenu, longPress) {
             Poster(media, titleLanguage, label, labelLines, status)
         }
@@ -129,8 +129,7 @@ fun MediaPosterPlaceholder(
     hasVoiceActor: Boolean = false,
     fillsWidth: Boolean = false,
 ) {
-    val width = if (fillsWidth) Modifier.fillMaxWidth() else Modifier.width(AniKansoTheme.sizes.posterWidth)
-    Column(modifier.then(width)) {
+    Column(modifier.posterWidth(fillsWidth, AniKansoTheme.sizes.posterWidth)) {
         PosterLayout(
             cover = { Placeholder(Modifier.fillMaxSize(), MaterialTheme.shapes.medium) },
             label = if (hasLabel) {
@@ -154,6 +153,10 @@ fun MediaPosterPlaceholder(
         if (hasVoiceActor) VoiceActorPlaceholder()
     }
 }
+
+/** As wide as its column in a grid, and [width] in a row. */
+internal fun Modifier.posterWidth(fillsWidth: Boolean, width: Dp): Modifier =
+    if (fillsWidth) fillMaxWidth() else width(width)
 
 @Composable
 private fun PosterLayout(

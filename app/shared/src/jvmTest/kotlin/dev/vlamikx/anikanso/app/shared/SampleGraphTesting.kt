@@ -9,10 +9,10 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
-import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.credits.domain.CreditsRepository
@@ -20,7 +20,9 @@ import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -39,6 +41,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
@@ -173,7 +177,6 @@ internal interface SampleGraph : AppGraphBase {
     val mediaRepository: MediaRepository
 
     val creditsRepository: CreditsRepository
-    val sampleData: SampleData
 
     val libraryEntryActions: LibraryEntryActions
 
@@ -199,3 +202,8 @@ internal interface SampleGraph : AppGraphBase {
         ): SampleGraph
     }
 }
+
+/** Who made and who produced the first anime of the sample, as its page has them. */
+internal suspend fun SampleGraph.studiosOfTheFirstTitle(): List<MediaStudio> = mediaRepository.page(SampleAnime.first)
+    .mapNotNull { page -> ((page as? Cached.Content)?.value as? MediaPage.Shown)?.top }
+    .first().let { it.studios + it.producers }

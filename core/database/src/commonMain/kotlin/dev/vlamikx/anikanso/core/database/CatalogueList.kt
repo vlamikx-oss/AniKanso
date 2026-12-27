@@ -270,6 +270,13 @@ private const val FIRST_PAGE = 1
  */
 private const val LAST_HIDDEN_PAGE = 4
 
+/**
+ * Whether the list called [label] has an item, or is worth opening to look for one: its first page may have nothing to
+ * show while a later one does. Adult media count too.
+ */
+fun AppDatabase.mayHaveItems(label: String): Flow<Boolean> =
+    remoteKeyDao().hasItemsOrGoesOn(label, LAST_HIDDEN_PAGE).distinctUntilChanged()
+
 /** Whether the list called [label] has an item that isn't hidden from the Viewer. */
 private suspend fun AppDatabase.showsAnything(label: String): Boolean =
     pagedListDao().showsAnything(label, viewerDao().optionValues().first().displayAdultContent)
@@ -288,6 +295,11 @@ private suspend fun AppDatabase.addToList(label: String, page: CataloguePage) {
         people = page.items.filterIsInstance<CatalogueItem.Person>().map { it.card },
     )
     val lists = pagedListDao()
+    if (page.items.isEmpty()) {
+        // Paging goes on past a page with nothing in it once it hears of a change, so the last item is written again.
+        lists.lastItem(label)?.let { lists.update(listOf(it)) }
+        return
+    }
     val start = lists.nextPosition(label)
     val merge = page.mergeEdges
     if (merge == null) {

@@ -98,9 +98,9 @@ interface PagedListDao {
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM paged_list_item WHERE label = :label")
     suspend fun nextPosition(label: String): Int
 
-    /** Whether anything is cached of the list, adult media included. */
-    @Query("SELECT EXISTS(SELECT 1 FROM paged_list_item WHERE label = :label)")
-    fun hasItems(label: String): Flow<Boolean>
+    /** The last item of a list, or null when it has none. */
+    @Query("SELECT * FROM paged_list_item WHERE label = :label ORDER BY position DESC LIMIT 1")
+    suspend fun lastItem(label: String): PagedListItemEntity?
 
     /** Those items of a list that have one of [ids], whatever their kind. */
     @Query("SELECT * FROM paged_list_item WHERE label = :label AND id IN (:ids)")

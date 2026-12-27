@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.database.FetchedPageParts
 import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.PagedListDao
 import dev.vlamikx.anikanso.core.database.SnapshotWithLists
+import dev.vlamikx.anikanso.core.database.mayHaveItems
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.pagedListLabel
 import dev.vlamikx.anikanso.core.database.pagesByAdult
@@ -72,8 +73,8 @@ internal class CreditsRepositoryImpl(
                     FetchedPageParts(fetched.info, lists, listOf(fetched.card))
                 }
             }
-            val hasCharacters = characters?.let { database.pagedListDao().hasItems(it) } ?: flowOf(false)
-            combine(page, hasCharacters.distinctUntilChanged(), ::Pair)
+            val hasCharacters = characters?.let { database.mayHaveItems(it) } ?: flowOf(false)
+            combine(page, hasCharacters, ::Pair)
         }
         val card = database.catalogueDao().person(kind, id).map { it?.toCard() }
         emitAll(
