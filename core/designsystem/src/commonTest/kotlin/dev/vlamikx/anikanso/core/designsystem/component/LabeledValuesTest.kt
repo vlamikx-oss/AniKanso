@@ -45,6 +45,22 @@ class LabeledValuesTest {
     }
 
     @Test
+    fun aLongValueBreaksInItsColumn() = runComposeUiTest {
+        val long = "Episode 7 airs on the seventeenth of January at noon"
+        setContent {
+            AniKansoPreview {
+                val rows = persistentListOf(LabeledValue("Next", long), LabeledValue("Studio", "$long too") {})
+                LabeledValues(rows, Modifier.width(200.dp))
+            }
+        }
+
+        val first = onNodeWithText(long).getUnclippedBoundsInRoot()
+        val second = onNodeWithText("$long too").getUnclippedBoundsInRoot()
+        assertTrue(first.right <= 200.dp && second.right <= 200.dp)
+        assertTrue(first.bottom - first.top > 30.dp && second.top >= first.bottom)
+    }
+
+    @Test
     fun partsThatDoNotFitGoOnBelow() = runComposeUiTest {
         val names = listOf("Harbour Pictures", "Lamplight Music", "Seven Tides")
         setContent {

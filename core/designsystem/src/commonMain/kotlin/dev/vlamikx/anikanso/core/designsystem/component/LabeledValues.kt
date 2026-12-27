@@ -4,13 +4,9 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -66,9 +62,8 @@ fun LabeledValues(items: ImmutableList<LabeledValue>, modifier: Modifier = Modif
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
-                // The table asks how tall this is before it draws it, and a part that may break counts as narrow then.
-                item.parts.forEach { Part(it, Modifier.width(IntrinsicSize.Max).then(row)) }
+            ValueParts(spacing.medium) {
+                item.parts.forEach { Part(it, row) }
             }
         }
     }
