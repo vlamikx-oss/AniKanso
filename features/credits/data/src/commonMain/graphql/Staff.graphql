@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The page of a staff member: their Info, and the first page of the titles they worked on and of the characters they
+# play, if any.
+query Staff($id: Int!) {
+  Staff(id: $id) {
+    ...StaffCardFields
+    name {
+      alternative
+    }
+    favourites
+    isFavouriteBlocked
+    gender
+    dateOfBirth {
+      year
+      month
+      day
+    }
+    dateOfDeath {
+      year
+      month
+      day
+    }
+    age
+    bloodType
+    yearsActive
+    homeTown
+    primaryOccupations
+    description(asHtml: true)
+    staffMedia(page: 1, perPage: 25, sort: [START_DATE_DESC, ID]) {
+      ...StaffMediaPageFields
+    }
+    characterMedia(page: 1, perPage: 25, sort: [START_DATE_DESC, ID]) {
+      ...StaffCharacterPageFields
+    }
+  }
+}
+
+# A later page of the same titles alone.
+query StaffMedia($id: Int!, $page: Int!) {
+  Staff(id: $id) {
+    staffMedia(page: $page, perPage: 25, sort: [START_DATE_DESC, ID]) {
+      ...StaffMediaPageFields
+    }
+  }
+}
+
+# A later page of the same characters alone.
+query StaffCharacters($id: Int!, $page: Int!) {
+  Staff(id: $id) {
+    characterMedia(page: $page, perPage: 25, sort: [START_DATE_DESC, ID]) {
+      ...StaffCharacterPageFields
+    }
+  }
+}
+
+# A title is there once for each thing that they did on it.
+fragment StaffMediaPageFields on MediaConnection {
+  pageInfo {
+    hasNextPage
+  }
+  edges {
+    staffRole
+    node {
+      ...MediaCardFields
+    }
+  }
+}
+
+# A character is there once for each title that they are played in.
+fragment StaffCharacterPageFields on MediaConnection {
+  pageInfo {
+    hasNextPage
+  }
+  edges {
+    characters {
+      ...CharacterCardFields
+    }
+    node {
+      isAdult
+      title {
+        romaji
+        english
+        native
+      }
+    }
+  }
+}

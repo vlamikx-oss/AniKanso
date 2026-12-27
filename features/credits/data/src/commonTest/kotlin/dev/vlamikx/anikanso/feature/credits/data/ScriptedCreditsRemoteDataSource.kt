@@ -5,64 +5,97 @@ package dev.vlamikx.anikanso.feature.credits.data
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
-import dev.vlamikx.anikanso.feature.credits.data.ScriptedCreditsRemoteDataSource.Call
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
  * Stands in for AniList under the repository: it answers each call with the next queued answer and records the call,
- * at the time of the test's [clock] (ADR-0078). A call with no answer left fails the test. Give each method you add its
- * own queue and its own [Call].
+ * at the time of the test's [clock] (ADR-0078). A call with no answer left fails the test. The three kinds of people
+ * share a queue for what they have in common.
  */
 internal class ScriptedCreditsRemoteDataSource(private val clock: Clock) : CreditsRemoteDataSource {
 
-    private val characterAnswers = ArrayDeque<CompletableDeferred<Result<FetchedCharacter>>>()
-    private val mediaAnswers = ArrayDeque<Result<FetchedMediaPage>>()
+    private val people = ArrayDeque<CompletableDeferred<Result<FetchedPerson>>>()
+    private val media = ArrayDeque<Result<FetchedPage<FetchedMedia>>>()
+    private val characters = ArrayDeque<Result<FetchedPage<FetchedCharacter>>>()
     private val recorded = mutableListOf<Call>()
 
     /** Every call so far, the oldest first. */
     val calls: List<Call> get() = recorded.toList()
 
-    /** Queues [answer] for the next call of [character] that has none yet. */
-    fun enqueueCharacter(answer: Result<FetchedCharacter>) {
-        enqueueLateCharacter().complete(answer)
+    /** Queues [answer] for the next call for a person that has none yet. */
+    fun enqueuePerson(answer: Result<FetchedPerson>) {
+        enqueueLatePerson().complete(answer)
     }
 
     /** Queues an answer that arrives once the test completes it. */
-    fun enqueueLateCharacter(): CompletableDeferred<Result<FetchedCharacter>> =
-        CompletableDeferred<Result<FetchedCharacter>>().also { characterAnswers += it }
+    fun enqueueLatePerson(): CompletableDeferred<Result<FetchedPerson>> =
+        CompletableDeferred<Result<FetchedPerson>>().also { people += it }
 
-    /** Queues [answer] for the next call of [characterMedia] that has none yet. */
-    fun enqueueMedia(answer: Result<FetchedMediaPage>) {
-        mediaAnswers += answer
+    /** Queues [answer] for the next call for a later page of titles that has none yet. */
+    fun enqueueMedia(answer: Result<FetchedPage<FetchedMedia>>) {
+        media += answer
     }
 
-    override suspend fun character(
-        characterId: Int,
-        voiceActors: VoiceActorLanguage,
-        lane: Lane,
-    ): Result<FetchedCharacter> {
-        val call = Call.Character(characterId, voiceActors, lane, clock.now()).also { recorded += it }
-        return checkNotNull(characterAnswers.removeFirstOrNull()) { "No answer is queued for $call." }.await()
+    /** Queues [answer] for the next call of [staffCharacters] that has none yet. */
+    fun enqueueCharacters(answer: Result<FetchedPage<FetchedCharacter>>) {
+        characters += answer
     }
+
+    override suspend fun character(id: Int, voiceActors: VoiceActorLanguage, lane: Lane): Result<FetchedPerson> =
+        person(Call.Person(PersonKind.CHARACTER, id, lane, clock.now(), voiceActors))
+
+    override suspend fun staff(id: Int, lane: Lane): Result<FetchedPerson> =
+        person(Call.Person(PersonKind.STAFF, id, lane, clock.now()))
+
+    override suspend fun studio(id: Int, lane: Lane): Result<FetchedPerson> =
+        person(Call.Person(PersonKind.STUDIO, id, lane, clock.now()))
 
     override suspend fun characterMedia(
-        characterId: Int,
+        id: Int,
         voiceActors: VoiceActorLanguage,
         page: Int,
         lane: Lane,
-    ): Result<FetchedMediaPage> {
-        val call = Call.Media(characterId, voiceActors, page, lane).also { recorded += it }
-        return checkNotNull(mediaAnswers.removeFirstOrNull()) { "No answer is queued for $call." }
+    ): Result<FetchedPage<FetchedMedia>> = media.answerTo(Call.Media(PersonKind.CHARACTER, id, page, lane, voiceActors))
+
+    override suspend fun staffMedia(id: Int, page: Int, lane: Lane): Result<FetchedPage<FetchedMedia>> =
+        media.answerTo(Call.Media(PersonKind.STAFF, id, page, lane))
+
+    override suspend fun studioMedia(id: Int, page: Int, lane: Lane): Result<FetchedPage<FetchedMedia>> =
+        media.answerTo(Call.Media(PersonKind.STUDIO, id, page, lane))
+
+    override suspend fun staffCharacters(id: Int, page: Int, lane: Lane): Result<FetchedPage<FetchedCharacter>> =
+        characters.answerTo(Call.Characters(id, page, lane))
+
+    private suspend fun person(call: Call): Result<FetchedPerson> = people.answerTo(call).await()
+
+    private fun <T> ArrayDeque<T>.answerTo(call: Call): T {
+        recorded += call
+        return checkNotNull(removeFirstOrNull()) { "No answer is queued for $call." }
     }
 
     /** One call: which method, with what, and when by the test clock where that matters. */
     sealed interface Call {
-        data class Character(val id: Int, val voiceActors: VoiceActorLanguage, val lane: Lane, val at: Instant) : Call
+        data class Person(
+            val kind: PersonKind,
+            val id: Int,
+            val lane: Lane,
+            val at: Instant,
+            val voiceActors: VoiceActorLanguage? = null,
+        ) : Call
 
-        data class Media(val id: Int, val voiceActors: VoiceActorLanguage, val page: Int, val lane: Lane) : Call
+        data class Media(
+            val kind: PersonKind,
+            val id: Int,
+            val page: Int,
+            val lane: Lane,
+            val voiceActors: VoiceActorLanguage? = null,
+        ) : Call
+
+        data class Characters(val staffId: Int, val page: Int, val lane: Lane) : Call
     }
 
     companion object {

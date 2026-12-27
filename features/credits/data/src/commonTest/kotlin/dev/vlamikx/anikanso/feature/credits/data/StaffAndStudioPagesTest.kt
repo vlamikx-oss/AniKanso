@@ -1,0 +1,184 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.credits.data
+
+import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.model.MediaTitle
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonDate
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.feature.credits.data.ScriptedCreditsRemoteDataSource.Call
+import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
+import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
+import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia.Part
+import dev.vlamikx.anikanso.feature.credits.domain.PlayedCharacter
+import dev.vlamikx.anikanso.feature.credits.domain.YearsActive
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+
+/** What only staff and studios have, on real Room and the virtual clock. */
+@OptIn(ExperimentalCoroutinesApi::class) // Moving the virtual time.
+class StaffAndStudioPagesTest {
+
+    @Test
+    fun oneRequestBringsAStaffMembersInfoAndBothLists() = runCreditsTest {
+        visit(PersonKind.STAFF, staff(titles = listOf(work(0, "Music")), characters = listOf(played(1, "Pier"))))
+
+        val page = repository.person(PersonKind.STAFF, STAFF_ID, JAPANESE).first()
+
+        assertEquals(yui, page.person)
+        assertEquals(staffInfo, page.info)
+        assertEquals(Loaded, page.whole)
+        assertEquals(true, page.hasCharacters)
+        show(repository.media(PersonKind.STAFF, STAFF_ID, JAPANESE)) {
+            assertEquals(listOf(PersonMedia(0, title(0), Part.Staff(listOf("Music")))), items)
+        }
+        show(repository.characters(STAFF_ID)) {
+            assertEquals(listOf(PlayedCharacter(0, character(1), MediaTitle("Pier", null, null))), items)
+        }
+        assertEquals(listOf<Call>(Call.Person(PersonKind.STAFF, STAFF_ID, Lane.Now, TestStart)), remote.calls)
+    }
+
+    @Test
+    fun theRolesOnATitleAreJoinedEvenAcrossTwoPages() = runCreditsTest {
+        val firstPage = (0..22).map { work(it, "Music") } + work(23, "Director") + work(23, "Script")
+        visit(PersonKind.STAFF, staff(firstPage, hasMoreTitles = true))
+        remote.enqueueMedia(
+            Result.success(
+                // The list grew meanwhile, so that the last role of the first page comes again.
+                FetchedPage(
+                    listOf(work(23, "Script"), work(23, "Storyboard (eps 1, 5)"), work(24, "Music")),
+                    hasNextPage = false,
+                ),
+            ),
+        )
+
+        show(repository.media(PersonKind.STAFF, STAFF_ID, JAPANESE)) {
+            assertEquals((0..24).toList(), items.map { it.media.id })
+            assertEquals((0..24).toList(), items.map { it.position })
+            assertEquals(Part.Staff(listOf("Director", "Script", "Storyboard (eps 1, 5)")), items[23].part)
+        }
+        assertEquals<Call>(Call.Media(PersonKind.STAFF, STAFF_ID, page = 2, Lane.Now), remote.calls.last())
+    }
+
+    @Test
+    fun aCharacterIsThereOnceWithTheNewestTitle() = runCreditsTest {
+        val firstPage = listOf(played(1, "Newest"), played(2, "Newest"), played(1, "Older"))
+        visit(PersonKind.STAFF, staff(characters = firstPage, hasMoreCharacters = true))
+        remote.enqueueCharacters(
+            Result.success(FetchedPage(listOf(played(2, "Oldest"), played(3, "Oldest")), hasNextPage = false)),
+        )
+
+        show(repository.characters(STAFF_ID)) {
+            assertEquals(
+                listOf(1 to "Newest", 2 to "Newest", 3 to "Oldest"),
+                items.map { it.character.id to it.title?.romaji },
+            )
+        }
+        assertEquals<Call>(Call.Characters(STAFF_ID, page = 2, Lane.Now), remote.calls.last())
+    }
+
+    @Test
+    fun aGuestSeesNoCharacterOfAnAdultTitleAlone() = runCreditsTest {
+        val parts = listOf(
+            played(1, "Hidden", isAdult = true),
+            played(2, "Hidden", isAdult = true),
+            played(1, "Shown"),
+        )
+        visit(PersonKind.STAFF, staff(characters = parts))
+
+        show(repository.characters(STAFF_ID)) {
+            assertEquals(listOf(1 to "Shown"), items.map { it.character.id to it.title?.romaji })
+        }
+    }
+
+    @Test
+    fun whoPlaysNobodyHasNoCharacters() = runCreditsTest {
+        visit(PersonKind.STAFF, staff(titles = listOf(work(0, "Music"))))
+
+        assertEquals(false, repository.person(PersonKind.STAFF, STAFF_ID, JAPANESE).first().hasCharacters)
+    }
+
+    @Test
+    fun aRefreshAsksOnceForAllOfAStaffMembersPage() = runCreditsTest {
+        visit(PersonKind.STAFF, staff(titles = listOf(work(0, "Music")), characters = listOf(played(1, "Pier"))))
+        remote.enqueuePerson(Result.success(staff(titles = listOf(work(1, "Music")))))
+        scope.advanceTimeBy(1.days)
+
+        repository.person(PersonKind.STAFF, STAFF_ID, JAPANESE, refresh = true)
+            .first { it.whole == Loaded && !it.hasCharacters }
+
+        assertEquals(2, remote.calls.size)
+        show(repository.media(PersonKind.STAFF, STAFF_ID, JAPANESE)) {
+            assertEquals(listOf(1), items.map { it.media.id })
+        }
+    }
+
+    @Test
+    fun aStudioFetchesItsFirstPageOnceAndGoesOnFromThere() = runCreditsTest {
+        val pier = PersonCard(PersonKind.STUDIO, 7, PersonName(full = "Studio Pier"))
+        val first = FetchedPage((0..24).map { FetchedMedia(title(it)) }, hasNextPage = true)
+        visit(PersonKind.STUDIO, FetchedPerson(pier, StoredPerson(favourites = 20_194), first))
+        remote.enqueueMedia(Result.success(FetchedPage(listOf(FetchedMedia(title(25))), hasNextPage = false)))
+
+        val page = repository.person(PersonKind.STUDIO, 7, JAPANESE).first()
+        assertEquals(pier, page.person)
+        assertEquals(PersonInfo(favourites = 20_194), page.info)
+        assertEquals(Cached.Content(Unit, refreshing = false), page.whole)
+        show(repository.media(PersonKind.STUDIO, 7, JAPANESE)) {
+            assertEquals((0..25).toList(), items.map { it.media.id })
+            assertEquals(Part.Studio, items.first().part)
+        }
+
+        val calls = listOf(
+            Call.Person(PersonKind.STUDIO, 7, Lane.Now, TestStart),
+            Call.Media(PersonKind.STUDIO, 7, page = 2, Lane.Now),
+        )
+        assertEquals(calls, remote.calls)
+    }
+}
+
+private const val STAFF_ID = 9
+
+private val yui = PersonCard(PersonKind.STAFF, STAFF_ID, PersonName("Yui"))
+
+private val staffInfo = PersonInfo(
+    birthday = PersonDate(1992, 3, 27),
+    dateOfDeath = PersonDate(year = 2024),
+    yearsActive = YearsActive(2003, 2024),
+    homeTown = "Sanmu",
+    occupations = listOf("Voice Actor", "Vocalist"),
+)
+
+private fun staff(
+    titles: List<FetchedMedia> = emptyList(),
+    characters: List<FetchedCharacter> = emptyList(),
+    hasMoreTitles: Boolean = false,
+    hasMoreCharacters: Boolean = false,
+) = FetchedPerson(
+    card = yui,
+    info = StoredPerson(
+        birthday = StoredDate(1992, 3, 27),
+        dateOfDeath = StoredDate(2024),
+        yearsActive = listOf(2003, 2024),
+        homeTown = "Sanmu",
+        occupations = listOf("Voice Actor", "Vocalist"),
+    ),
+    media = FetchedPage(titles, hasMoreTitles),
+    characters = FetchedPage(characters, hasMoreCharacters),
+)
+
+private fun work(mediaId: Int, role: String) = FetchedMedia(title(mediaId), staffRole = role)
+
+private fun played(characterId: Int, title: String, isAdult: Boolean = false) =
+    FetchedCharacter(character(characterId), MediaTitle(title, null, null), isAdult)
+
+private fun character(id: Int) = PersonCard(PersonKind.CHARACTER, id, PersonName("Character $id"))

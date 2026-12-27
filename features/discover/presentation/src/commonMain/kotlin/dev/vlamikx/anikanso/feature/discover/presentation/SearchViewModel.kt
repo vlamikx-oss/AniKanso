@@ -218,5 +218,5 @@ private val TypingPause = 400.milliseconds
 
 private fun SearchEvent.ResultClicked.opens(): SearchSideEffect = when (this) {
     is SearchEvent.MediaClicked -> SearchSideEffect.OpenMedia(mediaId)
-    is SearchEvent.CharacterClicked -> SearchSideEffect.OpenCharacter(characterId)
+    is SearchEvent.PersonClicked -> SearchSideEffect.OpenPerson(kind, id)
 }

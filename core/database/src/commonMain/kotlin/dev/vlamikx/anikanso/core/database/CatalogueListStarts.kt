@@ -63,7 +63,7 @@ class CatalogueListStarts(
         val now = clock.now()
         database.withWriteTransaction {
             pages.forEach { (label, page) ->
-                database.replaceList(label, page.items, nextPage = if (page.hasNextPage) 2 else null, now)
+                database.replaceList(label, page, nextPage = if (page.hasNextPage) 2 else null, now)
             }
         }
     }

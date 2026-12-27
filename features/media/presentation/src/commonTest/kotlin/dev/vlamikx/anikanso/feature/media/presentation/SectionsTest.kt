@@ -41,12 +41,14 @@ import dev.vlamikx.anikanso.core.model.MediaSource
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZone
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
+import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
@@ -106,8 +108,8 @@ class SectionsTest {
             startDate = PartialDate(2026, 1, 9),
             endDate = PartialDate(2026, 3),
             season = Season(MediaSeason.WINTER, 2026),
-            studios = listOf("Pier"),
-            producers = listOf("Harbour", "Lamplight"),
+            studios = listOf(MediaStudio(1, "Pier")),
+            producers = listOf(MediaStudio(2, "Harbour"), MediaStudio(3, "Lamplight")),
             source = MediaSource.LIGHT_NOVEL,
             synonyms = listOf("One", "Two"),
         )
@@ -121,7 +123,7 @@ class SectionsTest {
             "Studios" to "Pier",
         )
         val others = listOf(
-            "Producers" to "Harbour, Lamplight",
+            "Producers" to "Harbour",
             "Format" to "TV",
             "Episodes" to "12 episodes",
             "Duration" to "24 min per episode",
@@ -140,10 +142,17 @@ class SectionsTest {
         assertInOrder(first + others)
 
         onNodeWithText("Winter 2026").performScrollTo().performClick()
+        for (studio in listOf("Pier", "Lamplight")) onNodeWithText(studio).performScrollTo().performClick()
         onNodeWithText("Less info").performScrollTo().performClick()
         onNodeWithText("Format").assertDoesNotExist()
         assertEquals(
-            listOf<MediaEvent>(MediaEvent.InfoToggled, MediaEvent.SeasonClicked, MediaEvent.InfoToggled),
+            listOf(
+                MediaEvent.InfoToggled,
+                MediaEvent.SeasonClicked,
+                MediaEvent.PersonClicked(PersonKind.STUDIO, 1),
+                MediaEvent.PersonClicked(PersonKind.STUDIO, 3),
+                MediaEvent.InfoToggled,
+            ),
             events,
         )
     }

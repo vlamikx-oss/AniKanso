@@ -12,13 +12,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 /** Where the results of a search lead. */
-internal class SearchLinks(val media: MediaLinks, val openCharacter: (characterId: Int) -> Unit)
+internal class SearchLinks(val media: MediaLinks, val openPerson: (kind: PersonKind, id: Int) -> Unit)
 
 /**
  * Connects the search, which opens on [start], to its ViewModel, and reloads, goes back or says what failed for it. With
@@ -47,7 +48,7 @@ internal fun SearchRoute(
 
             is SearchSideEffect.OpenMedia -> links.media.open(sideEffect.mediaId)
 
-            is SearchSideEffect.OpenCharacter -> links.openCharacter(sideEffect.characterId)
+            is SearchSideEffect.OpenPerson -> links.openPerson(sideEffect.kind, sideEffect.id)
 
             SearchSideEffect.ReloadResults -> results.refresh()
 

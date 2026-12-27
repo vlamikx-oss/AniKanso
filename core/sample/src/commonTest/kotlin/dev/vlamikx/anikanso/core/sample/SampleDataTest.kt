@@ -66,6 +66,34 @@ class SampleDataTest {
     }
 
     @Test
+    fun someoneWorkedOnTheTitlesThatSaySoAndPlayedTheirCharacters() {
+        val person = sample.staff.first()
+        val work = sample.rolesOfStaff(person.id)
+        assertEquals(work.sortedByDescending { it.media.card.startYear }, work)
+        assertTrue(work.all { it in sample.crewOf(it.media) })
+        // A title with two roles is on both sides of the end of AniList's first page, of someone at least.
+        assertTrue(
+            sample.staff.any { staff ->
+                sample.rolesOfStaff(staff.id).let { it.size > PAGE && it[PAGE - 1].media == it[PAGE].media }
+            },
+        )
+
+        val parts = sample.partsOf(person.id)
+        val characters = parts.map { it.character }.distinct()
+        assertTrue(parts.size > PAGE)
+        assertTrue(characters.size > parts.take(PAGE).distinctBy { it.character }.size)
+    }
+
+    @Test
+    fun aStudioMadeTheTitlesThatSaySo() {
+        for (studio in sample.studios) {
+            val titles = sample.mainTitlesOf(studio.id)
+            assertTrue(titles.isNotEmpty())
+            assertTrue(titles.all { media -> sample.studiosOf(media).first { it.isMain }.studio == studio })
+        }
+    }
+
+    @Test
     fun coversAreColoursAndNothingHasAnImage() {
         for (cover in sample.media.map { it.card.cover }) {
             assertTrue(assertNotNull(cover.color).matches(Regex("#[0-9a-f]{6}")))
@@ -256,5 +284,8 @@ class SampleDataTest {
 /** The statuses whose anime Home's Airs today shows. */
 private val ShownInAirsToday =
     setOf(MediaListStatus.CURRENT, MediaListStatus.REPEATING, MediaListStatus.PLANNING)
+
+/** How many items AniList gives of a list inside a person. */
+private const val PAGE = 25
 
 private val Tokyo: TimeZone = FixedOffsetTimeZone(UtcOffset(hours = 9))

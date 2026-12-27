@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
 import dev.vlamikx.anikanso.core.sample.castOf
+import dev.vlamikx.anikanso.core.sample.crewOf
 
 /**
  * What the page of [media] shows further down in the Offline sample. It comes from its id, as the rest does. The first
@@ -25,14 +26,8 @@ internal fun SampleData.sectionsOf(media: SampleMedia, voiceActors: VoiceActorLa
 internal fun SampleData.charactersOf(media: SampleMedia, voiceActors: VoiceActorLanguage): List<FetchedCharacter> =
     castOf(media, voiceActors).map { FetchedCharacter(it.character, it.role, it.voiceActor) }
 
-internal fun SampleData.staffOf(media: SampleMedia): List<FetchedStaff> {
-    val people = staff.startingAt(media.place)
-    // The first one has two roles.
-    val few = (listOf(people.first()) + people).zip(StaffRoles, ::FetchedStaff)
-    if (!media.hasEverything) return few
-    return few +
-        (people + people).mapIndexed { index, person -> FetchedStaff(person, "In-Between Animation (ep $index)") }
-}
+internal fun SampleData.staffOf(media: SampleMedia): List<FetchedStaff> =
+    crewOf(media).map { FetchedStaff(it.person, it.role) }
 
 /** Other titles of its type, an adult one among them for the title with everything. */
 internal fun SampleData.recommendationsOf(of: SampleMedia): List<FetchedRecommendation> =
@@ -81,15 +76,4 @@ private val AroundIt = mapOf(
     1 to MediaRelation.SEQUEL,
     2 to MediaRelation.SIDE_STORY,
     3 to MediaRelation.SPIN_OFF,
-)
-
-private val StaffRoles = listOf(
-    "Director",
-    "Storyboard (eps 1, 4, 9)",
-    "Original Creator",
-    "Series Composition",
-    "Character Design",
-    "Music",
-    "Theme Song Performance (OP)",
-    "Key Animation (eps 3, 7)",
 )

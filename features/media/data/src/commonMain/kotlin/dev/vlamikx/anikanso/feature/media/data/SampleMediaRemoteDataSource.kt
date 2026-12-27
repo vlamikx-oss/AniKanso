@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
+import dev.vlamikx.anikanso.core.sample.studiosOf
 import dev.zacsweers.metro.Inject
 
 /**
@@ -79,7 +80,7 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
             favourites = popularity / FOLLOWERS_PER_FAVOURITE,
             trailer = trailer(),
             tags = tags(),
-            studios = if (isAnime) studios() else emptyList(),
+            studios = studios(),
             externalLinks = links(),
         )
     }
@@ -128,9 +129,8 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
         return listOf(site, gone) + streams
     }
 
-    private fun SampleMedia.studios(): List<StoredStudio> = listOf(true, false).map { isMain ->
-        val studio = sample.studios.of(if (isMain) card.id else card.id + 1)
-        StoredStudio(studio.id, studio.name.full.orEmpty(), isMain = isMain, isAnimationStudio = isMain)
+    private fun SampleMedia.studios(): List<StoredStudio> = sample.studiosOf(this).map {
+        StoredStudio(it.studio.id, it.studio.name.full.orEmpty(), isMain = it.isMain, isAnimationStudio = it.isMain)
     }
 }
 

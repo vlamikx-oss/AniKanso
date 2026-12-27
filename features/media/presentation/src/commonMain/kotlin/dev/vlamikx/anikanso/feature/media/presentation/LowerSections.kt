@@ -40,6 +40,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.resources.generated.resources.see_all
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
@@ -113,7 +114,7 @@ private class LowerCards(
 
     fun open(mediaId: Int) = onEvent(MediaEvent.TitleClicked(mediaId))
 
-    fun openCharacter(characterId: Int) = onEvent(MediaEvent.CharacterClicked(characterId))
+    fun open(person: PersonCard) = onEvent(MediaEvent.PersonClicked(person.kind, person.id))
 
     fun edit(mediaId: Int) = onEvent(MediaEvent.EditEntryClicked(mediaId))
 }
@@ -136,7 +137,8 @@ private fun ColumnScope.CharactersCard(sections: MediaSections?, type: MediaType
             modifier = Modifier.testTag(TestTags.CHARACTER),
             voiceActor = item.voiceActor,
             hasVoiceActors = characters?.items.orEmpty().any { it.voiceActor != null },
-            onClick = { cards.openCharacter(item.character.id) },
+            onVoiceActorClick = { item.voiceActor?.let(cards::open) },
+            onClick = { cards.open(item.character) },
         )
     }
 }
@@ -148,7 +150,7 @@ private fun ColumnScope.StaffCard(sections: MediaSections?, cards: LowerCards) {
         start = sections?.staff,
         cards = cards,
         placeholder = { PersonPosterPlaceholder(hasVoiceActors = false) },
-    ) { PersonPoster(it.person, sections?.nameLanguage, it.role) }
+    ) { PersonPoster(it.person, sections?.nameLanguage, it.role) { cards.open(it.person) } }
 }
 
 @Composable

@@ -22,6 +22,14 @@ data class CharacterEdge(val role: CharacterRole?, val voiceActor: StoredVoiceAc
 @Serializable
 data class StaffEdge(val role: String?)
 
+/** Everything a staff member did on a media, in AniList's words. */
+@Serializable
+data class RolesEdge(val roles: List<String>)
+
+/** The title that a character of a staff member's is in, as AniList writes it in each language. */
+@Serializable
+data class PlayedInEdge(val romaji: String?, val english: String?, val native: String?)
+
 /** What a media is to the one whose relations are listed. */
 @Serializable
 data class RelationEdge(val relation: MediaRelation)
@@ -65,7 +73,10 @@ fun PersonCard.toStoredVoiceActor(): StoredVoiceActor = StoredVoiceActor(
 fun <T> edgeToJson(serializer: KSerializer<T>, edge: T): String = EdgeJson.encodeToString(serializer, edge)
 
 /** The edge of this item, or null when it has none, or one that this version of the app can't read. */
-fun <T> CatalogueItem.edge(serializer: KSerializer<T>): T? = try {
+fun <T> CatalogueItem.edge(serializer: KSerializer<T>): T? = edgeFromJson(serializer, edge)
+
+/** The same for an [edge] that is read without its item. */
+fun <T> edgeFromJson(serializer: KSerializer<T>, edge: String?): T? = try {
     edge?.let { EdgeJson.decodeFromString(serializer, it) }
 } catch (_: SerializationException) {
     null

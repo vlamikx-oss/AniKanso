@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -62,20 +61,26 @@ class LowerSectionsTest {
         show(LowerContent(testSections))
 
         for (title in Titles) onNode(hasText(title) and isHeading()).assertExists()
-        for (person in listOf("Mia, Main, Voiced by Yui", "Tom, Supporting", "Ken, Director", "Ken, Music")) {
+        for (person in listOf("Mia, Main", "Voiced by Yui", "Tom, Supporting", "Ken, Director", "Ken, Music")) {
             onNodeWithContentDescription(person).assertExists()
         }
     }
 
     @Test
-    fun aCharacterOpens() = runComposeUiTest {
+    fun aCharacterTheirVoiceActorAndAStaffMemberOpen() = runComposeUiTest {
         show(LowerContent(testSections))
 
-        onNodeWithContentDescription("Mia, Main, Voiced by Yui").performClick()
-        // The page of a staff member doesn't exist yet.
-        onNodeWithContentDescription("Ken, Director").assertHasNoClickAction()
+        val people = testSections.characters?.items.orEmpty().first().run { listOf(character, voiceActor) } +
+            testSections.staff?.items.orEmpty().first().person
+        for (name in listOf("Mia, Main", "Voiced by Yui", "Ken, Director")) {
+            // The focus scrolls the page to them, and not only their row.
+            val person = onNodeWithContentDescription(name).requestFocus()
+            waitForIdle()
+            person.performClick()
+        }
 
-        assertEquals(MediaEvent.CharacterClicked(1), events.last())
+        val clicks = people.map { MediaEvent.PersonClicked(checkNotNull(it).kind, it.id) }
+        assertEquals<List<MediaEvent>>(clicks, events.filterIsInstance<MediaEvent.PersonClicked>())
     }
 
     @Test

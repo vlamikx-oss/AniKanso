@@ -7,12 +7,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.PersonCard
@@ -65,8 +67,9 @@ class MediaPosterTest {
     }
 
     @Test
-    fun whoSpeaksTheCharacterIsReadLast() = runComposeUiTest {
+    fun whoSpeaksTheCharacterOpensApartFromTheTitle() = runComposeUiTest {
         val voiceActor = PersonCard(PersonKind.STAFF, 1, PersonName(first = "Yui", last = "Hoshi", native = "星"))
+        val opened = mutableListOf<String>()
         setContent {
             AniKansoPreview {
                 MediaPoster(
@@ -75,12 +78,18 @@ class MediaPosterTest {
                     label = "Main",
                     voiceActor = voiceActor,
                     nameLanguage = StaffNameLanguage.ROMAJI,
+                    onVoiceActorClick = { opened += "voice actor" },
+                    onClick = { opened += "title" },
                 )
             }
         }
 
-        onNodeWithText("Tomoshibi").assertTextEquals("Main", "Tomoshibi", "Hoshi Yui")
-            .assertContentDescriptionEquals("Main, Tomoshibi, Voiced by Hoshi Yui")
+        onNodeWithText("Tomoshibi").assertTextEquals("Main", "Tomoshibi")
+            .assertContentDescriptionEquals("Main, Tomoshibi").performClick()
+        onNodeWithText("Hoshi Yui").assertContentDescriptionEquals("Voiced by Hoshi Yui")
+            .assertHeightIsAtLeast(48.dp).performClick()
+
+        assertEquals(listOf("title", "voice actor"), opened)
     }
 
     @Test

@@ -4,3 +4,12 @@
 plugins {
     id("anikanso.feature.api")
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // `api`, because `personKey` takes a `PersonKind`.
+            api(project(":core:model"))
+        }
+    }
+}

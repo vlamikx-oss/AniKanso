@@ -22,6 +22,7 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
+import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
@@ -143,8 +144,8 @@ internal val PreviewTop = MediaTop(
     startDate = PartialDate(2026, month = 11, day = 28),
     endDate = PartialDate(2027, month = 2),
     season = Season(MediaSeason.FALL, 2026),
-    studios = listOf("Studio Pier"),
-    producers = listOf("Harbour Pictures", "Lamplight Music", "Seven Tides"),
+    studios = listOf(MediaStudio(1, "Studio Pier")),
+    producers = listOf("Harbour Pictures", "Lamplight Music", "Seven Tides").map { MediaStudio(2, it) },
     source = MediaSource.LIGHT_NOVEL,
     synonyms = listOf("Post Office at the End of the Pier", "Tomopos"),
     tags = PreviewTags,

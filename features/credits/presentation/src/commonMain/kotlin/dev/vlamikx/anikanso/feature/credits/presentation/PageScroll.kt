@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
  * which stays at the top. The bar takes the name over once that is under it.
  */
 @Stable
-internal class PageScroll(val grid: LazyGridState, private var shown: CharacterTab? = null) {
+internal class PageScroll(val grid: LazyGridState, private var shown: PersonTab? = null) {
     var barBottom by mutableFloatStateOf(0f)
     var nameBottom by mutableFloatStateOf(Float.POSITIVE_INFINITY)
 
@@ -27,14 +27,14 @@ internal class PageScroll(val grid: LazyGridState, private var shown: CharacterT
     val headerIsGone by derivedStateOf { grid.firstVisibleItemIndex >= TABS }
 
     /** Where each tab was left, as an item and how far it is scrolled. */
-    private val left = mutableMapOf<CharacterTab, Pair<Int, Int>>()
+    private val left = mutableMapOf<PersonTab, Pair<Int, Int>>()
 
     /**
      * Call this whenever the page was composed with [tab], before it is laid out: earlier, the grid would still have the
      * other tab's items to scroll to. A tab that was scrolled goes on where it was left. Another
      * one starts below the tabs if they are at the top, and else leaves the header there.
      */
-    fun onComposed(tab: CharacterTab) {
+    fun onComposed(tab: PersonTab) {
         val before = shown
         shown = tab
         if (before == null || before == tab) return
@@ -58,9 +58,9 @@ internal class PageScroll(val grid: LazyGridState, private var shown: CharacterT
                     page.left.flatMap { (tab, at) -> listOf(tab.ordinal, at.first, at.second) }
             },
             restore = { saved ->
-                PageScroll(grid, CharacterTab.entries.getOrNull(saved.first())).apply {
+                PageScroll(grid, PersonTab.entries.getOrNull(saved.first())).apply {
                     saved.drop(1).chunked(PLACE_PARTS).forEach { (tab, item, offset) ->
-                        left[CharacterTab.entries[tab]] = item to offset
+                        left[PersonTab.entries[tab]] = item to offset
                     }
                 }
             },

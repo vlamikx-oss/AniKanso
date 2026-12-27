@@ -86,7 +86,7 @@ class SnapshotWithLists<T : Any>(
             database.catalogueDao().upsert(people = parts.people)
             snapshots.upsert(SnapshotEntity(key, json, fetchedAt = now, lastOpenedAt = now))
             parts.lists.forEach { (label, page) ->
-                database.replaceList(label, page.items, nextPage = if (page.hasNextPage) 2 else null, now)
+                database.replaceList(label, page, nextPage = if (page.hasNextPage) 2 else null, now)
             }
         }
     }

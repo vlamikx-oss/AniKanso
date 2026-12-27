@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
@@ -43,7 +45,8 @@ class PersonPosterTest {
             }
         }
 
-        onNodeWithContentDescription("Shiosaki Minato, Main, Voiced by Hoshimachida Yui").assertExists()
+        onNodeWithContentDescription("Shiosaki Minato, Main").assertExists()
+        onNodeWithContentDescription("Voiced by Hoshimachida Yui").assertExists()
     }
 
     @Test
@@ -72,10 +75,18 @@ class PersonPosterTest {
     @Test
     fun aClickOpensItAndTheKeyboardReachesItWithout() = runComposeUiTest {
         var clicks = 0
+        var voiceActorClicks = 0
         setContent {
             AniKansoPreview {
                 Row {
-                    PersonPoster(character, null, "Main", onClick = { clicks++ })
+                    PersonPoster(
+                        character,
+                        null,
+                        "Main",
+                        voiceActor = voiceActor,
+                        onVoiceActorClick = { voiceActorClicks++ },
+                        onClick = { clicks++ },
+                    )
                     PersonPoster(voiceActor, null, "Music")
                 }
             }
@@ -83,6 +94,8 @@ class PersonPosterTest {
 
         onNodeWithContentDescription("Minato Shiosaki, Main").assertHasClickAction().performClick()
         assertEquals(1, clicks)
+        onNodeWithContentDescription("Voiced by Yui Hoshimachida").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(1 to 1, clicks to voiceActorClicks)
         onNodeWithContentDescription("Yui Hoshimachida, Music").assertHasNoClickAction()
             .requestFocus().assertIsFocused()
     }

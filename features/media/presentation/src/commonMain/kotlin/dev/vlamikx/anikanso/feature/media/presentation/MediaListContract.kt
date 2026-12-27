@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.media.presentation
 
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
@@ -40,7 +41,7 @@ internal sealed interface MediaListEvent {
     /** Open the title [mediaId], a relation or a Recommendation. */
     data class TitleClicked(val mediaId: Int) : MediaListEvent
 
-    data class CharacterClicked(val characterId: Int) : MediaListEvent
+    data class PersonClicked(val kind: PersonKind, val id: Int) : MediaListEvent
 
     /** Open the sheet that edits the entry of the title [mediaId], or adds one. */
     data class EditEntryClicked(val mediaId: Int) : MediaListEvent
@@ -61,7 +62,7 @@ internal sealed interface MediaListSideEffect {
 
     data class OpenMedia(val mediaId: Int) : MediaListSideEffect
 
-    data class OpenCharacter(val characterId: Int) : MediaListSideEffect
+    data class OpenPerson(val kind: PersonKind, val id: Int) : MediaListSideEffect
 
     data class OpenEditEntry(val mediaId: Int) : MediaListSideEffect
 

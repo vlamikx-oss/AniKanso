@@ -10,14 +10,17 @@ import androidx.compose.ui.Modifier
 import dev.vlamikx.anikanso.core.designsystem.component.ExpandButton
 import dev.vlamikx.anikanso.core.designsystem.component.LabeledValue
 import dev.vlamikx.anikanso.core.designsystem.component.LabeledValues
+import dev.vlamikx.anikanso.core.designsystem.component.ValuePart
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaSource
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.ui.inWords
 import dev.vlamikx.anikanso.core.ui.media.inWords
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.media.lengthInWords
+import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.duration_per_episode
@@ -76,8 +79,8 @@ internal fun InfoCard(
     onEvent: (MediaEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val first = firstRows(page, top, onOpenSeason = { onEvent(MediaEvent.SeasonClicked) })
-    val others = otherRows(page.media, top)
+    val first = firstRows(page, top, onEvent)
+    val others = otherRows(page.media, top, onEvent)
     val showsAll = page.unfolded.info || first.isEmpty()
     SectionCard(modifier, title = stringResource(Res.string.info), isExpanded = page.unfolded.info) {
         Column {
@@ -97,25 +100,25 @@ internal fun InfoCard(
 
 /** An anime has the Season in place of the date it starts on, which is among the [other rows][otherRows] then. */
 @Composable
-private fun firstRows(page: MediaState.Page, top: MediaTop, onOpenSeason: () -> Unit): List<LabeledValue> =
+private fun firstRows(page: MediaState.Page, top: MediaTop, onEvent: (MediaEvent) -> Unit): List<LabeledValue> =
     listOfNotNull(
         row(Res.string.info_next_airing, nextAiring(page)),
         row(
             Res.string.info_volumes,
             page.media.volumes?.let { pluralStringResource(Res.plurals.volume_count, it, it) },
         ),
-        row(Res.string.info_season, top.season?.inWords(), onOpenSeason),
+        row(Res.string.info_season, top.season?.inWords(), onClick = { onEvent(MediaEvent.SeasonClicked) }),
         startDate(top).takeIf { top.season == null },
         row(Res.string.info_source, top.source?.let { stringResource(it.label) }),
-        row(Res.string.info_studios, top.studios.inOneLine()),
+        studios(Res.string.info_studios, top.studios, onEvent),
     )
 
 @Composable
-private fun otherRows(media: MediaCard, top: MediaTop): List<LabeledValue> {
+private fun otherRows(media: MediaCard, top: MediaTop, onEvent: (MediaEvent) -> Unit): List<LabeledValue> {
     val length = if (media.type == MediaType.ANIME) Res.string.info_episodes else Res.string.info_chapters
     return listOfNotNull(
         // Right below the studios.
-        row(Res.string.info_producers, top.producers.inOneLine()),
+        studios(Res.string.info_producers, top.producers, onEvent),
         row(Res.string.info_format, media.format?.let { stringResource(it.label) }),
         row(length, media.lengthInWords()),
         row(Res.string.info_duration, durationInWords(top.duration, isOnlyEpisode = media.episodes == 1)),
@@ -138,7 +141,17 @@ private fun startDate(top: MediaTop): LabeledValue? = row(Res.string.info_start_
 private fun row(label: StringResource, value: String?, onClick: (() -> Unit)? = null): LabeledValue? =
     if (value.isNullOrBlank()) null else LabeledValue(stringResource(label), value, onClick)
 
-private fun List<String>.inOneLine(): String = filter { it.isNotBlank() }.joinToString(", ")
+/** Each studio opens its own page. */
+@Composable
+private fun studios(label: StringResource, studios: List<MediaStudio>, onEvent: (MediaEvent) -> Unit): LabeledValue? {
+    val named = studios.filter { it.name.isNotBlank() }.ifEmpty { return null }
+    return LabeledValue(
+        stringResource(label),
+        named.map { studio ->
+            ValuePart(studio.name) { onEvent(MediaEvent.PersonClicked(PersonKind.STUDIO, studio.id)) }
+        }.toImmutableList(),
+    )
+}
 
 @Composable
 private fun durationInWords(minutes: Int?, isOnlyEpisode: Boolean): String? {
