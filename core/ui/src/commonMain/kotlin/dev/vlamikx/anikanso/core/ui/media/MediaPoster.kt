@@ -93,7 +93,7 @@ fun MediaPoster(
             label = label,
             status = status,
             fillsWidth = fillsWidth,
-            voiceActor = voiceActor?.let { { VoiceActorRow(it, nameLanguage, maxLines = VOICE_ACTOR_LINES) } },
+            voiceActor = voiceActor?.let { { VoiceActorRow(it, nameLanguage) } },
         )
     }
 }
@@ -233,7 +233,6 @@ private fun AverageScoreBadge(score: Int, modifier: Modifier = Modifier) {
 /** The width of a poster's cover to its height. */
 internal const val COVER_RATIO = 2f / 3f
 private const val TITLE_LINES = 2
-private const val VOICE_ACTOR_LINES = 2
 
 /** From a badge to the edge of the cover it is on. */
 private val BadgeMargin = 6.dp

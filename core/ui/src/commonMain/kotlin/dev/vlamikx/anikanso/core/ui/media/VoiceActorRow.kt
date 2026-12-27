@@ -22,25 +22,29 @@ import dev.vlamikx.anikanso.core.model.nameIn
 
 /** The face and the name of who speaks a character, below a poster. */
 @Composable
-internal fun VoiceActorRow(person: PersonCard, nameLanguage: StaffNameLanguage?, maxLines: Int = 1) {
+internal fun VoiceActorRow(person: PersonCard, nameLanguage: StaffNameLanguage?) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CoverImage(person.portrait(), contentDescription = null, Modifier.size(VoiceActorSize), CircleShape)
-        VoiceActorName(person.nameIn(nameLanguage), maxLines = maxLines)
+        VoiceActorName(person.nameIn(nameLanguage))
     }
 }
 
 @Composable
-internal fun VoiceActorName(text: String, modifier: Modifier = Modifier, maxLines: Int = 1) {
+internal fun VoiceActorName(text: String, modifier: Modifier = Modifier, minLines: Int = 1) {
     Text(
         text = text,
         modifier = modifier,
         overflow = TextOverflow.Ellipsis,
-        maxLines = maxLines,
+        maxLines = VOICE_ACTOR_LINES,
+        minLines = minLines,
         style = MaterialTheme.typography.labelMedium,
     )
 }
 
 internal val VoiceActorSize = 24.dp
+
+/** A name that doesn't fit goes on in a second line before it is cut. */
+private const val VOICE_ACTOR_LINES = 2

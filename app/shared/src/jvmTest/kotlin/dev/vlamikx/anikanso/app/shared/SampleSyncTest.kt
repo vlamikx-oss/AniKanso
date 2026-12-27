@@ -15,6 +15,8 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOption
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
+import dev.vlamikx.anikanso.feature.home.domain.sections
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
@@ -66,6 +68,18 @@ class SampleSyncTest {
         }
         assertEquals(2, anime.tabs.count { it.tab is LibraryTab.CustomList })
         assertTrue(anime.rows.any { it.airedEpisodes != null })
+    }
+
+    @Test
+    fun `Home has every section of the sample Viewer after a Sync`() = runSampleTest { graph ->
+        assertNull(graph.homeRepository.library().first())
+        graph.syncRunner.syncNow()
+
+        val library = assertNotNull(graph.homeRepository.library().first())
+        val sections = library.sections()
+
+        assertEquals(HomeSection.entries, sections.keys.toList())
+        assertTrue(sections.values.sumOf { it.size } > 10)
     }
 
     @Test

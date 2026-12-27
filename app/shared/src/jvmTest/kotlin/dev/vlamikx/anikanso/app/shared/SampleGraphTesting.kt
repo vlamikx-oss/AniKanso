@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.credits.domain.CreditsRepository
+import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
@@ -163,6 +164,8 @@ internal interface SampleGraph : AppGraphBase {
     val dispatchers: RecordingDispatchers
 
     val database: AppDatabase
+
+    val homeRepository: HomeRepository
 
     val libraryRepository: LibraryRepository
 

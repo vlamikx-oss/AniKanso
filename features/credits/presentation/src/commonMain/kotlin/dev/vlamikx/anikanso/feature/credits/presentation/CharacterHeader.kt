@@ -69,7 +69,8 @@ internal fun CharacterHeader(
     modifier: Modifier = Modifier,
     onNameBottom: (Float) -> Unit = {},
 ) {
-    Swapping(state.character, contentKey = { it == null }, modifier = modifier) { character ->
+    Swapping(state, modifier, contentKey = { if (it.character == null) "loading" else "character" }) { shown ->
+        val character = shown.character
         if (character == null) {
             // The tab below says that something is loading.
             HeaderLayout(
@@ -78,7 +79,7 @@ internal fun CharacterHeader(
             ) { NamePlaceholders() }
         } else {
             HeaderLayout(portrait = { Portrait(character, onClick = { onEvent(CharacterEvent.PortraitClicked) }) }) {
-                Names(character, state, onEvent, onNameBottom)
+                Names(character, shown, onEvent, onNameBottom)
             }
         }
     }
@@ -174,8 +175,8 @@ private fun OfInfo(info: CharacterInfo, showsSpoilers: Boolean, onEvent: (Charac
         if (info.spoilerNames.isNotEmpty()) {
             Swapping(
                 state = showsSpoilers,
-                contentKey = { it },
                 modifier = Modifier.unfolding(MaterialTheme.motionScheme),
+                contentKey = { it.toString() },
             ) { isShown ->
                 if (isShown) {
                     OtherNames(info.spoilerNames)

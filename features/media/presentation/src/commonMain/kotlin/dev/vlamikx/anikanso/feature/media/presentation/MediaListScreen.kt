@@ -151,7 +151,7 @@ private fun ListContent(
     KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
     RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
         val grid = state.grid(contentPadding)
-        Swapping(items.loadState.toContent(items.itemCount), contentKey = { it::class }, Modifier.fillMaxSize()) {
+        Swapping(items.loadState.toContent(items.itemCount), modifier = Modifier.fillMaxSize()) {
             when (it) {
                 PagedContent.Loading -> LoadingGrid(grid.padding, grid.minColumnWidth, lineGap = grid.lineGap) {
                     ItemPlaceholder(state)

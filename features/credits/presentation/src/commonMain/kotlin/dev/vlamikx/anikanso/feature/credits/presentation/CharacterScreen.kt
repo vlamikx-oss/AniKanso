@@ -101,11 +101,15 @@ internal fun CharacterScreen(
         modifier = modifier.testTag(TestTags.CHARACTER_SCREEN),
         topBar = { CharacterBar(state, scroll, onEvent, canShare) },
     ) { contentPadding ->
-        val missing = state.missing.takeIf { state.character == null }
-        Swapping(missing, contentKey = { it != null }, modifier = Modifier.fillMaxSize()) { reason ->
+        Swapping(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            contentKey = { if (it.missingWhole == null) "page" else "missing" },
+        ) { shown ->
+            val reason = shown.missingWhole
             if (reason == null) {
-                RefreshBox(state.refreshing, { onEvent(CharacterEvent.Refresh) }, Modifier.fillMaxSize()) {
-                    PageGrid(media, state, scroll, onEvent, contentPadding)
+                RefreshBox(shown.refreshing, { onEvent(CharacterEvent.Refresh) }, Modifier.fillMaxSize()) {
+                    PageGrid(media, shown, scroll, onEvent, contentPadding)
                 }
             } else {
                 MissingMessage(reason, onEvent, Modifier.fillMaxSize().padding(contentPadding))
@@ -113,6 +117,9 @@ internal fun CharacterScreen(
         }
     }
 }
+
+/** Why there is not even a name to show. */
+private val CharacterState.missingWhole: Missing? get() = missing.takeIf { character == null }
 
 /** A tap on the bar goes back to the top. */
 // `TopAppBar` is experimental in Material 3. Every opt-in is allowed where an API needs it (ADR-0014).
