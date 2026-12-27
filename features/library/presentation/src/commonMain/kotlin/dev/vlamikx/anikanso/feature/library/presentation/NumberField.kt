@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +35,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -42,7 +44,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
+import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_score_mark
 import kotlinx.coroutines.flow.filterIsInstance
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A box with a short number to type over, which a screen reader calls [name]. [onDone] runs when the typing ends: on
@@ -101,7 +106,18 @@ internal fun NumberField(
                 color = colors.surface.copy(alpha = 0f),
                 border = if (focused) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outline),
             ) {
-                Box(Modifier.heightIn(min = BoxHeight).padding(horizontal = sidePadding), Alignment.Center) { field() }
+                Box(Modifier.heightIn(min = BoxHeight).padding(horizontal = sidePadding), Alignment.Center) {
+                    field()
+                    if (!focused && text.typed.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.no_score_mark),
+                            // To a screen reader the box is empty.
+                            modifier = Modifier.clearAndSetSemantics {},
+                            color = colors.onSurfaceVariant,
+                            style = style,
+                        )
+                    }
+                }
             }
         },
     )
