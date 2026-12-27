@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.LabeledAction
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.PersonCard
@@ -57,27 +58,29 @@ internal fun Results(
         val spacing = AniKansoTheme.spacing
         val gridPadding = contentPadding +
             PaddingValues(start = spacing.medium, top = spacing.small, end = spacing.medium, bottom = spacing.medium)
-        when (val content = results.loadState.toContent(results.itemCount)) {
-            PagedContent.Loading -> LoadingResults(state.type, look, gridPadding)
+        Swapping(results.loadState.toContent(results.itemCount)) { content ->
+            when (content) {
+                PagedContent.Loading -> LoadingResults(state.type, look, gridPadding)
 
-            is PagedContent.Failed -> FailedList(content.failure, results::refresh, contentPadding)
+                is PagedContent.Failed -> FailedList(content.failure, results::refresh, contentPadding)
 
-            // In a list, so that it can be pulled down too.
-            PagedContent.Empty -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-                item {
-                    StateMessage(
-                        icon = AppIcons.Search,
-                        title = stringResource(Res.string.no_results),
-                        modifier = Modifier.fillParentMaxSize(),
-                        action = LabeledAction(stringResource(Res.string.clear_filters)) {
-                            onEvent(SearchEvent.FiltersPicked(SearchFilters()))
-                        }.takeIf { state.isFiltered },
-                    )
+                // In a list, so that it can be pulled down too.
+                PagedContent.Empty -> LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                    item {
+                        StateMessage(
+                            icon = AppIcons.Search,
+                            title = stringResource(Res.string.no_results),
+                            modifier = Modifier.fillParentMaxSize(),
+                            action = LabeledAction(stringResource(Res.string.clear_filters)) {
+                                onEvent(SearchEvent.FiltersPicked(SearchFilters()))
+                            }.takeIf { state.isFiltered },
+                        )
+                    }
                 }
-            }
 
-            is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding) { media ->
-                MediaResult(media, look, state.library, onEvent)
+                is PagedContent.Items -> ResultGrid(results, look, content.end, gridPadding) { media ->
+                    MediaResult(media, look, state.library, onEvent)
+                }
             }
         }
     }
@@ -97,8 +100,9 @@ private fun ResultGrid(
 ) {
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
-        // By what is there, and not by the picked type: the results of the last one stay for a moment.
-        minColumnWidth = columnWidth(portraits = results.peek(0).isPortrait()),
+        // By what is there, and not by the picked type: the results of the last one stay for a moment. None are
+        // there while the list fades out.
+        minColumnWidth = columnWidth(portraits = (if (results.itemCount > 0) results.peek(0) else null).isPortrait()),
         contentPadding = contentPadding,
     ) {
         items(results.itemCount, key = results.itemKey { it.position }) { index ->

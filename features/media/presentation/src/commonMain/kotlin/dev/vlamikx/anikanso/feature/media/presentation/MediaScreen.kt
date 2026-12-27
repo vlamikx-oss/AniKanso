@@ -87,7 +87,7 @@ private fun DetailsPage(
                     Column {
                         MediaHero(page, bar, onEvent)
                         StatStrip(page)
-                        Swapping(page.top, contentKey = { it::class }) { top ->
+                        Swapping(page.top) { top ->
                             when (top) {
                                 is TopContent.Loaded -> Sections(page, top.top, onEvent)
 
