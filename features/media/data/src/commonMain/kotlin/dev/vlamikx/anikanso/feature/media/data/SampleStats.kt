@@ -12,20 +12,20 @@ import dev.vlamikx.anikanso.feature.media.domain.RankingKind
 import kotlin.math.abs
 
 /**
- * How the sample's people receive [of]. Its places are the real ones among the sample's titles of its type, its statuses
+ * How the sample's people receive [title]. Its places are the real ones among the sample's titles of its type, its statuses
  * add up to its popularity, and its scores lie around its average. What isn't out yet is only planned.
  */
-internal fun SampleData.statsOf(of: SampleMedia): StoredStats {
-    if (of.card.status == MediaStatus.NOT_YET_RELEASED) {
-        return StoredStats(statuses = mapOf(MediaListStatus.PLANNING to of.popularity))
+internal fun SampleData.statsOf(title: SampleMedia): StoredStats {
+    if (title.card.status == MediaStatus.NOT_YET_RELEASED) {
+        return StoredStats(statuses = mapOf(MediaListStatus.PLANNING to title.popularity))
     }
-    val shares = if (of.card.status == MediaStatus.RELEASING) SharesWhileAiring else SharesAfterwards
-    val statuses = shares.mapValues { (_, percent) -> of.popularity * percent / PERCENT }
+    val shares = if (title.card.status == MediaStatus.RELEASING) SharesWhileAiring else SharesAfterwards
+    val statuses = shares.mapValues { (_, percent) -> title.popularity * percent / PERCENT }
     val scored = statuses.getValue(MediaListStatus.CURRENT) + statuses.getValue(MediaListStatus.COMPLETED)
     return StoredStats(
         statuses = statuses,
-        scores = of.card.weightedScore?.let { scoresAround(it, scored) }.orEmpty(),
-        rankings = rankingsOf(of),
+        scores = title.card.weightedScore?.let { scoresAround(it, scored) }.orEmpty(),
+        rankings = rankingsOf(title),
     )
 }
 
@@ -38,24 +38,26 @@ private fun scoresAround(average: Int, people: Int): Map<Int, Int> {
     return weights.mapValues { (_, weight) -> (people.toLong() * weight / all).toInt() }
 }
 
-private fun SampleData.rankingsOf(of: SampleMedia): List<StoredRanking> {
-    val rivals = media.filter { it.card.type == of.card.type }
-    val ofYear = rivals.filter { it.card.startYear == of.card.startYear }
-    val ofSeason = rivals.filter { it.season == of.season }
-    val season = of.season.takeIf { of.card.type == MediaType.ANIME }
+private fun SampleData.rankingsOf(title: SampleMedia): List<StoredRanking> {
+    val rivals = media.filter { it.card.type == title.card.type }
+    val ofYear = rivals.filter { it.card.startYear == title.card.startYear }
+    val ofSeason = rivals.filter { it.season == title.season }
+    val season = title.season.takeIf { title.card.type == MediaType.ANIME }
     return RankingKind.entries.flatMap { kind ->
-        if (kind == RankingKind.RATED && of.card.weightedScore == null) return@flatMap emptyList()
+        if (kind == RankingKind.RATED && title.card.weightedScore == null) return@flatMap emptyList()
         listOfNotNull(
-            StoredRanking(rivals.placeOf(of, kind), kind, isAllTime = true),
-            of.card.startYear?.let { StoredRanking(ofYear.placeOf(of, kind), kind, isAllTime = false, year = it) },
-            season?.let { StoredRanking(ofSeason.placeOf(of, kind), kind, isAllTime = false, it.season, it.year) },
+            StoredRanking(rivals.placeOf(title, kind), kind, isAllTime = true),
+            title.card.startYear?.let {
+                StoredRanking(ofYear.placeOf(title, kind), kind, isAllTime = false, year = it)
+            },
+            season?.let { StoredRanking(ofSeason.placeOf(title, kind), kind, isAllTime = false, it.season, it.year) },
         )
     }
 }
 
-private fun List<SampleMedia>.placeOf(of: SampleMedia, kind: RankingKind): Int {
+private fun List<SampleMedia>.placeOf(title: SampleMedia, kind: RankingKind): Int {
     fun SampleMedia.value() = if (kind == RankingKind.RATED) card.weightedScore ?: 0 else popularity
-    return 1 + count { it.value() > of.value() }
+    return 1 + count { it.value() > title.value() }
 }
 
 /** In percent. AniList counts who watches again among those who watch. */

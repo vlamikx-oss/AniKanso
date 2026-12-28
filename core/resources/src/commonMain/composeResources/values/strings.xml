@@ -90,7 +90,7 @@
     <string name="thousands_separator">,</string>
     <!-- A share that rounds to nothing: "less than 1%", as short as it gets. -->
     <string name="less_than">&lt;%1$s</string>
-    <!-- The average score of AniList’s users, such as "85%", and the same in words. -->
+    <!-- The average score of AniList’s users or a share of people, such as "85%". The next one is that score in words. -->
     <string name="score_percent">%1$d%</string>
     <string name="average_score">Average score: %1$s</string>
     <!-- For a screen reader: who speaks a character. -->

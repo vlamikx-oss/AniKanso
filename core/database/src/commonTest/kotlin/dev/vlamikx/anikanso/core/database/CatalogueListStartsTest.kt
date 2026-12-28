@@ -158,6 +158,27 @@ class CatalogueListStartsTest {
     }
 
     @Test
+    fun listsThatALoginClearsWhileTheyShowAreFetchedAgain() = runStartsTest {
+        open()
+
+        starts().items(count = 15, showAdult = false) {
+            fetches++
+            Result.success(FetchedStarts(pages, SECTION))
+        }.test {
+            assertEquals(LABELS.toSet(), (awaitItem() as Cached.Content).value.lists.keys)
+
+            // The section stays, as it is the same for everyone.
+            database.sessionDataDao().resetLists()
+
+            var latest = awaitItem()
+            while (latest !is Cached.Content || latest.refreshing || latest.value.lists.size < LABELS.size) {
+                latest = awaitItem()
+            }
+        }
+        assertEquals(2, fetches)
+    }
+
+    @Test
     fun theyAreStoredTogetherOrNotAtAll() = runStartsTest {
         // Storing the last list fails, when the others are written.
         val broken = object : AbstractList<CatalogueItem>() {

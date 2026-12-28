@@ -46,15 +46,13 @@ class CatalogueListStarts<S : Any>(
     ): Flow<Cached<CatalogueStarts<S>>> = cached(
         // One more, to know whether there is one.
         row = combine(lists.starts(labels, count + 1, showAdult), section.value) { rows, section ->
-            StoredStarts(rows.toStarts(count), section).takeUnless { it.lists.isEmpty() && section == null }
+            // A login clears the lists and not the section. Nothing left makes `cached` fetch all of it again.
+            StoredStarts(rows.toStarts(count), section).takeUnless { it.lists.isEmpty() }
         }.distinctUntilChanged(),
         // Anything that is missing makes all of it due.
         fetchedAt = { stored ->
-            (
-                labels.map {
-                    stored.lists[it]?.fetchedAt
-                } + stored.section?.fetchedAt
-                ).minOf { it ?: Instant.DISTANT_PAST }
+            val all = labels.map { stored.lists[it]?.fetchedAt } + stored.section?.fetchedAt
+            all.minOf { it ?: Instant.DISTANT_PAST }
         },
         ttl = ttl,
         clock = clock,

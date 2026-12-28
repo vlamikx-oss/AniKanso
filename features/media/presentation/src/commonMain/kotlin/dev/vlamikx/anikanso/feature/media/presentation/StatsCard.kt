@@ -45,9 +45,12 @@ import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import dev.vlamikx.anikanso.feature.media.domain.ScoreCount
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.people_count
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_all_time
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_popular
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_rated
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_popular_all_time
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_popular_season
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_popular_year
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_rated_all_time
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_rated_season
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.ranking_rated_year
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.star_count
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.stats
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.stats_score
@@ -92,21 +95,38 @@ private fun Stats(stats: MediaStats, type: MediaType) {
 /** It opens nothing, so unlike the other chips it isn't a button. */
 @Composable
 private fun RankingChip(ranking: MediaRanking) {
-    val words = when (ranking.kind) {
-        RankingKind.RATED -> Res.string.ranking_rated
-        RankingKind.POPULAR -> Res.string.ranking_popular
-    }
-    val period = when (val period = ranking.period) {
-        RankingPeriod.AllTime -> stringResource(Res.string.ranking_all_time)
-        is RankingPeriod.OfYear -> period.year.toString()
-        is RankingPeriod.OfSeason -> period.season.inWords()
-    }
     val colors = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.small, color = colors.secondaryContainer) {
         Text(
-            text = stringResource(words, ranking.rank, period),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            text = ranking.inWords(),
+            modifier = Modifier.padding(
+                horizontal = AniKansoTheme.spacing.medium,
+                vertical = AniKansoTheme.spacing.small,
+            ),
             style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+@Composable
+private fun MediaRanking.inWords(): String {
+    val isRated = kind == RankingKind.RATED
+    return when (val period = period) {
+        RankingPeriod.AllTime -> stringResource(
+            if (isRated) Res.string.ranking_rated_all_time else Res.string.ranking_popular_all_time,
+            rank,
+        )
+
+        is RankingPeriod.OfYear -> stringResource(
+            if (isRated) Res.string.ranking_rated_year else Res.string.ranking_popular_year,
+            rank,
+            period.year,
+        )
+
+        is RankingPeriod.OfSeason -> stringResource(
+            if (isRated) Res.string.ranking_rated_season else Res.string.ranking_popular_season,
+            rank,
+            period.season.inWords(),
         )
     }
 }
@@ -173,19 +193,14 @@ private fun valueInWords(label: String, count: Int): String = stringResource(
 @Composable
 private fun Spread(name: String, chart: @Composable (name: String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
-        SpreadName(name, Modifier.clearAndSetSemantics {})
+        Text(
+            text = name,
+            modifier = Modifier.clearAndSetSemantics {},
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleSmall,
+        )
         chart(name)
     }
-}
-
-@Composable
-private fun SpreadName(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = name,
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.titleSmall,
-    )
 }
 
 /** About as tall as what comes in its place. */

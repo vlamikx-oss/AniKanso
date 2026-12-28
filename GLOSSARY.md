@@ -141,7 +141,7 @@ _Avoid_: priority, queue
 **Stats**:
 AniList's figures about the Viewer's Library, per media type: totals, how entries spread over scores, formats,
 statuses and years, and the genres, tags, staff and studios with the most titles. AniList works them out; the app
-shows them.
+shows them. A title has Stats too: its rankings, and how many people have it in each status and gave it each score.
 _Avoid_: statistics (in UI copy), analytics
 
 **Catalogue**:
