@@ -34,6 +34,9 @@ import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StatePage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
+import dev.vlamikx.anikanso.core.designsystem.motion.movingItem
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -134,7 +137,7 @@ private fun ViewerLibrary(
                 } else {
                     LibraryTopBar(state, onEvent)
                 }
-                if (state.lapsed) {
+                Appearing(state.lapsed) {
                     CenteredPane {
                         LapsedBanner(
                             onLogIn = { onEvent(LibraryEvent.LogInClicked) },
@@ -177,12 +180,14 @@ private fun LibraryTopBar(state: LibraryState.Viewer, onEvent: (LibraryEvent) ->
     TopAppBar(
         title = { TypeSwitch(state.type, onPick = { onEvent(LibraryEvent.TypePicked(it)) }) },
         actions = {
-            WaitingChanges(
-                count = state.waitingChanges,
-                lapsed = state.lapsed,
-                onSyncNow = { onEvent(LibraryEvent.Refresh) },
-                onLogIn = { onEvent(LibraryEvent.LogInClicked) },
-            )
+            Appearing(state.waitingChanges.takeIf { it > 0 }) { count ->
+                WaitingChanges(
+                    count = count,
+                    lapsed = state.lapsed,
+                    onSyncNow = { onEvent(LibraryEvent.Refresh) },
+                    onLogIn = { onEvent(LibraryEvent.LogInClicked) },
+                )
+            }
             SearchButton(onClick = { onEvent(LibrarySearchEvent.Opened) })
             SortMenu(state.sort, onPick = { onEvent(LibraryEvent.SortPicked(it)) })
             LayoutToggle(state.layout, onPick = { onEvent(LibraryEvent.LayoutPicked(it)) })
@@ -190,8 +195,30 @@ private fun LibraryTopBar(state: LibraryState.Viewer, onEvent: (LibraryEvent) ->
     )
 }
 
+/** What is under the top bar. Another type, tab or sort fades in, and starts at its top. */
 @Composable
 private fun Content(
+    state: LibraryState.Viewer,
+    onEvent: (LibraryEvent) -> Unit,
+    onClearSearch: () -> Unit,
+    contentPadding: PaddingValues,
+) {
+    // Before the type is read there was nothing to see, so nothing fades into the first content.
+    key(state.type == null) {
+        Swapping(state, contentKey = { it.pageKey }) { Page(it, onEvent, onClearSearch, contentPadding) }
+    }
+}
+
+/** What tells one page from another. A search changes with every letter, so its rows stay on one page. */
+private val LibraryState.Viewer.pageKey: String
+    get() = when (content) {
+        is LibraryContent.Loaded -> "$type ${content.selected} $sort ${content.items.isEmpty()}"
+        is LibraryContent.Found -> "found ${content.items.isEmpty()}"
+        LibraryContent.Loading, is LibraryContent.Failed, LibraryContent.Empty -> "$type ${content::class}"
+    }
+
+@Composable
+private fun Page(
     state: LibraryState.Viewer,
     onEvent: (LibraryEvent) -> Unit,
     onClearSearch: () -> Unit,
@@ -222,8 +249,7 @@ private fun Content(
         is LibraryContent.Loaded -> if (content.items.isEmpty()) {
             StatePage(content.selected.icon, stringResource(Res.string.empty_tab), contentPadding)
         } else {
-            // Each tab starts at its top, and so does each sort.
-            key(state.type, content.selected, state.sort) { Rows(content.items, state, onEvent, contentPadding) }
+            Rows(content.items, state, onEvent, contentPadding)
         }
 
         is LibraryContent.Found -> if (content.items.isEmpty()) {
@@ -234,7 +260,7 @@ private fun Content(
                 action = LabeledAction(stringResource(Res.string.clear_search), onClearSearch),
             )
         } else {
-            // So does each search.
+            // Each search starts at its top, and so does each sort.
             key(content.search, state.sort) {
                 Rows(content.items, state, onEvent, contentPadding, count = content.countText())
             }
@@ -268,6 +294,7 @@ private fun Rows(
     contentPadding: PaddingValues,
     count: String? = null,
 ) {
+    val motion = MaterialTheme.motionScheme
     val editLabel = stringResource(SharedRes.string.edit_entry)
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
@@ -293,6 +320,7 @@ private fun Rows(
                     item = item,
                     now = state.now,
                     onClick = open,
+                    modifier = movingItem(motion),
                     onPlusOne = plusOne,
                     contextMenu = menu,
                     longPress = edit,
@@ -301,6 +329,7 @@ private fun Rows(
                 ListLayout.Compact -> CompactItem(
                     item = item,
                     onClick = open,
+                    modifier = movingItem(motion),
                     onPlusOne = plusOne,
                     contextMenu = menu,
                     longPress = edit,

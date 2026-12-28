@@ -306,6 +306,43 @@ class LibraryScreenTest {
         }
     }
 
+    @Test
+    fun anotherTabFadesInAtItsTop() = runComposeUiTest {
+        var state by mutableStateOf(page)
+        show { state }
+        onNode(hasScrollToIndexAction()).performScrollToIndex(14)
+        onNodeWithText("Title 1").assertDoesNotExist()
+
+        mainClock.autoAdvance = false
+        state = page.copy(
+            content = loaded.copy(selected = planning, items = (1..15).map { item(it + 100) }.toImmutableList()),
+        )
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        // Both, while one fades into the other.
+        onNodeWithText("Title 15").assertExists()
+        onNodeWithText("Title 101").assertExists()
+
+        mainClock.autoAdvance = true
+        onNodeWithText("Title 15").assertDoesNotExist()
+        onNodeWithText("Title 101").assertIsDisplayed()
+    }
+
+    @Test
+    fun aRemovedTitleFadesOutAndTheListStaysWhereItWas() = runComposeUiTest {
+        var state by mutableStateOf(page)
+        show { state }
+
+        mainClock.autoAdvance = false
+        state = page.copy(content = loaded.copy(items = loaded.items.filter { it.media.id != 2 }.toImmutableList()))
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        onNodeWithText("Title 1").assertIsDisplayed()
+
+        mainClock.autoAdvance = true
+        onNodeWithText("Title 2").assertDoesNotExist()
+        onNodeWithText("Title 1").assertIsDisplayed()
+        onNodeWithText("Title 3").assertIsDisplayed()
+    }
+
     private fun item(id: Int) = LibraryItem(
         media = libraryRow(id, MediaListStatus.CURRENT).media,
         status = MediaListStatus.CURRENT,
@@ -325,11 +362,16 @@ class LibraryScreenTest {
 
     private fun ComposeUiTest.screenRoot() = onAllNodes(isRoot()).onFirst()
 
-    private fun ComposeUiTest.show(state: LibraryState) = setContent {
+    private fun ComposeUiTest.show(state: LibraryState) = show { state }
+
+    private fun ComposeUiTest.show(state: () -> LibraryState) = setContent {
         AniKansoTheme(colorSource = ColorSource.Vermilion) {
             KeyboardShortcutRoot(actions = emptyMap()) {
-                LibraryScreen(state = state, onEvent = { events += it })
+                LibraryScreen(state = state(), onEvent = { events += it })
             }
         }
     }
 }
+
+/** Enough for an animation to have begun, and too few for it to end. */
+private const val FEW_FRAMES = 3
