@@ -708,7 +708,7 @@ class AppNavigationTest {
         waitUntil(timeoutMillis = 10_000) { onAllNodes(text).fetchSemanticsNodes().isNotEmpty() }
         val node = onNode(text).performScrollTo()
         val layouts = mutableListOf<TextLayoutResult>()
-        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
         val layout = layouts.single()
         val link = checkNotNull(layout.layoutInput.text.link())
         node.performMouseInput { click(layout.getBoundingBox(link.start).center) }
