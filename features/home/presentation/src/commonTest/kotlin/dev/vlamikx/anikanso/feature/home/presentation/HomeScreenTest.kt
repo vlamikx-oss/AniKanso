@@ -335,6 +335,40 @@ class HomeScreenTest {
         }
     }
 
+    @Test
+    fun theFirstRowsAreSimplyThereAndLaterOnesFadeIn() = runComposeUiTest {
+        var state by mutableStateOf(page.copy(read = false, content = HomeContent.Loading))
+        showState { state }
+
+        mainClock.autoAdvance = false
+        state = page.copy(read = true, content = HomeContent.CaughtUp)
+        repeat(2) { mainClock.advanceTimeByFrame() }
+        onNodeWithText("You’re all caught up").assertIsDisplayed()
+
+        state = page.copy(read = true)
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        // Both, while one fades into the other.
+        onNodeWithText("You’re all caught up").assertExists()
+        onNodeWithText("Title 1").assertExists()
+
+        mainClock.autoAdvance = true
+        onNodeWithText("You’re all caught up").assertDoesNotExist()
+    }
+
+    @Test
+    fun plusOneKeepsTheKeyboardOnItsButton() = runComposeUiTest {
+        var state by mutableStateOf(page)
+        showState { state }
+        press(listOf(Key.Tab, Key.Tab, Key.Enter))
+
+        state = page.copy(content = watching(listOf(item(1).copy(progress = 4)) + (2..9).map(::item)))
+        waitForIdle()
+        onNodeWithContentDescription("Episode 4 of 12").assertExists()
+        press(listOf(Key.Enter))
+
+        assertEquals(List(2) { HomeEvent.PlusOneClicked(mediaId = 1) }, events.toList())
+    }
+
     private fun watching(items: List<LibraryItem>) =
         HomeContent.Loaded(persistentListOf(ShownSection(HomeSection.ContinueWatching, items.toImmutableList())))
 
@@ -372,3 +406,6 @@ class HomeScreenTest {
         }
     }
 }
+
+/** Enough for an animation to have begun, and too few for it to end. */
+private const val FEW_FRAMES = 3
