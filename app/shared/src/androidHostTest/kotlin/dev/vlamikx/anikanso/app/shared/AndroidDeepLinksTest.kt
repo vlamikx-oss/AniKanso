@@ -13,14 +13,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.credits.api.StudioKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.home.api.HomeKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
+import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
@@ -41,6 +45,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * The deep links of an activity that the system recreates, before and after the app has drawn anything. The app is the
@@ -136,6 +141,56 @@ class AndroidDeepLinksTest {
         assertEquals(listOf<NavKey>(HomeKey), app.shown)
     }
 
+    @Test
+    fun `an anilist_co link starts the app on its page, above Home`() {
+        app.start()
+
+        val activity = open(view("https://anilist.co/anime/21/One-Piece/characters"))
+
+        assertEquals(listOf<NavKey>(MediaKey(21), HomeKey), activity.wayBack())
+    }
+
+    @Test
+    fun `an anilist_co link that arrives while the app runs opens on the current back stack, once`() {
+        app.start()
+        val activity = open(link("/library"))
+
+        activity.newIntent(view("https://anilist.co/studio/18/Toei-Animation"))
+        activity.newIntent(view("https://anilist.co/studio/18"))
+
+        assertEquals(listOf<NavKey>(StudioKey(18), LibraryKey, HomeKey), activity.wayBack())
+    }
+
+    @Test
+    fun `an anilist_co link without a page of ours leaves the app where it is`() {
+        app.start()
+        val activity = open(link("/library"))
+
+        activity.newIntent(view("https://anilist.co/anime/One-Piece"))
+
+        assertEquals(listOf<NavKey>(LibraryKey, HomeKey), activity.wayBack())
+    }
+
+    /** "Open on AniList" would only come back to this app otherwise, once it opens the site's links. */
+    @Test
+    fun `a page of AniList opens in the browser, and other links wherever Android says`() {
+        app.start()
+        val activity = open(Intent(Intent.ACTION_MAIN))
+
+        // The app claims both, and has a page only for the first.
+        for (page in listOf("https://anilist.co/anime/21", "https://anilist.co/anime/One-Piece")) {
+            app.uriHandler.openUri(page)
+            val claimed = shadowOf(activity.get()).nextStartedActivity
+            assertEquals(page, claimed.dataString)
+            assertEquals("https:", claimed.selector?.dataString)
+        }
+
+        app.uriHandler.openUri("https://www.youtube.com/watch?v=1")
+        val other = shadowOf(activity.get()).nextStartedActivity
+        assertEquals("https://www.youtube.com/watch?v=1", other.dataString)
+        assertNull(other.selector)
+    }
+
     /** As `LoginRedirectActivity` does: the intent that brings the app back links nowhere. */
     @Test
     fun `the way back from a login neither opens a page nor loses the link`() {
@@ -167,7 +222,9 @@ class AndroidDeepLinksTest {
         assertEquals(listOf<NavKey>(HomeKey), app.shown)
     }
 
-    private fun link(path: String) = Intent(Intent.ACTION_VIEW, Uri.parse("$SCHEME://$HOST$path"))
+    private fun link(path: String) = view("$SCHEME://$HOST$path")
+
+    private fun view(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url))
 
     private fun open(intent: Intent, saved: Bundle? = null): ActivityController<LinkActivity> {
         val controller = Robolectric.buildActivity(LinkActivity::class.java, intent)
@@ -209,6 +266,10 @@ private class LinkApp(context: Context) {
     /** The screens drawn right now. */
     val shown = mutableListOf<NavKey>()
 
+    /** What opens a link outside the app. */
+    lateinit var uriHandler: UriHandler
+        private set
+
     private val sample = createAppGraph(
         context,
         offlineSample = true,
@@ -225,6 +286,8 @@ private class LinkApp(context: Context) {
                 entry<ProfileKey> { key -> Page(key) }
                 entry<LibraryKey> { key -> Page(key) }
                 entry<SettingsKey> { key -> Page(key) }
+                entry<MediaKey> { key -> Page(key) }
+                entry<StudioKey> { key -> Page(key) }
             },
         )
 
@@ -255,6 +318,7 @@ private class LinkApp(context: Context) {
 
     @Composable
     private fun Page(key: NavKey) {
+        uriHandler = LocalUriHandler.current
         DisposableEffect(key) {
             shown += key
             onDispose { shown -= key }

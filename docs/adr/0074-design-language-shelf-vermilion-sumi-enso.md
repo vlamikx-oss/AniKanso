@@ -188,3 +188,14 @@ Viewer waits for. Home now has two blocks, in sections:
   layout makes the cover, the title and the button smaller.
 
 The Standard and Compact items stay as they are in the Library.
+
+## Amendment (2026-12-28): the charts are shared components
+
+Media details shows charts as well, so they are `core:designsystem`'s and not Profile's own: `VerticalBars` and
+`StackedBar`, drawn on a Canvas from plain values, without a chart library. Their sizes are in the components.
+
+- **Colours** come from the current scheme only, so that they follow a cover and Pure black: `primary` for the bars; for
+  the segments `primary`, `secondary`, `tertiary` and then their containers, which are pale and have an edge in the strong
+  colour. A segment keeps its colour when another is empty.
+- **Values** show in a tooltip on hover, a tap or focus. A chart is one Tab stop, and the arrow keys go through it. A
+  screen reader hears one description with every value.

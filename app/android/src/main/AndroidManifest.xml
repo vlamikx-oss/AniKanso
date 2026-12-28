@@ -37,6 +37,21 @@
                     android:host="${deepLinkHost}"
                     android:scheme="${deepLinkScheme}" />
             </intent-filter>
+            <!-- AniList's own links, such as https://anilist.co/anime/21/One-Piece. The site isn't ours, so nothing can
+                 verify them: they open here once the user says so on Android's "Open by default" page (ADR-0067).
+                 AniListLinks.kt in app/shared turns each of these paths into one of ours. -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="anilist.co" />
+                <data android:pathPrefix="/anime/" />
+                <data android:pathPrefix="/manga/" />
+                <data android:pathPrefix="/character/" />
+                <data android:pathPrefix="/staff/" />
+                <data android:pathPrefix="/studio/" />
+            </intent-filter>
         </activity>
 
         <!-- AniList's redirect at the end of a login, such as anikanso://auth#access_token=… (ADR-0069). -->

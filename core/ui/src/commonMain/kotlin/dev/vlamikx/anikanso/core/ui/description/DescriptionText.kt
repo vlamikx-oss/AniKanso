@@ -51,8 +51,8 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.spoiler
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A description of a title or a person, in AniList's [html]. It can be selected, and a link in it calls [onOpenLink]
- * with its address.
+ * A description of a title or a person, in AniList's [html]. It can be selected. A link in it opens its screen in the app
+ * through [LocalInAppLinks], and any other calls [onOpenLink] with its address.
  *
  * A spoiler is a chip until its number, from 0, is in [revealedSpoilers]. A tap on it calls [onRevealSpoiler].
  */
@@ -68,10 +68,11 @@ fun DescriptionText(
 ) {
     val chipLabel = stringResource(Res.string.spoiler)
     val linkStyles = linkStyles()
+    val openInApp by rememberUpdatedState(LocalInAppLinks.current)
     val openLink by rememberUpdatedState(onOpenLink)
     val (text, hidden) = remember(html, revealedSpoilers, chipLabel, linkStyles) {
         val hidden = mutableListOf<Int>()
-        val text = parseDescription(html, linkStyles, { openLink(it) }, revealedSpoilers) { index ->
+        val text = parseDescription(html, linkStyles, { if (!openInApp(it)) openLink(it) }, revealedSpoilers) { index ->
             hidden += index
             // The label is what a copy of the text has in place of the chip.
             appendInlineContent(chipId(index), chipLabel)

@@ -8,21 +8,29 @@ import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaRelation
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
+import dev.vlamikx.anikanso.feature.media.domain.MediaRanking
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
+import dev.vlamikx.anikanso.feature.media.domain.MediaStats
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.RankingKind
+import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
+import dev.vlamikx.anikanso.feature.media.domain.ScoreCount
 import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -46,6 +54,16 @@ internal val testMedia = MediaCard(
 
 internal val testTop =
     MediaTop(bannerImage = null, duration = 24, meanScore = 85, popularity = 125_312, favourites = 3_649)
+
+internal val testStats = MediaStats(
+    rankings = listOf(
+        MediaRanking(3, RankingKind.RATED, RankingPeriod.AllTime),
+        MediaRanking(2, RankingKind.POPULAR, RankingPeriod.OfYear(2026)),
+        MediaRanking(1, RankingKind.POPULAR, RankingPeriod.OfSeason(Season(MediaSeason.FALL, 2026))),
+    ),
+    statuses = mapOf(MediaListStatus.CURRENT to 1_500, MediaListStatus.PLANNING to 500),
+    scores = listOf(ScoreCount(80.0, 1), ScoreCount(100.0, 1_204)),
+)
 
 internal val testSections = MediaSections(
     characters = SectionStart(
@@ -73,6 +91,7 @@ internal val testSections = MediaSections(
     recommendations = SectionStart(
         listOf(testMedia.copy(id = 9, title = MediaTitle(romaji = "Yoru", english = "Night", native = null))),
     ),
+    stats = testStats,
     titleLanguage = TitleLanguage.ENGLISH,
     nameLanguage = StaffNameLanguage.ROMAJI,
 )

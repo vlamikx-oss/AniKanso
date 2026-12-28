@@ -7,6 +7,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
@@ -61,6 +62,23 @@ class AddOverUnseenEntryTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun aScoreGivenToTheAddGivesWayTooAndUseMineBringsItBack() = runStepTest {
+        val theirs = unseen.edited { copy(scoreRaw = 90) }
+        database.viewerWriteDao().replace(viewer(id = 7).copy(scoreFormat = ScoreFormat.POINT_10))
+        add(2)
+        entries.pickScore(2, 6.0)
+        answerEntriesOf(theirs)
+
+        val (_, events) = eventsOf { outbox.flush() }
+
+        assertEquals(emptyList(), saves())
+        assertEquals(90, storedEntry(2).scoreRaw)
+
+        outbox.bringBack(checkNotNull(assertIs<OutboxEvent.AlreadyThere>(events.single()).mine))
+        assertEquals("90" to "60", pendingEdit(2)[PendingField.SCORE_RAW])
     }
 
     @Test

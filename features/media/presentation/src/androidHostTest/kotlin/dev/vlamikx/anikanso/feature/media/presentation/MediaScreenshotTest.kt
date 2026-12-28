@@ -81,6 +81,12 @@ class MediaScreenshotTest : ScreenshotTest() {
     @Test
     fun lowerSectionsFailed() = capture("LowerSections_Failed") { LowerSectionsFailedPreview() }
 
+    @Test
+    fun stats() = capture("StatsCard") { StatsPreview() }
+
+    @Test
+    fun statsPureBlack() = capture("StatsCard_PureBlack") { StatsPureBlackPreview() }
+
     private fun capture(name: String, preview: @Composable () -> Unit) =
         captureFormFactors(name, inspectionMode = true) { WithTestCover(preview) }
 }

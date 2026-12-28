@@ -82,6 +82,24 @@
     <string name="staff">Mitwirkende</string>
     <string name="relations">Verwandte Titel</string>
     <string name="recommendations">Empfehlungen</string>
+    <string name="stats">Statistiken</string>
+    <string name="ranking_rated_all_time">#%1$d Bestbewertet aller Zeiten</string>
+    <string name="ranking_rated_year">#%1$d Bestbewertet %2$d</string>
+    <string name="ranking_rated_season">#%1$d Bestbewertet %2$s</string>
+    <string name="ranking_popular_all_time">#%1$d Am beliebtesten aller Zeiten</string>
+    <string name="ranking_popular_year">#%1$d Am beliebtesten %2$d</string>
+    <string name="ranking_popular_season">#%1$d Am beliebtesten %2$s</string>
+    <string name="stats_status">Status</string>
+    <string name="stats_score">Wertung</string>
+    <string name="stats_value">%1$s: %2$s</string>
+    <plurals name="people_count">
+        <item quantity="one">%1$s Person</item>
+        <item quantity="other">%1$s Personen</item>
+    </plurals>
+    <plurals name="star_count">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
     <string name="see_all_of">Alle anzeigen: %1$s</string>
     <string name="voice_actors_speak">Sprache der Synchronsprecher: %1$s · in den Einstellungen</string>
     <string name="list_empty">AniList hat für diesen Titel keine</string>

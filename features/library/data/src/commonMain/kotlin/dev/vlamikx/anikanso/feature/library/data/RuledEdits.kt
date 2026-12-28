@@ -7,12 +7,16 @@ import androidx.room3.withWriteTransaction
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
+import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.feature.library.domain.EntryRules
+import dev.vlamikx.anikanso.feature.library.domain.EntryScore
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
+import dev.vlamikx.anikanso.feature.library.domain.sectionScores
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 
 /** Applies the Library's rules to the stored entry, one change after another, however fast they come. */
@@ -34,9 +38,25 @@ internal class RuledEdits(
         database.withWriteTransaction {
             val stored = database.libraryEditWriteDao().entry(mediaId) ?: return@withWriteTransaction null
             val after = rule(stored.entry.toTracked(), stored.media.toCard()) ?: return@withWriteTransaction null
-            val lists = database.libraryEditWriteDao().customLists(mediaId).toSet()
-            stored.entry.with(after).also { pendingEdits.save(EditableEntry(it, lists)) }
+            stored.entry.with(after).also { save(it) }
         }
+
+    /** Changes the score of the media [mediaId]'s entry, if there is one, to what [rule] makes of it. */
+    suspend fun editScore(mediaId: Int, rule: (EntryScore) -> EntryScore) = database.withWriteTransaction {
+        val entry = database.libraryEditWriteDao().entry(mediaId)?.entry ?: return@withWriteTransaction
+        val viewer = database.viewerDao().viewer().first() ?: return@withWriteTransaction
+        val before = entry.toScore(viewer)
+        val after = rule(before)
+        if (after == before) return@withWriteTransaction
+        // Reading the sections can already cap them, and that alone is no edit.
+        val sections = after.sections.takeIf { it != before.sections }?.associate { it.name to it.value }
+        save(entry.copy(scoreRaw = after.raw, advancedScores = sections ?: entry.advancedScores))
+    }
+
+    private suspend fun save(entry: LibraryEntryEntity) {
+        val lists = database.libraryEditWriteDao().customLists(entry.mediaId).toSet()
+        pendingEdits.save(EditableEntry(entry, lists))
+    }
 }
 
 internal fun LibraryEntryEntity.toTracked() = TrackedEntry(
@@ -59,6 +79,17 @@ internal fun LibraryEntryEntity.with(tracked: TrackedEntry) = copy(
     completedYear = tracked.completedOn?.year,
     completedMonth = tracked.completedOn?.month,
     completedDay = tracked.completedOn?.day,
+)
+
+/** The score as the [viewer] gives it: in their Score format, with sections if they score by those. */
+internal fun LibraryEntryEntity.toScore(viewer: ViewerEntity) = EntryScore(
+    raw = scoreRaw,
+    format = viewer.scoreFormat,
+    sections = if (viewer.advancedScoringEnabled) {
+        sectionScores(advancedScores, viewer.advancedScoringSections, viewer.scoreFormat)
+    } else {
+        emptyList()
+    },
 )
 
 /** A date with any part known is set. */

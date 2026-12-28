@@ -11,8 +11,8 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 
 /**
- * The start of each list that the page of a title shows further down, its titles named in [titleLanguage] and its
- * people in [nameLanguage]. A list is null until it was fetched, and empty when AniList has nothing for it.
+ * The start of each list that the page of a title shows further down and its [stats], its titles named in [titleLanguage] and its
+ * people in [nameLanguage]. A list is null until it was fetched, as the stats are, and empty when AniList has nothing for it.
  */
 data class MediaSections(
     val characters: SectionStart<MediaCharacter>?,
@@ -20,6 +20,7 @@ data class MediaSections(
     val relations: SectionStart<RelatedMedia>?,
     /** What AniList's users recommend to who liked the title, the most votes first. */
     val recommendations: SectionStart<MediaCard>?,
+    val stats: MediaStats?,
     val titleLanguage: TitleLanguage,
     val nameLanguage: StaffNameLanguage,
 ) {

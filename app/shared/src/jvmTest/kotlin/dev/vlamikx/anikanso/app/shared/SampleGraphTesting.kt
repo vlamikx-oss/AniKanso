@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
 import dev.vlamikx.anikanso.feature.credits.domain.CreditsRepository
@@ -22,6 +23,7 @@ import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.profile.domain.FavouritesRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
@@ -42,6 +44,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
@@ -204,6 +207,14 @@ internal interface SampleGraph : AppGraphBase {
             @Provides dispatchers: RecordingDispatchers,
         ): SampleGraph
     }
+}
+
+/** The lower sections of a title, whose page is opened first: they belong to a title that is stored. */
+internal suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorLanguage): MediaSections {
+    mediaRepository.page(mediaId).first { it is Cached.Content && !it.refreshing }
+    return mediaRepository.sections(mediaId, voiceActors)
+        .filterIsInstance<Cached.Content<MediaSections>>()
+        .first { !it.refreshing }.value
 }
 
 /** Who made and who produced the first anime of the sample, as its page has them. */

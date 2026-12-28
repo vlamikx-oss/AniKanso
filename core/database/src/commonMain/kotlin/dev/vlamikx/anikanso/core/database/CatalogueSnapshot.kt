@@ -30,7 +30,7 @@ data class StoredSnapshot<out T>(val value: T, val fetchedAt: Instant)
  * can't read counts as none, so it is fetched again. It is read on [context], which is for work that keeps a processor
  * busy.
  */
-fun <T> SnapshotDao.storedSnapshot(
+fun <T : Any> SnapshotDao.storedSnapshot(
     key: String,
     serializer: DeserializationStrategy<T>,
     context: CoroutineContext,
@@ -38,11 +38,7 @@ fun <T> SnapshotDao.storedSnapshot(
     // Opening a snapshot changes its row, and nothing that shows.
     .distinctUntilChanged { old, new -> old?.json == new?.json && old?.fetchedAt == new?.fetchedAt }
     .map { row ->
-        try {
-            row?.let { StoredSnapshot(SnapshotJson.decodeFromString(serializer, it.json), it.fetchedAt) }
-        } catch (_: SerializationException) {
-            null
-        }
+        row?.let { snapshotFromJson(serializer, it.json) }?.let { StoredSnapshot(it, row.fetchedAt) }
     }
     .flowOn(context)
 
@@ -84,12 +80,22 @@ class CatalogueSnapshot<T : Any>(
         }
 
     private suspend fun store(value: T): Result<Unit> = databaseAccess {
-        val json = withContext(dispatchers.default) { SnapshotJson.encodeToString(serializer, value) }
+        val json = withContext(dispatchers.default) { snapshotToJson(serializer, value) }
         val now = clock.now()
         snapshots.upsert(SnapshotEntity(key, json, fetchedAt = now, lastOpenedAt = now))
     }
 }
 
-internal val SnapshotJson = Json { ignoreUnknownKeys = true }
+internal fun <T> snapshotToJson(serializer: KSerializer<T>, value: T): String =
+    SnapshotJson.encodeToString(serializer, value)
+
+/** Null for JSON that this version of the app can't read. */
+internal fun <T : Any> snapshotFromJson(serializer: DeserializationStrategy<T>, json: String): T? = try {
+    SnapshotJson.decodeFromString(serializer, json)
+} catch (_: SerializationException) {
+    null
+}
+
+private val SnapshotJson = Json { ignoreUnknownKeys = true }
 
 private val log = Logger.withTag("CatalogueSnapshot")

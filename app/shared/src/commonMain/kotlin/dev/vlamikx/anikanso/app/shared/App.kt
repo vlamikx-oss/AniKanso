@@ -45,6 +45,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.navigation.BottomSheetSceneStrategy
+import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
@@ -56,6 +57,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.countdown
+import dev.vlamikx.anikanso.core.ui.description.LocalInAppLinks
 import dev.vlamikx.anikanso.core.ui.withShortcut
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
@@ -78,7 +80,8 @@ import org.jetbrains.compose.resources.stringResource
  * The whole app, shared by Android and desktop.
  *
  * [openedLink] is the screen a deep link opened the app on, and [newLinks] are the ones that arrive while it runs.
- * Desktop has no deep links (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the desktop menu bar.
+ * Nothing outside the desktop app links into it (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the
+ * desktop menu bar.
  * [onStart] runs whenever there is something to draw, the first time when the app stops being empty.
  */
 @Composable
@@ -96,8 +99,8 @@ fun App(
     SideEffect { onStart() }
 
     AniKansoTheme(look.themeMode, look.colorSource, look.pureBlack) {
-        ProvideToScreens(graph) {
-            val navigator = rememberAppNavigator(graph, openedLink, newLinks)
+        val navigator = rememberAppNavigator(graph, openedLink, newLinks)
+        ProvideToScreens(graph, navigator) {
             val entryProvider = remember(graph, navigator) {
                 entryProvider<NavKey> {
                     graph.entryInstallers.forEach { installer -> with(installer) { install(navigator) } }
@@ -169,6 +172,19 @@ private fun rememberAppNavigator(graph: AppGraphBase, openedLink: NavKey?, newLi
 }
 
 /**
+ * Opens a link to one of AniList's pages on [navigator] and returns true, if the app has that page too. The links of a
+ * description go through it, on the desktop as well.
+ */
+@Composable
+private fun rememberInAppLinks(graph: AppGraphBase, navigator: Navigator): (String) -> Boolean {
+    // Few visits open a link, so the codec is made for the first one.
+    val codec by remember(graph) { lazy { DeepLinkCodec(graph.navKeySerializers) } }
+    return remember(graph, navigator) {
+        { url -> codec.decodeAniListLink(url)?.let(navigator::openLink) != null }
+    }
+}
+
+/**
  * Leaves the screens that a Viewer had open once they are a Guest. It follows the Session and not the dialog that asked,
  * which may be gone by then. Whose screens they are is saved with them: the process may end between a logout in the
  * background and the user's return.
@@ -216,11 +232,11 @@ private fun lookOnceStarted(graph: AppGraphBase): Look? {
 }
 
 /**
- * Gives [content] what the screens read from the app around them: their ViewModels, whether to blur adult covers, and
- * how long AniList wants the app to wait.
+ * Gives [content] what the screens read from the app around them: their ViewModels, whether to blur adult covers, how
+ * long AniList wants the app to wait, and what opens a link within the app.
  */
 @Composable
-private fun ProvideToScreens(graph: AppGraphBase, content: @Composable () -> Unit) {
+private fun ProvideToScreens(graph: AppGraphBase, navigator: Navigator, content: @Composable () -> Unit) {
     val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
         .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
     val aniListCountdown = remember(graph) { graph.aniListLockout.countdown(graph.clock) }
@@ -228,6 +244,7 @@ private fun ProvideToScreens(graph: AppGraphBase, content: @Composable () -> Uni
         LocalMetroViewModelFactory provides graph.metroViewModelFactory,
         LocalBlurAdultCovers provides blurAdultCovers,
         LocalAniListCountdown provides aniListCountdown,
+        LocalInAppLinks provides rememberInAppLinks(graph, navigator),
         content = content,
     )
 }

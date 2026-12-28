@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.ui.description
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -55,6 +56,17 @@ class DescriptionTextTest {
     }
 
     @Test
+    fun aLinkToAScreenOfTheAppOpensThere() = runComposeUiTest {
+        val openedInApp = mutableListOf<String>()
+        show(SPOILER_HTML, openInApp = openedInApp::add)
+
+        onNodeWithText("says Mia.", substring = true).performFirstLinkClick()
+
+        assertEquals(listOf("https://example.com/mia"), openedInApp)
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
     fun theKeyboardRevealsASpoilerAndGoesOnFromThere() = runComposeUiTest {
         show(SPOILER_HTML)
 
@@ -90,18 +102,21 @@ class DescriptionTextTest {
     private fun ComposeUiTest.show(
         html: String,
         maxLines: Int = Int.MAX_VALUE,
+        openInApp: (String) -> Boolean = { false },
         onTextLayout: (TextLayoutResult) -> Unit = {},
     ) = setContent {
         AniKansoTheme(colorSource = ColorSource.Vermilion) {
             Column {
-                DescriptionText(
-                    html = html,
-                    revealedSpoilers = revealed,
-                    onRevealSpoiler = { revealed += it },
-                    onOpenLink = { opened += it },
-                    maxLines = maxLines,
-                    onTextLayout = onTextLayout,
-                )
+                CompositionLocalProvider(LocalInAppLinks provides openInApp) {
+                    DescriptionText(
+                        html = html,
+                        revealedSpoilers = revealed,
+                        onRevealSpoiler = { revealed += it },
+                        onOpenLink = { opened += it },
+                        maxLines = maxLines,
+                        onTextLayout = onTextLayout,
+                    )
+                }
                 Button(onClick = {}) { Text("After") }
             }
         }
