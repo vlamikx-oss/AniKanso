@@ -21,6 +21,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.yield
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 
@@ -38,6 +39,7 @@ internal class FakeEntryRepository(title: EditableTitle? = editableTitle()) : En
     /** Every other change of the entry, and every text that its notes were replaced with. */
     val changes = mutableListOf<EntryChange>()
     val written = mutableListOf<String>()
+    var onWrite: () -> Unit = {}
 
     /** By the app's own rules, on a day that stays the same. */
     private val rules = EntryRules(
@@ -60,11 +62,15 @@ internal class FakeEntryRepository(title: EditableTitle? = editableTitle()) : En
     }
 
     override suspend fun change(mediaId: Int, change: EntryChange) {
+        // The database takes a while too.
+        yield()
         changes += change
         title.update { title -> title?.copy(entry = title.entry?.let { rules.change(it, title.media, change) }) }
     }
 
     override suspend fun writeNotes(mediaId: Int, notes: String) {
+        yield()
+        onWrite()
         written += notes
         title.update { it?.copy(notes = notes.trim()) }
     }

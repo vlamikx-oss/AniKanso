@@ -44,7 +44,7 @@ internal fun RowIcon(icon: AppIcons, hint: String, modifier: Modifier = Modifier
 }
 
 /**
- * Two fields side by side, each half of the row, or by their widths where a half is too narrow for one. The [gap] between
+ * Two fields side by side, each half of the row, or by their widths where a half is too narrow for one. The gap between
  * them narrows before that. Where they still don't fit, the second is [rowGap] under the first. The widths are what a
  * field needs at most, so that an edit never moves it.
  */
@@ -55,9 +55,9 @@ internal fun PairedFields(
     first: @Composable () -> Unit,
     second: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    gap: Dp = AniKansoTheme.spacing.small,
     rowGap: Dp = 0.dp,
 ) {
+    val gap = AniKansoTheme.spacing.small
     // One layout for both ways, so that a field keeps its focus and its text when the window's width changes.
     Layout(
         contents = listOf(first, second),
@@ -120,10 +120,9 @@ internal fun ClearButton(hint: String, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** The space beside the rows of an entry's fields. The last control of a row has some of its own. */
+/** The space beside the rows of an entry's fields. */
 internal val RowStartPadding = 20.dp
 internal val RowEndPadding = 20.dp
-internal val ControlEndPadding = 16.dp
 
 /** The icons of the sheet's rows, and the gap after them. */
 internal val IconColumn = 40.dp

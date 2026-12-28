@@ -147,7 +147,7 @@ private fun RowScope.ScoreSlider(
     )
 }
 
-/** The [number] of the [picks] as text. A score from elsewhere, such as a Sync, leaves what is being typed. */
+/** The [number] of the [picks] as text. One from elsewhere, such as a Sync, leaves what is being typed. */
 @Composable
 internal fun rememberNumberText(picks: NumberPicks, number: String): NumberText {
     val text = remember { NumberText(number) }

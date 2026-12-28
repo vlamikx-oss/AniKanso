@@ -218,6 +218,24 @@ class EntryFieldsTest {
     }
 
     @Test
+    fun anEarlierTextThatIsStoredLateDoesNotReplaceTheLastOne() = runComposeUiTest {
+        notes = "A"
+        show()
+        field("Notes").performTextReplacement("AB")
+        waitForIdle()
+        field("Notes").performTextReplacement("A")
+        waitForIdle()
+        notes = "AB"
+        waitForIdle()
+        field("Notes").assertTextEquals("A")
+
+        notes = null
+        waitForIdle()
+        assertEquals(listOf("AB", "A"), typed)
+        assertEquals(listOf("A"), left)
+    }
+
+    @Test
     fun notesThatWereNotStoredYetGoWithTheSheet() = runComposeUiTest {
         show()
         field("Notes").performTextInput("Mine")

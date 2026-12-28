@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -76,18 +77,37 @@ internal fun NotesRow(
 
     // Kept with the text, or that would look typed once Android has ended the app and brought it back.
     var known by rememberSaveable { mutableStateOf(notes) }
+    // Until what was typed comes back as stored. Meanwhile an earlier text of the user's can still come from there.
+    var isWaiting by rememberSaveable { mutableStateOf(false) }
+    var shownFromStore by remember { mutableStateOf<String?>(null) }
     SideEffect(notes) {
-        if (isKnown(known) && !isKnown(notes)) text.setTextAndPlaceCursorAtEnd(notes)
+        when {
+            isKnown(notes) -> isWaiting = false
+
+            !isWaiting && isKnown(known) -> {
+                text.setTextAndPlaceCursorAtEnd(notes)
+                shownFromStore = notes
+            }
+        }
         known = notes
     }
     val currentOnType by rememberUpdatedState(onType)
     val currentOnLeave by rememberUpdatedState(onLeave)
-    LaunchedEffect(text) { snapshotFlow { typed() }.drop(1).collect { currentOnType(it) } }
-    DisposableEffect(text) { onDispose { if (!isKnown(known)) currentOnLeave(typed()) } }
+    LaunchedEffect(text) {
+        snapshotFlow { typed() }.drop(1).collect {
+            val isTyped = it != shownFromStore
+            shownFromStore = null
+            if (isTyped) {
+                isWaiting = true
+                currentOnType(it)
+            }
+        }
+    }
+    DisposableEffect(text) { onDispose { if (isWaiting || !isKnown(known)) currentOnLeave(typed()) } }
 
     val name = stringResource(Res.string.notes)
     Row(modifier.padding(start = RowStartPadding, end = RowEndPadding)) {
-        RowIcon(AppIcons.Notes, name, Modifier.width(IconColumn).padding(top = IconTop))
+        RowIcon(AppIcons.Notes, name, Modifier.width(IconColumn).padding(top = AniKansoTheme.spacing.medium))
         Column(Modifier.weight(1f)) {
             OutlinedTextField(
                 state = text,
@@ -153,7 +173,6 @@ internal object NotesLimit : InputTransformation {
     }
 }
 
-private val IconTop = 16.dp
 private const val MAX_LINES = 8
 
 /** From this length on, the user sees how much is left. */

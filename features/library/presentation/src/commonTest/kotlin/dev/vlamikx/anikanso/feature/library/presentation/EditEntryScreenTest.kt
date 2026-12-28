@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -38,7 +39,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -103,8 +106,8 @@ class EditEntryScreenTest {
         tabTo("Not completed")
         press(listOf(Key.Enter))
         onNodeWithText("Cancel").assertIsDisplayed()
-        onNodeWithText("OK").performClick()
-        waitForIdle()
+        tabTo("OK")
+        press(listOf(Key.Enter))
         tabTo("Notes")
         type("go")
         tabTo("Remove")
@@ -128,6 +131,30 @@ class EditEntryScreenTest {
         waitForIdle()
         assertEquals(1, closed)
         assertEquals(EditEntryEvent.NotesLeft("go"), events.last())
+    }
+
+    @Test
+    fun aTapStoresTheNumberThatIsStillBeingTypedFirst() = runComposeUiTest {
+        show(watching)
+        val progress = onNode(hasContentDescription("Episodes watched") and hasSetTextAction())
+        progress.requestFocus()
+        progress.performTextInput("5")
+        onNodeWithContentDescription("Completed").performTouchInput { click() }
+        waitForIdle()
+        progress.requestFocus()
+        progress.performTextInput("6")
+        onNodeWithText("Remove").performTouchInput { click() }
+        waitForIdle()
+
+        assertEquals(
+            listOf(
+                EditEntryEvent.EntryChanged(EntryChange.Progress(5)),
+                EditEntryEvent.StatusPicked(MediaListStatus.COMPLETED),
+                EditEntryEvent.EntryChanged(EntryChange.Progress(6)),
+                EditEntryEvent.RemoveClicked,
+            ),
+            events,
+        )
     }
 
     @Test
@@ -249,4 +276,4 @@ class EditEntryScreenTest {
     }
 }
 
-private const val MOST_TABS = 12
+private const val MOST_TABS = 60

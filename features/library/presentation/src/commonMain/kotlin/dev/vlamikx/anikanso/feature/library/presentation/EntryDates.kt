@@ -45,6 +45,7 @@ import dev.vlamikx.anikanso.core.ui.inWords
 import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
+import dev.vlamikx.anikanso.feature.library.domain.toPartialDate
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.clear_completed
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.clear_started
@@ -55,7 +56,6 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.sta
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
-import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -86,7 +86,7 @@ internal fun DateRow(
             isPicked = date == null || date.isWhole,
             onPick = {
                 picking = null
-                onChange(day.change(PartialDate(it.year, it.month.number, it.day)))
+                onChange(day.change(it.toPartialDate()))
             },
             onDismiss = { picking = null },
         )

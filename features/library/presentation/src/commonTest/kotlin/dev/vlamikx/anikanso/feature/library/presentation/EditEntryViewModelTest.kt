@@ -187,6 +187,7 @@ class EditEntryViewModelTest {
     @Test
     fun removingStoresTheNotesFirstSoThatAnUndoBringsThemBack() = runViewModelTest {
         val viewModel = openViewModel()
+        repository.onWrite = { assertEquals(emptyList(), actions.removals) }
 
         viewModel.onEvent(EditEntryEvent.NotesTyped("Good"))
         viewModel.onEvent(EditEntryEvent.RemoveClicked)

@@ -38,6 +38,9 @@ data class StatusPick(val before: TrackedEntry, val after: TrackedEntry)
 /** A day of which any part may be unknown. */
 data class PartialDate(val year: Int?, val month: Int?, val day: Int?)
 
+/** All of the day is known. */
+fun LocalDate.toPartialDate(): PartialDate = PartialDate(year, month.number, day)
+
 /** What else changes when the Viewer changes a Library entry, as AniList would do it. Today is by [clock] and [timeZone]. */
 class EntryRules(private val clock: Clock, private val timeZone: TimeZoneProvider) {
 
@@ -139,5 +142,5 @@ class EntryRules(private val clock: Clock, private val timeZone: TimeZoneProvide
     /** The day it is for the user. */
     fun today(): LocalDate = clock.todayIn(timeZone())
 
-    private fun todayAsDate(): PartialDate = today().let { PartialDate(it.year, it.month.number, it.day) }
+    private fun todayAsDate(): PartialDate = today().toPartialDate()
 }

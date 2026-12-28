@@ -17,6 +17,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.progressTotal
@@ -57,7 +58,7 @@ internal fun CountRows(
 ) {
     val progress = progressCount(media, entry)
     val rewatches = rewatchCount(media.type, entry)
-    Column(modifier.padding(start = RowStartPadding, end = ControlEndPadding)) {
+    Column(modifier.padding(start = RowStartPadding, end = AniKansoTheme.spacing.medium)) {
         if (media.type == MediaType.ANIME) {
             CountPair(progress, rewatches, onChange)
         } else {
