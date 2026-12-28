@@ -25,13 +25,18 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-/** How many items every page of a list asks AniList for: the most it gives. */
+/** How many items a page of most lists asks AniList for: the most it gives. */
 const val CATALOGUE_PAGE_SIZE = 50
 
+/** The same for a list inside a media, a character or a staff member, of which AniList gives no more at a time. */
+const val NESTED_PAGE_SIZE = 25
+
 /**
- * How a `Pager` over a [CatalogueList] reads the list from Room. It reads less than a page of AniList's at a time,
- * because Paging asks for the next page as soon as it has read everything cached: opening a list would always fetch one
- * page more than anyone looks at.
+ * How a `Pager` over a [CatalogueList] reads the list from Room. It reads less than a page of [CATALOGUE_PAGE_SIZE] at a
+ * time, because Paging asks for the next page as soon as it has read everything cached: opening a list would always fetch
+ * one page more than anyone looks at. After each change Paging reads the first load again around what shows, so that has
+ * to be as much as fills a wide window, or the list would jump. It is more than a page of [NESTED_PAGE_SIZE], so such a
+ * list does fetch its second page when it is opened.
  */
 val CataloguePaging = PagingConfig(
     pageSize = 20,
@@ -43,8 +48,11 @@ val CataloguePaging = PagingConfig(
 /** AniList gives out no more of a list than this, however many pages it says there are. */
 private const val ANILIST_LIST_CAP = 5_000
 
-/** One page of a list, as a `data` Layer fetched it: at most [CATALOGUE_PAGE_SIZE] items. */
-data class CataloguePage(val items: List<CatalogueItem>, val hasNextPage: Boolean)
+/**
+ * One page of a list, as a `data` Layer fetched it. The [owner] is the title whose list it is, if AniList gave its card
+ * too. It is stored with the page, so that a screen that opened by a link knows what it shows.
+ */
+data class CataloguePage(val items: List<CatalogueItem>, val hasNextPage: Boolean, val owner: MediaCard? = null)
 
 /** One item of a list: its card, and JSON for what belongs to its place in this list, such as a character's role. */
 sealed interface CatalogueItem {
@@ -61,7 +69,8 @@ sealed interface CatalogueItem {
  * the same rows, so a list opened from its start doesn't fetch the first page again.
  *
  * [label] is a [pagedListLabel]. A list fetched longer than [ttl] ago is fetched again when it's opened. [fetch] asks
- * for one page, counted from 1, and fails with an `AppError`. The list ends where AniList's does, or after [maxItems].
+ * for one page of [pageSize], counted from 1, and fails with an `AppError`. The list ends where AniList's does, or after
+ * [maxItems].
  */
 class CatalogueList(
     private val label: String,
@@ -69,11 +78,12 @@ class CatalogueList(
     private val database: AppDatabase,
     private val clock: Clock,
     private val maxItems: Int = ANILIST_LIST_CAP,
+    private val pageSize: Int = CATALOGUE_PAGE_SIZE,
     private val fetch: suspend (page: Int) -> Result<CataloguePage>,
 ) {
     init {
-        require(maxItems in CATALOGUE_PAGE_SIZE..ANILIST_LIST_CAP && maxItems % CATALOGUE_PAGE_SIZE == 0) {
-            "A list is whole pages of $CATALOGUE_PAGE_SIZE, up to $ANILIST_LIST_CAP items, not $maxItems"
+        require(maxItems in pageSize..ANILIST_LIST_CAP && maxItems % pageSize == 0) {
+            "A list is whole pages of $pageSize, up to $ANILIST_LIST_CAP items, not $maxItems"
         }
     }
 
@@ -111,19 +121,21 @@ class CatalogueList(
         object : RemoteMediator<Int, T>() {
 
             override suspend fun initialize(): InitializeAction {
-                val key = databaseAccess {
+                val fresh = databaseAccess {
                     keys.stampUsed(label, clock.now())
-                    keys.remoteKey(label)
-                }.getOrNull()
-                val fresh = key != null && isFresh(key.fetchedAt, ttl, clock.now())
+                    val key = keys.remoteKey(label)
+                    // One that only shows something further on has to load, and only a refresh does without items.
+                    key != null && isFresh(key.fetchedAt, ttl, clock.now()) && !hidesAllAndGoesOn()
+                }.getOrDefault(false)
                 return if (fresh) InitializeAction.SKIP_INITIAL_REFRESH else InitializeAction.LAUNCH_INITIAL_REFRESH
             }
 
-            // An empty list may be appended to before the refresh that is still to come, so only a refresh fills it.
+            // An empty list may be appended to before the refresh that is still to come, so only a refresh fills it. This
+            // also has to be quick: Paging forgets what the list with its first items asks for meanwhile.
             override suspend fun load(loadType: LoadType, state: PagingState<Int, T>): MediatorResult {
                 val result = when (loadType) {
                     LoadType.REFRESH -> refreshAndReport(onRefreshed)
-                        .fold(onSuccess = { databaseAccess { endedEmpty() } }, onFailure = { Result.failure(it) })
+                        .fold(onSuccess = { skipHiddenPages() }, onFailure = { Result.failure(it) })
 
                     LoadType.APPEND -> if (state.isEmpty()) databaseAccess { endedEmpty() } else append()
 
@@ -177,6 +189,7 @@ class CatalogueList(
             onSuccess = { page ->
                 databaseAccess {
                     database.withWriteTransaction {
+                        page.owner?.let { database.catalogueDao().upsert(media = listOf(it)) }
                         store(page)
                         reachedEnd()
                     }
@@ -190,22 +203,48 @@ class CatalogueList(
     private suspend fun reachedEnd(): Boolean = keys.remoteKey(label)?.let { it.nextPage == null } ?: false
 
     /**
-     * Whether the whole list is cached and has nothing to show. The screen hears of the end at once, but of new items
-     * only when Room has read them. So while it still shows none, an end without this would tell it that there are
-     * none. With its items on screen, the list is asked for its next page, and says then that it has ended.
+     * Fetches on while everything cached is hidden, such as a first page of only adult media. Paging would not ask for
+     * more: it does so when someone nears the last item, and there is none. Gives [endedEmpty].
+     */
+    private suspend fun skipHiddenPages(): Result<Boolean> {
+        while (databaseAccess { hidesAllAndGoesOn() }.getOrElse { return Result.failure(it) }) {
+            append().onFailure { return Result.failure(it) }
+        }
+        return databaseAccess { endedEmpty() }
+    }
+
+    private suspend fun hidesAllAndGoesOn(): Boolean {
+        val next = keys.remoteKey(label)?.nextPage ?: return false
+        return next <= LAST_HIDDEN_PAGE && !database.showsAnything(label)
+    }
+
+    /**
+     * Whether the list has nothing to show, and nothing more is fetched for it. The screen hears of the end at once,
+     * but of new items only when Room has read them. So while it still shows none, an end without this would tell it
+     * that there are none. With its items on screen, the list is asked for its next page, and says then that it has ended.
      */
     private suspend fun endedEmpty(): Boolean {
-        if (!reachedEnd()) return false
-        val showAdult = database.viewerDao().optionValues().first().displayAdultContent
-        return !lists.showsAnything(label, showAdult)
+        val key = keys.remoteKey(label) ?: return false
+        val goesOn = key.nextPage != null && key.nextPage <= LAST_HIDDEN_PAGE
+        return !goesOn && !database.showsAnything(label)
     }
 
     /** The page after page [number], which this is, or null when the list ends with it. */
     private fun CataloguePage.pageAfter(number: Int): Int? =
-        (number + 1).takeIf { hasNextPage && number * CATALOGUE_PAGE_SIZE < maxItems }
+        (number + 1).takeIf { hasNextPage && number * pageSize < maxItems }
 }
 
 private const val FIRST_PAGE = 1
+
+/**
+ * How far a list is fetched whose pages have all been hidden so far. AniList answers 30 requests a minute, which one
+ * list must not use up.
+ */
+private const val LAST_HIDDEN_PAGE = 4
+
+/** Whether the list called [label] has an item that isn't hidden from the Viewer. */
+private suspend fun AppDatabase.showsAnything(label: String): Boolean =
+    pagedListDao().showsAnything(label, viewerDao().optionValues().first().displayAdultContent)
 
 /** Puts [items], a list's first page, in the place of everything cached of it. Call it in a transaction. */
 internal suspend fun AppDatabase.replaceList(label: String, items: List<CatalogueItem>, nextPage: Int?, now: Instant) {

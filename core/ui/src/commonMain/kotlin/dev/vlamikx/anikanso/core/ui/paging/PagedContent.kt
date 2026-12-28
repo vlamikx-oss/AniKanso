@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.feature.discover.presentation
+package dev.vlamikx.anikanso.core.ui.paging
 
 import androidx.compose.runtime.Immutable
 import androidx.paging.CombinedLoadStates
@@ -12,7 +12,7 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 
 /** What a list that AniList gives in pages shows, by Paging's load states. */
 @Immutable
-internal sealed interface PagedContent {
+sealed interface PagedContent {
     /** Nothing is stored yet, and it's being fetched. */
     data object Loading : PagedContent
 
@@ -27,12 +27,13 @@ internal sealed interface PagedContent {
 }
 
 /** The end of a list that may go on. */
-internal enum class ListEnd { Nothing, LoadingMore, LoadMoreFailed }
+enum class ListEnd { Nothing, LoadingMore, LoadMoreFailed }
 
 /** What a list with [itemCount] items shows. */
-internal fun CombinedLoadStates.toContent(itemCount: Int): PagedContent {
+fun CombinedLoadStates.toContent(itemCount: Int): PagedContent {
     if (itemCount > 0) return PagedContent.Items(listEnd())
-    val failed = (mediator?.refresh as? LoadState.Error) ?: (source.refresh as? LoadState.Error)
+    // The next page counts too: a list whose first items are all hidden goes on by itself.
+    val failed = listOf(mediator?.refresh, source.refresh, append).firstNotNullOfOrNull { it as? LoadState.Error }
     return when {
         failed != null -> PagedContent.Failed(LoadFailure.of(failed.error))
         refresh is LoadState.NotLoading && append.endOfPaginationReached -> PagedContent.Empty
@@ -63,7 +64,7 @@ private fun CombinedLoadStates.listEnd(): ListEnd {
 }
 
 /** An empty list that is still loading, so that the next list doesn't start out as one that has nothing in it. */
-internal fun <T : Any> nothingYet(): PagingData<T> = PagingData.empty(
+fun <T : Any> nothingYet(): PagingData<T> = PagingData.empty(
     LoadStates(
         refresh = LoadState.Loading,
         prepend = LoadState.NotLoading(endOfPaginationReached = false),

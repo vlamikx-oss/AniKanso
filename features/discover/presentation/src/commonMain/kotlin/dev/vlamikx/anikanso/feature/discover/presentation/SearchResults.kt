@@ -34,6 +34,12 @@ import dev.vlamikx.anikanso.core.ui.media.PersonTileMinWidth
 import dev.vlamikx.anikanso.core.ui.media.PersonTilePlaceholder
 import dev.vlamikx.anikanso.core.ui.media.StudioRow
 import dev.vlamikx.anikanso.core.ui.media.StudioRowPlaceholder
+import dev.vlamikx.anikanso.core.ui.paging.FailedList
+import dev.vlamikx.anikanso.core.ui.paging.ListEnd
+import dev.vlamikx.anikanso.core.ui.paging.LoadingGrid
+import dev.vlamikx.anikanso.core.ui.paging.PagedContent
+import dev.vlamikx.anikanso.core.ui.paging.listEnd
+import dev.vlamikx.anikanso.core.ui.paging.toContent
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res

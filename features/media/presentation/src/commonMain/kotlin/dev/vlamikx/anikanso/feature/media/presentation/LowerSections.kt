@@ -8,9 +8,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,19 +23,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.core.model.CharacterRole
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.resources.generated.resources.edit_entry
+import dev.vlamikx.anikanso.core.resources.generated.resources.see_all
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
@@ -38,33 +51,19 @@ import dev.vlamikx.anikanso.core.ui.media.MediaPoster
 import dev.vlamikx.anikanso.core.ui.media.MediaPosterPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.PersonPoster
 import dev.vlamikx.anikanso.core.ui.media.PersonPosterPlaceholder
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.characters
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_adaptation
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_alternative
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_character
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_compilation
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_contains
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_other
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_parent
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_prequel
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_sequel
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_side_story
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_source
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_spin_off
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_summary
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relations
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.role_background
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.role_main
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.role_supporting
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.staff
-import org.jetbrains.compose.resources.StringResource
+import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.see_all_of
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
  * The people and the other titles of the page, which take a request of their own. They ask for it once they are less than
- * a screen below what [scroll] shows, so that they are there when someone arrives. [type] is that of the page's title.
+ * a screen below what [scroll] shows, so that they are there when someone arrives. [type] is that of the page's title,
+ * and [canEdit] is for a Viewer, who has a Library.
  */
 @Composable
 internal fun LowerSections(
@@ -73,6 +72,7 @@ internal fun LowerSections(
     scroll: ScrollState,
     onEvent: (MediaEvent) -> Unit,
     modifier: Modifier = Modifier,
+    canEdit: Boolean = false,
 ) {
     var isNear by remember { mutableStateOf(false) }
     Column(
@@ -91,20 +91,37 @@ internal fun LowerSections(
         }
         // The time left, while AniList asks the app to wait.
         Appearing(visible = isWaiting) { LoadingMessage() }
-        val showsPlaceholders = content.isLoading && !isWaiting
-        CharactersCard(content.sections, type, showsPlaceholders)
-        StaffCard(content.sections, showsPlaceholders)
-        RelationsCard(content.sections, showsPlaceholders, onOpen = { onEvent(MediaEvent.RelationClicked(it)) })
+        val cards = LowerCards(showsPlaceholders = content.isLoading && !isWaiting, canEdit, onEvent)
+        CharactersCard(content.sections, type, cards)
+        StaffCard(content.sections, cards)
+        RelationsCard(content.sections, cards)
+        RecommendationsCard(content.sections, cards)
     }
 }
 
+/**
+ * What the cards have in common. [showsPlaceholders] is true while they are loading. Only a Viewer has a Library, so
+ * [canEdit] is false for a Guest.
+ */
+private class LowerCards(
+    val showsPlaceholders: Boolean,
+    val canEdit: Boolean,
+    private val onEvent: (MediaEvent) -> Unit,
+) {
+    fun seeAll(kind: MediaListKind) = onEvent(MediaEvent.SeeAllClicked(kind))
+
+    fun open(mediaId: Int) = onEvent(MediaEvent.TitleClicked(mediaId))
+
+    fun edit(mediaId: Int) = onEvent(MediaEvent.EditEntryClicked(mediaId))
+}
+
 @Composable
-private fun ColumnScope.CharactersCard(sections: MediaSections?, type: MediaType, showsPlaceholders: Boolean) {
+private fun ColumnScope.CharactersCard(sections: MediaSections?, type: MediaType, cards: LowerCards) {
     val characters = sections?.characters
     RowCard(
-        title = Res.string.characters,
-        items = characters,
-        showsPlaceholders = showsPlaceholders,
+        kind = MediaListKind.CHARACTERS,
+        start = characters,
+        cards = cards,
         // Nobody speaks the characters of a manga.
         placeholder = { PersonPosterPlaceholder(hasVoiceActors = type == MediaType.ANIME) },
         modifier = Modifier.testTag(TestTags.CHARACTERS),
@@ -115,48 +132,89 @@ private fun ColumnScope.CharactersCard(sections: MediaSections?, type: MediaType
             role = item.role?.let { stringResource(it.label) },
             modifier = Modifier.testTag(TestTags.CHARACTER),
             voiceActor = item.voiceActor,
-            hasVoiceActors = characters.orEmpty().any { it.voiceActor != null },
+            hasVoiceActors = characters?.items.orEmpty().any { it.voiceActor != null },
         )
     }
 }
 
 @Composable
-private fun ColumnScope.StaffCard(sections: MediaSections?, showsPlaceholders: Boolean) {
+private fun ColumnScope.StaffCard(sections: MediaSections?, cards: LowerCards) {
     RowCard(
-        title = Res.string.staff,
-        items = sections?.staff,
-        showsPlaceholders = showsPlaceholders,
+        kind = MediaListKind.STAFF,
+        start = sections?.staff,
+        cards = cards,
         placeholder = { PersonPosterPlaceholder(hasVoiceActors = false) },
     ) { PersonPoster(it.person, sections?.nameLanguage, it.role) }
 }
 
 @Composable
-private fun ColumnScope.RelationsCard(sections: MediaSections?, showsPlaceholders: Boolean, onOpen: (Int) -> Unit) {
+private fun ColumnScope.RelationsCard(sections: MediaSections?, cards: LowerCards) {
     RowCard(
-        title = Res.string.relations,
-        items = sections?.relations,
-        showsPlaceholders = showsPlaceholders,
+        kind = MediaListKind.RELATIONS,
+        start = sections?.relations,
+        cards = cards,
         placeholder = { MediaPosterPlaceholder(hasLabel = true) },
-    ) { item ->
-        MediaPoster(item.media, sections?.titleLanguage, label = stringResource(item.relation.label)) {
-            onOpen(item.media.id)
-        }
-    }
+    ) { TitlePoster(it.media, sections?.titleLanguage, it.relation, cards) }
 }
 
-/** A row of [items] on a card, or its placeholders while they are null. With none there is no card. */
+@Composable
+private fun ColumnScope.RecommendationsCard(sections: MediaSections?, cards: LowerCards) {
+    RowCard(
+        kind = MediaListKind.RECOMMENDATIONS,
+        start = sections?.recommendations,
+        cards = cards,
+        placeholder = { MediaPosterPlaceholder() },
+    ) { TitlePoster(it, sections?.titleLanguage, relation = null, cards) }
+}
+
+@Composable
+private fun TitlePoster(media: MediaCard, titleLanguage: TitleLanguage?, relation: MediaRelation?, cards: LowerCards) {
+    val edit = editEntry(cards.canEdit) { cards.edit(media.id) }
+    MediaPoster(
+        media = media,
+        titleLanguage = titleLanguage,
+        label = relation?.let { stringResource(it.label) },
+        contextMenu = listOfNotNull(edit).toImmutableList(),
+        longPress = edit,
+    ) { cards.open(media.id) }
+}
+
+/** Opens the sheet of a title's entry, which only a Viewer has. */
+@Composable
+internal fun editEntry(canEdit: Boolean, onEdit: () -> Unit): ContextMenuItem? =
+    if (canEdit) ContextMenuItem(stringResource(SharedRes.string.edit_entry), onEdit) else null
+
+/**
+ * The [start] of the list [kind] in a row on a card, or its placeholders while it is null. With nothing in it there is no
+ * card. The title has a button to the whole list when that is longer.
+ */
 @Composable
 private fun <T : Any> ColumnScope.RowCard(
-    title: StringResource,
-    items: List<T>?,
-    showsPlaceholders: Boolean,
+    kind: MediaListKind,
+    start: SectionStart<T>?,
+    cards: LowerCards,
     placeholder: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     item: @Composable (T) -> Unit,
 ) {
-    Appearing(visible = items?.isNotEmpty() ?: showsPlaceholders) {
-        SectionCard(title = stringResource(title), modifier = modifier) {
-            Swapping(RowContent(items), contentKey = { if (it.items == null) "placeholders" else "items" }) { shown ->
+    Appearing(visible = start?.items?.isNotEmpty() ?: cards.showsPlaceholders) {
+        val title = stringResource(kind.title)
+        SectionCard(
+            title = title,
+            modifier = modifier,
+            action = {
+                if (start?.hasMore == true) {
+                    SeeAllButton(title, onClick = { cards.seeAll(kind) })
+                } else {
+                    // The room of the button, so that nothing moves when it comes.
+                    Spacer(Modifier.height(LocalMinimumInteractiveComponentSize.current))
+                }
+            },
+        ) {
+            Swapping(
+                state = RowContent(start?.items),
+                contentKey = { if (it.items == null) "placeholders" else "items" },
+            ) { shown ->
                 if (shown.items == null) {
                     PlaceholderRow(placeholder)
                 } else {
@@ -164,6 +222,15 @@ private fun <T : Any> ColumnScope.RowCard(
                 }
             }
         }
+    }
+}
+
+/** A page has several of these, so a screen reader also hears of [what]. */
+@Composable
+private fun SeeAllButton(what: String, onClick: () -> Unit) {
+    val spoken = stringResource(Res.string.see_all_of, what)
+    TextButton(onClick, Modifier.pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = spoken }) {
+        Text(stringResource(SharedRes.string.see_all), Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -190,30 +257,6 @@ private fun SidewaysRow(modifier: Modifier = Modifier, canScroll: Boolean = true
         content = content,
     )
 }
-
-private val CharacterRole.label: StringResource
-    get() = when (this) {
-        CharacterRole.MAIN -> Res.string.role_main
-        CharacterRole.SUPPORTING -> Res.string.role_supporting
-        CharacterRole.BACKGROUND -> Res.string.role_background
-    }
-
-private val MediaRelation.label: StringResource
-    get() = when (this) {
-        MediaRelation.SOURCE -> Res.string.relation_source
-        MediaRelation.ADAPTATION -> Res.string.relation_adaptation
-        MediaRelation.PREQUEL -> Res.string.relation_prequel
-        MediaRelation.SEQUEL -> Res.string.relation_sequel
-        MediaRelation.PARENT -> Res.string.relation_parent
-        MediaRelation.SIDE_STORY -> Res.string.relation_side_story
-        MediaRelation.SPIN_OFF -> Res.string.relation_spin_off
-        MediaRelation.ALTERNATIVE -> Res.string.relation_alternative
-        MediaRelation.SUMMARY -> Res.string.relation_summary
-        MediaRelation.COMPILATION -> Res.string.relation_compilation
-        MediaRelation.CONTAINS -> Res.string.relation_contains
-        MediaRelation.CHARACTER -> Res.string.relation_character
-        MediaRelation.OTHER -> Res.string.relation_other
-    }
 
 private val PosterGap = 12.dp
 

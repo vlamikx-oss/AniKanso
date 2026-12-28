@@ -16,6 +16,8 @@ import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.paging.PagedContent
+import dev.vlamikx.anikanso.core.ui.paging.toContent
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonFormats
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonSort

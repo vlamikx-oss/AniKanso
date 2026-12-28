@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagOptions
 import dev.vlamikx.anikanso.core.designsystem.component.TagGroup
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
+import dev.vlamikx.anikanso.core.ui.paging.nothingYet
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
 import dev.vlamikx.anikanso.feature.discover.domain.GenresAndTags
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult

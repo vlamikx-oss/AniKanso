@@ -41,8 +41,9 @@ class CatalogueListStarts(
         showAdult: Boolean,
         force: Boolean = false,
         fetch: suspend () -> Result<Map<String, CataloguePage>>,
-    ): Flow<Cached<Map<String, List<CatalogueItem>>>> = cached(
-        row = lists.starts(labels, showAdult).map { rows -> rows.toStarts(count).ifEmpty { null } }
+    ): Flow<Cached<Map<String, CatalogueListStart>>> = cached(
+        // One more, to know whether there is one.
+        row = lists.starts(labels, count + 1, showAdult).map { rows -> rows.toStarts(count).ifEmpty { null } }
             .distinctUntilChanged(),
         // One that is missing makes all of them due.
         fetchedAt = { starts -> labels.minOf { starts[it]?.fetchedAt ?: Instant.DISTANT_PAST } },
@@ -51,7 +52,7 @@ class CatalogueListStarts(
         force = force,
         fetch = { fetch().fold(onSuccess = { store(it) }, onFailure = { Result.failure(it) }) },
     ).keepFailureWhile { it.size < labels.size }
-        .map { starts -> starts.mapValue { byLabel -> byLabel.mapValues { it.value.items } } }
+        .map { starts -> starts.mapValue { byLabel -> byLabel.mapValues { it.value.start } } }
         .onStart {
             databaseAccess {
                 labels.forEach { keys.stampUsed(it, clock.now()) }
@@ -68,11 +69,16 @@ class CatalogueListStarts(
     }
 }
 
-private data class ListStart(val fetchedAt: Instant, val items: List<CatalogueItem>)
+/** The first [items] of a list, and whether it [has more][hasMore] than those. */
+data class CatalogueListStart(val items: List<CatalogueItem>, val hasMore: Boolean)
+
+private data class ListStart(val fetchedAt: Instant, val start: CatalogueListStart)
 
 private fun List<ListStartRow>.toStarts(count: Int): Map<String, ListStart> = groupBy { it.label }
     .mapValues { (_, rows) ->
-        ListStart(rows.first().fetchedAt, rows.asSequence().mapNotNull { it.toItem() }.take(count).toList())
+        val items = rows.mapNotNull { it.toItem() }
+        val hasMore = items.size > count || rows.first().nextPage != null
+        ListStart(rows.first().fetchedAt, CatalogueListStart(items.take(count), hasMore))
     }
 
 private fun ListStartRow.toItem(): CatalogueItem? = when {

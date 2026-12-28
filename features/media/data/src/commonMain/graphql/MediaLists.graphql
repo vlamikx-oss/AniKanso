@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# One page of a whole list of Media details, sorted as its start in MediaSections is. The title comes with it, for a list that
+# was opened by a link: only its card says whether it is adult.
+query MediaCharacters($id: Int!, $voiceActors: StaffLanguage!, $page: Int!) {
+  Media(id: $id) {
+    ...MediaCardFields
+    characters(page: $page, perPage: 25, sort: [ROLE, RELEVANCE, ID]) {
+      ...CharacterPageFields
+    }
+  }
+}
+
+query MediaStaff($id: Int!, $page: Int!) {
+  Media(id: $id) {
+    ...MediaCardFields
+    staff(page: $page, perPage: 25, sort: [RELEVANCE, ID]) {
+      ...StaffPageFields
+    }
+  }
+}
+
+query MediaRelations($id: Int!) {
+  Media(id: $id) {
+    ...MediaCardFields
+    relations {
+      ...RelationFields
+    }
+  }
+}
+
+query MediaRecommendations($id: Int!, $page: Int!) {
+  Media(id: $id) {
+    ...MediaCardFields
+    recommendations(page: $page, perPage: 25, sort: [RATING_DESC, ID]) {
+      ...RecommendationPageFields
+    }
+  }
+}

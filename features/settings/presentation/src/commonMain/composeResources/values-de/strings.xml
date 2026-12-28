@@ -53,16 +53,6 @@
     <string name="list_layout_standard">Standard</string>
     <string name="list_layout_compact">Kompakt</string>
     <string name="settings_voice_actor_language">Sprache der Synchronsprecher</string>
-    <string name="language_japanese">Japanisch</string>
-    <string name="language_english">Englisch</string>
-    <string name="language_korean">Koreanisch</string>
-    <string name="language_italian">Italienisch</string>
-    <string name="language_spanish">Spanisch</string>
-    <string name="language_portuguese">Portugiesisch</string>
-    <string name="language_french">Französisch</string>
-    <string name="language_german">Deutsch</string>
-    <string name="language_hebrew">Hebräisch</string>
-    <string name="language_hungarian">Ungarisch</string>
     <string name="settings_about">Über</string>
     <string name="about_version">Version</string>
     <string name="about_copy">Kopieren</string>

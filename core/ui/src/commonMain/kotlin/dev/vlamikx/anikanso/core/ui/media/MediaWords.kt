@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.model.progressTotal
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_count
@@ -37,6 +38,16 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.format_ova
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_special
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_tv
 import dev.vlamikx.anikanso.core.resources.generated.resources.format_tv_short
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_english
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_french
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_german
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_hebrew
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_hungarian
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_italian
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_japanese
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_korean
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_portuguese
+import dev.vlamikx.anikanso.core.resources.generated.resources.language_spanish
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_cancelled
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_finished
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_hiatus
@@ -145,3 +156,18 @@ fun countdownText(left: Duration): String = maxOf(left, 1.minutes).toComponents 
         else -> stringResource(Res.string.countdown_minutes, minutes)
     }
 }
+
+/** Such as "Japanese". */
+val VoiceActorLanguage.label: StringResource
+    get() = when (this) {
+        VoiceActorLanguage.JAPANESE -> Res.string.language_japanese
+        VoiceActorLanguage.ENGLISH -> Res.string.language_english
+        VoiceActorLanguage.KOREAN -> Res.string.language_korean
+        VoiceActorLanguage.ITALIAN -> Res.string.language_italian
+        VoiceActorLanguage.SPANISH -> Res.string.language_spanish
+        VoiceActorLanguage.PORTUGUESE -> Res.string.language_portuguese
+        VoiceActorLanguage.FRENCH -> Res.string.language_french
+        VoiceActorLanguage.GERMAN -> Res.string.language_german
+        VoiceActorLanguage.HEBREW -> Res.string.language_hebrew
+        VoiceActorLanguage.HUNGARIAN -> Res.string.language_hungarian
+    }

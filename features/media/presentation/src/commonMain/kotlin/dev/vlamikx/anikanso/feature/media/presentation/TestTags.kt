@@ -20,4 +20,10 @@ internal object TestTags {
 
     /** A character in their row. */
     const val CHARACTER = "media-character"
+
+    /** The whole list of a title's characters, staff, relations or Recommendations. */
+    const val LIST_SCREEN = "media-list-screen"
+
+    /** A person or a title in it. */
+    const val LIST_ITEM = "media-list-item"
 }

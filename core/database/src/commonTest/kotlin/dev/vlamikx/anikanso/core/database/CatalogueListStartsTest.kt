@@ -52,7 +52,7 @@ class CatalogueListStartsTest {
         open()
 
         val people = starts().items(count = 15, showAdult = false) { error("Nothing is due.") }.first()
-        assertEquals(listOf("a", "b"), (people as Cached.Content).value["people"]?.map { it.edge })
+        assertEquals(listOf("a", "b"), (people as Cached.Content).value["people"]?.items?.map { it.edge })
     }
 
     @Test
@@ -60,6 +60,24 @@ class CatalogueListStartsTest {
         pages = pages + ("media" to CataloguePage(listOf(media(1, isAdult = true), media(2)), hasNextPage = false))
 
         assertEquals(listOf(2), open(count = 1)["media"])
+    }
+
+    @Test
+    fun aListHasMoreThanItsStartWhenTheDeviceOrAniListHas() = runStartsTest {
+        pages = mapOf(
+            "media" to CataloguePage((1..3).map { media(it) }, hasNextPage = false),
+            // What is hidden does not count, but AniList may have others.
+            "people" to CataloguePage(listOf(media(4), media(5, isAdult = true)), hasNextPage = true),
+            "none" to CataloguePage(listOf(media(6), media(7, isAdult = true)), hasNextPage = false),
+        )
+        open()
+
+        suspend fun more(count: Int) = (
+            starts().items(count, showAdult = false) { error("Nothing is due.") }.first() as Cached.Content
+            ).value.mapValues { it.value.hasMore }
+
+        assertEquals(mapOf("media" to true, "people" to true, "none" to false), more(count = 2))
+        assertEquals(mapOf("media" to false, "people" to true, "none" to false), more(count = 3))
     }
 
     @Test
@@ -164,8 +182,8 @@ class CatalogueListStartsTest {
                 fetches++
                 Result.success(pages)
             }.first { it is Cached.Content && !it.refreshing } as Cached.Content
-            return shown.value.mapValues { (_, items) ->
-                items.map {
+            return shown.value.mapValues { (_, start) ->
+                start.items.map {
                     when (it) {
                         is CatalogueItem.Media -> it.card.id
                         is CatalogueItem.Person -> it.card.id

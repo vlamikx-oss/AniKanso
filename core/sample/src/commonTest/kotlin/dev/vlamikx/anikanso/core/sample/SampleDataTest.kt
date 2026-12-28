@@ -46,6 +46,12 @@ class SampleDataTest {
     }
 
     @Test
+    fun aTitleCanHaveMoreThanTwoPagesOfCharacters() {
+        assertTrue(sample.characters.size > 50)
+        assertEquals(sample.characters.distinctBy { it.name }, sample.characters)
+    }
+
+    @Test
     fun coversAreColoursAndNothingHasAnImage() {
         for (cover in sample.media.map { it.card.cover }) {
             assertTrue(assertNotNull(cover.color).matches(Regex("#[0-9a-f]{6}")))

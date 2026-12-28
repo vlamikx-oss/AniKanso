@@ -24,14 +24,33 @@ import dev.zacsweers.metro.Inject
 @Inject
 internal class SampleMediaRemoteDataSource(private val sample: SampleData) : MediaRemoteDataSource {
 
-    override suspend fun top(mediaId: Int, lane: Lane): Result<FetchedTop> {
-        val media = sample.media.find { it.card.id == mediaId } ?: return Result.failure(AppError.NotFound())
-        return Result.success(media.top())
-    }
+    override suspend fun top(mediaId: Int, lane: Lane): Result<FetchedTop> = of(mediaId) { it.top() }
 
-    override suspend fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, lane: Lane): Result<FetchedSections> {
+    override suspend fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, lane: Lane): Result<FetchedSections> =
+        of(mediaId) { sample.sectionsOf(it, voiceActors) }
+
+    override suspend fun characters(
+        mediaId: Int,
+        voiceActors: VoiceActorLanguage,
+        page: Int,
+        lane: Lane,
+    ): Result<FetchedPage<FetchedCharacter>> = of(mediaId) { sample.charactersOf(it, voiceActors).page(page).of(it) }
+
+    override suspend fun staff(mediaId: Int, page: Int, lane: Lane): Result<FetchedPage<FetchedStaff>> =
+        of(mediaId) { sample.staffOf(it).page(page).of(it) }
+
+    override suspend fun relations(mediaId: Int, lane: Lane): Result<FetchedPage<FetchedRelation>> =
+        of(mediaId) { FetchedPage(sample.relationsOf(it), hasNextPage = false).of(it) }
+
+    override suspend fun recommendations(
+        mediaId: Int,
+        page: Int,
+        lane: Lane,
+    ): Result<FetchedPage<FetchedRecommendation>> = of(mediaId) { sample.recommendationsOf(it).page(page).of(it) }
+
+    private inline fun <T> of(mediaId: Int, read: (SampleMedia) -> T): Result<T> {
         val media = sample.media.find { it.card.id == mediaId } ?: return Result.failure(AppError.NotFound())
-        return Result.success(sample.sectionsOf(media, voiceActors))
+        return Result.success(read(media))
     }
 
     private fun SampleMedia.top(): FetchedTop {
@@ -114,6 +133,8 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
         StoredStudio(studio.id, studio.name.full.orEmpty(), isMain = isMain, isAnimationStudio = isMain)
     }
 }
+
+private fun <T> FetchedPage<T>.of(media: SampleMedia): FetchedPage<T> = copy(owner = media.card)
 
 private fun <T> List<T>.of(id: Int): T = this[id % size]
 

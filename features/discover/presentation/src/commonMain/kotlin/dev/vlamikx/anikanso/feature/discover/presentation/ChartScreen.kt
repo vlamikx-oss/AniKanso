@@ -37,6 +37,12 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.CatalogueCard
 import dev.vlamikx.anikanso.core.ui.media.CatalogueCardPlaceholder
+import dev.vlamikx.anikanso.core.ui.paging.FailedList
+import dev.vlamikx.anikanso.core.ui.paging.ListEnd
+import dev.vlamikx.anikanso.core.ui.paging.LoadingGrid
+import dev.vlamikx.anikanso.core.ui.paging.PagedContent
+import dev.vlamikx.anikanso.core.ui.paging.listEnd
+import dev.vlamikx.anikanso.core.ui.paging.toContent
 import dev.vlamikx.anikanso.feature.discover.domain.RankedTitle
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.chart_popular_anime

@@ -23,6 +23,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
+import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
@@ -47,23 +48,33 @@ internal val testTop =
     MediaTop(bannerImage = null, duration = 24, meanScore = 85, popularity = 125_312, favourites = 3_649)
 
 internal val testSections = MediaSections(
-    characters = listOf(
-        MediaCharacter(
-            testPerson(PersonKind.CHARACTER, "Mia"),
-            CharacterRole.MAIN,
-            testPerson(PersonKind.STAFF, "Yui"),
+    characters = SectionStart(
+        listOf(
+            MediaCharacter(
+                testPerson(PersonKind.CHARACTER, "Mia"),
+                CharacterRole.MAIN,
+                testPerson(PersonKind.STAFF, "Yui"),
+            ),
+            MediaCharacter(testPerson(PersonKind.CHARACTER, "Tom"), CharacterRole.SUPPORTING, voiceActor = null),
         ),
-        MediaCharacter(testPerson(PersonKind.CHARACTER, "Tom"), CharacterRole.SUPPORTING, voiceActor = null),
     ),
-    staff = listOf("Director", "Music").map { MediaStaff(testPerson(PersonKind.STAFF, "Ken"), it) },
-    relations = listOf(
-        RelatedMedia(
-            testMedia.copy(id = 8, title = MediaTitle(romaji = "Tomoshibi 2", english = "Lantern 2", native = null)),
-            MediaRelation.SEQUEL,
+    staff = SectionStart(listOf("Director", "Music").map { MediaStaff(testPerson(PersonKind.STAFF, "Ken"), it) }),
+    relations = SectionStart(
+        listOf(
+            RelatedMedia(
+                testMedia.copy(
+                    id = 8,
+                    title = MediaTitle(romaji = "Tomoshibi 2", english = "Lantern 2", native = null),
+                ),
+                MediaRelation.SEQUEL,
+            ),
         ),
+    ),
+    recommendations = SectionStart(
+        listOf(testMedia.copy(id = 9, title = MediaTitle(romaji = "Yoru", english = "Night", native = null))),
     ),
     titleLanguage = TitleLanguage.ENGLISH,
     nameLanguage = StaffNameLanguage.ROMAJI,
 )
 
-private fun testPerson(kind: PersonKind, name: String) = PersonCard(kind, id = 1, PersonName(first = name))
+internal fun testPerson(kind: PersonKind, name: String) = PersonCard(kind, id = 1, PersonName(first = name))

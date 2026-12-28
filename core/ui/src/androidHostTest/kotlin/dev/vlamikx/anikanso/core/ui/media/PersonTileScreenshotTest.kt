@@ -21,4 +21,10 @@ class PersonTileScreenshotTest : ScreenshotTest() {
     fun personPoster() = captureFormFactors("PersonPoster", inspectionMode = true) {
         WithTestCover { PersonPosterPreview() }
     }
+
+    /** On a card of a list, with the voice actor. */
+    @Test
+    fun personItem() = captureFormFactors("PersonItem", inspectionMode = true) {
+        WithTestCover { PersonItemPreview() }
+    }
 }

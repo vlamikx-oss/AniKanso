@@ -4,14 +4,20 @@
 package dev.vlamikx.anikanso.app.shared
 
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.testing.showPaged
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 /** What the pages of the sample's anime have to show further down. */
 class SampleMediaSectionsTest {
@@ -23,17 +29,40 @@ class SampleMediaSectionsTest {
                 val japanese = graph.sections(id, VoiceActorLanguage.JAPANESE)
                 val english = graph.sections(id, VoiceActorLanguage.ENGLISH)
 
-                val voices = listOf(japanese, english).map { shown -> shown.characters.orEmpty().map { it.voiceActor } }
+                val voices = listOf(japanese, english)
+                    .map { shown -> shown.characters?.items.orEmpty().map { it.voiceActor } }
                 assertTrue(voices.all { voice -> voice.any { it != null } })
                 assertNotEquals(voices.first(), voices.last())
 
-                val (first, second) = japanese.staff.orEmpty()
+                val (first, second) = japanese.staff?.items.orEmpty()
                 assertEquals(first.person, second.person)
                 assertNotEquals(first.role, second.role)
 
-                val related = japanese.relations.orEmpty().map { it.media.id }
+                val related = japanese.relations?.items.orEmpty().map { it.media.id }
                 assertTrue(related.isNotEmpty())
                 assertTrue(id !in related)
+
+                val recommended = japanese.recommendations?.items.orEmpty().map { it.id }
+                assertTrue(recommended.isNotEmpty())
+                assertTrue(id !in recommended)
+            }
+        }
+
+    @Test
+    fun `the first title has more of everything than its page shows, and three pages of characters`() =
+        runSampleTest { graph ->
+            val id = SampleAnime.first
+            val shown = graph.sections(id, VoiceActorLanguage.JAPANESE)
+            val starts = listOf(shown.characters, shown.staff, shown.relations, shown.recommendations)
+            assertEquals(listOf(true, true, true, true), starts.map { it?.hasMore })
+
+            showPaged(graph.mediaRepository.list(id, MediaListKind.CHARACTERS, VoiceActorLanguage.JAPANESE)) {
+                awaitLoadStates { items.isNotEmpty() }
+                // The database works on real threads, which the test's clock doesn't wait for.
+                while (items.last().position < 50) {
+                    scrollToEnd()
+                    withContext(DefaultDispatcherProvider.default) { delay(10.milliseconds) }
+                }
             }
         }
 
@@ -44,4 +73,4 @@ class SampleMediaSectionsTest {
 }
 
 /** A few of the sample's anime. */
-private val SampleAnime = 1_000_000_000..1_000_000_003
+internal val SampleAnime = 1_000_000_000..1_000_000_003

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.feature.discover.presentation
+package dev.vlamikx.anikanso.core.ui.paging
 
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
@@ -31,6 +31,13 @@ class PagedContentTest {
             PagedContent.Failed(LoadFailure.Other),
             states(source = LoadState.Error(AppError.Unknown())).toContent(itemCount = 0),
         )
+    }
+
+    /** Its first items are all hidden, so it went on by itself. */
+    @Test
+    fun anEmptyListWhoseNextPageFailedSaysWhy() {
+        val shown = states(append = offline).toContent(itemCount = 0)
+        assertEquals(PagedContent.Failed(LoadFailure.Offline), shown)
     }
 
     @Test

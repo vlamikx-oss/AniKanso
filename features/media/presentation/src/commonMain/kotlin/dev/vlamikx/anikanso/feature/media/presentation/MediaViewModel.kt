@@ -57,7 +57,7 @@ internal class MediaViewModel(
     /** Why the last request for the page failed, if it did. */
     private var failure: Throwable? = null
 
-    /** The same for the characters, the staff and the relations. They wait until someone is near them or refreshes. */
+    /** The same for the people and the other titles. They wait until someone is near them or refreshes. */
     private var lowerJob: Job? = null
     private var fetchingLower = false
     private var lowerFailure: Throwable? = null
@@ -212,6 +212,7 @@ internal class MediaViewModel(
                 timeZone = timeZone(),
                 unfolded = before?.unfoldedFor(page) ?: Unfolded(),
                 lower = lower,
+                canEdit = !isGuest,
             )
         }
     }
@@ -261,7 +262,9 @@ private fun MediaState.Page.opened(event: MediaEvent.Open): MediaSideEffect? = w
     is MediaEvent.TagClicked -> MediaSideEffect.OpenTag(media.type, event.tag)
     MediaEvent.SeasonClicked -> loadedTop?.season?.let { MediaSideEffect.OpenSeason(it) }
     is MediaEvent.LinkClicked -> MediaSideEffect.OpenPage(event.url)
-    is MediaEvent.RelationClicked -> MediaSideEffect.OpenMedia(event.mediaId)
+    is MediaEvent.TitleClicked -> MediaSideEffect.OpenMedia(event.mediaId)
+    is MediaEvent.EditEntryClicked -> MediaSideEffect.OpenEditEntry(event.mediaId)
+    is MediaEvent.SeeAllClicked -> MediaSideEffect.OpenList(media.id, event.kind)
 }
 
 private val MediaState.Page.loadedTop: MediaTop? get() = (top as? TopContent.Loaded)?.top

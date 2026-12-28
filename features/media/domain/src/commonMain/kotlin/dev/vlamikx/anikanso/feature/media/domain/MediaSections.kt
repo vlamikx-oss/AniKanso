@@ -15,9 +15,11 @@ import dev.vlamikx.anikanso.core.model.TitleLanguage
  * people in [nameLanguage]. A list is null until it was fetched, and empty when AniList has nothing for it.
  */
 data class MediaSections(
-    val characters: List<MediaCharacter>?,
-    val staff: List<MediaStaff>?,
-    val relations: List<RelatedMedia>?,
+    val characters: SectionStart<MediaCharacter>?,
+    val staff: SectionStart<MediaStaff>?,
+    val relations: SectionStart<RelatedMedia>?,
+    /** What AniList's users recommend to who liked the title, the most votes first. */
+    val recommendations: SectionStart<MediaCard>?,
     val titleLanguage: TitleLanguage,
     val nameLanguage: StaffNameLanguage,
 ) {
@@ -26,6 +28,9 @@ data class MediaSections(
         const val SIZE = 15
     }
 }
+
+/** The first [items] of a list, and whether it [has more][hasMore] than those. */
+data class SectionStart<out T>(val items: List<T>, val hasMore: Boolean = false)
 
 /** A [character], how much of the title they are in, and who speaks them, if someone does in the language asked for. */
 data class MediaCharacter(val character: PersonCard, val role: CharacterRole?, val voiceActor: PersonCard?)

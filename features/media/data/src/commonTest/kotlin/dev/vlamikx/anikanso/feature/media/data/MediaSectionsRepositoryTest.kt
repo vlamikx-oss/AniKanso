@@ -9,6 +9,9 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.CatalogueItem
+import dev.vlamikx.anikanso.core.database.RecommendationEdge
+import dev.vlamikx.anikanso.core.database.edge
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaRelation
@@ -27,6 +30,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
+import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -51,17 +55,22 @@ class MediaSectionsRepositoryTest {
         // Someone with two roles.
         staff = FetchedPage(listOf("Director", "Music").map { FetchedStaff(director, it) }, hasNextPage = false),
         relations = listOf(relation(2, MediaRelation.SEQUEL)),
+        recommendations = FetchedPage(
+            listOf(FetchedRecommendation(card.copy(id = 4), rating = 9)),
+            hasNextPage = false,
+        ),
     )
     private val shown = MediaSections(
-        characters = listOf(MediaCharacter(spoken.card, CharacterRole.MAIN, voiceActor)),
-        staff = listOf(MediaStaff(director, "Director"), MediaStaff(director, "Music")),
-        relations = listOf(RelatedMedia(card.copy(id = 2), MediaRelation.SEQUEL)),
+        characters = SectionStart(listOf(MediaCharacter(spoken.card, CharacterRole.MAIN, voiceActor)), hasMore = true),
+        staff = SectionStart(listOf(MediaStaff(director, "Director"), MediaStaff(director, "Music"))),
+        relations = SectionStart(listOf(RelatedMedia(card.copy(id = 2), MediaRelation.SEQUEL))),
+        recommendations = SectionStart(listOf(card.copy(id = 4))),
         titleLanguage = TitleLanguage.ROMAJI,
         nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
     )
 
     @Test
-    fun oneRequestInTheNowLaneFillsAllThree() = runSectionsTest {
+    fun oneRequestInTheNowLaneFillsAllFour() = runSectionsTest {
         val answer = remote.enqueueLateSections()
 
         repository.sections(card.id, JAPANESE).test {
@@ -72,7 +81,13 @@ class MediaSectionsRepositoryTest {
             awaitUntil(Cached.Content(shown, refreshing = false))
         }
         assertEquals(listOf<Call>(Call.Sections(card.id, JAPANESE, Lane.Now, TestStart)), remote.calls)
-        for (label in listOf("characters|adult=0|va=JAPANESE", "staff|adult=0", "relations|adult=0")) {
+        val labels = listOf(
+            "characters|adult=0|va=JAPANESE",
+            "staff|adult=0",
+            "relations|adult=0",
+            "recommendations|adult=0",
+        )
+        for (label in labels) {
             assertEquals(TestStart, database.remoteKeyDao().remoteKey("media:1:$label")?.fetchedAt, label)
         }
     }
@@ -102,7 +117,7 @@ class MediaSectionsRepositoryTest {
 
             answer.complete(Result.success(fetched.copy(relations = emptyList())))
 
-            awaitUntil(Cached.Content(shown.copy(relations = emptyList()), refreshing = false))
+            awaitUntil(Cached.Content(shown.copy(relations = SectionStart(emptyList())), refreshing = false))
         }
         assertEquals(2, remote.calls.size)
     }
@@ -130,7 +145,7 @@ class MediaSectionsRepositoryTest {
             )
 
             val silent = listOf(MediaCharacter(spoken.card, CharacterRole.MAIN, voiceActor = null))
-            awaitUntil(Cached.Content(shown.copy(characters = silent), refreshing = false))
+            awaitUntil(Cached.Content(shown.copy(characters = SectionStart(silent)), refreshing = false))
         }
         assertEquals(Call.Sections(card.id, ENGLISH, Lane.Now, TestStart), remote.calls.last())
 
@@ -174,7 +189,7 @@ class MediaSectionsRepositoryTest {
         )
         visit(fetched.copy(relations = inOrder.reversed()))
 
-        assertEquals((10..24).toList(), stored()?.relations?.map { it.media.id })
+        assertEquals((10..24).toList(), stored()?.relations?.items?.map { it.media.id })
     }
 
     @Test
@@ -182,7 +197,16 @@ class MediaSectionsRepositoryTest {
         val many = List(25) { FetchedCharacter(person(PersonKind.CHARACTER, it), CharacterRole.MAIN, null) }
         visit(fetched.copy(characters = FetchedPage(many, hasNextPage = true)))
 
-        assertEquals((0..14).toList(), stored()?.characters?.map { it.character.id })
+        assertEquals((0..14).toList(), stored()?.characters?.items?.map { it.character.id })
+    }
+
+    @Test
+    fun aListWithMoreThanFifteenItemsSaysSo() = runSectionsTest {
+        fun staff(count: Int) = FetchedPage(List(count) { FetchedStaff(director, "Role $it") }, hasNextPage = false)
+        visit(fetched.copy(relations = List(16) { relation(10 + it, MediaRelation.OTHER) }, staff = staff(15)))
+
+        assertEquals(listOf(true, false), listOf(stored()?.relations?.hasMore, stored()?.staff?.hasMore))
+        assertEquals(15, stored()?.staff?.items?.size)
     }
 
     @Test
@@ -190,14 +214,42 @@ class MediaSectionsRepositoryTest {
         val adult = FetchedRelation(card.copy(id = 3, isAdult = true), MediaRelation.OTHER, FetchedDate())
         visit(fetched.copy(relations = listOf(adult)))
 
-        assertEquals(emptyList(), stored()?.relations)
+        assertEquals(SectionStart(emptyList()), stored()?.relations)
+    }
+
+    @Test
+    fun recommendationsKeepAniListsOrderAndTheirVotesAndHideTheAdultOnes() = runSectionsTest {
+        val recommended = listOf(30 to 9, 31 to 8, 32 to 8).map { (id, rating) ->
+            FetchedRecommendation(card.copy(id = id, isAdult = id == 31), rating)
+        }
+        visit(fetched.copy(recommendations = FetchedPage(recommended, hasNextPage = false)))
+
+        assertEquals(listOf(30, 32), stored()?.recommendations?.items?.map { it.id })
+        val label = "media:1:recommendations|adult=0"
+        val rows = database.pagedListDao().starts(listOf(label), count = 100, showAdult = true).first()
+        val votes = rows.map { CatalogueItem.Media(card, it.edge).edge(RecommendationEdge.serializer())?.rating }
+        assertEquals(listOf<Int?>(9, 8, 8), votes)
     }
 
     @Test
     fun whatIsNotThereIsEmptyAndNotAskedForAgain() = runSectionsTest {
-        visit(FetchedSections(FetchedPage(emptyList(), false), FetchedPage(emptyList(), false), emptyList()))
+        visit(
+            FetchedSections(
+                FetchedPage(emptyList(), false),
+                FetchedPage(emptyList(), false),
+                emptyList(),
+                FetchedPage(emptyList(), false),
+            ),
+        )
 
-        val none = shown.copy(characters = emptyList(), staff = emptyList(), relations = emptyList())
+        val none = MediaSections(
+            SectionStart(emptyList()),
+            SectionStart(emptyList()),
+            SectionStart(emptyList()),
+            SectionStart(emptyList()),
+            shown.titleLanguage,
+            shown.nameLanguage,
+        )
         assertEquals(none, stored())
         assertEquals(1, remote.calls.size)
         assertNull(database.remoteKeyDao().remoteKey("media:1:staff|adult=0")?.nextPage)

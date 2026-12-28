@@ -29,8 +29,17 @@ import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.graphql.fragment.StaffCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.ExternalLinkType
 import dev.vlamikx.anikanso.core.network.graphql.type.StaffLanguage
+import dev.vlamikx.anikanso.core.network.toMediaCard
+import dev.vlamikx.anikanso.feature.media.data.graphql.MediaCharactersQuery
+import dev.vlamikx.anikanso.feature.media.data.graphql.MediaRecommendationsQuery
+import dev.vlamikx.anikanso.feature.media.data.graphql.MediaRelationsQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaSectionsQuery
+import dev.vlamikx.anikanso.feature.media.data.graphql.MediaStaffQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaTopQuery
+import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.CharacterPageFields
+import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.RecommendationPageFields
+import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.RelationFields
+import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.StaffPageFields
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,60 +147,85 @@ class ApolloMediaRemoteDataSourceTest {
     fun givesTheFirstPagesAndTheRelations() = runTest {
         answerSections(
             MediaSectionsQuery.Media(
-                characters = MediaSectionsQuery.Characters(
-                    pageInfo = MediaSectionsQuery.PageInfo(hasNextPage = true),
-                    edges = listOf(
-                        null,
-                        MediaSectionsQuery.Edge(
-                            ApiCharacterRole.MAIN,
-                            listOf(null) + listOf(5, 6).map { MediaSectionsQuery.VoiceActor("Staff", staff(it)) },
-                            MediaSectionsQuery.Node("Character", CharacterCardFields(1, name = null, image = null)),
-                        ),
-                        MediaSectionsQuery.Edge(
-                            ApiCharacterRole.UNKNOWN__,
-                            voiceActors = null,
-                            MediaSectionsQuery.Node("Character", CharacterCardFields(2, name = null, image = null)),
-                        ),
-                        MediaSectionsQuery.Edge(ApiCharacterRole.MAIN, voiceActors = null, node = null),
-                    ),
-                ),
-                staff = MediaSectionsQuery.Staff(
-                    pageInfo = null,
-                    edges = listOf("Director", " ")
-                        .map { MediaSectionsQuery.Edge1(it, MediaSectionsQuery.Node1("Staff", staff(5))) },
-                ),
-                relations = MediaSectionsQuery.Relations(
-                    listOf(
-                        related(ApiMediaRelation.PREQUEL),
-                        related(ApiMediaRelation.UNKNOWN__),
-                        related(ApiMediaRelation.PREQUEL, ApiMediaType.UNKNOWN__),
-                    ),
-                ),
+                MediaSectionsQuery.Characters("CharacterConnection", characters),
+                MediaSectionsQuery.Staff("StaffConnection", staff),
+                MediaSectionsQuery.Relations("MediaConnection", relations),
+                MediaSectionsQuery.Recommendations("RecommendationConnection", recommendations),
             ),
         )
 
-        val expected = FetchedSections(
-            characters = FetchedPage(
-                listOf(
-                    FetchedCharacter(person(PersonKind.CHARACTER, 1), CharacterRole.MAIN, person(PersonKind.STAFF, 5)),
-                    FetchedCharacter(person(PersonKind.CHARACTER, 2), role = null, voiceActor = null),
-                ),
-                hasNextPage = true,
-            ),
-            staff = FetchedPage(
-                listOf("Director", null).map { FetchedStaff(person(PersonKind.STAFF, 5), it) },
-                hasNextPage = false,
-            ),
-            relations = listOf(MediaRelation.PREQUEL, MediaRelation.OTHER)
-                .map { FetchedRelation(card, it, FetchedDate(2026, 4, 1)) },
-        )
+        val expected =
+            FetchedSections(fetchedCharacters, fetchedStaff, fetchedRelations, fetchedRecommendations)
         assertEquals(expected, remote.sections(1, VoiceActorLanguage.GERMAN).getOrThrow())
     }
 
     @Test
+    fun givesALaterPageOfOneListLikeTheFirst() = runTest {
+        // The title comes too: someone who followed a link to the list has never seen it.
+        val owner = cardFields.toMediaCard()
+
+        client.enqueueTestResponse(
+            MediaCharactersQuery(1, StaffLanguage.GERMAN, 2),
+            MediaCharactersQuery.Data(
+                MediaCharactersQuery.Media(
+                    "Media",
+                    MediaCharactersQuery.Characters("CharacterConnection", characters),
+                    cardFields,
+                ),
+            ),
+        )
+        assertEquals(
+            fetchedCharacters.copy(owner = owner),
+            remote.characters(1, VoiceActorLanguage.GERMAN, page = 2).getOrThrow(),
+        )
+
+        client.enqueueTestResponse(
+            MediaStaffQuery(1, 2),
+            MediaStaffQuery.Data(
+                MediaStaffQuery.Media("Media", MediaStaffQuery.Staff("StaffConnection", staff), cardFields),
+            ),
+        )
+        assertEquals(fetchedStaff.copy(owner = owner), remote.staff(1, page = 2).getOrThrow())
+
+        client.enqueueTestResponse(
+            MediaRelationsQuery(1),
+            MediaRelationsQuery.Data(
+                MediaRelationsQuery.Media(
+                    "Media",
+                    MediaRelationsQuery.Relations("MediaConnection", relations),
+                    cardFields,
+                ),
+            ),
+        )
+        val allRelations = FetchedPage(fetchedRelations, hasNextPage = false, owner)
+        assertEquals(allRelations, remote.relations(1).getOrThrow())
+
+        client.enqueueTestResponse(
+            MediaRecommendationsQuery(1, 2),
+            MediaRecommendationsQuery.Data(
+                MediaRecommendationsQuery.Media(
+                    "Media",
+                    MediaRecommendationsQuery.Recommendations("RecommendationConnection", recommendations),
+                    cardFields,
+                ),
+            ),
+        )
+        assertEquals(fetchedRecommendations.copy(owner = owner), remote.recommendations(1, page = 2).getOrThrow())
+    }
+
+    @Test
+    fun aListThatCannotBeFetchedFailsWithAnAppError() = runTest {
+        client.enqueueTestNetworkError()
+        assertIs<AppError.Network>(remote.recommendations(1, page = 2).exceptionOrNull())
+
+        client.enqueueTestResponse(MediaStaffQuery(1, 1), MediaStaffQuery.Data(null))
+        assertIs<AppError.NotFound>(remote.staff(1, page = 1).exceptionOrNull())
+    }
+
+    @Test
     fun sectionsThatAreMissingAreEmptyAndAMissingMediaIsNotFound() = runTest {
-        answerSections(MediaSectionsQuery.Media(characters = null, staff = null, relations = null))
-        val none = FetchedSections(FetchedPage(emptyList(), false), FetchedPage(emptyList(), false), emptyList())
+        answerSections(MediaSectionsQuery.Media(null, null, null, null))
+        val none = FetchedSections(emptyPage(), emptyPage(), emptyList(), emptyPage())
         assertEquals(none, remote.sections(1, VoiceActorLanguage.GERMAN).getOrThrow())
 
         answerSections(null)
@@ -213,14 +247,6 @@ class ApolloMediaRemoteDataSourceTest {
     private fun staff(id: Int) = StaffCardFields(id, name = null, image = null)
 
     private fun person(kind: PersonKind, id: Int) = PersonCard(kind, id, PersonName())
-
-    private fun related(relation: ApiMediaRelation, type: ApiMediaType = ApiMediaType.ANIME) = MediaSectionsQuery.Edge2(
-        relation,
-        MediaSectionsQuery.Node2("Media", MediaSectionsQuery.StartDate(2026, 4, 1), cardFields.copy(type = type)),
-    )
-
-    private fun answer(media: MediaTopQuery.Media?) =
-        client.enqueueTestResponse(MediaTopQuery(1), MediaTopQuery.Data(media))
 
     private val card = MediaCard(
         id = 1,
@@ -256,6 +282,77 @@ class ApolloMediaRemoteDataSourceTest {
         genres = null,
         nextAiringEpisode = null,
     )
+
+    private val characters = CharacterPageFields(
+        pageInfo = CharacterPageFields.PageInfo(hasNextPage = true),
+        edges = listOf(
+            null,
+            CharacterPageFields.Edge(
+                ApiCharacterRole.MAIN,
+                listOf(null) + listOf(5, 6).map { CharacterPageFields.VoiceActor("Staff", staff(it)) },
+                CharacterPageFields.Node("Character", CharacterCardFields(1, name = null, image = null)),
+            ),
+            CharacterPageFields.Edge(
+                ApiCharacterRole.UNKNOWN__,
+                voiceActors = null,
+                CharacterPageFields.Node("Character", CharacterCardFields(2, name = null, image = null)),
+            ),
+            CharacterPageFields.Edge(ApiCharacterRole.MAIN, voiceActors = null, node = null),
+        ),
+    )
+    private val fetchedCharacters = FetchedPage(
+        listOf(
+            FetchedCharacter(person(PersonKind.CHARACTER, 1), CharacterRole.MAIN, person(PersonKind.STAFF, 5)),
+            FetchedCharacter(person(PersonKind.CHARACTER, 2), role = null, voiceActor = null),
+        ),
+        hasNextPage = true,
+    )
+
+    private val staff = StaffPageFields(
+        pageInfo = null,
+        edges = listOf("Director", " ").map { StaffPageFields.Edge(it, StaffPageFields.Node("Staff", staff(5))) },
+    )
+    private val fetchedStaff = FetchedPage(
+        listOf("Director", null).map { FetchedStaff(person(PersonKind.STAFF, 5), it) },
+        hasNextPage = false,
+    )
+
+    private val relations = RelationFields(
+        listOf(
+            related(ApiMediaRelation.PREQUEL),
+            related(ApiMediaRelation.UNKNOWN__),
+            related(ApiMediaRelation.PREQUEL, ApiMediaType.UNKNOWN__),
+        ),
+    )
+    private val fetchedRelations = listOf(MediaRelation.PREQUEL, MediaRelation.OTHER)
+        .map { FetchedRelation(card, it, FetchedDate(2026, 4, 1)) }
+
+    private fun related(relation: ApiMediaRelation, type: ApiMediaType = ApiMediaType.ANIME) = RelationFields.Edge(
+        relation,
+        RelationFields.Node("Media", RelationFields.StartDate(2026, 4, 1), cardFields.copy(type = type)),
+    )
+
+    /** AniList keeps a Recommendation whose media was deleted. */
+    private val recommendations = RecommendationPageFields(
+        pageInfo = RecommendationPageFields.PageInfo(hasNextPage = true),
+        nodes = listOf(
+            null,
+            RecommendationPageFields.Node(rating = 9, mediaRecommendation = null),
+            RecommendationPageFields.Node(rating = 8, recommended()),
+            RecommendationPageFields.Node(rating = null, recommended()),
+            RecommendationPageFields.Node(rating = 7, recommended(ApiMediaType.UNKNOWN__)),
+        ),
+    )
+    private val fetchedRecommendations =
+        FetchedPage(listOf(8, 0).map { FetchedRecommendation(card, it) }, hasNextPage = true)
+
+    private fun recommended(type: ApiMediaType = ApiMediaType.ANIME) =
+        RecommendationPageFields.MediaRecommendation("Media", cardFields.copy(type = type))
+
+    private fun <T> emptyPage() = FetchedPage<T>(emptyList(), hasNextPage = false)
+
+    private fun answer(media: MediaTopQuery.Media?) =
+        client.enqueueTestResponse(MediaTopQuery(1), MediaTopQuery.Data(media))
 
     private val empty = MediaTopQuery.Media(
         __typename = "Media",

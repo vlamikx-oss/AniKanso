@@ -24,7 +24,13 @@ import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.SeasonalKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
+import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
+import dev.vlamikx.anikanso.feature.media.api.MediaCharactersKey
 import dev.vlamikx.anikanso.feature.media.api.MediaKey
+import dev.vlamikx.anikanso.feature.media.api.MediaRecommendationsKey
+import dev.vlamikx.anikanso.feature.media.api.MediaRelationsKey
+import dev.vlamikx.anikanso.feature.media.api.MediaStaffKey
+import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.link_copied
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.not_on_anilist
@@ -94,4 +100,13 @@ private fun MediaSideEffect.Navigate.key(): NavKey = when (this) {
     is MediaSideEffect.OpenTag -> TagSearchKey(type, tag)
     is MediaSideEffect.OpenSeason -> SeasonalKey(season.season, season.year)
     is MediaSideEffect.OpenMedia -> MediaKey(mediaId)
+    is MediaSideEffect.OpenEditEntry -> EditEntryKey(mediaId)
+    is MediaSideEffect.OpenList -> kind.key(mediaId)
+}
+
+private fun MediaListKind.key(mediaId: Int): NavKey = when (this) {
+    MediaListKind.CHARACTERS -> MediaCharactersKey(mediaId)
+    MediaListKind.STAFF -> MediaStaffKey(mediaId)
+    MediaListKind.RELATIONS -> MediaRelationsKey(mediaId)
+    MediaListKind.RECOMMENDATIONS -> MediaRecommendationsKey(mediaId)
 }

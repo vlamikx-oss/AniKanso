@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.domain
 
+import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import kotlinx.coroutines.flow.Flow
@@ -23,4 +24,19 @@ interface MediaRepository {
      * week old, and with [refresh] in any case.
      */
     fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, refresh: Boolean = false): Flow<Cached<MediaSections>>
+
+    /**
+     * The whole list [kind] of the media [mediaId], from its start: what the device has shows at once, and AniList is asked
+     * for more at the end. The characters come with voice actors who speak [voiceActors]. After a refresh of the list,
+     * also the one that opening it can cause, [onRefreshed] is called with null, or with why it failed.
+     */
+    fun list(
+        mediaId: Int,
+        kind: MediaListKind,
+        voiceActors: VoiceActorLanguage,
+        onRefreshed: (failure: Throwable?) -> Unit = {},
+    ): Flow<PagingData<MediaListItem>>
+
+    /** What the whole lists of the media [mediaId] need besides their items, now and each time it changes. */
+    fun listContext(mediaId: Int): Flow<MediaListContext>
 }

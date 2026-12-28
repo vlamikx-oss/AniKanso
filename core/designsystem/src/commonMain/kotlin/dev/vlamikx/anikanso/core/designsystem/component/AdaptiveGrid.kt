@@ -29,7 +29,8 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 /**
  * A scrolling grid with as many equal columns as fit at [minColumnWidth]: with the default, one on a phone and two in a
  * window of 840 dp beside the navigation rail. Its gaps, and its margins unless [contentPadding] says otherwise, are
- * the standard ones. [content] adds the items, and gives a header the whole width with `GridItemSpan(maxLineSpan)`.
+ * the standard ones. Rows that are low can be closer, with [lineGap]. [content] adds the items, and gives a header the
+ * whole width with `GridItemSpan(maxLineSpan)`.
  */
 @Composable
 fun AdaptiveGrid(
@@ -37,16 +38,16 @@ fun AdaptiveGrid(
     minColumnWidth: Dp = AniKansoTheme.sizes.minColumnWidth,
     state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(AniKansoTheme.spacing.medium),
+    lineGap: Dp = AniKansoTheme.spacing.medium,
     content: LazyGridScope.() -> Unit,
 ) {
-    val gap = Arrangement.spacedBy(AniKansoTheme.spacing.medium)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minColumnWidth),
         modifier = modifier,
         state = state,
         contentPadding = contentPadding,
-        verticalArrangement = gap,
-        horizontalArrangement = gap,
+        verticalArrangement = Arrangement.spacedBy(lineGap),
+        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
         content = content,
     )
 }
