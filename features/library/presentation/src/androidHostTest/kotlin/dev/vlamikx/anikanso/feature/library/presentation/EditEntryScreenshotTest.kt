@@ -31,6 +31,18 @@ class EditEntryScreenshotTest : ScreenshotTest() {
     fun add() = capture("EditEntryScreen_Add") { EditEntryAddPreview() }
 
     @Test
+    fun scoreControls() = capture("ScoreControls") { ScoreControlsPreview() }
+
+    @Test
+    fun scoreControlsUnscored() = capture("ScoreControls_Unscored") { ScoreControlsUnscoredPreview() }
+
+    @Test
+    fun advancedScores() = capture("EditEntryScreen_AdvancedScores") { AdvancedScoresPreview() }
+
+    @Test
+    fun advancedScoresOutOf100() = capture("EditEntryScreen_AdvancedScoresOutOf100") { AdvancedScoresOutOf100Preview() }
+
+    @Test
     fun loading() = capture("EditEntryScreen_Loading") { EditEntryLoadingPreview() }
 
     @Test
