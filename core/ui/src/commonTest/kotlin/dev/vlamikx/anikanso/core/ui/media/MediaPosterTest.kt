@@ -15,6 +15,10 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.model.MediaTitle
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,6 +62,25 @@ class MediaPosterTest {
 
         onNodeWithText("Tomoshibi").assertTextEquals("Prequel", "Tomoshibi")
             .assertContentDescriptionEquals("Prequel, Tomoshibi")
+    }
+
+    @Test
+    fun whoSpeaksTheCharacterIsReadLast() = runComposeUiTest {
+        val voiceActor = PersonCard(PersonKind.STAFF, 1, PersonName(first = "Yui", last = "Hoshi", native = "星"))
+        setContent {
+            AniKansoPreview {
+                MediaPoster(
+                    media = media.copy(weightedScore = null),
+                    titleLanguage = null,
+                    label = "Main",
+                    voiceActor = voiceActor,
+                    nameLanguage = StaffNameLanguage.ROMAJI,
+                )
+            }
+        }
+
+        onNodeWithText("Tomoshibi").assertTextEquals("Main", "Tomoshibi", "Hoshi Yui")
+            .assertContentDescriptionEquals("Main, Tomoshibi, Voiced by Hoshi Yui")
     }
 
     @Test

@@ -17,8 +17,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,17 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.offset
 import dev.vlamikx.anikanso.core.designsystem.motion.unfolding
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.ui.withoutMargins
 
 /**
  * One part of the page, on a card, under its [title] if it has one, with an [action] beside that. Once it is no longer
@@ -102,19 +95,12 @@ internal fun ChipStrip(modifier: Modifier = Modifier, chips: @Composable () -> U
     val margin = AniKansoTheme.spacing.medium
     Row(
         modifier = modifier
-            .toCardEdges(margin)
+            .withoutMargins(margin)
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = margin),
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
     ) { chips() }
-}
-
-/** Makes what is on a [SectionCard] as wide as the card, whose [margin] is on both sides of it. */
-internal fun Modifier.toCardEdges(margin: Dp): Modifier = layout { measurable, constraints ->
-    val margins = 2 * margin.roundToPx()
-    val strip = measurable.measure(constraints.offset(horizontal = margins))
-    layout(strip.width - margins, strip.height) { strip.place(-margins / 2, 0) }
 }
 
 /** Chips on as many lines as they need. */
@@ -125,30 +111,4 @@ internal fun ChipLines(modifier: Modifier = Modifier, chips: @Composable () -> U
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
     ) { chips() }
-}
-
-/**
- * A chip that opens something, in a colour of its own if it [gives something away][isSpoiler]. One that isn't
- * [spoken][isSpoken] has its words for a screen reader in [modifier].
- */
-@Composable
-internal fun TonalChip(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isSpoiler: Boolean = false,
-    isSpoken: Boolean = true,
-) {
-    val colors = MaterialTheme.colorScheme
-    SuggestionChip(
-        onClick = onClick,
-        label = { Text(label, if (isSpoken) Modifier else Modifier.clearAndSetSemantics {}) },
-        modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
-        shape = MaterialTheme.shapes.small,
-        colors = SuggestionChipDefaults.suggestionChipColors(
-            containerColor = if (isSpoiler) colors.tertiaryContainer else colors.surfaceContainerHighest,
-            labelColor = if (isSpoiler) colors.onTertiaryContainer else colors.onSurfaceVariant,
-        ),
-        border = null,
-    )
 }

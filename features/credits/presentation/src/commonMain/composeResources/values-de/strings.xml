@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_info">Info</string>
+    <string name="tab_media">Medien</string>
+    <plurals name="favourite_count">
+        <item quantity="one">%1$s Favorit</item>
+        <item quantity="other">%1$s Favoriten</item>
+    </plurals>
+    <string name="spoiler_names">Weitere Namen, ein Spoiler</string>
+    <string name="view_portrait">Porträt ansehen</string>
+    <string name="portrait_of">Porträt von %1$s</string>
+    <string name="info_birthday">Geburtstag</string>
+    <string name="info_age">Alter</string>
+    <string name="info_gender">Geschlecht</string>
+    <string name="info_blood_type">Blutgruppe</string>
+    <string name="info_empty">AniList weiß nicht mehr über diese Figur</string>
+    <string name="media_empty">Keine Titel zum Anzeigen</string>
+</resources>

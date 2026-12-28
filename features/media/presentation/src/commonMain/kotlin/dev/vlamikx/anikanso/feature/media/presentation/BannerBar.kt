@@ -3,12 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -22,11 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -38,31 +30,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.vlamikx.anikanso.core.designsystem.component.BannerButton
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
-import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
-import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.BackButton
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.copy_link
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.share
+import dev.vlamikx.anikanso.core.ui.BarTitle
+import dev.vlamikx.anikanso.core.ui.ShareButton
+import dev.vlamikx.anikanso.core.ui.onBottom
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Where the bar and what scrolls under it are, from the top of the window. The bar lies on the banner at first, and
@@ -77,10 +60,6 @@ internal class UnderBar(val scroll: ScrollState) {
     val isOnBanner by derivedStateOf { bannerBottom > barBottom }
     val showsTitle by derivedStateOf { titleBottom <= barBottom }
 }
-
-/** Reports where the lower edge of this is, on every layout and scroll. */
-internal fun Modifier.onBottom(report: (Float) -> Unit): Modifier =
-    onGloballyPositioned { report(it.positionInRoot().y + it.size.height) }
 
 /**
  * The way back and the button that shares the link, over a page that begins with a banner. Below the banner it is a bar like any other, with
@@ -132,34 +111,6 @@ internal fun BannerBar(
             BannerButton(isOnBanner = page.isOnBanner) {
                 ShareButton(onClick = { onEvent(MediaEvent.ShareClicked) }, canShare)
             }
-        }
-    }
-}
-
-/** For the eye only: a screen reader has the title on the page. */
-@Composable
-private fun BarTitle(title: String, isVisible: Boolean) {
-    val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = isVisible,
-        enter = fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / 2 },
-        exit = fadeOut(motion.defaultEffectsSpec()) + slideOutVertically(motion.defaultSpatialSpec()) { it / 2 },
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.clearAndSetSemantics {},
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 1,
-            style = MaterialTheme.typography.titleLarge,
-        )
-    }
-}
-
-@Composable
-private fun ShareButton(onClick: () -> Unit, canShare: Boolean) {
-    ControlHint(stringResource(if (canShare) Res.string.share else Res.string.copy_link)) { label ->
-        IconButton(onClick = onClick, modifier = label.pointerHoverIcon(PointerIcon.Hand)) {
-            Icon((if (canShare) AppIcons.Share else AppIcons.Copy).painter(), contentDescription = null)
         }
     }
 }

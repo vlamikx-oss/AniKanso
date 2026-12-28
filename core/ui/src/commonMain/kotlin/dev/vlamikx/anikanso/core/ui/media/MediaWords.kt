@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.ui.media
 
 import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -53,6 +54,9 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_fi
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_hiatus
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_not_yet_released
 import dev.vlamikx.anikanso.core.resources.generated.resources.release_status_releasing
+import dev.vlamikx.anikanso.core.resources.generated.resources.role_background
+import dev.vlamikx.anikanso.core.resources.generated.resources.role_main
+import dev.vlamikx.anikanso.core.resources.generated.resources.role_supporting
 import dev.vlamikx.anikanso.core.resources.generated.resources.season_fall
 import dev.vlamikx.anikanso.core.resources.generated.resources.season_of_year
 import dev.vlamikx.anikanso.core.resources.generated.resources.season_spring
@@ -170,4 +174,12 @@ val VoiceActorLanguage.label: StringResource
         VoiceActorLanguage.GERMAN -> Res.string.language_german
         VoiceActorLanguage.HEBREW -> Res.string.language_hebrew
         VoiceActorLanguage.HUNGARIAN -> Res.string.language_hungarian
+    }
+
+/** How much of a title a character is in. */
+val CharacterRole.label: StringResource
+    get() = when (this) {
+        CharacterRole.MAIN -> Res.string.role_main
+        CharacterRole.SUPPORTING -> Res.string.role_supporting
+        CharacterRole.BACKGROUND -> Res.string.role_background
     }

@@ -108,6 +108,7 @@
     </string-array>
     <string name="date_day">%2$d. %1$s %3$d</string>
     <string name="date_month">%1$s %2$d</string>
+    <string name="date_day_of_year">%2$d. %1$s</string>
     <string name="time_am">%1$d:%2$s AM</string>
     <string name="time_pm">%1$d:%2$s PM</string>
     <string name="spoiler">Spoiler</string>
@@ -128,4 +129,14 @@
     <string name="language_german">Deutsch</string>
     <string name="language_hebrew">Hebräisch</string>
     <string name="language_hungarian">Ungarisch</string>
+    <string name="count_thousands">%1$s Tsd.</string>
+    <string name="count_millions">%1$s Mio.</string>
+    <string name="open_on_anilist">Auf AniList öffnen</string>
+    <string name="share">Teilen</string>
+    <string name="copy_link">Link kopieren</string>
+    <string name="link_copied">Link kopiert</string>
+    <string name="not_on_anilist">Auf AniList nicht gefunden</string>
+    <string name="role_main">Hauptrolle</string>
+    <string name="role_supporting">Nebenrolle</string>
+    <string name="role_background">Hintergrund</string>
 </resources>

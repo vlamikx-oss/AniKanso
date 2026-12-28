@@ -10,17 +10,20 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res
+import dev.vlamikx.anikanso.core.resources.generated.resources.not_on_anilist
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
 import dev.vlamikx.anikanso.core.ui.MessageText
-import dev.vlamikx.anikanso.core.ui.copyIfPossible
 import dev.vlamikx.anikanso.core.ui.job
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
-import dev.vlamikx.anikanso.core.ui.systemConfirmsCopies
+import dev.vlamikx.anikanso.core.ui.rememberShareLink
+import dev.vlamikx.anikanso.core.ui.shareOrCopy
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
+import dev.vlamikx.anikanso.feature.credits.api.CharacterKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.SeasonalKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
@@ -31,9 +34,6 @@ import dev.vlamikx.anikanso.feature.media.api.MediaRecommendationsKey
 import dev.vlamikx.anikanso.feature.media.api.MediaRelationsKey
 import dev.vlamikx.anikanso.feature.media.api.MediaStaffKey
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.link_copied
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.not_on_anilist
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
@@ -75,11 +75,7 @@ internal fun MediaRoute(
 
             is MediaSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
 
-            is MediaSideEffect.ShareLink -> if (shareLink != null) {
-                shareLink(sideEffect.url)
-            } else if (clipboard.copyIfPossible(sideEffect.url) && !systemConfirmsCopies) {
-                messages.post(AppMessage(MessageText.Plain(Res.string.link_copied), replacesSameText = true))
-            }
+            is MediaSideEffect.ShareLink -> clipboard.shareOrCopy(sideEffect.url, shareLink, messages)
 
             is MediaSideEffect.Navigate -> onOpen(sideEffect.key())
         }
@@ -100,6 +96,7 @@ private fun MediaSideEffect.Navigate.key(): NavKey = when (this) {
     is MediaSideEffect.OpenTag -> TagSearchKey(type, tag)
     is MediaSideEffect.OpenSeason -> SeasonalKey(season.season, season.year)
     is MediaSideEffect.OpenMedia -> MediaKey(mediaId)
+    is MediaSideEffect.OpenCharacter -> CharacterKey(characterId)
     is MediaSideEffect.OpenEditEntry -> EditEntryKey(mediaId)
     is MediaSideEffect.OpenList -> kind.key(mediaId)
 }

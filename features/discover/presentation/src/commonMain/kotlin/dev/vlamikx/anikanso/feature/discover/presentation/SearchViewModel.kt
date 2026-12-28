@@ -110,7 +110,7 @@ internal class SearchViewModel(
 
             is MediaMenuEvent.AddToPlanningClicked -> library.addToPlanning(event.mediaId, event.title)
 
-            is SearchEvent.MediaClicked -> emitSideEffect(SearchSideEffect.OpenMedia(event.mediaId))
+            is SearchEvent.ResultClicked -> emitSideEffect(event.opens())
 
             is SearchEvent.TextChanged -> type(event.text.toQuery())
 
@@ -215,3 +215,8 @@ private val Spaces = Regex("\\s+")
 private fun String.isTooShort(): Boolean = length < 2
 
 private val TypingPause = 400.milliseconds
+
+private fun SearchEvent.ResultClicked.opens(): SearchSideEffect = when (this) {
+    is SearchEvent.MediaClicked -> SearchSideEffect.OpenMedia(mediaId)
+    is SearchEvent.CharacterClicked -> SearchSideEffect.OpenCharacter(characterId)
+}

@@ -3,12 +3,14 @@
 
 package dev.vlamikx.anikanso.feature.discover.presentation
 
+import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.core.ui.AppMessages
+import dev.vlamikx.anikanso.feature.credits.api.CharacterKey
 import dev.vlamikx.anikanso.feature.discover.api.ChartKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
@@ -47,23 +49,26 @@ internal class DiscoverEntryInstaller(private val messages: AppMessages) : Entry
         entry<SeasonalKey> { key ->
             SeasonalRoute(messages, Season(key.season, key.year), onBack = navigator::back, media = media)
         }
-        entry<SearchKey> { key ->
-            SearchRoute(
-                messages,
-                SearchStart(key.type),
-                focusField = true,
-                onBack = navigator::back,
-                media = media,
-            )
-        }
+        entry<SearchKey> { key -> Search(SearchStart(key.type), focusField = true, media, navigator) }
         // Someone who comes for a genre or a tag wants its titles, and no keyboard in front of them.
         entry<GenreSearchKey> { key ->
             val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(genres = setOf(key.genre)))
-            SearchRoute(messages, start, focusField = false, onBack = navigator::back, media = media)
+            Search(start, focusField = false, media, navigator)
         }
         entry<TagSearchKey> { key ->
             val start = SearchStart(key.type.toSearchType(), filters = SearchFilters(tags = setOf(key.tag)))
-            SearchRoute(messages, start, focusField = false, onBack = navigator::back, media = media)
+            Search(start, focusField = false, media, navigator)
         }
+    }
+
+    @Composable
+    private fun Search(start: SearchStart, focusField: Boolean, media: MediaLinks, navigator: Navigator) {
+        SearchRoute(
+            messages = messages,
+            start = start,
+            focusField = focusField,
+            onBack = navigator::back,
+            links = SearchLinks(media, openCharacter = { navigator.navigate(CharacterKey(it)) }),
+        )
     }
 }

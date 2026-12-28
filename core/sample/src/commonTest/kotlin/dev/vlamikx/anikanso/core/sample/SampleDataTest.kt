@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.Season
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -49,6 +50,19 @@ class SampleDataTest {
     fun aTitleCanHaveMoreThanTwoPagesOfCharacters() {
         assertTrue(sample.characters.size > 50)
         assertEquals(sample.characters.distinctBy { it.name }, sample.characters)
+    }
+
+    @Test
+    fun aCharacterIsInEveryTitleThatListsThem() {
+        val language = VoiceActorLanguage.JAPANESE
+        for (character in sample.characters) {
+            val titles = sample.rolesOf(character.id, language)
+            assertTrue(titles.isNotEmpty())
+            assertEquals(titles.sortedByDescending { it.media.popularity }, titles)
+            assertTrue(titles.all { it in sample.castOf(it.media, language) })
+        }
+        // More than two of AniList's pages.
+        assertTrue(sample.rolesOf(sample.characters.first().id, language).size > 50)
     }
 
     @Test

@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The page of a character: its Info, and the first page of the titles it is in.
+query Character($id: Int!, $voiceActors: StaffLanguage!) {
+  Character(id: $id) {
+    ...CharacterCardFields
+    name {
+      alternative
+      alternativeSpoiler
+    }
+    favourites
+    isFavouriteBlocked
+    gender
+    dateOfBirth {
+      year
+      month
+      day
+    }
+    age
+    bloodType
+    description(asHtml: true)
+    media(page: 1, perPage: 25, sort: [POPULARITY_DESC, ID]) {
+      ...CharacterMediaPageFields
+    }
+  }
+}
+
+# A later page of the same titles alone.
+query CharacterMedia($id: Int!, $voiceActors: StaffLanguage!, $page: Int!) {
+  Character(id: $id) {
+    media(page: $page, perPage: 25, sort: [POPULARITY_DESC, ID]) {
+      ...CharacterMediaPageFields
+    }
+  }
+}
+
+fragment CharacterMediaPageFields on MediaConnection {
+  pageInfo {
+    hasNextPage
+  }
+  edges {
+    characterRole
+    voiceActors(language: $voiceActors, sort: [RELEVANCE, ID]) {
+      ...StaffCardFields
+    }
+    node {
+      ...MediaCardFields
+    }
+  }
+}

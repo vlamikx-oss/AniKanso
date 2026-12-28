@@ -263,6 +263,7 @@ private fun MediaState.Page.opened(event: MediaEvent.Open): MediaSideEffect? = w
     MediaEvent.SeasonClicked -> loadedTop?.season?.let { MediaSideEffect.OpenSeason(it) }
     is MediaEvent.LinkClicked -> MediaSideEffect.OpenPage(event.url)
     is MediaEvent.TitleClicked -> MediaSideEffect.OpenMedia(event.mediaId)
+    is MediaEvent.CharacterClicked -> MediaSideEffect.OpenCharacter(event.characterId)
     is MediaEvent.EditEntryClicked -> MediaSideEffect.OpenEditEntry(event.mediaId)
     is MediaEvent.SeeAllClicked -> MediaSideEffect.OpenList(media.id, event.kind)
 }

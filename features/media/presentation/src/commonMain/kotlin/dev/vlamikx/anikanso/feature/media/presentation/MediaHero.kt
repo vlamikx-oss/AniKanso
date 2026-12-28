@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +29,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.BannerFade
@@ -40,14 +37,14 @@ import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.PictureViewer
 import dev.vlamikx.anikanso.core.designsystem.component.StatusBarTint
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
-import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.shownIn
+import dev.vlamikx.anikanso.core.ui.PageTitle
 import dev.vlamikx.anikanso.core.ui.media.cover
+import dev.vlamikx.anikanso.core.ui.onBottom
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.banner_of
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.cover_of
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.open_on_anilist
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.show_banner
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.show_cover
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.view_banner
@@ -156,8 +153,8 @@ private fun TitleAndFacts(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall, Alignment.Bottom),
     ) {
-        Title(
-            page = page,
+        PageTitle(
+            text = page.media.title.shownIn(page.titleLanguage),
             onClick = { onEvent(MediaEvent.OpenOnAniListClicked) },
             modifier = Modifier.onBottom { bar.titleBottom = it },
         )
@@ -169,36 +166,6 @@ private fun TitleAndFacts(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-    }
-}
-
-/** The icon says that a tap leaves the app. */
-@Composable
-private fun Title(page: MediaState.Page, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.extraSmall)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(
-                onClickLabel = stringResource(Res.string.open_on_anilist),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .heightIn(min = LocalMinimumInteractiveComponentSize.current),
-        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = page.media.title.shownIn(page.titleLanguage),
-            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Icon(
-            AppIcons.OpenInBrowser.painter(),
-            contentDescription = null,
-            modifier = Modifier.size(TitleIconSize),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -221,7 +188,6 @@ private fun MediaState.Page.banner(): StoredImage = StoredImage.banner(
     isAdult = media.isAdult,
 )
 
-private val TitleIconSize = 18.dp
 private val BannerHeight = 210.dp
 private val CoverWidth = 118.dp
 private val CoverHeight = 172.dp

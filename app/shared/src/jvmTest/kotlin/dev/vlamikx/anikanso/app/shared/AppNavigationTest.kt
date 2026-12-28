@@ -24,6 +24,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
@@ -416,6 +419,44 @@ class AppNavigationTest {
         }
 
     @Test
+    fun `a character opens from a page and from its list, and their titles open`() = runSampleUiTest { graph ->
+        val links = Channel<NavKey>(Channel.BUFFERED)
+        setContent { App(graph, newLinks = links.receiveAsFlow()) }
+        awaitScreen("home-screen")
+        links.trySend(MediaKey(SampleAnime.first))
+        awaitScreen("media-screen")
+        // The characters are fetched as they come near.
+        waitUntil(timeoutMillis = 10_000) {
+            onAllNodesWithContentDescription("Official Site · Japanese").fetchSemanticsNodes().isNotEmpty()
+        }
+        onNodeWithContentDescription("Official Site · Japanese").performScrollTo()
+        awaitTag("media-character")
+        val character = onAllNodesWithTag("media-character").onFirst()
+        character.requestFocus()
+        waitForIdle()
+        character.performClick()
+
+        awaitScreen("credits-character-screen")
+        awaitTag("credits-info")
+        onNodeWithTag("credits-media-tab").performClick()
+        awaitTag("credits-media-item")
+        onAllNodesWithTag("credits-media-item").onFirst().performClick()
+        awaitScreen("media-screen")
+        goBack()
+        // The tab is still open.
+        awaitScreen("credits-character-screen")
+        awaitTag("credits-media-item")
+        goBack()
+
+        awaitScreen("media-screen")
+        onNodeWithContentDescription("See all: Characters").performScrollTo().performClick()
+        awaitTag("media-list-item")
+        // The voice actor beside them opens nothing yet.
+        onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("media-list-item"))).onFirst().performClick()
+        awaitScreen("credits-character-screen")
+    }
+
+    @Test
     fun `a title on Home opens its details, and its edit sheet with a long press`() = runSampleUiTest { graph ->
         runBlocking { graph.syncRunner.syncNow() }
         val library = runBlocking { graph.homeRepository.library().first() }!!
@@ -562,6 +603,10 @@ class AppNavigationTest {
         onAllNodesWithTag("discover-chart-title").fetchSemanticsNodes().isNotEmpty()
     }
 
+    private fun ComposeUiTest.awaitTag(tag: String) = waitUntil(timeoutMillis = 10_000) {
+        onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    }
+
     private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
@@ -597,6 +642,7 @@ private val ScreenTags = listOf(
     "library-screen",
     "media-screen",
     "media-list-screen",
+    "credits-character-screen",
     "discover-screen",
     "discover-search-screen",
     "discover-seasonal-screen",

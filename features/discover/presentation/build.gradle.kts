@@ -12,6 +12,8 @@ kotlin {
             implementation(project(":core:resources"))
             // Whether there is a Viewer, whose Library the lists show.
             implementation(project(":features:auth:api"))
+            // A tap on a character opens their page.
+            implementation(project(":features:credits:api"))
             // "Edit entry" and "Add to Planning".
             implementation(project(":features:library:api"))
             // A tap on a title opens its details.

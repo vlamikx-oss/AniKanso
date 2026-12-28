@@ -154,6 +154,23 @@ class SearchScreenTest {
     }
 
     @Test
+    fun aCharacterOpensAndAStaffMemberDoesNotYet() = runPagedUiTest {
+        found = listOf(PersonKind.CHARACTER, PersonKind.STAFF).mapIndexed { position, kind ->
+            SearchResult.Person(position, PersonCard(kind, 7, PersonName(first = "Person $position")))
+        }
+        show(state(SearchType.CHARACTERS, "person"))
+
+        onNodeWithText("Person 1").performClick()
+        onNodeWithText("Person 0").performClick()
+
+        // The other one, a staff member, has nowhere to go yet.
+        assertEquals<List<SearchEvent>>(
+            listOf(SearchEvent.CharacterClicked(7)),
+            events.filterNot { it is SearchEvent.TextChanged },
+        )
+    }
+
+    @Test
     fun aStudioIsItsName() = runPagedUiTest {
         found = listOf(SearchResult.Person(0, PersonCard(PersonKind.STUDIO, 1, PersonName(full = "Kawauso Works"))))
         show(state(SearchType.STUDIOS, "works"))

@@ -78,6 +78,9 @@ internal class MediaListViewModel(
 
             is MediaListEvent.TitleClicked -> emitSideEffect(MediaListSideEffect.OpenMedia(event.mediaId))
 
+            is MediaListEvent.CharacterClicked ->
+                emitSideEffect(MediaListSideEffect.OpenCharacter(event.characterId))
+
             is MediaListEvent.EditEntryClicked -> emitSideEffect(MediaListSideEffect.OpenEditEntry(event.mediaId))
 
             MediaListEvent.VoiceActorsClicked -> emitSideEffect(MediaListSideEffect.OpenSettings)
