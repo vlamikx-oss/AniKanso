@@ -56,12 +56,15 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** Runs [test] with the app's own dependency graph on the Offline sample, and closes it after that. */
 internal fun runSampleTest(test: suspend TestScope.(SampleGraph) -> Unit): TestResult = runTest {
@@ -72,6 +75,29 @@ internal fun runSampleTest(test: suspend TestScope.(SampleGraph) -> Unit): TestR
 @OptIn(ExperimentalTestApi::class)
 internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSampleGraph { graph ->
     runComposeUiTest { test(graph) }
+}
+
+/**
+ * Draws the app frame by frame until [condition] holds, or fails after [AWAIT_LIMIT] of the test's clock. That clock
+ * stands still while the [graph] works, so on a slow computer this takes longer and doesn't fail. Compose's `waitUntil`
+ * goes by real time, which one frame can use up: the first draws the whole app in a JVM that has just started.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.await(graph: SampleGraph, condition: () -> Boolean) {
+    val startedAt = mainClock.currentTime
+    var idleAt = TimeSource.Monotonic.markNow()
+    while (!condition()) {
+        if (graph.dispatchers.isWorking) {
+            if (idleAt.elapsedNow() > STUCK_AFTER) throw AssertionError("The graph works without end.")
+            Thread.sleep(1)
+        } else {
+            if (mainClock.currentTime - startedAt > AWAIT_LIMIT.inWholeMilliseconds) {
+                throw AssertionError("The app has nothing left to do, and what the test waits for hasn't come.")
+            }
+            mainClock.advanceTimeByFrame()
+            idleAt = TimeSource.Monotonic.markNow()
+        }
+    }
 }
 
 @OptIn(ExperimentalPathApi::class, ExperimentalCoroutinesApi::class)
@@ -125,6 +151,10 @@ internal fun SampleGraph.stopAndClose(limit: Duration = 10.seconds) = runBlockin
  */
 internal class RecordingDispatchers : DispatcherProvider {
     private val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
+    private val dispatched = AtomicInteger()
+
+    /** Whether anything runs on these or waits for a thread. What waits for a time or an event doesn't count. */
+    val isWorking: Boolean get() = dispatched.get() > 0
 
     override val main: CoroutineDispatcher = Recording(Dispatchers.Main.immediate)
     override val default: CoroutineDispatcher = Recording(DefaultDispatcherProvider.default)
@@ -147,7 +177,16 @@ internal class RecordingDispatchers : DispatcherProvider {
             return real.isDispatchNeeded(context)
         }
 
-        override fun dispatch(context: CoroutineContext, block: Runnable) = real.dispatch(context, block)
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatched.incrementAndGet()
+            real.dispatch(context) {
+                try {
+                    block.run()
+                } finally {
+                    dispatched.decrementAndGet()
+                }
+            }
+        }
     }
 }
 
@@ -218,3 +257,9 @@ internal suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorL
 internal suspend fun SampleGraph.studiosOfTheFirstTitle(): List<MediaStudio> = mediaRepository.page(SampleAnime.first)
     .mapNotNull { page -> ((page as? Cached.Content)?.value as? MediaPage.Shown)?.top }
     .first().let { it.studios + it.producers }
+
+/** Of the test's clock. More than an animation takes, or a message without a button. */
+private val AWAIT_LIMIT = 10.seconds
+
+/** Only for work that hangs. */
+private val STUCK_AFTER = 1.minutes
