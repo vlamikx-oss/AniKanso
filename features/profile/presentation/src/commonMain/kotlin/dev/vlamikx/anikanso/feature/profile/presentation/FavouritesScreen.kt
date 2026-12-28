@@ -196,7 +196,7 @@ private fun FavouritesGrid(
             val modifier = movingItem(MaterialTheme.motionScheme).testTag(TestTags.FAVOURITE)
             when (favourite) {
                 is Favourite.Media -> MediaPoster(
-                    // The Viewer likes it, whatever others think.
+                    // It is a Favourite, whatever the average score is.
                     media = favourite.card.copy(weightedScore = null),
                     titleLanguage = content.titleLanguage,
                     modifier = modifier,
@@ -234,12 +234,6 @@ private fun LoadingFavourites(kind: FavouriteKind, contentPadding: PaddingValues
         }
     }
 }
-
-private val Favourite.id: Int
-    get() = when (this) {
-        is Favourite.Media -> card.id
-        is Favourite.Person -> card.id
-    }
 
 private val FavouriteKind.columnWidth: Dp
     @Composable

@@ -43,12 +43,21 @@ private fun FavouriteMediaFields.toPage() = page(edges, pageInfo?.hasNextPage) {
     edge.node?.mediaCardFields?.toMediaCard()?.let { FetchedFavourite(Favourite.Media(it), edge.favouriteOrder) }
 }
 
-/** Without what AniList leaves out, and media of a type the app doesn't know. */
-private fun <Edge : Any> page(edges: List<Edge?>?, hasNextPage: Boolean?, transform: (Edge) -> FetchedFavourite?) =
-    FetchedFavourites(
-        items = edges.orEmpty().filterNotNull().mapNotNull(transform),
+/**
+ * Without what AniList leaves out, and media of a type the app doesn't know. An answer that doesn't say what is on the
+ * page, or whether there is another, is none: what it lacks would be taken for all there is.
+ */
+private fun <Edge : Any> page(
+    edges: List<Edge?>?,
+    hasNextPage: Boolean?,
+    transform: (Edge) -> FetchedFavourite?,
+): FetchedFavourites? {
+    if (edges == null || hasNextPage == null) return null
+    return FetchedFavourites(
+        items = edges.filterNotNull().mapNotNull(transform),
         // A page with nothing on it is the last one, whatever AniList says.
-        hasNextPage = hasNextPage == true && !edges.isNullOrEmpty(),
+        hasNextPage = hasNextPage && edges.isNotEmpty(),
     )
+}
 
 private fun person(card: PersonCard?, order: Int?) = card?.let { FetchedFavourite(Favourite.Person(it), order) }

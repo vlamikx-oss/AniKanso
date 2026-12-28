@@ -19,12 +19,14 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.profile.data.ScriptedProfileRemoteDataSource.Companion.RefusedToken
 import dev.vlamikx.anikanso.feature.profile.domain.Favourite
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 
 /** The Favourites step on a real database, with AniList's answers scripted. */
@@ -208,6 +210,43 @@ class FavouritesSyncStepTest {
 
         assertEquals(emptyMap(), storedIds())
         assertEquals(2, remote.calls.size)
+    }
+
+    @Test
+    fun aSyncThatWaitedForItsPagesDoesNotUndoALaterRefresh() = runFavouritesTest {
+        fetchAll()
+        scope.advanceTimeBy(7.days)
+        answer(
+            ANIME to listOf(1),
+            MANGA to listOf(1),
+            CHARACTER to listOf(1),
+            STAFF to listOf(1),
+            STUDIO to listOf(1),
+            more = setOf(ANIME),
+        )
+        val lastPage = remote.enqueueLateFavourites()
+        val sync = scope.async { step.run(background) }
+        scope.advanceTimeBy(1.hours)
+        answer(ANIME to listOf(9))
+        repository.favourites(ANIME, refresh = true).first { it is Cached.Content && !it.refreshing }
+
+        lastPage.complete(Result.success(favouritesOf(ANIME to listOf(2))))
+
+        assertEquals(SyncOutcome.Done, sync.await())
+        assertEquals(listOf(9), storedIds()[ANIME])
+        assertEquals(TestStart + 7.days + 1.hours, fetchedAt()[ANIME])
+    }
+
+    @Test
+    fun aListStoredWhileTheClockWasAheadIsReplaced() = runFavouritesTest {
+        fetchAll()
+        database.favouriteWriteDao().replace(ANIME, listOf(1), fetchedAt = TestStart + 365.days)
+        answer(ANIME to listOf(2))
+
+        assertEquals(SyncOutcome.Done, step.run(background))
+
+        assertEquals(listOf(2), storedIds()[ANIME])
+        assertEquals(TestStart, fetchedAt()[ANIME])
     }
 
     private suspend fun FavouritesTest.fetchedAt() =

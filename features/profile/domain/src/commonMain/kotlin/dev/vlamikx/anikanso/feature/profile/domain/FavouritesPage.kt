@@ -20,9 +20,15 @@ data class FavouritesPage(
 
 /** What a Viewer marked as a Favourite. */
 sealed interface Favourite {
+    /** AniList's id of it, which something of another kind may have too. */
+    val id: Int
 
-    data class Media(val card: MediaCard) : Favourite
+    data class Media(val card: MediaCard) : Favourite {
+        override val id: Int get() = card.id
+    }
 
     /** A character, a staff member or a studio. */
-    data class Person(val card: PersonCard) : Favourite
+    data class Person(val card: PersonCard) : Favourite {
+        override val id: Int get() = card.id
+    }
 }

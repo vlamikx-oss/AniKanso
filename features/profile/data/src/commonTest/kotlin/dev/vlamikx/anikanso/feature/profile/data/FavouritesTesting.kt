@@ -96,12 +96,7 @@ internal fun favouritesOf(
 )
 
 internal val FavouritesPage.ids: List<Int>
-    get() = items.map {
-        when (it) {
-            is Favourite.Media -> it.card.id
-            is Favourite.Person -> it.card.id
-        }
-    }
+    get() = items.map { it.id }
 
 internal fun favourite(kind: FavouriteKind, id: Int): Favourite = when (kind) {
     FavouriteKind.ANIME -> Favourite.Media(mediaCard(id, MediaType.ANIME))

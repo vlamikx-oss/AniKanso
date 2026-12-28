@@ -125,6 +125,23 @@ class ApolloProfileRemoteDataSourceTest {
     }
 
     @Test
+    fun aKindThatDoesNotSayWhatItHasIsLeftOut() = runTest {
+        val query =
+            ViewerFavouritesQuery(1, anime = false, manga = false, characters = true, staff = true, studios = false)
+        val partial = favourites.copy(
+            anime = null,
+            characters = favourites.characters?.copy(edges = null),
+            staff = favourites.staff?.copy(pageInfo = null),
+            studios = null,
+        )
+        client.enqueueTestResponse(query, ViewerFavouritesQuery.Data(ViewerFavouritesQuery.Viewer(id = 7, partial)))
+
+        val kinds = setOf(FavouriteKind.CHARACTER, FavouriteKind.STAFF)
+
+        assertEquals(emptyMap(), remote.favourites(kinds, page = 1).getOrThrow().pages)
+    }
+
+    @Test
     fun anAnswerWithoutTheFavouritesIsAFailure() = runTest {
         val query =
             ViewerFavouritesQuery(2, anime = false, manga = true, characters = false, staff = false, studios = false)
