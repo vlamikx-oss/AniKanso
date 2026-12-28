@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.profile.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.LoginPage
 import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
@@ -98,21 +100,23 @@ private fun ViewerProfile(state: ProfileState.Viewer, onEvent: (ProfileEvent) ->
 }
 
 @Composable
-private fun StatsCards(state: ProfileState.Viewer, onEvent: (ProfileEvent) -> Unit) {
+private fun ColumnScope.StatsCards(state: ProfileState.Viewer, onEvent: (ProfileEvent) -> Unit) {
     // The Viewer's row comes before their Stats, which need it.
-    val shown = if (state.viewer == null && state.stats is StatsContent.Loaded) StatsContent.Missing else state.stats
-    Swapping(shown) { stats ->
-        when (stats) {
-            StatsContent.Loading -> LoadingStatsCards()
+    val isMissing = state.stats == StatsContent.Missing || (state.viewer == null && state.stats is StatsContent.Loaded)
+    Appearing(state.stats.takeUnless { isMissing }) { shown ->
+        Swapping(shown) { stats ->
+            when (stats) {
+                StatsContent.Loading -> LoadingStatsCards()
 
-            is StatsContent.Failed -> LoadFailureMessage(stats.failure, onRetry = { onEvent(ProfileEvent.Retry) })
+                is StatsContent.Failed -> LoadFailureMessage(stats.failure, onRetry = { onEvent(ProfileEvent.Retry) })
 
-            StatsContent.Missing -> Unit
+                StatsContent.Missing -> Unit
 
-            is StatsContent.Loaded -> state.viewer?.let { viewer ->
-                Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium)) {
-                    AnimeCard(stats.anime, viewer.scoreFormat)
-                    MangaCard(stats.manga, viewer.scoreFormat)
+                is StatsContent.Loaded -> state.viewer?.let { viewer ->
+                    Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium)) {
+                        AnimeCard(stats.anime, viewer.scoreFormat)
+                        MangaCard(stats.manga, viewer.scoreFormat)
+                    }
                 }
             }
         }
