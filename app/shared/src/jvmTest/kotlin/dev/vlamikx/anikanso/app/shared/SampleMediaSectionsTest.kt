@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -66,10 +67,24 @@ class SampleMediaSectionsTest {
             }
         }
 
-    private suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorLanguage): MediaSections =
-        mediaRepository.sections(mediaId, voiceActors)
+    @Test
+    fun `each has its places, and statuses and scores of many people`() = runSampleTest { graph ->
+        for (id in SampleAnime) {
+            val stats = graph.sections(id, VoiceActorLanguage.JAPANESE).stats
+            assertTrue(stats?.rankings.orEmpty().any { it.period == RankingPeriod.AllTime })
+            assertTrue(stats?.rankings.orEmpty().any { it.period is RankingPeriod.OfSeason })
+            assertTrue(stats?.statuses.orEmpty().size > 3)
+            assertTrue(stats?.scores.orEmpty().size > 3)
+        }
+    }
+
+    private suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorLanguage): MediaSections {
+        // Whoever sees the sections is on the page, which stores the title.
+        mediaRepository.page(mediaId).first { it is Cached.Content && !it.refreshing }
+        return mediaRepository.sections(mediaId, voiceActors)
             .filterIsInstance<Cached.Content<MediaSections>>()
             .first { !it.refreshing }.value
+    }
 }
 
 /** A few of the sample's anime. */

@@ -115,6 +115,26 @@
     <string name="relations">Relations</string>
     <!-- Titles that AniList's users recommend to who liked this one. -->
     <string name="recommendations">Recommendations</string>
+    <!-- The card with the places a title has among others, and how AniList's users keep and score it. -->
+    <string name="stats">Stats</string>
+    <!-- One of those places: "#3 Highest rated all time", "#1 Most popular Fall 2026" or "#7 Highest rated 2026". -->
+    <string name="ranking_rated">#%1$d Highest rated %2$s</string>
+    <string name="ranking_popular">#%1$d Most popular %2$s</string>
+    <string name="ranking_all_time">all time</string>
+    <!-- What the two charts show: in how many Libraries the title has each status, and each score. -->
+    <string name="stats_status">Status</string>
+    <string name="stats_score">Score</string>
+    <!-- One value of them, such as "Watching: 1,204 people" and "8.5: 1 person". The number comes with its separators. -->
+    <string name="stats_value">%1$s: %2$s</string>
+    <plurals name="people_count">
+        <item quantity="one">%1$s person</item>
+        <item quantity="other">%1$s people</item>
+    </plurals>
+    <!-- A score of someone who scores with stars, such as "3 stars". -->
+    <plurals name="star_count">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
     <!-- What a screen reader calls the "See all" beside the title of such a card: "See all: Characters". -->
     <string name="see_all_of">See all: %1$s</string>
     <!-- Below the title of the whole list of characters. A tap opens the Settings, where the language can be changed. -->

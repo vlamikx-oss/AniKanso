@@ -209,6 +209,7 @@ class MediaListRepositoryTest {
     ) {
         /** Scrolls down on the page of the title, which stores the first page of each list. */
         suspend fun visitPage() {
+            database.catalogueDao().upsert(media = listOf(card))
             val staff = List(25) { FetchedStaff(voiceActor, "Role $it") }
             remote.enqueueSections(
                 Result.success(
@@ -217,6 +218,7 @@ class MediaListRepositoryTest {
                         staff = FetchedPage(staff, hasNextPage = true),
                         relations = emptyList(),
                         recommendations = FetchedPage(recommended(100..124), hasNextPage = true),
+                        stats = StoredStats(),
                     ),
                 ),
             )

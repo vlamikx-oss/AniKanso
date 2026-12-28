@@ -13,6 +13,8 @@ import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CatalogueList
 import dev.vlamikx.anikanso.core.database.CatalogueListStarts
 import dev.vlamikx.anikanso.core.database.MediaDetailEntity
+import dev.vlamikx.anikanso.core.database.STATS_SECTION
+import dev.vlamikx.anikanso.core.database.StoredMediaSection
 import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.PagedMedia
 import dev.vlamikx.anikanso.core.database.PagedPerson
@@ -93,14 +95,15 @@ internal class MediaRepositoryImpl(
         voiceActors: VoiceActorLanguage,
         refresh: Boolean,
     ): Flow<Cached<MediaSections>> = flow {
+        val stats = StoredMediaSection(mediaId, STATS_SECTION, StoredStats.serializer(), database)
         // As for the page.
         var force = refresh
         val options = database.viewerDao().optionValues()
         val stored = showAdult.flatMapLatest { showAdult ->
             val lists = SectionLists(mediaId, showAdult, voiceActors)
-            CatalogueListStarts(lists.labels, CacheTtl.MediaSections, database, clock)
+            CatalogueListStarts(lists.labels, stats, CacheTtl.MediaSections, database, clock)
                 .items(MediaSections.SIZE, showAdult, force.also { force = false }) {
-                    remote.sections(mediaId, voiceActors).map(lists::pages)
+                    remote.sections(mediaId, voiceActors).map(lists::starts)
                 }
                 .map { lists to it }
         }

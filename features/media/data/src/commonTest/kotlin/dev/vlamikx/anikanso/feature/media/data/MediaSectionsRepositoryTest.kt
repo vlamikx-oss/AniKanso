@@ -11,14 +11,19 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.RecommendationEdge
+import dev.vlamikx.anikanso.core.database.STATS_SECTION
 import dev.vlamikx.anikanso.core.database.edge
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.CharacterRole
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaRelation
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonImage
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
@@ -27,9 +32,14 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.media.data.ScriptedMediaRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
+import dev.vlamikx.anikanso.feature.media.domain.MediaRanking
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
+import dev.vlamikx.anikanso.feature.media.domain.MediaStats
+import dev.vlamikx.anikanso.feature.media.domain.RankingKind
+import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
+import dev.vlamikx.anikanso.feature.media.domain.ScoreCount
 import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -59,18 +69,40 @@ class MediaSectionsRepositoryTest {
             listOf(FetchedRecommendation(card.copy(id = 4), rating = 9)),
             hasNextPage = false,
         ),
+        stats = StoredStats(
+            statuses = mapOf(MediaListStatus.CURRENT to 3, MediaListStatus.DROPPED to 0),
+            scores = mapOf(80 to 2, 90 to 1, 10 to 0),
+            rankings = listOf(
+                StoredRanking(3, RankingKind.RATED, isAllTime = true),
+                StoredRanking(2, RankingKind.POPULAR, isAllTime = false, year = 2026),
+                StoredRanking(1, RankingKind.POPULAR, isAllTime = false, MediaSeason.FALL, 2026),
+                // Of what time, AniList doesn't say.
+                StoredRanking(9, RankingKind.RATED, isAllTime = false),
+            ),
+        ),
     )
     private val shown = MediaSections(
         characters = SectionStart(listOf(MediaCharacter(spoken.card, CharacterRole.MAIN, voiceActor)), hasMore = true),
         staff = SectionStart(listOf(MediaStaff(director, "Director"), MediaStaff(director, "Music"))),
         relations = SectionStart(listOf(RelatedMedia(card.copy(id = 2), MediaRelation.SEQUEL))),
         recommendations = SectionStart(listOf(card.copy(id = 4))),
+        stats = MediaStats(
+            rankings = listOf(
+                MediaRanking(3, RankingKind.RATED, RankingPeriod.AllTime),
+                MediaRanking(2, RankingKind.POPULAR, RankingPeriod.OfYear(2026)),
+                MediaRanking(1, RankingKind.POPULAR, RankingPeriod.OfSeason(Season(MediaSeason.FALL, 2026))),
+            ),
+            statuses = mapOf(MediaListStatus.CURRENT to 3),
+            // A Guest sees them out of 100.
+            scores = listOf(ScoreCount(80.0, 2), ScoreCount(90.0, 1)),
+            scoreFormat = ScoreFormat.POINT_100,
+        ),
         titleLanguage = TitleLanguage.ROMAJI,
         nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
     )
 
     @Test
-    fun oneRequestInTheNowLaneFillsAllFour() = runSectionsTest {
+    fun oneRequestInTheNowLaneFillsAllOfThem() = runSectionsTest {
         val answer = remote.enqueueLateSections()
 
         repository.sections(card.id, JAPANESE).test {
@@ -90,6 +122,7 @@ class MediaSectionsRepositoryTest {
         for (label in labels) {
             assertEquals(TestStart, database.remoteKeyDao().remoteKey("media:1:$label")?.fetchedAt, label)
         }
+        assertEquals(TestStart, database.catalogueDao().mediaSection(card.id, STATS_SECTION).first()?.fetchedAt)
     }
 
     @Test
@@ -239,6 +272,7 @@ class MediaSectionsRepositoryTest {
                 FetchedPage(emptyList(), false),
                 emptyList(),
                 FetchedPage(emptyList(), false),
+                StoredStats(),
             ),
         )
 
@@ -247,6 +281,7 @@ class MediaSectionsRepositoryTest {
             SectionStart(emptyList()),
             SectionStart(emptyList()),
             SectionStart(emptyList()),
+            MediaStats(),
             shown.titleLanguage,
             shown.nameLanguage,
         )
@@ -255,9 +290,29 @@ class MediaSectionsRepositoryTest {
         assertNull(database.remoteKeyDao().remoteKey("media:1:staff|adult=0")?.nextPage)
     }
 
+    @Test
+    fun theScoresFollowTheViewersFormatWithoutAnotherRequest() = runSectionsTest {
+        visit()
+        remote.enqueueSections(Result.success(fetched))
+
+        repository.sections(card.id, JAPANESE).test {
+            assertEquals(shown.stats, (awaitItem() as Cached.Content).value.stats)
+
+            database.viewerWriteDao().replace(testViewer.copy(scoreFormat = ScoreFormat.POINT_5))
+
+            var latest = awaitItem() as Cached.Content
+            while (latest.value.stats?.scoreFormat != ScoreFormat.POINT_5) latest = awaitItem() as Cached.Content
+            assertEquals(listOf(ScoreCount(4.0, 2), ScoreCount(5.0, 1)), latest.value.stats?.scores)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, remote.calls.size)
+    }
+
     private fun runSectionsTest(test: suspend SectionsTest.() -> Unit): TestResult = runTest {
         val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
         val remote = ScriptedMediaRemoteDataSource(testClock())
+        // Whoever sees the sections is on the page, which has the card.
+        database.catalogueDao().upsert(media = listOf(card))
         SectionsTest(this, database, remote, MediaRepositoryImpl(remote, database, testClock())).test()
         database.close()
     }

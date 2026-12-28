@@ -8,6 +8,7 @@ import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.mapValue
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -16,14 +17,15 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
- * The starts of several paged lists that one request brings, such as the sections of Media details. Each is the first
- * page of the [CatalogueList] with its label, so that one opens without fetching it again.
+ * The starts of several paged lists and the [section] that one request brings, as for Media details. Each start is the
+ * first page of the [CatalogueList] with its label, so that one opens without fetching it again.
  *
- * [labels] are [pagedListLabel]s. All of the lists are fetched again when one of them is missing, or was fetched longer
+ * [labels] are [pagedListLabel]s. All of it is fetched again when a list or the section is missing, or was fetched longer
  * than [ttl] ago.
  */
-class CatalogueListStarts(
+class CatalogueListStarts<S : Any>(
     private val labels: List<String>,
+    private val section: StoredMediaSection<S>,
     private val ttl: Duration,
     private val database: AppDatabase,
     private val clock: Clock,
@@ -32,45 +34,59 @@ class CatalogueListStarts(
     private val keys = database.remoteKeyDao()
 
     /**
-     * The first [count] items of each list by its label, kept fresh with [fetch] as [cached] does. A list that isn't
-     * stored is left out, and one with nothing in it is empty. While one is left out, the reason why it couldn't be
-     * fetched stays. [fetch] gives page 1 of every list, or fails with an `AppError`.
+     * The first [count] items of each list by its label, and the section, kept fresh with [fetch] as [cached] does. A
+     * list that isn't stored is left out, and one with nothing in it is empty. While anything is left out, the reason why
+     * it couldn't be fetched stays. [fetch] gives page 1 of every list and the section, or fails with an `AppError`.
      */
     fun items(
         count: Int,
         showAdult: Boolean,
         force: Boolean = false,
-        fetch: suspend () -> Result<Map<String, CataloguePage>>,
-    ): Flow<Cached<Map<String, CatalogueListStart>>> = cached(
+        fetch: suspend () -> Result<FetchedStarts<S>>,
+    ): Flow<Cached<CatalogueStarts<S>>> = cached(
         // One more, to know whether there is one.
-        row = lists.starts(labels, count + 1, showAdult).map { rows -> rows.toStarts(count).ifEmpty { null } }
-            .distinctUntilChanged(),
-        // One that is missing makes all of them due.
-        fetchedAt = { starts -> labels.minOf { starts[it]?.fetchedAt ?: Instant.DISTANT_PAST } },
+        row = combine(lists.starts(labels, count + 1, showAdult), section.value) { rows, section ->
+            StoredStarts(rows.toStarts(count), section).takeUnless { it.lists.isEmpty() && section == null }
+        }.distinctUntilChanged(),
+        // Anything that is missing makes all of it due.
+        fetchedAt = { stored ->
+            (labels.map { stored.lists[it]?.fetchedAt } + stored.section?.fetchedAt).minOf { it ?: Instant.DISTANT_PAST }
+        },
         ttl = ttl,
         clock = clock,
         force = force,
         fetch = { fetch().fold(onSuccess = { store(it) }, onFailure = { Result.failure(it) }) },
-    ).keepFailureWhile { it.size < labels.size }
-        .map { starts -> starts.mapValue { byLabel -> byLabel.mapValues { it.value.start } } }
+    ).keepFailureWhile { it.lists.size < labels.size || it.section == null }
+        .map { stored -> stored.mapValue { it.toStarts() } }
         .onStart {
             databaseAccess {
                 labels.forEach { keys.stampUsed(it, clock.now()) }
             }.onFailure { log.w(it) { "Stamping lists as used failed." } }
         }
 
-    private suspend fun store(pages: Map<String, CataloguePage>): Result<Unit> = databaseAccess {
+    private suspend fun store(fetched: FetchedStarts<S>): Result<Unit> = databaseAccess {
         val now = clock.now()
         database.withWriteTransaction {
-            pages.forEach { (label, page) ->
+            fetched.lists.forEach { (label, page) ->
                 database.replaceList(label, page.items, nextPage = if (page.hasNextPage) 2 else null, now)
             }
+            section.store(fetched.section, now)
         }
     }
 }
 
+/** What one request brought: the first page of each list by its label, and the [section]. */
+data class FetchedStarts<out S>(val lists: Map<String, CataloguePage>, val section: S)
+
+/** The stored starts by their labels, and the [section], or null when there is none. */
+data class CatalogueStarts<out S>(val lists: Map<String, CatalogueListStart>, val section: S?)
+
 /** The first [items] of a list, and whether it [has more][hasMore] than those. */
 data class CatalogueListStart(val items: List<CatalogueItem>, val hasMore: Boolean)
+
+private data class StoredStarts<out S>(val lists: Map<String, ListStart>, val section: StoredSnapshot<S>?) {
+    fun toStarts() = CatalogueStarts(lists.mapValues { it.value.start }, section?.value)
+}
 
 private data class ListStart(val fetchedAt: Instant, val start: CatalogueListStart)
 

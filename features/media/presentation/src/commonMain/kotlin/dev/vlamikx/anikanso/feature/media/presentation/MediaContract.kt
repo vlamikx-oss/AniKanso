@@ -88,7 +88,7 @@ internal sealed interface TopContent {
     data class Loaded(val top: MediaTop) : TopContent
 }
 
-/** What the page shows of the people and the other titles, which are fetched as they come near. */
+/** What the page shows of the people, the other titles and the stats, which are fetched as they come near. */
 @Immutable
 internal data class LowerContent(
     /** Null while none of them is known. */
@@ -102,7 +102,8 @@ internal data class LowerContent(
 
 /** Whether all of them were fetched, although some may have nothing in them. */
 internal val MediaSections?.isComplete: Boolean
-    get() = this != null && characters != null && staff != null && relations != null && recommendations != null
+    get() = this != null && characters != null && staff != null && relations != null && recommendations != null &&
+        stats != null
 
 /** What Media details reports to its ViewModel. */
 internal sealed interface MediaEvent {

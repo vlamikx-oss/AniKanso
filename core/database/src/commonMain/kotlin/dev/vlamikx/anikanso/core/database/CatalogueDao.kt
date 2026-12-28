@@ -69,6 +69,13 @@ abstract class CatalogueDao {
     @Query("UPDATE media_detail SET lastOpenedAt = :at WHERE mediaId = :id")
     abstract suspend fun stampOpened(id: Int, at: Instant)
 
+    /** The part [section] of the page of a media, as `StoredMediaSection` keeps it. */
+    @Query("SELECT * FROM media_section WHERE mediaId = :mediaId AND section = :section")
+    abstract fun mediaSection(mediaId: Int, section: String): Flow<MediaSectionEntity?>
+
+    @Upsert
+    abstract suspend fun upsertSection(section: MediaSectionEntity)
+
     /** The person or studio, or null while it isn't stored. */
     @Query("SELECT * FROM person WHERE kind = :kind AND id = :id")
     abstract fun person(kind: PersonKind, id: Int): Flow<PersonEntity?>

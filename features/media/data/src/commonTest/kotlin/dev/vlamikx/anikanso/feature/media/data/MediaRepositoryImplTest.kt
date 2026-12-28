@@ -456,7 +456,7 @@ private fun tag(name: String, rank: Int?) =
 private fun link(site: String, isStreaming: Boolean) =
     StoredLink("https://example.com/", site, isStreaming, "Thai", isDisabled = false)
 
-private val testViewer = ViewerEntity(
+internal val testViewer = ViewerEntity(
     id = 7,
     name = "Viewer",
     avatarMedium = null,

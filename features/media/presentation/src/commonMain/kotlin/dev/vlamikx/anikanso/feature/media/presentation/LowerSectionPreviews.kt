@@ -3,24 +3,44 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
+import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
 import dev.vlamikx.anikanso.core.model.CharacterRole
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaRelation
+import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonImage
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.media.coverColor
 import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
+import dev.vlamikx.anikanso.feature.media.domain.MediaRanking
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
+import dev.vlamikx.anikanso.feature.media.domain.MediaStats
+import dev.vlamikx.anikanso.feature.media.domain.RankingKind
+import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
+import dev.vlamikx.anikanso.feature.media.domain.ScoreCount
 import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 
 @FormFactorPreviews
@@ -40,6 +60,51 @@ internal fun LowerSectionsLoadingPreview() {
 @Composable
 internal fun LowerSectionsFailedPreview() {
     LowerPreview(LowerContent(PreviewSections.copy(characters = null), LoadFailure.Offline))
+}
+
+/** Scores out of 100, stars and smileys, and the words for a manga. */
+@FormFactorPreviews
+@Composable
+internal fun StatsPreview() {
+    CardPreview {
+        Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium)) {
+            StatsCard(PreviewStats, MediaType.ANIME, showsPlaceholders = false)
+            StatsCard(
+                PreviewStats.copy(
+                    rankings = emptyList(),
+                    statuses = emptyMap(),
+                    scores = listOf(2.0 to 940, 4.0 to 4_120, 5.0 to 3_800).map { (score, count) -> ScoreCount(score, count) },
+                    scoreFormat = ScoreFormat.POINT_5,
+                ),
+                MediaType.ANIME,
+                showsPlaceholders = false,
+            )
+            StatsCard(
+                MediaStats(
+                    statuses = mapOf(MediaListStatus.CURRENT to 310, MediaListStatus.PLANNING to 1),
+                    scores = listOf(1.0 to 3, 2.0 to 41, 3.0 to 96).map { (score, count) -> ScoreCount(score, count) },
+                    scoreFormat = ScoreFormat.POINT_3,
+                ),
+                MediaType.MANGA,
+                showsPlaceholders = false,
+            )
+        }
+    }
+}
+
+/** Dark is black here, and the card has the colours of a cover. */
+@FormFactorPreviews
+@Composable
+internal fun StatsPureBlackPreview() {
+    AniKansoTheme(colorSource = ColorSource.Vermilion, pureBlack = true) {
+        CoverTheme(PreviewMedia.coverColor()) {
+            Surface(Modifier.fillMaxSize()) {
+                CenteredPane(Modifier.padding(AniKansoTheme.spacing.medium)) {
+                    Column { StatsCard(PreviewStats, MediaType.ANIME, showsPlaceholders = false) }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -63,6 +128,24 @@ internal val PreviewTitles = listOf(
 )
 
 private val PreviewVoice = previewPerson(PersonKind.STAFF, "Yui", "Hoshimachida")
+
+internal val PreviewStats = MediaStats(
+    rankings = listOf(
+        MediaRanking(3, RankingKind.RATED, RankingPeriod.AllTime),
+        MediaRanking(12, RankingKind.POPULAR, RankingPeriod.AllTime),
+        MediaRanking(1, RankingKind.RATED, RankingPeriod.OfYear(2026)),
+        MediaRanking(1, RankingKind.POPULAR, RankingPeriod.OfSeason(Season(MediaSeason.FALL, 2026))),
+    ),
+    statuses = mapOf(
+        MediaListStatus.CURRENT to 57_204,
+        MediaListStatus.PLANNING to 31_870,
+        MediaListStatus.COMPLETED to 28_410,
+        MediaListStatus.DROPPED to 2_116,
+        MediaListStatus.PAUSED to 5_712,
+    ),
+    scores = listOf(212, 140, 310, 480, 1_020, 2_350, 9_800, 21_200, 18_700, 9_900)
+        .mapIndexed { index, count -> ScoreCount((index + 1) * 10.0, count) },
+)
 
 internal val PreviewSections = MediaSections(
     characters = SectionStart(
@@ -95,6 +178,7 @@ internal val PreviewSections = MediaSections(
         ),
     ),
     recommendations = SectionStart(PreviewTitles, hasMore = true),
+    stats = PreviewStats,
     titleLanguage = TitleLanguage.ENGLISH,
     nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
 )

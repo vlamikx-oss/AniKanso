@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.database.StoredTag
 import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaSource
@@ -40,11 +41,14 @@ import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.CharacterPageFie
 import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.RecommendationPageFields
 import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.RelationFields
 import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.StaffPageFields
+import dev.vlamikx.anikanso.feature.media.domain.RankingKind
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import dev.vlamikx.anikanso.core.network.graphql.type.CharacterRole as ApiCharacterRole
+import dev.vlamikx.anikanso.core.network.graphql.type.MediaListStatus as ApiMediaListStatus
+import dev.vlamikx.anikanso.core.network.graphql.type.MediaRankType as ApiMediaRankType
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaRelation as ApiMediaRelation
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason as ApiMediaSeason
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSource as ApiMediaSource
@@ -151,11 +155,13 @@ class ApolloMediaRemoteDataSourceTest {
                 MediaSectionsQuery.Staff("StaffConnection", staff),
                 MediaSectionsQuery.Relations("MediaConnection", relations),
                 MediaSectionsQuery.Recommendations("RecommendationConnection", recommendations),
+                stats,
+                rankings,
             ),
         )
 
         val expected =
-            FetchedSections(fetchedCharacters, fetchedStaff, fetchedRelations, fetchedRecommendations)
+            FetchedSections(fetchedCharacters, fetchedStaff, fetchedRelations, fetchedRecommendations, fetchedStats)
         assertEquals(expected, remote.sections(1, VoiceActorLanguage.GERMAN).getOrThrow())
     }
 
@@ -224,8 +230,8 @@ class ApolloMediaRemoteDataSourceTest {
 
     @Test
     fun sectionsThatAreMissingAreEmptyAndAMissingMediaIsNotFound() = runTest {
-        answerSections(MediaSectionsQuery.Media(null, null, null, null))
-        val none = FetchedSections(emptyPage(), emptyPage(), emptyList(), emptyPage())
+        answerSections(MediaSectionsQuery.Media(null, null, null, null, null, null))
+        val none = FetchedSections(emptyPage(), emptyPage(), emptyList(), emptyPage(), StoredStats())
         assertEquals(none, remote.sections(1, VoiceActorLanguage.GERMAN).getOrThrow())
 
         answerSections(null)
@@ -281,6 +287,35 @@ class ApolloMediaRemoteDataSourceTest {
         weightedScore = null,
         genres = null,
         nextAiringEpisode = null,
+    )
+
+    /** With what AniList leaves out and what the app doesn't know, which are no values. */
+    private val stats = MediaSectionsQuery.Stats(
+        statusDistribution = listOf(
+            MediaSectionsQuery.StatusDistribution(ApiMediaListStatus.CURRENT, 3),
+            null,
+            MediaSectionsQuery.StatusDistribution(ApiMediaListStatus.PAUSED, null),
+            MediaSectionsQuery.StatusDistribution(ApiMediaListStatus.UNKNOWN__, 5),
+        ),
+        scoreDistribution = listOf(
+            MediaSectionsQuery.ScoreDistribution(80, 2),
+            null,
+            MediaSectionsQuery.ScoreDistribution(null, 1),
+        ),
+    )
+    private val rankings = listOf(
+        MediaSectionsQuery.Ranking(3, ApiMediaRankType.RATED, allTime = true, season = null, year = null),
+        null,
+        MediaSectionsQuery.Ranking(1, ApiMediaRankType.POPULAR, allTime = null, ApiMediaSeason.FALL, 2026),
+        MediaSectionsQuery.Ranking(2, ApiMediaRankType.UNKNOWN__, allTime = true, season = null, year = null),
+    )
+    private val fetchedStats = StoredStats(
+        statuses = mapOf(MediaListStatus.CURRENT to 3, MediaListStatus.PAUSED to 0),
+        scores = mapOf(80 to 2),
+        rankings = listOf(
+            StoredRanking(3, RankingKind.RATED, isAllTime = true),
+            StoredRanking(1, RankingKind.POPULAR, isAllTime = false, MediaSeason.FALL, 2026),
+        ),
     )
 
     private val characters = CharacterPageFields(

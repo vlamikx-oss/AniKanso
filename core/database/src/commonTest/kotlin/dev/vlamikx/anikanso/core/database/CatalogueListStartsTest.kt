@@ -52,7 +52,7 @@ class CatalogueListStartsTest {
         open()
 
         val people = starts().items(count = 15, showAdult = false) { error("Nothing is due.") }.first()
-        assertEquals(listOf("a", "b"), (people as Cached.Content).value["people"]?.items?.map { it.edge })
+        assertEquals(listOf("a", "b"), (people as Cached.Content).value.lists["people"]?.items?.map { it.edge })
     }
 
     @Test
@@ -74,7 +74,7 @@ class CatalogueListStartsTest {
 
         suspend fun more(count: Int) = (
             starts().items(count, showAdult = false) { error("Nothing is due.") }.first() as Cached.Content
-            ).value.mapValues { it.value.hasMore }
+            ).value.lists.mapValues { it.value.hasMore }
 
         assertEquals(mapOf("media" to true, "people" to true, "none" to false), more(count = 2))
         assertEquals(mapOf("media" to false, "people" to true, "none" to false), more(count = 3))
@@ -97,14 +97,14 @@ class CatalogueListStartsTest {
         open()
         database.useWriterConnection { it.executeSQL("DELETE FROM remote_keys WHERE label = 'none'") }
         val failure = AppError.Network()
-        val answer = CompletableDeferred<Result<Map<String, CataloguePage>>>()
+        val answer = CompletableDeferred<Result<FetchedStarts<StaffEdge>>>()
 
         starts().items(count = 15, showAdult = false) {
             fetches++
             answer.await()
         }.test {
             val waiting = awaitItem() as Cached.Content
-            assertEquals(setOf("media", "people"), waiting.value.keys)
+            assertEquals(setOf("media", "people"), waiting.value.lists.keys)
             assertEquals(true, waiting.refreshing)
 
             answer.complete(Result.failure(failure))
@@ -119,19 +119,59 @@ class CatalogueListStartsTest {
     }
 
     @Test
+    fun theSectionIsStoredWithTheListsAndGoesWithItsMedia() = runStartsTest {
+        open()
+
+        val stored = starts().items(count = 15, showAdult = false) { error("Nothing is due.") }.first()
+        assertEquals(SECTION, (stored as Cached.Content).value.section)
+        assertEquals(StoredSnapshot(SECTION, TestStart), section.value.first())
+
+        database.useWriterConnection { it.executeSQL("DELETE FROM media WHERE id = $MEDIA") }
+        assertNull(section.value.first())
+    }
+
+    @Test
+    fun aMissingOrUnreadableSectionMakesAllOfItDue() = runStartsTest {
+        for (sql in listOf("DELETE FROM media_section", "UPDATE media_section SET json = '[]'")) {
+            open()
+            val before = fetches
+            database.useWriterConnection { it.executeSQL(sql) }
+
+            val answer = CompletableDeferred<Result<FetchedStarts<StaffEdge>>>()
+
+            starts().items(count = 15, showAdult = false) {
+                fetches++
+                answer.await()
+            }.test {
+                val waiting = awaitItem() as Cached.Content
+                assertEquals(setOf("media", "people", "none"), waiting.value.lists.keys)
+                assertNull(waiting.value.section)
+                assertEquals(true, waiting.refreshing)
+
+                answer.complete(Result.success(FetchedStarts(pages, SECTION)))
+                var latest = waiting
+                while (latest.refreshing || latest.value.section == null) latest = awaitItem() as Cached.Content
+                assertEquals(SECTION, latest.value.section)
+            }
+            assertEquals(before + 1, fetches)
+        }
+    }
+
+    @Test
     fun theyAreStoredTogetherOrNotAtAll() = runStartsTest {
         // Storing the last list fails, when the others are written.
         val broken = object : AbstractList<CatalogueItem>() {
             override val size = 1
             override fun get(index: Int): CatalogueItem = error("No such item.")
         }
-        val answer = Result.success(pages + ("none" to CataloguePage(broken, hasNextPage = false)))
+        val answer = Result.success(FetchedStarts(pages + ("none" to CataloguePage(broken, hasNextPage = false)), SECTION))
 
         val shown = starts().items(count = 15, showAdult = false) { answer }.first { it != Cached.Loading }
 
         assertIs<Cached.Failed>(shown)
         assertEquals(listOf(null, null, null), LABELS.map { key(it) })
         assertEquals(0, database.pagedListDao().nextPosition("media"))
+        assertNull(section.value.first())
     }
 
     @Test
@@ -157,6 +197,7 @@ class CatalogueListStartsTest {
 
     private fun runStartsTest(test: suspend StartsTest.() -> Unit): TestResult = runTest {
         val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        database.catalogueDao().upsert(media = listOf(media(MEDIA).card))
         StartsTest(this, database).test()
         database.close()
     }
@@ -174,15 +215,17 @@ class CatalogueListStartsTest {
             "none" to CataloguePage(emptyList(), hasNextPage = false),
         )
 
-        fun starts() = CatalogueListStarts(LABELS, TTL, database, clock)
+        val section = StoredMediaSection(MEDIA, STATS_SECTION, StaffEdge.serializer(), database)
+
+        fun starts() = CatalogueListStarts(LABELS, section, TTL, database, clock)
 
         /** Opens the lists, waits until nothing is fetched, and gives the ids they show. */
         suspend fun open(count: Int = 15): Map<String, List<Int>> {
             val shown = starts().items(count, showAdult = false) {
                 fetches++
-                Result.success(pages)
+                Result.success(FetchedStarts(pages, SECTION))
             }.first { it is Cached.Content && !it.refreshing } as Cached.Content
-            return shown.value.mapValues { (_, start) ->
+            return shown.value.lists.mapValues { (_, start) ->
                 start.items.map {
                     when (it) {
                         is CatalogueItem.Media -> it.card.id
@@ -198,6 +241,10 @@ class CatalogueListStartsTest {
 
 private val LABELS = listOf("media", "people", "none")
 private val TTL = 12.hours
+
+/** The media whose page has these lists and this section. What the section holds is up to its Feature. */
+private const val MEDIA = 100
+private val SECTION = StaffEdge("Director")
 
 private fun media(id: Int, isAdult: Boolean = false) = CatalogueItem.Media(
     MediaCard(

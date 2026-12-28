@@ -22,6 +22,7 @@ import dev.vlamikx.anikanso.feature.auth.data.graphql.UpdateViewerOptionMutation
 import dev.vlamikx.anikanso.feature.auth.data.graphql.ViewerQuery
 import dev.vlamikx.anikanso.feature.auth.domain.ViewerToken
 import dev.zacsweers.metro.Inject
+import dev.vlamikx.anikanso.core.model.ScoreFormat as ModelScoreFormat
 
 /** Asks AniList, with the operations in `src/commonMain/graphql`. */
 @Inject
@@ -67,7 +68,7 @@ private fun ViewerOption.toMutation(): UpdateViewerOptionMutation = when (this) 
     is ViewerOption.AdultContent -> UpdateViewerOptionMutation(displayAdultContent = Optional.present(shown))
 }
 
-/** An option AniList leaves out, or has a new value for, is as a Guest's. */
+/** An option AniList leaves out, or has a new value for, is as a Guest's, and scores are out of 10, as a new account's. */
 private fun ViewerQuery.Viewer.toEntity(): ViewerEntity {
     val guest = ViewerOptionValues.Guest
     val anime = mediaListOptions?.animeList
@@ -81,7 +82,7 @@ private fun ViewerQuery.Viewer.toEntity(): ViewerEntity {
         titleLanguage = options?.titleLanguage.toModel(guest.titleLanguage),
         staffNameLanguage = options?.staffNameLanguage.toModel(guest.staffNameLanguage),
         displayAdultContent = options?.displayAdultContent ?: guest.displayAdultContent,
-        scoreFormat = mediaListOptions?.scoreFormat.toModel(guest.scoreFormat),
+        scoreFormat = mediaListOptions?.scoreFormat.toModel(ModelScoreFormat.POINT_10),
         animeCustomLists = anime?.customLists.orEmpty().filterNotNull(),
         mangaCustomLists = mediaListOptions?.mangaList?.customLists.orEmpty().filterNotNull(),
         advancedScoringEnabled = anime?.advancedScoringEnabled ?: false,

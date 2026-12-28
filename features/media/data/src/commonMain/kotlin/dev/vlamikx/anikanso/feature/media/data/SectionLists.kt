@@ -6,7 +6,9 @@ package dev.vlamikx.anikanso.feature.media.data
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CatalogueListStart
 import dev.vlamikx.anikanso.core.database.CataloguePage
+import dev.vlamikx.anikanso.core.database.CatalogueStarts
 import dev.vlamikx.anikanso.core.database.CharacterEdge
+import dev.vlamikx.anikanso.core.database.FetchedStarts
 import dev.vlamikx.anikanso.core.database.RecommendationEdge
 import dev.vlamikx.anikanso.core.database.RelationEdge
 import dev.vlamikx.anikanso.core.database.StaffEdge
@@ -43,22 +45,26 @@ internal class SectionLists(
         MediaListKind.RECOMMENDATIONS -> pagedListLabel("media:$mediaId:recommendations", showAdult)
     }
 
-    fun pages(fetched: FetchedSections): Map<String, CataloguePage> = mapOf(
-        label(MediaListKind.CHARACTERS) to fetched.characters.toCharacterPage(),
-        label(MediaListKind.STAFF) to fetched.staff.toStaffPage(),
-        label(MediaListKind.RELATIONS) to fetched.relations.toRelationPage(),
-        label(MediaListKind.RECOMMENDATIONS) to fetched.recommendations.toRecommendationPage(),
+    fun starts(fetched: FetchedSections) = FetchedStarts(
+        lists = mapOf(
+            label(MediaListKind.CHARACTERS) to fetched.characters.toCharacterPage(),
+            label(MediaListKind.STAFF) to fetched.staff.toStaffPage(),
+            label(MediaListKind.RELATIONS) to fetched.relations.toRelationPage(),
+            label(MediaListKind.RECOMMENDATIONS) to fetched.recommendations.toRecommendationPage(),
+        ),
+        section = fetched.stats,
     )
 
-    fun sections(stored: Map<String, CatalogueListStart>, options: ViewerOptionValues) = MediaSections(
-        characters = stored[label(MediaListKind.CHARACTERS)]
+    fun sections(stored: CatalogueStarts<StoredStats>, options: ViewerOptionValues) = MediaSections(
+        characters = stored.lists[label(MediaListKind.CHARACTERS)]
             ?.start<CatalogueItem.Person, _> { it.toCharacter() },
-        staff = stored[label(MediaListKind.STAFF)]
+        staff = stored.lists[label(MediaListKind.STAFF)]
             ?.start<CatalogueItem.Person, _> { it.toStaff() },
-        relations = stored[label(MediaListKind.RELATIONS)]
+        relations = stored.lists[label(MediaListKind.RELATIONS)]
             ?.start<CatalogueItem.Media, _> { RelatedMedia(it.card, it.relation()) },
-        recommendations = stored[label(MediaListKind.RECOMMENDATIONS)]
+        recommendations = stored.lists[label(MediaListKind.RECOMMENDATIONS)]
             ?.start<CatalogueItem.Media, _> { it.card },
+        stats = stored.section?.shownIn(options.scoreFormat),
         titleLanguage = options.titleLanguage,
         nameLanguage = options.staffNameLanguage,
     )
