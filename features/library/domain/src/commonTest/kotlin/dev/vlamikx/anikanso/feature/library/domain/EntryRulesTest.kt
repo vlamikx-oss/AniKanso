@@ -17,11 +17,16 @@ import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange.Completed
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange.Progress
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange.Rewatches
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange.Started
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange.Volumes
 import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The rules of +1 and of picking a status, a table for each. It is already the 16th in the test's time zone, and still the 15th in UTC. */
+/** The rules of +1, of picking a status and of the other changes, a table for each. It is already the 16th in the test's time zone, and still the 15th in UTC. */
 class EntryRulesTest {
 
     private val rules = EntryRules(TestScope().testClock(), TestTimeZoneProvider)
@@ -167,6 +172,102 @@ class EntryRulesTest {
         val touched = completed.after.copy(progress = 11, startedOn = someYear)
 
         assertEquals(entry(PAUSED, 11, startedOn = someYear), rules.pick(touched, anime, PAUSED, completed).after)
+    }
+
+    @Test
+    fun progressInTheSheetStartsWhatWasPlannedAndTheTotalCompletes() = checkChanges(
+        Change(entry(PLANNING, 0), anime, Progress(1), entry(CURRENT, 1, startedOn = today)),
+        Change(entry(PLANNING, 0, startedOn = someYear), anime, Progress(3), entry(CURRENT, 3, startedOn = someYear)),
+        Change(entry(PLANNING, 0), anime, Progress(12), entry(COMPLETED, 12, startedOn = today, completedOn = today)),
+        Change(entry(PLANNING, 0), anime, Progress(0), entry(PLANNING, 0)),
+        Change(entry(CURRENT, 3), anime, Progress(11), entry(CURRENT, 11)),
+        Change(entry(CURRENT, 3), anime, Progress(12), entry(COMPLETED, 12, completedOn = today)),
+        Change(
+            entry(CURRENT, 3, completedOn = someYear),
+            anime,
+            Progress(12),
+            entry(COMPLETED, 12, completedOn = someYear),
+        ),
+        Change(
+            entry(CURRENT, 3, volumes = 1),
+            manga,
+            Progress(40),
+            entry(COMPLETED, 40, volumes = 5, completedOn = today),
+        ),
+    )
+
+    @Test
+    fun aCorrectionKeepsPausedAndDroppedAndALowerNumberAnyStatus() = checkChanges(
+        Change(entry(PAUSED, 3), anime, Progress(5), entry(PAUSED, 5)),
+        Change(entry(DROPPED, 0), anime, Progress(5), entry(DROPPED, 5)),
+        Change(entry(PAUSED, 3), anime, Progress(12), entry(COMPLETED, 12, completedOn = today)),
+        Change(entry(COMPLETED, 12), anime, Progress(11), entry(COMPLETED, 11)),
+        // It was completed before, and its date may have been cleared since.
+        Change(entry(COMPLETED, 11), anime, Progress(12), entry(COMPLETED, 12)),
+        Change(entry(CURRENT, 3), anime, Progress(0), entry(CURRENT, 0)),
+        Change(entry(PLANNING, 3), anime, Progress(2), entry(PLANNING, 2)),
+        Change(entry(REPEATING, 3), anime, Progress(2), entry(REPEATING, 2)),
+        // AniList has more than there are.
+        Change(entry(CURRENT, 13), anime, Progress(12), entry(CURRENT, 12)),
+    )
+
+    @Test
+    fun progressStaysBetweenNothingAndTheKnownTotalWhateverHasAired() = checkChanges(
+        Change(entry(CURRENT, 3), anime, Progress(-1), entry(CURRENT, 0)),
+        Change(entry(PAUSED, 3), anime, Progress(99), entry(COMPLETED, 12, completedOn = today)),
+        Change(entry(CURRENT, 3), airing, Progress(11), entry(CURRENT, 11)),
+        Change(entry(CURRENT, 3), media(episodes = null), Progress(12_000), entry(CURRENT, 12_000)),
+        Change(entry(CURRENT, 3), manga, Volumes(9), entry(CURRENT, 3, volumes = 5)),
+        Change(entry(CURRENT, 3), manga.copy(volumes = null), Volumes(9), entry(CURRENT, 3, volumes = 9)),
+        Change(entry(COMPLETED, 12), anime, Rewatches(-1), entry(COMPLETED, 12)),
+        Change(entry(COMPLETED, 12), anime, Rewatches(9_999), entry(COMPLETED, 12, rewatches = 1_000)),
+    )
+
+    @Test
+    fun volumesStartAMangaAndOnlyItsChaptersCompleteIt() = checkChanges(
+        Change(entry(PLANNING, 0), manga, Volumes(1), entry(CURRENT, 0, volumes = 1, startedOn = today)),
+        Change(entry(PAUSED, 3, volumes = 1), manga, Volumes(2), entry(PAUSED, 3, volumes = 2)),
+        Change(entry(CURRENT, 3), manga, Volumes(5), entry(CURRENT, 3, volumes = 5)),
+    )
+
+    @Test
+    fun finishingARewatchInTheSheetCountsItAndATypedCountIsAsTyped() = checkChanges(
+        Change(
+            entry(REPEATING, 4, rewatches = 1, completedOn = someYear),
+            anime,
+            Progress(12),
+            entry(COMPLETED, 12, rewatches = 2, completedOn = someYear),
+        ),
+        Change(entry(REPEATING, 4, rewatches = 1), anime, Progress(11), entry(REPEATING, 11, rewatches = 1)),
+        Change(entry(REPEATING, 4, rewatches = 1), anime, Rewatches(5), entry(REPEATING, 4, rewatches = 5)),
+    )
+
+    @Test
+    fun aDateIsSetOrClearedUncheckedAndChangesNothingElse() = checkChanges(
+        Change(entry(PLANNING, 0), anime, Started(today), entry(PLANNING, 0, startedOn = today)),
+        Change(entry(CURRENT, 3, startedOn = someYear), anime, Started(null), entry(CURRENT, 3)),
+        // It ends before it starts, which AniList allows.
+        Change(
+            entry(CURRENT, 3, startedOn = today),
+            anime,
+            Completed(PartialDate(2001, 1, 1)),
+            entry(CURRENT, 3, startedOn = today, completedOn = PartialDate(2001, 1, 1)),
+        ),
+        Change(entry(COMPLETED, 12, completedOn = today), anime, Completed(null), entry(COMPLETED, 12)),
+    )
+
+    private class Change(
+        val entry: TrackedEntry,
+        val media: MediaCard,
+        val change: EntryChange,
+        val after: TrackedEntry,
+    )
+
+    private fun checkChanges(vararg changes: Change) {
+        for (case in changes) {
+            val after = rules.change(case.entry, case.media, case.change)
+            assertEquals(case.after, after, "${case.change} of ${case.entry}")
+        }
     }
 
     private class Pick(

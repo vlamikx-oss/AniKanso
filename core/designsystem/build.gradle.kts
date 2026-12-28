@@ -22,6 +22,8 @@ kotlin {
             // `CoverImage` draws every picture; the Composition root sets the image loader up (ADR-0026).
             implementation(libs.coil.compose)
             implementation(libs.kotlinx.collections.immutable)
+            // `api`, because `DayPicker` takes and gives a day.
+            api(appLibs.kotlinx.datetime)
             implementation(libs.materialkolor.core)
             // `ReorderableAdaptiveGrid` wraps it, so no Feature imports it (ADR-0068).
             implementation(appLibs.reorderable)

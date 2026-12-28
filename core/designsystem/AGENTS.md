@@ -27,7 +27,7 @@ needs in a stable composable here; it may still opt in (ADR-0014), unless `anika
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
 - `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
   `IconValue`, `StatTile` and `IconToggle` are built on them. Pull-to-refresh is `RefreshBox`, not Material's.
-- One of a few options: `ChoiceChips`; filters: `FilterRow`, the chips beside it and `GenreAndTagPicker`. In place of a
+- One of a few options: `ChoiceChips`; filters: `FilterRow`, its chips and `GenreAndTagPicker`. A day: `DayPicker`. For a
   top bar: `SearchField`. A bottom sheet: `ModalSheet`. In place of content: `StateMessage`, `StatePage`, `Placeholder`,
   `LoadMoreFailure`, `LoginCard`, `LoginPage`, `LapsedBanner`, `core/ui`'s `LoadFailureMessage` and `LoadingMessage`.
 - Mouse and keyboard count: hover, tooltips, context menus and focus are part of a component, not extras. The

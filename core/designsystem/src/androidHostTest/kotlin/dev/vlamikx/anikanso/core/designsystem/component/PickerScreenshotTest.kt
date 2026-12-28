@@ -7,8 +7,11 @@ import dev.vlamikx.anikanso.core.testing.screenshot.ScreenshotTest
 import dev.vlamikx.anikanso.core.testing.screenshot.captureFormFactors
 import kotlin.test.Test
 
-/** The picker of genres and tags, as the sheet of a phone and the dialog of every wider window. */
+/** The picker of a day, and that of genres and tags: the sheet of a phone and the dialog of every wider window. */
 class PickerScreenshotTest : ScreenshotTest() {
+
+    @Test
+    fun day() = captureFormFactors("DayPicker") { DayPickerPreview() }
 
     @Test
     fun genres() = captureFormFactors("GenreAndTagPicker_Genres") { GenrePickerPreview() }

@@ -21,6 +21,9 @@ class EditEntryScreenshotTest : ScreenshotTest() {
     fun rewatching() = capture("EditEntryScreen_Rewatching") { EditEntryRewatchingPreview() }
 
     @Test
+    fun manga() = capture("EditEntryScreen_Manga") { EditEntryMangaPreview() }
+
+    @Test
     fun onANarrowPhone() = captureFormFactors(
         name = "EditEntryScreen_Narrow",
         variants = listOf(FormFactorVariant(FormFactor.Phone, dark = false, fontScale = 1f)),

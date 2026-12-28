@@ -7,6 +7,7 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /** One title at a time, with its Library entry, for editing that. An edit is on the device at once, offline too. */
 interface EntryRepository {
@@ -26,6 +27,12 @@ interface EntryRepository {
      */
     suspend fun pickStatus(mediaId: Int, status: MediaListStatus, last: StatusPick?): StatusPick?
 
+    /** Changes the entry of the media [mediaId], if there is one, by the [EntryRules]. */
+    suspend fun change(mediaId: Int, change: EntryChange)
+
+    /** Replaces the notes of the entry of the media [mediaId], if there is one. Blank [notes] clear them. */
+    suspend fun writeNotes(mediaId: Int, notes: String)
+
     /**
      * Scores the entry of the media [mediaId] with [shown], in the Viewer's Score format, or clears its score with null.
      * One that shows as [shown] already stays as it is, and nothing happens when there is no entry.
@@ -43,7 +50,11 @@ data class EditableTitle(
     val entry: TrackedEntry?,
     /** The entry's score, unscored ones too. Null when it isn't in the Library. */
     val score: EntryScore?,
+    /** Empty when it has none, or isn't in the Library. */
+    val notes: String,
     val titleLanguage: TitleLanguage,
     /** Whether it is adult and the Viewer has adult content off, so nothing of it may be shown. */
     val hidden: Boolean,
+    /** The day it is for the user, which a date is picked from while none is set. */
+    val today: LocalDate,
 )

@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 
 /** The score as a number to type over, beside a slider for it. */
 @Composable
-internal fun HundredPoints(picks: ScorePicks, name: String, onPick: (Int) -> Unit) {
+internal fun HundredPoints(picks: NumberPicks, name: String, onPick: (Int) -> Unit) {
     val score = picks.shown
     val text = rememberNumberText(picks, score.asText())
 
@@ -149,7 +149,7 @@ private fun RowScope.ScoreSlider(
 
 /** The [number] of the [picks] as text. A score from elsewhere, such as a Sync, leaves what is being typed. */
 @Composable
-internal fun rememberNumberText(picks: ScorePicks, number: String): NumberText {
+internal fun rememberNumberText(picks: NumberPicks, number: String): NumberText {
     val text = remember { NumberText(number) }
     SideEffect(number) { if (picks.isPicked) text.set(number) else text.setUnlessTyping(number) }
     return text

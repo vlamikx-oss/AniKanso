@@ -75,7 +75,9 @@ import dev.vlamikx.anikanso.core.ui.media.formatAndLength
 import dev.vlamikx.anikanso.core.ui.media.icon
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.reason
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.StatusOrder
+import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.add_to_library
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.adult_hidden
@@ -132,24 +134,52 @@ internal fun EditEntryScreen(state: EditEntryState, onEvent: (EditEntryEvent) ->
 
             is EditEntryState.Title -> {
                 Header(state)
-                if (state.status == null) {
+                if (state.entry == null) {
                     AddToLibrary(state.media.type, onPick = { onEvent(EditEntryEvent.AddPicked(it)) })
                 } else {
-                    HorizontalDivider(Modifier.padding(top = AniKansoTheme.spacing.medium))
-                    StatusRow(state.media.type, state.status, onPick = { onEvent(EditEntryEvent.StatusPicked(it)) })
-                    if (state.score != null) {
-                        ScoreRow(
-                            state = state.score,
-                            onPick = { onEvent(EditEntryEvent.ScorePicked(it)) },
-                            onPickSection = { name, value -> onEvent(EditEntryEvent.SectionScorePicked(name, value)) },
-                            modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
-                        )
-                    }
-                    RemoveButton(onClick = { onEvent(EditEntryEvent.RemoveClicked) })
+                    EntryFields(state, state.entry, onEvent)
                 }
             }
         }
     }
+}
+
+/** The [entry] of the title, one row a field. */
+@Composable
+private fun ColumnScope.EntryFields(
+    state: EditEntryState.Title,
+    entry: TrackedEntry,
+    onEvent: (EditEntryEvent) -> Unit,
+) {
+    HorizontalDivider(Modifier.padding(top = AniKansoTheme.spacing.medium))
+    StatusRow(
+        type = state.media.type,
+        selected = entry.status,
+        onPick = { onEvent(EditEntryEvent.StatusPicked(it)) },
+    )
+    val onChange: (EntryChange) -> Unit = { onEvent(EditEntryEvent.EntryChanged(it)) }
+    CountRows(state.media, entry, onChange, Modifier.padding(top = AniKansoTheme.spacing.small))
+    if (state.score != null) {
+        ScoreRow(
+            state = state.score,
+            onPick = { onEvent(EditEntryEvent.ScorePicked(it)) },
+            onPickSection = { name, value -> onEvent(EditEntryEvent.SectionScorePicked(name, value)) },
+            modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+        )
+    }
+    DateRow(
+        entry = entry,
+        today = state.today,
+        onChange = onChange,
+        modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+    )
+    NotesRow(
+        notes = state.notes,
+        onType = { onEvent(EditEntryEvent.NotesTyped(it)) },
+        onLeave = { onEvent(EditEntryEvent.NotesLeft(it)) },
+        modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+    )
+    RemoveButton(onClick = { onEvent(EditEntryEvent.RemoveClicked) })
 }
 
 @Composable

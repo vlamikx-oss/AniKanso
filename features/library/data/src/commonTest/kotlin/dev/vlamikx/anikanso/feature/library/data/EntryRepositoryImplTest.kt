@@ -8,10 +8,13 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Call
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
+import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.SectionScore
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
@@ -77,6 +80,65 @@ class EntryRepositoryImplTest {
 
         assertNull(entries.pickStatus(1, MediaListStatus.PAUSED, last = null))
         assertNull(entries.title(1).first()?.entry)
+    }
+
+    @Test
+    fun eachChangeIsPendingInItsOwnField() = runStepTest {
+        fetchAll(libraryEntry(mediaId = 1, type = MediaType.MANGA))
+
+        entries.change(1, EntryChange.Progress(5))
+        entries.change(1, EntryChange.Volumes(2))
+        entries.change(1, EntryChange.Rewatches(4))
+        entries.change(1, EntryChange.Started(null))
+        entries.change(1, EntryChange.Completed(PartialDate(2025, 12, 31)))
+        entries.writeNotes(1, " Mine\n")
+
+        assertEquals(
+            mapOf(
+                PendingField.PROGRESS to ("3" to "5"),
+                PendingField.PROGRESS_VOLUMES to ("0" to "2"),
+                PendingField.REWATCHES to ("0" to "4"),
+                PendingField.STARTED_ON to ("""{"year":2026,"month":1,"day":null}""" to "null"),
+                PendingField.COMPLETED_ON to ("null" to """{"year":2025,"month":12,"day":31}"""),
+                PendingField.NOTES to ("null" to """"Mine""""),
+            ),
+            pendingEdit(1),
+        )
+        assertEquals("Mine", entries.title(1).first()?.notes)
+
+        // Back at what AniList has, there is nothing to send.
+        entries.writeNotes(1, " ")
+        assertEquals(null, pendingEdit(1)[PendingField.NOTES])
+        assertEquals("", entries.title(1).first()?.notes)
+    }
+
+    @Test
+    fun aRewatchThatProgressFinishesCountsButItsCountIsNotPending() = runStepTest {
+        fetchAll(libraryEntry(mediaId = 1).edited { copy(status = MediaListStatus.REPEATING, rewatches = 2) })
+
+        entries.change(1, EntryChange.Progress(12))
+
+        assertEquals(3, entries.title(1).first()?.entry?.rewatches)
+        assertEquals(
+            setOf(PendingField.STATUS, PendingField.PROGRESS, PendingField.COMPLETED_ON),
+            pendingEdit(1).keys,
+        )
+
+        entries.change(1, EntryChange.Rewatches(7))
+        assertEquals("2" to "7", pendingEdit(1)[PendingField.REWATCHES])
+    }
+
+    @Test
+    fun changingATitleThatWasRemovedDoesNothing() = runStepTest {
+        fetchAll(libraryEntry(mediaId = 1))
+        actions.remove(1)
+        val removed = pendingEdit(1)
+
+        entries.change(1, EntryChange.Progress(5))
+        entries.writeNotes(1, "Mine")
+
+        assertNull(entries.title(1).first()?.entry)
+        assertEquals(removed, pendingEdit(1))
     }
 
     @Test
