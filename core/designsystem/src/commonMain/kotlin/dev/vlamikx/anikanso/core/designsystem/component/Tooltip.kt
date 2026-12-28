@@ -41,16 +41,21 @@ fun Tooltip(text: String, modifier: Modifier = Modifier, content: @Composable ()
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TappableTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun TappableTooltip(text: String, content: @Composable () -> Unit) {
     val state = rememberTooltipState()
     val scope = rememberCoroutineScope()
     val taps = Modifier.pointerInput(state) { detectTapGestures { scope.launch { state.show() } } }
-    Tooltip(text, state, modifier.then(taps), content)
+    Tooltip(text, state, taps, content)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Tooltip(text: String, state: TooltipState, modifier: Modifier, content: @Composable () -> Unit) {
+private fun Tooltip(
+    text: String,
+    state: TooltipState,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(text) } },

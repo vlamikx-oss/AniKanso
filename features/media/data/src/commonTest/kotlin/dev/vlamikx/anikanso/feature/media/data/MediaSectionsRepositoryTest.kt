@@ -122,7 +122,7 @@ class MediaSectionsRepositoryTest {
         for (label in labels) {
             assertEquals(TestStart, database.remoteKeyDao().remoteKey("media:1:$label")?.fetchedAt, label)
         }
-        assertEquals(TestStart, database.catalogueDao().mediaSection(card.id, STATS_SECTION).first()?.fetchedAt)
+        assertEquals(TestStart, database.snapshotDao().section(card.id, STATS_SECTION).first()?.fetchedAt)
     }
 
     @Test

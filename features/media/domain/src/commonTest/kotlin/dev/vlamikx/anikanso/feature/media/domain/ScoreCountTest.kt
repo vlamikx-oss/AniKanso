@@ -36,7 +36,15 @@ class ScoreCountTest {
             ScoreFormat.POINT_3 to listOf(1.0 to 7, 2.0 to 56, 3.0 to 960),
         )
         assertEquals(ScoreFormat.entries.toSet(), shown.keys)
-        for ((format, scores) in shown) assertEquals(scores, raw.shownIn(format).map { it.score to it.count }, "$format")
+        for ((format, scores) in shown) {
+            assertEquals(
+                scores,
+                raw.shownIn(format).map {
+                    it.score to it.count
+                },
+                "$format",
+            )
+        }
     }
 
     @Test

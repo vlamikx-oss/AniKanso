@@ -164,7 +164,9 @@ class CatalogueListStartsTest {
             override val size = 1
             override fun get(index: Int): CatalogueItem = error("No such item.")
         }
-        val answer = Result.success(FetchedStarts(pages + ("none" to CataloguePage(broken, hasNextPage = false)), SECTION))
+        val answer = Result.success(
+            FetchedStarts(pages + ("none" to CataloguePage(broken, hasNextPage = false)), SECTION),
+        )
 
         val shown = starts().items(count = 15, showAdult = false) { answer }.first { it != Cached.Loading }
 

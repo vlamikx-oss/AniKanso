@@ -74,7 +74,7 @@ class SessionDataDaoTest {
             adultMedia,
         )) {
             catalogueDao().upsertDetail(media, fullDetail.copy(mediaId = media.id))
-            catalogueDao().upsertSection(MediaSectionEntity(media.id, STATS_SECTION, json = "{}", TestStart))
+            snapshotDao().upsertSection(MediaSectionEntity(media.id, STATS_SECTION, json = "{}", TestStart))
         }
         remoteKeyDao().upsert(RemoteKeyEntity("items", nextPage = 2, fetchedAt = TestStart, lastUsedAt = TestStart))
         pagedListDao().insert(

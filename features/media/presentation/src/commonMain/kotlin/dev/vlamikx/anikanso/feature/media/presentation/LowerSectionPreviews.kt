@@ -73,7 +73,7 @@ internal fun StatsPreview() {
                 PreviewStats.copy(
                     rankings = emptyList(),
                     statuses = emptyMap(),
-                    scores = listOf(2.0 to 940, 4.0 to 4_120, 5.0 to 3_800).map { (score, count) -> ScoreCount(score, count) },
+                    scores = PreviewStars,
                     scoreFormat = ScoreFormat.POINT_5,
                 ),
                 MediaType.ANIME,
@@ -81,8 +81,8 @@ internal fun StatsPreview() {
             )
             StatsCard(
                 MediaStats(
-                    statuses = mapOf(MediaListStatus.CURRENT to 310, MediaListStatus.PLANNING to 1),
-                    scores = listOf(1.0 to 3, 2.0 to 41, 3.0 to 96).map { (score, count) -> ScoreCount(score, count) },
+                    statuses = mapOf(MediaListStatus.CURRENT to MANY, MediaListStatus.PLANNING to 1),
+                    scores = PreviewSmileys,
                     scoreFormat = ScoreFormat.POINT_3,
                 ),
                 MediaType.MANGA,
@@ -182,3 +182,10 @@ internal val PreviewSections = MediaSections(
     titleLanguage = TitleLanguage.ENGLISH,
     nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
 )
+
+private val PreviewStars = listOf(ScoreCount(2.0, 940), ScoreCount(4.0, 4_120), ScoreCount(5.0, 3_800))
+
+private val PreviewSmileys = listOf(ScoreCount(1.0, 3), ScoreCount(2.0, 41), ScoreCount(3.0, 96))
+
+/** So many that one more person is less than 1%. */
+private const val MANY = 310

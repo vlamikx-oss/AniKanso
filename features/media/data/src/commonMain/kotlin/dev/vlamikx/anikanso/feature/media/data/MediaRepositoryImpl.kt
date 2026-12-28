@@ -13,11 +13,11 @@ import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CatalogueList
 import dev.vlamikx.anikanso.core.database.CatalogueListStarts
 import dev.vlamikx.anikanso.core.database.MediaDetailEntity
-import dev.vlamikx.anikanso.core.database.STATS_SECTION
-import dev.vlamikx.anikanso.core.database.StoredMediaSection
 import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.PagedMedia
 import dev.vlamikx.anikanso.core.database.PagedPerson
+import dev.vlamikx.anikanso.core.database.STATS_SECTION
+import dev.vlamikx.anikanso.core.database.StoredMediaSection
 import dev.vlamikx.anikanso.core.database.cached
 import dev.vlamikx.anikanso.core.database.keepFailureWhile
 import dev.vlamikx.anikanso.core.database.optionValues

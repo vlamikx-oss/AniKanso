@@ -69,7 +69,7 @@ fun StackedBar(name: String, segments: ImmutableList<BarSegment>, modifier: Modi
                     tooltip = segment.tooltip,
                     shape = shape,
                     modifier = Modifier.weight(maxOf(segment.count.toFloat(), shortest)),
-                    focus = focus.place(index),
+                    focusModifier = focus.place(index),
                 ) {
                     Canvas(Modifier.fillMaxWidth().height(BarHeight)) { drawSegment(shape, color) }
                 }
@@ -159,9 +159,9 @@ internal fun ChartsInCoverColorsPreview() {
                 VerticalBars(
                     "Scores",
                     persistentListOf(
-                        VerticalBar("7", 40, "7: 40 people"),
-                        VerticalBar("8", 90, "8: 90 people"),
-                        VerticalBar("9", 60, "9: 60 people"),
+                        VerticalBar("7", count = 40, "7: 40 people"),
+                        VerticalBar("8", count = 90, "8: 90 people"),
+                        VerticalBar("9", count = 60, "9: 60 people"),
                     ),
                 )
             }
@@ -175,9 +175,9 @@ private fun PreviewStackedBars() {
         StackedBar("Statuses", PreviewStatuses)
         StackedBar(
             "Statuses without Rewatching",
-            persistentListOf(PreviewStatuses[0], previewSegment("Rewatching", 0)).addingAll(PreviewStatuses.drop(2)),
+            PreviewStatusesWithoutRewatching,
         )
-        StackedBar("Format", persistentListOf(previewSegment("TV", 100)))
+        StackedBar("Format", persistentListOf(previewSegment("TV", percent = 100)))
     }
 }
 
@@ -192,5 +192,7 @@ private val PreviewStatuses = persistentListOf(
     previewSegment("Paused", 7),
     previewSegment("Dropped", 4),
 )
+
+private val PreviewStatusesWithoutRewatching = PreviewStatuses.replacingAt(1, previewSegment("Rewatching", 0))
 
 private val PreviewCover = Color(0xFF1A78BB)

@@ -24,7 +24,9 @@ internal fun MediaSectionsQuery.Media.toSections() = FetchedSections(
     recommendations = recommendations?.recommendationPageFields.toPage(),
     stats = StoredStats(
         statuses = stats?.statusDistribution.orEmpty()
-            .mapNotNull { spread -> spread?.status.toModel<MediaListStatus>()?.let { it to (spread?.amount ?: 0) } }.toMap(),
+            .mapNotNull { spread ->
+                spread?.status.toModel<MediaListStatus>()?.let { it to (spread?.amount ?: 0) }
+            }.toMap(),
         scores = stats?.scoreDistribution.orEmpty()
             .mapNotNull { spread -> spread?.score?.let { it to (spread.amount ?: 0) } }.toMap(),
         rankings = rankings.orEmpty().mapNotNull { it?.toRanking() },

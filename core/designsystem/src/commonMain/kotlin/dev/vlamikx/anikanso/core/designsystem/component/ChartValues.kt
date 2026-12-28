@@ -86,7 +86,7 @@ internal fun ChartValue(
     tooltip: String,
     shape: Shape,
     modifier: Modifier = Modifier,
-    focus: Modifier = Modifier,
+    focusModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -102,7 +102,7 @@ internal fun ChartValue(
         TappableTooltip(tooltip) {
             Box(
                 Modifier
-                    .then(focus)
+                    .then(focusModifier)
                     .hoverable(interactions)
                     .focusable(interactionSource = interactions)
                     .background(tint, shape),

@@ -50,7 +50,11 @@ class CatalogueListStarts<S : Any>(
         }.distinctUntilChanged(),
         // Anything that is missing makes all of it due.
         fetchedAt = { stored ->
-            (labels.map { stored.lists[it]?.fetchedAt } + stored.section?.fetchedAt).minOf { it ?: Instant.DISTANT_PAST }
+            (
+                labels.map {
+                    stored.lists[it]?.fetchedAt
+                } + stored.section?.fetchedAt
+                ).minOf { it ?: Instant.DISTANT_PAST }
         },
         ttl = ttl,
         clock = clock,
