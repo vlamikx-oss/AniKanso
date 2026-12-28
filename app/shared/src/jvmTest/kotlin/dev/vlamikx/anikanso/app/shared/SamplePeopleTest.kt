@@ -11,9 +11,7 @@ import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.testing.PagedList
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
-import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
@@ -93,7 +91,5 @@ class SamplePeopleTest {
     private val Cached<*>.isFresh get() = this is Cached.Content && !refreshing
 
     private suspend fun SampleGraph.peopleOfTheFirstTitle(): List<MediaCharacter> =
-        mediaRepository.sections(SampleAnime.first, VoiceActorLanguage.JAPANESE)
-            .filterIsInstance<Cached.Content<MediaSections>>()
-            .first { !it.refreshing }.value.characters?.items.orEmpty()
+        sections(SampleAnime.first, VoiceActorLanguage.JAPANESE).characters?.items.orEmpty()
 }

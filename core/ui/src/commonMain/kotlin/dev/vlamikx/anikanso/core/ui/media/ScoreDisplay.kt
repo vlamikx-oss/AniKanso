@@ -60,9 +60,9 @@ fun smileyOf(score: Int): Pair<AppIcons, StringResource> = when (score) {
     else -> AppIcons.Liked to Res.string.score_liked
 }
 
-/** "8", or "8.5" where there are tenths. */
+/** What `shownScore` gave as a number: "8", or "8.5" where there are tenths. */
 @Composable
-private fun scoreText(shown: Double): String {
+fun scoreText(shown: Double): String {
     val tenths = (shown * TENTHS).roundToInt()
     val whole = tenths / TENTHS
     return if (tenths % TENTHS == 0) {

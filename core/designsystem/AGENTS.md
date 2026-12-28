@@ -20,7 +20,7 @@ needs in a stable composable here; it may still opt in (ADR-0014), unless `anika
 - `adaptive/`: `DeviceTraits` (form factor, posture, pointer precision, keyboard) and `NavigationLayout`.
 - `component/`: `AdaptiveNavigationScaffold` (bar or rail by width) with `NavigationLabel`s, `ScreenScaffold`,
   `ClickableSurface` (hover, focus, context menu), `Tooltip`, `WrappingRow`, `LabeledValues`, `AdaptiveGrid` (columns
-  by width), `ReorderableAdaptiveGrid` (its tiles move, ADR-0068), `CenteredPane` (840 dp), `ExpandButton`, `BannerFade`.
+  by width), `ReorderableAdaptiveGrid`, `CenteredPane`, `ExpandButton`, `BannerFade`, the charts `VerticalBars`, `StackedBar`.
 - `motion/`: `Appearing`, `Swapping`, `unfolding`, `movingItem`; speeds from `MaterialTheme.motionScheme` (ADR-0080).
 - `CoverImage` draws every picture from AniList: covers, banners, portraits and avatars. It picks the stored size, shows
   the colour while there is no picture, and blurs adult titles (ADR-0077). `PictureViewer` opens one. No `AsyncImage` in a Feature.

@@ -3,7 +3,7 @@
 
 # What Media details shows further down, all in one request: the first page of the characters, the staff and the
 # Recommendations, and every relation, which AniList doesn't page. AniList gives at most 25 items of a list inside a
-# media.
+# media. How its users keep and score it, and how it ranks, come along.
 query MediaSections($id: Int!, $voiceActors: StaffLanguage!) {
   Media(id: $id) {
     characters(page: 1, perPage: 25, sort: [ROLE, RELEVANCE, ID]) {
@@ -17,6 +17,23 @@ query MediaSections($id: Int!, $voiceActors: StaffLanguage!) {
     }
     recommendations(page: 1, perPage: 25, sort: [RATING_DESC, ID]) {
       ...RecommendationPageFields
+    }
+    stats {
+      statusDistribution {
+        status
+        amount
+      }
+      scoreDistribution {
+        score
+        amount
+      }
+    }
+    rankings {
+      rank
+      type
+      allTime
+      season
+      year
     }
   }
 }

@@ -1,6 +1,6 @@
 # 0065. Room is the only cache, no Apollo normalized cache
 
-Status: accepted (2026-12-12), amends ADR-0007; amended 2026-12-22 (below)
+Status: accepted (2026-12-12), amends ADR-0007; amended 2026-12-22 and 2026-12-28 (below)
 
 ## Context
 ADR-0007 says the Apollo normalized cache is memory-only. No normalized cache is configured: in Apollo 5 it is a
@@ -28,3 +28,8 @@ ADR and a dependency. Every repository writes its responses into Room before the
 - A row fetched one at a time checks its TTL in `core:database`'s `cached`, which every repository calls, and not in
   each repository. The TTLs are in `CacheTtl`, next to it. The state it gives out, `Cached`, is in `core:common`, so
   that a `domain` interface can name it.
+
+## Amendment (2026-12-28): JSON that belongs to a title
+- A part of Media details that is only shown, such as the stats, is JSON in `media_section`, by title and part, and not a
+  `snapshot` row. It goes when its title goes, so the logout that deletes adult titles needs no rule for it. What can't be
+  read counts as missing, as for a snapshot.

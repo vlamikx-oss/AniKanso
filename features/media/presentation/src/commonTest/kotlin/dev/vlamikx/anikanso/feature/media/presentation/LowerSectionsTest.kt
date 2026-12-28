@@ -50,7 +50,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** The characters, the staff, the relations and the Recommendations. */
+/** The characters, the staff, the relations, the stats and the Recommendations. */
 @OptIn(ExperimentalTestApi::class)
 class LowerSectionsTest {
 
@@ -246,4 +246,4 @@ class LowerSectionsTest {
     }
 }
 
-private val Titles = listOf("Characters", "Staff", "Relations", "Recommendations")
+private val Titles = listOf("Characters", "Staff", "Relations", "Stats", "Recommendations")

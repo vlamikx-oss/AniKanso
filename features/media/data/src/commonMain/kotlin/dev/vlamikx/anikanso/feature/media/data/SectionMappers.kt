@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.media.data
 
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.network.toMediaCard
 import dev.vlamikx.anikanso.core.network.toModel
@@ -12,15 +13,30 @@ import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.CharacterPageFie
 import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.RecommendationPageFields
 import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.RelationFields
 import dev.vlamikx.anikanso.feature.media.data.graphql.fragment.StaffPageFields
+import dev.vlamikx.anikanso.feature.media.domain.RankingKind
 
-// What AniList answers about a title's people and the titles around it, as the app stores it.
+// What AniList answers about a title's people, the titles around it and its stats, as the app stores it.
 
 internal fun MediaSectionsQuery.Media.toSections() = FetchedSections(
     characters = characters?.characterPageFields.toPage(),
     staff = staff?.staffPageFields.toPage(),
     relations = relations?.relationFields.toRelations(),
     recommendations = recommendations?.recommendationPageFields.toPage(),
+    stats = StoredStats(
+        statuses = stats?.statusDistribution.orEmpty()
+            .mapNotNull { spread ->
+                spread?.status.toModel<MediaListStatus>()?.let { it to (spread?.amount ?: 0) }
+            }.toMap(),
+        scores = stats?.scoreDistribution.orEmpty()
+            .mapNotNull { spread -> spread?.score?.let { it to (spread.amount ?: 0) } }.toMap(),
+        rankings = rankings.orEmpty().mapNotNull { it?.toRanking() },
+    ),
 )
+
+/** Null for a ranking by something that the app doesn't know. */
+private fun MediaSectionsQuery.Ranking.toRanking(): StoredRanking? = type.toModel<RankingKind>()?.let {
+    StoredRanking(rank, it, isAllTime = allTime ?: false, season.toModel(), year)
+}
 
 internal fun CharacterPageFields?.toPage() = FetchedPage(
     items = this?.edges.orEmpty().mapNotNull { it?.toCharacter() },
