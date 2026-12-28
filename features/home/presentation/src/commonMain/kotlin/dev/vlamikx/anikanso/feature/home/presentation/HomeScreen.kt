@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
@@ -21,6 +22,8 @@ import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StatePage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
+import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
@@ -82,15 +85,17 @@ private fun ViewerHome(state: HomeState.Viewer, onEvent: (HomeEvent) -> Unit, mo
                 TopAppBar(
                     title = { Text(stringResource(Res.string.home_title)) },
                     actions = {
-                        WaitingChanges(
-                            count = state.waitingChanges,
-                            lapsed = state.lapsed,
-                            onSyncNow = { onEvent(HomeEvent.Refresh) },
-                            onLogIn = { onEvent(HomeEvent.LogInClicked) },
-                        )
+                        Appearing(state.waitingChanges.takeIf { it > 0 }) { count ->
+                            WaitingChanges(
+                                count = count,
+                                lapsed = state.lapsed,
+                                onSyncNow = { onEvent(HomeEvent.Refresh) },
+                                onLogIn = { onEvent(HomeEvent.LogInClicked) },
+                            )
+                        }
                     },
                 )
-                if (state.lapsed) {
+                Appearing(state.lapsed) {
                     CenteredPane {
                         LapsedBanner(
                             onLogIn = { onEvent(HomeEvent.LogInClicked) },
@@ -113,33 +118,38 @@ private fun ViewerHome(state: HomeState.Viewer, onEvent: (HomeEvent) -> Unit, mo
 
 @Composable
 private fun Content(state: HomeState.Viewer, onEvent: (HomeEvent) -> Unit, contentPadding: PaddingValues) {
-    when (val content = state.content) {
-        // The rows of the blocks have no cards, like those of the Compact layout, and are close to its size.
-        HomeContent.Loading -> LoadingLibraryItems(ListLayout.Compact, contentPadding)
+    // Before it is read there was nothing to see, so nothing fades into the first content.
+    key(state.read) {
+        Swapping(state.content) { content ->
+            when (content) {
+                // The rows of the blocks have no cards, like those of the Compact layout, and are close to its size.
+                HomeContent.Loading -> LoadingLibraryItems(ListLayout.Compact, contentPadding)
 
-        is HomeContent.Failed -> StatePage(
-            icon = AppIcons.Error,
-            title = stringResource(Res.string.load_failed),
-            contentPadding = contentPadding,
-            action = LabeledAction(stringResource(SharedRes.string.retry)) { onEvent(HomeEvent.Retry) }
-                .takeIf { content.canRetry },
-        )
+                is HomeContent.Failed -> StatePage(
+                    icon = AppIcons.Error,
+                    title = stringResource(Res.string.load_failed),
+                    contentPadding = contentPadding,
+                    action = LabeledAction(stringResource(SharedRes.string.retry)) { onEvent(HomeEvent.Retry) }
+                        .takeIf { content.canRetry },
+                )
 
-        HomeContent.Empty -> StatePage(
-            icon = AppIcons.Library,
-            title = stringResource(Res.string.empty_library),
-            contentPadding = contentPadding,
-            action = LabeledAction(stringResource(Res.string.browse_discover)) {
-                onEvent(HomeEvent.BrowseDiscoverClicked)
-            },
-        )
+                HomeContent.Empty -> StatePage(
+                    icon = AppIcons.Library,
+                    title = stringResource(Res.string.empty_library),
+                    contentPadding = contentPadding,
+                    action = LabeledAction(stringResource(Res.string.browse_discover)) {
+                        onEvent(HomeEvent.BrowseDiscoverClicked)
+                    },
+                )
 
-        HomeContent.CaughtUp -> StatePage(
-            icon = AppIcons.CaughtUp,
-            title = stringResource(Res.string.caught_up),
-            contentPadding = contentPadding,
-        )
+                HomeContent.CaughtUp -> StatePage(
+                    icon = AppIcons.CaughtUp,
+                    title = stringResource(Res.string.caught_up),
+                    contentPadding = contentPadding,
+                )
 
-        is HomeContent.Loaded -> HomeBlocks(state, content, onEvent, contentPadding)
+                is HomeContent.Loaded -> HomeBlocks(state, content, onEvent, contentPadding)
+            }
+        }
     }
 }

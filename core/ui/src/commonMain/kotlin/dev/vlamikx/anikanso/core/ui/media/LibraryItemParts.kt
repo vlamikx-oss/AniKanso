@@ -22,6 +22,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.Hint
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Counting
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -78,15 +79,17 @@ internal fun HintedIcon(icon: AppIcons, hint: String, tint: Color, modifier: Mod
     }
 }
 
-/** The episodes or chapters done, such as "9 / 12", or "34" while no total is known. */
+/**
+ * The episodes or chapters done, such as "9 / 12", or "34" while no total is known. Where it is [counting], the number
+ * moves as it changes.
+ */
 @Composable
-internal fun Progress(item: LibraryItem) {
+internal fun Progress(item: LibraryItem, counting: Boolean = false) {
     val total = item.media.progressTotal
     val progress = item.progress
     val isAnime = item.media.type == MediaType.ANIME
     IconValue(
         icon = if (isAnime) AppIcons.Episodes else AppIcons.Chapters,
-        value = if (total == null) "$progress" else stringResource(Res.string.progress_of_total, progress, total),
         hint = when {
             total == null ->
                 stringResource(if (isAnime) Res.string.episode_number else Res.string.chapter_number, progress)
@@ -97,7 +100,14 @@ internal fun Progress(item: LibraryItem) {
                 total,
             )
         },
-    )
+    ) {
+        if (counting) Counting(progress) { ProgressText(it, total) } else ProgressText(progress, total)
+    }
+}
+
+@Composable
+private fun ProgressText(progress: Int, total: Int?) {
+    Text(if (total == null) "$progress" else stringResource(Res.string.progress_of_total, progress, total))
 }
 
 /** How long until the next episode airs, unless it's unknown or has just aired. */

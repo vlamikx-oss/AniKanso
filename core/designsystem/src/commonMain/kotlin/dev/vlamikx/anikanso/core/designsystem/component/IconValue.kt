@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +41,15 @@ fun IconValue(
     filled: Boolean = false,
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
-    Hint(hint, modifier) { IconAndValue(icon, value, filled, textStyle) }
+    Hint(hint, modifier) { IconAndValue(icon, filled, textStyle) { Text(value) } }
+}
+
+/** The same with a [value] that draws itself, such as one that moves as it changes. */
+@Composable
+fun IconValue(icon: AppIcons, hint: String, modifier: Modifier = Modifier, value: @Composable () -> Unit) {
+    Hint(hint, modifier) {
+        IconAndValue(icon, filled = false, MaterialTheme.typography.labelLarge, value = value)
+    }
 }
 
 /**
@@ -53,11 +62,10 @@ fun StatTile(icon: AppIcons, value: String, hint: String, modifier: Modifier = M
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             IconAndValue(
                 icon = icon,
-                value = value,
                 filled = true,
                 textStyle = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(horizontal = TileHorizontalPadding, vertical = TileVerticalPadding),
-            )
+            ) { Text(value) }
         }
     }
 }
@@ -65,10 +73,10 @@ fun StatTile(icon: AppIcons, value: String, hint: String, modifier: Modifier = M
 @Composable
 private fun IconAndValue(
     icon: AppIcons,
-    value: String,
     filled: Boolean,
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
+    value: @Composable () -> Unit,
 ) {
     Row(
         modifier = modifier,
@@ -82,7 +90,7 @@ private fun IconAndValue(
             modifier = Modifier.size(with(LocalDensity.current) { textStyle.lineHeight.toDp() }),
             tint = if (filled) colors.primary else colors.onSurfaceVariant,
         )
-        Text(value, style = textStyle)
+        ProvideTextStyle(textStyle) { value() }
     }
 }
 

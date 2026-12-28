@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -99,6 +100,28 @@ class MotionTest {
 
         onNodeWithText("Loading").assertDoesNotExist()
         onNodeWithText("Loaded").assertExists()
+    }
+
+    @Test
+    fun aCountRisesAsItGoesUpAndSinksAsItGoesDown() = runComposeUiTest {
+        var count by mutableIntStateOf(7)
+        setContent { AniKansoTheme { Counting(count) { Text("$it") } } }
+        val top = onNodeWithText("7").getUnclippedBoundsInRoot().top
+
+        mainClock.autoAdvance = false
+        count = 8
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        assertTrue(onNodeWithText("8").getUnclippedBoundsInRoot().top > top)
+        assertTrue(onNodeWithText("7").getUnclippedBoundsInRoot().top < top)
+
+        mainClock.autoAdvance = true
+        onNodeWithText("7").assertDoesNotExist()
+        assertEquals(top, onNodeWithText("8").getUnclippedBoundsInRoot().top)
+
+        mainClock.autoAdvance = false
+        count = 7
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        assertTrue(onNodeWithText("7").getUnclippedBoundsInRoot().top < top)
     }
 
     private fun ComposeUiTest.showRow() = setContent {
