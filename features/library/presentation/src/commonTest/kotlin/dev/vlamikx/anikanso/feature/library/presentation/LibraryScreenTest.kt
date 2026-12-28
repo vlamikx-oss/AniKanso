@@ -328,6 +328,19 @@ class LibraryScreenTest {
     }
 
     @Test
+    fun theOtherLayoutStartsAtTheTitleThatWasFirstInTheWindow() = runComposeUiTest {
+        var state by mutableStateOf(page.copy(content = loaded.copy(items = (1..60).map(::item).toImmutableList())))
+        show { state }
+        onNode(hasScrollToIndexAction()).performScrollToIndex(30)
+        onNodeWithText("Title 31").assertIsDisplayed()
+
+        state = state.copy(layout = ListLayout.Compact)
+
+        onNodeWithText("Title 31").assertIsDisplayed()
+        onNodeWithText("Title 1").assertDoesNotExist()
+    }
+
+    @Test
     fun aRemovedTitleFadesOutAndTheListStaysWhereItWas() = runComposeUiTest {
         var state by mutableStateOf(page)
         show { state }

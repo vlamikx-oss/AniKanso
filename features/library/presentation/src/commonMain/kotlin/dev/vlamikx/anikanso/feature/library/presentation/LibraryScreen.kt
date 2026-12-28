@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fitInside
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.input.TextFieldState
@@ -21,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.WindowInsetsRulers
 import androidx.compose.ui.platform.testTag
@@ -286,6 +288,7 @@ private fun LibraryContent.Found.countText(): String {
     return stringResource(if (everyStatus) Res.string.found_in_every_status else Res.string.found_count, items.size)
 }
 
+/** The rows in the picked layout. The other one fades in, and starts at the title that was the first in the window. */
 @Composable
 private fun Rows(
     rows: ImmutableList<LibraryItem>,
@@ -294,11 +297,33 @@ private fun Rows(
     contentPadding: PaddingValues,
     count: String? = null,
 ) {
+    val last = remember { LastGrid() }
+    Swapping(state.layout, contentKey = { it.name }) { layout ->
+        val gridState = rememberLazyGridState(last.state?.firstVisibleItemIndex ?: 0)
+        remember(gridState) { last.apply { this.state = gridState } }
+        RowsGrid(rows, state.copy(layout = layout), onEvent, contentPadding, gridState, count)
+    }
+}
+
+/** The grid that was shown last. */
+private class LastGrid {
+    var state: LazyGridState? = null
+}
+
+@Composable
+private fun RowsGrid(
+    rows: ImmutableList<LibraryItem>,
+    state: LibraryState.Viewer,
+    onEvent: (LibraryEvent) -> Unit,
+    contentPadding: PaddingValues,
+    gridState: LazyGridState,
+    count: String?,
+) {
     val motion = MaterialTheme.motionScheme
     val editLabel = stringResource(SharedRes.string.edit_entry)
     AdaptiveGrid(
         modifier = Modifier.fillMaxSize(),
-        state = rememberLazyGridState(),
+        state = gridState,
         contentPadding = contentPadding + PaddingValues(AniKansoTheme.spacing.medium),
     ) {
         if (count != null) {
