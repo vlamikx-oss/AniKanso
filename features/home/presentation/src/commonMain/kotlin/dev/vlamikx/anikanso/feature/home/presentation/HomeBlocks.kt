@@ -42,6 +42,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.component.ExpandButton
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.movingItem
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.BlockColor
 import dev.vlamikx.anikanso.core.designsystem.theme.BlockTheme
@@ -140,9 +141,10 @@ private fun BlockColumn(
         if (listState.firstVisibleItemIndex > stay) scope.launch { listState.scrollToItem(stay) }
         onEvent(HomeEvent.SectionToggled(row.section))
     }
+    val motion = MaterialTheme.motionScheme
     LazyColumn(modifier.fillMaxSize(), listState, contentPadding) {
         items(rows, key = { it.key }, contentType = { it::class }) { row ->
-            CenteredPane {
+            CenteredPane(movingItem(motion, fadesIn = false)) {
                 BlockTheme(row.block.color) {
                     when (row) {
                         is BlockRow.Heading -> Heading(row.block, row.count)

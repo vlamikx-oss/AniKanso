@@ -12,6 +12,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -61,6 +63,14 @@ fun <T : Any> ColumnScope.Appearing(value: T?, modifier: Modifier = Modifier, co
     Appearing(visible = value != null, modifier) { last.value?.let { content(it) } }
 }
 
+/** The same in a row, for what needs a [value] to show. */
+@Composable
+fun <T : Any> RowScope.Appearing(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    val last = remember { LastValue<T>() }
+    if (value != null) last.value = value
+    Appearing(visible = value != null, modifier) { last.value?.let { content(it) } }
+}
+
 private class LastValue<T> {
     var value: T? = null
 }
@@ -91,12 +101,37 @@ fun <T : Any> Swapping(
     ) { content(it) }
 }
 
+/**
+ * Shows a [count] that the user changes, such as the episodes watched: as it goes up, the new one rises into the place of
+ * the old one, and as it goes down, the new one sinks into it.
+ */
+@Composable
+fun Counting(count: Int, modifier: Modifier = Modifier, content: @Composable (Int) -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = count,
+        modifier = modifier,
+        transitionSpec = {
+            val way = if (targetState > initialState) 1 else -1
+            val enter = fadeIn(motion.defaultEffectsSpec()) +
+                slideInVertically(motion.defaultSpatialSpec()) { height -> way * height / 2 }
+            val exit = fadeOut(motion.fastEffectsSpec()) +
+                slideOutVertically(motion.defaultSpatialSpec()) { height -> -way * height / 2 }
+            enter togetherWith exit using null
+        },
+    ) { content(it) }
+}
+
 /** For what unfolds more of itself in place, such as a card: it grows and shrinks instead of jumping. */
 fun Modifier.unfolding(motion: MotionScheme): Modifier = animateContentSize(motion.defaultSpatialSpec())
 
-/** For an item of a lazy list with keys: it fades in and out, and slides to its new place. */
-fun LazyItemScope.movingItem(motion: MotionScheme): Modifier = Modifier.animateItem(
-    fadeInSpec = motion.defaultEffectsSpec(),
+/**
+ * For an item of a lazy list with keys: it fades in and out, and slides to its new place. One that [fadesIn] shows what
+ * is behind the list for a moment. Where items share a ground of their own, let it not: the items after it uncover it as
+ * they slide away.
+ */
+fun LazyItemScope.movingItem(motion: MotionScheme, fadesIn: Boolean = true): Modifier = Modifier.animateItem(
+    fadeInSpec = if (fadesIn) motion.defaultEffectsSpec() else null,
     placementSpec = motion.defaultSpatialSpec(),
     fadeOutSpec = motion.fastEffectsSpec(),
 )
