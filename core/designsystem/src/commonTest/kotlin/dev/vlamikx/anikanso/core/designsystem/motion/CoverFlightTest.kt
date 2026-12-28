@@ -54,7 +54,7 @@ class CoverFlightTest {
         mainClock.autoAdvance = false
         onNodeWithTag("first").performClick()
         advanceHalfway()
-        assertTrue(width("page") in BetweenSizes, "at ${width("page")}")
+        assertTrue(width("page") in BetweenSizes, "the page at ${width("page")}")
         // Its twin stays where it is.
         assertEquals(Small, width("second"))
 
@@ -64,7 +64,7 @@ class CoverFlightTest {
         mainClock.autoAdvance = false
         page = false
         advanceHalfway()
-        assertTrue(width("first") in BetweenSizes, "at ${width("first")}")
+        assertTrue(width("first") in BetweenSizes, "back at ${width("first")}")
         assertEquals(Small, width("second"))
 
         mainClock.autoAdvance = true
@@ -141,9 +141,11 @@ class CoverFlightTest {
         onRoot().fetchSemanticsNode()
     }
 
-    /** As it is seen, scaled. */
-    private fun ComposeUiTest.width(name: String): Dp =
-        with(density) { onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot.width.toDp() }
+    /** As it is seen, scaled. The picture itself, and not the card around it, which a merged tree would give. */
+    private fun ComposeUiTest.width(name: String): Dp {
+        val picture = onNodeWithContentDescription(name, useUnmergedTree = true).fetchSemanticsNode()
+        return with(density) { picture.boundsInRoot.width.toDp() }
+    }
 
     private object NoMotion : MotionDurationScale {
         override val scaleFactor = 0f

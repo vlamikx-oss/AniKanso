@@ -147,10 +147,10 @@ fun App(
                                 sceneStrategies = listOf(
                                     // First, because a dialog lies over what the next one shows.
                                     remember { DialogSceneStrategy() },
-                                    // An entry that is a sheet goes over whatever the other strategies make of the rest.
+                                    // A sheet goes over whatever the other strategies make of the rest.
                                     BottomSheetSceneStrategy(AppSheet),
-                                    // Shows a list entry and a detail entry side by side when there is room for both, and
-                                    // one at a time when there isn't. The entries say which is which with their metadata.
+                                    // Shows a list entry and a detail entry side by side when there is room for both,
+                                    // else one at a time. Their metadata says which is which.
                                     rememberListDetailSceneStrategy(
                                         paneSeparator = PaneSeparator,
                                         availableWidth = maxWidth,
