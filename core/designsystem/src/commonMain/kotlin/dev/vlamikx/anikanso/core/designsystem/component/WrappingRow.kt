@@ -29,6 +29,7 @@ import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Lays [content] out side by side while it fits, and moves what doesn't fit to the next line. A picture and its facts
@@ -83,6 +84,11 @@ internal fun WrappingRowPreview() {
                             LabeledValue("Episodes", "28"),
                             LabeledValue("Season", "Fall 2023", onClick = {}),
                             LabeledValue("Source", "Manga"),
+                            LabeledValue(
+                                "Producers",
+                                listOf("Harbour Pictures", "Lamplight Music", "Seven Tides")
+                                    .map { ValuePart(it, onClick = {}) }.toImmutableList(),
+                            ),
                         ),
                         modifier = Modifier.fillRemainingWidth(),
                     )

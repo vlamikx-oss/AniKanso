@@ -21,10 +21,18 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
-/** One line of [LabeledValues]. A [value] that opens something has an [onClick]. */
+/** One line of [LabeledValues], whose value is one text, or a few of which each may open something of its own. */
 @Immutable
-data class LabeledValue(val label: String, val value: String, val onClick: (() -> Unit)? = null)
+data class LabeledValue(val label: String, val parts: ImmutableList<ValuePart>) {
+    constructor(label: String, value: String, onClick: (() -> Unit)? = null) :
+        this(label, persistentListOf(ValuePart(value, onClick)))
+}
+
+/** A [text] in a [LabeledValue]. One that opens something has an [onClick]. */
+@Immutable
+data class ValuePart(val text: String, val onClick: (() -> Unit)? = null)
 
 /**
  * Facts as a two-column table: labels on the start side, values beside them. The label column is as wide as the
@@ -43,7 +51,7 @@ fun LabeledValues(items: ImmutableList<LabeledValue>, modifier: Modifier = Modif
     ) {
         items.forEach { item ->
             // Room for a finger, which the rows around it would take. The label keeps beside the value.
-            val row = if (item.onClick == null) {
+            val row = if (item.parts.all { it.onClick == null }) {
                 Modifier
             } else {
                 Modifier.heightIn(min = LocalMinimumInteractiveComponentSize.current).wrapContentHeight()
@@ -54,17 +62,24 @@ fun LabeledValues(items: ImmutableList<LabeledValue>, modifier: Modifier = Modif
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = item.value,
-                modifier = item.onClick?.let { onClick ->
-                    row
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .clickable(role = Role.Button, onClick = onClick)
-                } ?: Modifier,
-                color = if (item.onClick == null) Color.Unspecified else MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            ValueParts(spacing.medium) {
+                item.parts.forEach { Part(it, row) }
+            }
         }
     }
+}
+
+@Composable
+private fun Part(part: ValuePart, modifier: Modifier = Modifier) {
+    Text(
+        text = part.text,
+        modifier = part.onClick?.let { onClick ->
+            modifier
+                .clip(MaterialTheme.shapes.extraSmall)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable(role = Role.Button, onClick = onClick)
+        } ?: modifier,
+        color = if (part.onClick == null) Color.Unspecified else MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }

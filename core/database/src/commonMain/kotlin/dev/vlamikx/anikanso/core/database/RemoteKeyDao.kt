@@ -27,4 +27,11 @@ interface RemoteKeyDao {
     /** Records that a screen opened the list at [now]. A list that isn't cached yet gets the time with its first page. */
     @Query("UPDATE remote_keys SET lastUsedAt = :now WHERE label = :label")
     suspend fun stampUsed(label: String, now: Instant)
+
+    /** Whether anything is cached of the list, adult media included, or its next page is [lastPage] or one before it. */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM paged_list_item WHERE label = :label) " +
+            "OR EXISTS(SELECT 1 FROM remote_keys WHERE label = :label AND nextPage <= :lastPage)",
+    )
+    fun hasItemsOrGoesOn(label: String, lastPage: Int): Flow<Boolean>
 }

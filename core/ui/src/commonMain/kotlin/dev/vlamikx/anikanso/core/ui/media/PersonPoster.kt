@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -33,16 +31,15 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.nameIn
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res
-import dev.vlamikx.anikanso.core.resources.generated.resources.voiced_by
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * A character or a staff member in a row that scrolls sideways: the portrait, the name in [nameLanguage] and their
  * [role]. In a row that [has voice actors][hasVoiceActors], the face and the name of the [voiceActor] are below, or the
  * room for them, so that the posters of a row are all as tall as each other.
  *
- * Without [onClick] it does nothing, but the keyboard still reaches it, so that it can walk along the row.
+ * The two are apart for a click, the keyboard and a screen reader. Without [onClick] or [onVoiceActorClick] that one does
+ * nothing, but the keyboard still reaches it, so that it can walk along the row. In a grid the poster
+ * [fills the width][fillsWidth] of its column.
  */
 @Composable
 fun PersonPoster(
@@ -52,62 +49,59 @@ fun PersonPoster(
     modifier: Modifier = Modifier,
     voiceActor: PersonCard? = null,
     hasVoiceActors: Boolean = voiceActor != null,
+    fillsWidth: Boolean = false,
+    onVoiceActorClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val name = person.nameIn(nameLanguage)
     // On the poster itself: where the window cuts it off, its texts may be outside, and it would have no name.
-    val spoken = listOfNotNull(
-        name,
-        role,
-        voiceActor?.let { stringResource(Res.string.voiced_by, it.nameIn(nameLanguage)) },
-    ).joinToString()
-    OpenableArea(onClick, modifier.semantics { contentDescription = spoken }) {
-        PersonPosterLayout(
-            portrait = {
-                CoverImage(person.portrait(), contentDescription = null, Modifier.fillMaxSize(), PortraitShape)
-            },
-            texts = {
-                PersonPosterName(name)
-                role?.let { PersonPosterRole(it) }
-            },
-            voiceActor = if (hasVoiceActors) {
-                { voiceActor?.let { VoiceActorRow(it, nameLanguage) } }
-            } else {
-                null
-            },
-        )
+    val spoken = listOfNotNull(name, role).joinToString()
+    Column(modifier.posterWidth(fillsWidth, PersonPosterWidth)) {
+        OpenableArea(onClick, Modifier.semantics { contentDescription = spoken }) {
+            PersonPosterLayout(
+                portrait = {
+                    CoverImage(person.portrait(), contentDescription = null, Modifier.fillMaxSize(), PortraitShape)
+                },
+                texts = {
+                    PersonPosterName(name)
+                    role?.let { PersonPosterRole(it) }
+                },
+            )
+        }
+        if (hasVoiceActors) {
+            Box {
+                VoiceActorRoom()
+                voiceActor?.let { VoiceActorRow(it, nameLanguage, onVoiceActorClick) }
+            }
+        }
     }
 }
 
 /** What a [PersonPoster] leaves room for while its row is loading. */
 @Composable
-fun PersonPosterPlaceholder(hasVoiceActors: Boolean, modifier: Modifier = Modifier) {
-    PersonPosterLayout(
-        modifier = modifier,
-        portrait = { Placeholder(Modifier.fillMaxSize(), PortraitShape) },
-        texts = {
-            Placeholder(Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 80.dp, height = 12.dp))
-            Placeholder(Modifier.padding(top = AniKansoTheme.spacing.small).size(width = 48.dp, height = 10.dp))
-        },
-        voiceActor = if (hasVoiceActors) {
-            { Placeholder(Modifier.size(VoiceActorSize)) }
-        } else {
-            null
-        },
-    )
+fun PersonPosterPlaceholder(hasVoiceActors: Boolean, modifier: Modifier = Modifier, fillsWidth: Boolean = false) {
+    Column(modifier.posterWidth(fillsWidth, PersonPosterWidth)) {
+        PersonPosterLayout(
+            portrait = { Placeholder(Modifier.fillMaxSize(), PortraitShape) },
+            texts = {
+                Placeholder(
+                    Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 80.dp, height = 12.dp),
+                )
+                Placeholder(Modifier.padding(top = AniKansoTheme.spacing.small).size(width = 48.dp, height = 10.dp))
+            },
+        )
+        if (hasVoiceActors) {
+            Box {
+                VoiceActorRoom()
+                VoiceActorPlaceholder()
+            }
+        }
+    }
 }
 
 @Composable
-private fun PersonPosterLayout(
-    portrait: @Composable () -> Unit,
-    texts: @Composable () -> Unit,
-    voiceActor: (@Composable () -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.width(PersonPosterWidth),
-        verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
-    ) {
+private fun PersonPosterLayout(portrait: @Composable () -> Unit, texts: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
         Box(Modifier.fillMaxWidth().aspectRatio(PORTRAIT_RATIO)) { portrait() }
         Box {
             // The most lines there can be, so that the role follows a short name at once, and nothing below moves.
@@ -116,13 +110,6 @@ private fun PersonPosterLayout(
                 PersonPosterRole(text = "", minLines = TEXT_LINES)
             }
             Column { texts() }
-        }
-        if (voiceActor != null) {
-            Box(Modifier.heightIn(min = VoiceActorSize), contentAlignment = Alignment.CenterStart) {
-                // As tall as the longest name, so that the faces of a row are level.
-                VoiceActorName(text = "", Modifier.clearAndSetSemantics {}, minLines = TEXT_LINES)
-                voiceActor()
-            }
         }
     }
 }

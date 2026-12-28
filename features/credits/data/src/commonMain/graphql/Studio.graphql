@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The page of a studio, and the first page of the titles it was the main studio of.
+query Studio($id: Int!) {
+  Studio(id: $id) {
+    ...StudioCardFields
+    favourites
+    media(page: 1, perPage: 25, sort: [START_DATE_DESC, ID], isMain: true) {
+      ...StudioMediaPageFields
+    }
+  }
+}
+
+# A later page of the same titles alone.
+query StudioMedia($id: Int!, $page: Int!) {
+  Studio(id: $id) {
+    media(page: $page, perPage: 25, sort: [START_DATE_DESC, ID], isMain: true) {
+      ...StudioMediaPageFields
+    }
+  }
+}
+
+fragment StudioMediaPageFields on MediaConnection {
+  pageInfo {
+    hasNextPage
+  }
+  nodes {
+    ...MediaCardFields
+  }
+}

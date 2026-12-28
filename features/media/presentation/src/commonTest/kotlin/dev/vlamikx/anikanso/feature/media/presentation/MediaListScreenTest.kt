@@ -9,7 +9,6 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -79,11 +78,11 @@ class MediaListScreenTest {
         show(MediaListKind.CHARACTERS)
 
         onNodeWithText("Characters").assertIsDisplayed()
-        // The page of a staff member doesn't exist yet.
-        onNodeWithContentDescription("Voiced by Yui, Japanese").assertIsDisplayed().assertHasNoClickAction()
+        onNodeWithContentDescription("Voiced by Yui, Japanese").performClick()
         onNodeWithContentDescription("Person 0, Main").performClick()
 
-        assertEquals(listOf<MediaListEvent>(MediaListEvent.CharacterClicked(1)), events)
+        val clicks = listOf(PersonKind.STAFF, PersonKind.CHARACTER).map { MediaListEvent.PersonClicked(it, 1) }
+        assertEquals<List<MediaListEvent>>(clicks, events)
     }
 
     @Test

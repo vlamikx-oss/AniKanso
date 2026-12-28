@@ -23,7 +23,7 @@ import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.vlamikx.anikanso.core.ui.rememberShareLink
 import dev.vlamikx.anikanso.core.ui.shareOrCopy
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
-import dev.vlamikx.anikanso.feature.credits.api.CharacterKey
+import dev.vlamikx.anikanso.feature.credits.api.personKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.SeasonalKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
@@ -96,7 +96,7 @@ private fun MediaSideEffect.Navigate.key(): NavKey = when (this) {
     is MediaSideEffect.OpenTag -> TagSearchKey(type, tag)
     is MediaSideEffect.OpenSeason -> SeasonalKey(season.season, season.year)
     is MediaSideEffect.OpenMedia -> MediaKey(mediaId)
-    is MediaSideEffect.OpenCharacter -> CharacterKey(characterId)
+    is MediaSideEffect.OpenPerson -> personKey(kind, id)
     is MediaSideEffect.OpenEditEntry -> EditEntryKey(mediaId)
     is MediaSideEffect.OpenList -> kind.key(mediaId)
 }

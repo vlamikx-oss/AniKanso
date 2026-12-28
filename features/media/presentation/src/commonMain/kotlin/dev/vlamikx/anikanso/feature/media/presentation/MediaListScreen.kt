@@ -38,6 +38,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
+import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
@@ -211,6 +212,7 @@ private fun Item(
     onEvent: (MediaListEvent) -> Unit,
 ) {
     val modifier = Modifier.testTag(TestTags.LIST_ITEM)
+    val open = { person: PersonCard -> onEvent(MediaListEvent.PersonClicked(person.kind, person.id)) }
     when (item) {
         is MediaListItem.Character -> PersonItem(
             person = item.character.character,
@@ -219,11 +221,17 @@ private fun Item(
             modifier = modifier,
             voiceActor = item.character.voiceActor,
             voiceActorLanguage = state.voiceActors?.let { stringResource(it.label) },
-            onClick = { onEvent(MediaListEvent.CharacterClicked(item.character.character.id)) },
+            onClick = { open(item.character.character) },
+            onVoiceActorClick = { item.character.voiceActor?.let(open) },
         )
 
-        is MediaListItem.Staff ->
-            PersonItem(item.staff.person, context.nameLanguage, item.staff.role, modifier)
+        is MediaListItem.Staff -> PersonItem(
+            person = item.staff.person,
+            nameLanguage = context.nameLanguage,
+            role = item.staff.role,
+            modifier = modifier,
+            onClick = { open(item.staff.person) },
+        )
 
         is MediaListItem.Title -> {
             val edit = editEntry(state.canEdit) { onEvent(MediaListEvent.EditEntryClicked(item.media.id)) }

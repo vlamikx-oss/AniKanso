@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The two tabs of a character's page. -->
+    <!-- The tabs of the page of a character or a staff member. Only that of someone who plays characters has the last. -->
     <string name="tab_info">Info</string>
     <string name="tab_media">Media</string>
-    <!-- How many people have the character among their favourites, such as "23k favourites". -->
+    <string name="tab_characters">Characters</string>
+    <!-- How many people have the character, the person or the studio among their favourites, such as "23k favourites". -->
     <plurals name="favourite_count">
         <item quantity="one">%1$s favourite</item>
         <item quantity="other">%1$s favourites</item>
@@ -18,8 +19,18 @@
     <string name="info_age">Age</string>
     <string name="info_gender">Gender</string>
     <string name="info_blood_type">Blood type</string>
+    <string name="info_date_of_death">Date of death</string>
+    <string name="info_years_active">Years active</string>
+    <string name="info_home_town">Home town</string>
+    <string name="info_occupations">Occupations</string>
+    <!-- The years someone has worked: since a year until now, and from one year to another. -->
+    <string name="years_since">%1$s–</string>
+    <string name="years_between">%1$s–%2$s</string>
     <!-- In place of the rows and the description when AniList has none. -->
     <string name="info_empty">AniList says nothing more about this character</string>
+    <string name="info_empty_staff">AniList says nothing more about this person</string>
     <!-- In place of the titles when AniList has none, or none that can be shown. -->
     <string name="media_empty">No titles to show</string>
+    <!-- The same for the characters that someone plays. -->
+    <string name="characters_empty">No characters to show</string>
 </resources>

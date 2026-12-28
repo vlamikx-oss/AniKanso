@@ -7,6 +7,7 @@ import androidx.paging.PagingSource
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -97,8 +98,19 @@ interface PagedListDao {
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM paged_list_item WHERE label = :label")
     suspend fun nextPosition(label: String): Int
 
+    /** The last item of a list, or null when it has none. */
+    @Query("SELECT * FROM paged_list_item WHERE label = :label ORDER BY position DESC LIMIT 1")
+    suspend fun lastItem(label: String): PagedListItemEntity?
+
+    /** Those items of a list that have one of [ids], whatever their kind. */
+    @Query("SELECT * FROM paged_list_item WHERE label = :label AND id IN (:ids)")
+    suspend fun itemsWithIds(label: String, ids: List<Int>): List<PagedListItemEntity>
+
     @Insert
     suspend fun insert(items: List<PagedListItemEntity>)
+
+    @Update
+    suspend fun update(items: List<PagedListItemEntity>)
 
     @Query("DELETE FROM paged_list_item WHERE label = :label")
     suspend fun delete(label: String)

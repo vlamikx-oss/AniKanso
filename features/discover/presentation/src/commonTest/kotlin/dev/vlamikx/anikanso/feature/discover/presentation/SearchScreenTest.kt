@@ -154,18 +154,17 @@ class SearchScreenTest {
     }
 
     @Test
-    fun aCharacterOpensAndAStaffMemberDoesNotYet() = runPagedUiTest {
-        found = listOf(PersonKind.CHARACTER, PersonKind.STAFF).mapIndexed { position, kind ->
-            SearchResult.Person(position, PersonCard(kind, 7, PersonName(first = "Person $position")))
+    fun aCharacterAStaffMemberAndAStudioOpen() = runPagedUiTest {
+        found = PersonKind.entries.mapIndexed { position, kind ->
+            val name = "Person $position"
+            SearchResult.Person(position, PersonCard(kind, 7, PersonName(first = name, full = name)))
         }
         show(state(SearchType.CHARACTERS, "person"))
 
-        onNodeWithText("Person 1").performClick()
-        onNodeWithText("Person 0").performClick()
+        for (position in PersonKind.entries.indices) onNodeWithText("Person $position").performClick()
 
-        // The other one, a staff member, has nowhere to go yet.
         assertEquals<List<SearchEvent>>(
-            listOf(SearchEvent.CharacterClicked(7)),
+            PersonKind.entries.map { SearchEvent.PersonClicked(it, 7) },
             events.filterNot { it is SearchEvent.TextChanged },
         )
     }

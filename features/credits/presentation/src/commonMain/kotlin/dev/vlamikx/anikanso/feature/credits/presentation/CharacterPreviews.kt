@@ -3,30 +3,24 @@
 
 package dev.vlamikx.anikanso.feature.credits.presentation
 
+import androidx.compose.foundation.layout.plus
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
-import androidx.paging.PagingData
-import androidx.paging.compose.collectAsLazyPagingItems
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
-import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
-import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.CharacterRole
-import dev.vlamikx.anikanso.core.model.MediaCard
-import dev.vlamikx.anikanso.core.model.MediaCover
-import dev.vlamikx.anikanso.core.model.MediaTitle
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonDate
 import dev.vlamikx.anikanso.core.model.PersonImage
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
 import dev.vlamikx.anikanso.core.ui.LoadFailure
-import dev.vlamikx.anikanso.feature.credits.domain.CharacterInfo
-import dev.vlamikx.anikanso.feature.credits.domain.CharacterMedia
+import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
+import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
+import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia.Part
 import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.coroutines.flow.flowOf
 
 @FormFactorPreviews
 @Composable
@@ -53,13 +47,13 @@ internal fun CharacterRevealedPreview() {
 @Composable
 internal fun CharacterSparsePreview() {
     val character = PersonCard(PersonKind.CHARACTER, 2, PersonName(first = "The Woman at the Harbour Lantern Museum"))
-    CharacterPreview(PreviewPage.copy(character = character, info = CharacterInfo()))
+    CharacterPreview(PreviewPage.copy(person = character, info = PersonInfo()))
 }
 
 @FormFactorPreviews
 @Composable
 internal fun CharacterMediaPreview() {
-    CharacterPreview(PreviewPage.copy(tab = CharacterTab.Media))
+    CharacterPreview(PreviewPage.copy(pickedTab = PersonTab.Media))
 }
 
 /** The list is short enough that its end is in every window. */
@@ -67,25 +61,25 @@ internal fun CharacterMediaPreview() {
 @Composable
 internal fun CharacterMediaLoadMoreFailedPreview() {
     val offline = LoadState.Error(AppError.Network())
-    CharacterPreview(PreviewPage.copy(tab = CharacterTab.Media), titles = 2, append = offline)
+    CharacterPreview(PreviewPage.copy(pickedTab = PersonTab.Media), titles = 2, append = offline)
 }
 
 @FormFactorPreviews
 @Composable
 internal fun CharacterMediaLoadingPreview() {
-    CharacterPreview(PreviewPage.copy(tab = CharacterTab.Media), titles = 0, refresh = LoadState.Loading)
+    CharacterPreview(PreviewPage.copy(pickedTab = PersonTab.Media), titles = 0, refresh = LoadState.Loading)
 }
 
 @FormFactorPreviews
 @Composable
 internal fun CharacterLoadingPreview() {
-    CharacterPreview(CharacterState(isRead = true))
+    CharacterPreview(PersonState(PersonKind.CHARACTER, isRead = true))
 }
 
 @FormFactorPreviews
 @Composable
 internal fun CharacterOfflinePreview() {
-    CharacterPreview(CharacterState(isRead = true, missing = Missing.Failed(LoadFailure.Offline)))
+    CharacterPreview(PersonState(PersonKind.CHARACTER, isRead = true, missing = Missing.Failed(LoadFailure.Offline)))
 }
 
 /** What a list stored of the character, when the rest couldn't be fetched. */
@@ -97,31 +91,23 @@ internal fun CharacterCardOnlyPreview() {
 
 @Composable
 private fun CharacterPreview(
-    state: CharacterState,
+    state: PersonState,
     titles: Int = PREVIEW_TITLES,
     refresh: LoadState = Idle,
     append: LoadState = Idle,
     pureBlack: Boolean = false,
-) {
-    AniKansoTheme(colorSource = ColorSource.Vermilion, pureBlack = pureBlack) {
-        CharacterScreen(
-            media = flowOf(PagingData.from(PreviewRoles.take(titles), LoadStates(refresh, prepend = Idle, append)))
-                .collectAsLazyPagingItems(),
-            state = state,
-            onEvent = {},
-        )
-    }
-}
+) = PersonPreview(state, PreviewRoles.take(titles), LoadStates(refresh, prepend = Idle, append), pureBlack = pureBlack)
 
-private val PreviewPage = CharacterState(
+private val PreviewPage = PersonState(
+    kind = PersonKind.CHARACTER,
     isRead = true,
-    character = PersonCard(
+    person = PersonCard(
         kind = PersonKind.CHARACTER,
         id = 1,
         name = PersonName(first = "Mia", last = "Vale", native = "ミア・ヴェイル"),
         image = PersonImage(medium = "medium", large = "large"),
     ),
-    info = CharacterInfo(
+    info = PersonInfo(
         alternativeNames = listOf("Keeper of the Lamp", "Mimi", "小灯", "Miss Vale"),
         spoilerNames = listOf("The Moon"),
         favourites = 23_417,
@@ -142,35 +128,13 @@ private val PreviewVoiceActors = listOf(
 ).map { PersonCard(PersonKind.STAFF, 1, it, PersonImage("medium", "large")) }
 
 private val PreviewRoles = List(PREVIEW_TITLES) { position ->
-    val title = listOf(
-        "The Lantern Keeper’s Apprentice",
-        "Harbour Lights",
-        "The Lantern Post Office at the End of the Pier",
-        "Paper Moon",
-    )[position % 4]
-    CharacterMedia(
+    PersonMedia(
         position = position,
-        media = MediaCard(
-            id = position,
-            type = MediaType.ANIME,
-            format = null,
-            status = null,
-            isAdult = false,
-            title = MediaTitle(title, null, null),
-            cover = MediaCover("medium", "large", "extraLarge", "#e4a15d"),
-            episodes = null,
-            chapters = null,
-            volumes = null,
-            startYear = null,
-            weightedScore = (88 - position).takeIf { position != 2 },
-            genres = emptyList(),
-            nextAiringEpisode = null,
+        media = previewTitle(position),
+        part = Part.Character(
+            role = if (position < 2) CharacterRole.MAIN else CharacterRole.SUPPORTING,
+            // Nobody speaks her in the manga.
+            voiceActor = PreviewVoiceActors[position % 2].takeIf { position % 4 != 3 },
         ),
-        role = if (position < 2) CharacterRole.MAIN else CharacterRole.SUPPORTING,
-        // Nobody speaks her in the manga.
-        voiceActor = PreviewVoiceActors[position % 2].takeIf { position % 4 != 3 },
     )
 }
-
-private const val PREVIEW_TITLES = 18
-private val Idle = LoadState.NotLoading(endOfPaginationReached = false)

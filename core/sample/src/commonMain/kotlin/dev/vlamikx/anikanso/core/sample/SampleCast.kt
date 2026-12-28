@@ -34,7 +34,17 @@ fun SampleData.rolesOf(characterId: Int, voiceActors: VoiceActorLanguage): List<
         castOf(media, voiceActors).find { it.character.id == characterId }
     }
 
-private val SampleMedia.place: Int get() = card.id % SampleData.FIRST_ID
+/**
+ * The parts that the staff member [staffId] plays in either language, the newest first. A character is there once for
+ * each title.
+ */
+fun SampleData.partsOf(staffId: Int): List<SampleCastMember> = newestMedia.flatMap { media ->
+    listOf(VoiceActorLanguage.JAPANESE, VoiceActorLanguage.ENGLISH).flatMap { castOf(media, it) }
+        .filter { it.voiceActor?.id == staffId }
+}
+
+/** Where it is among the anime, or the manga. What the sample invents about it comes from this. */
+val SampleMedia.place: Int get() = card.id % SampleData.FIRST_ID
 
 /** How many of [all] a title has. Every second one has more than its page shows. */
 private fun SampleMedia.castSize(all: Int): Int = when {
@@ -61,7 +71,8 @@ private fun SampleData.voiceActor(media: SampleMedia, place: Int, language: Voic
     else -> null
 }
 
-private fun <T> List<T>.startingAt(place: Int): List<T> = (place % size).let { drop(it) + take(it) }
+/** All of them, from [place] on and round to the start again. */
+fun <T> List<T>.startingAt(place: Int): List<T> = (place % size).let { drop(it) + take(it) }
 
 private const val LARGE_CAST = 20
 private const val SMALL_CAST = 6

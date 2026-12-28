@@ -26,26 +26,36 @@ import dev.vlamikx.anikanso.core.designsystem.component.LabeledValues
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
 import dev.vlamikx.anikanso.core.designsystem.motion.unfolding
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.ui.description.DescriptionText
 import dev.vlamikx.anikanso.core.ui.description.hasDescriptionText
 import dev.vlamikx.anikanso.core.ui.inWords
-import dev.vlamikx.anikanso.feature.credits.domain.CharacterInfo
+import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
+import dev.vlamikx.anikanso.feature.credits.domain.YearsActive
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_age
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_birthday
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_blood_type
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_date_of_death
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_empty
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_empty_staff
 import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_gender
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_home_town
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_occupations
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.info_years_active
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.years_between
+import dev.vlamikx.anikanso.feature.credits.presentation.generated.resources.years_since
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What AniList knows of the character in rows, without what it doesn't, and then its description of them. */
+/** What AniList knows of someone of this [kind] in rows, without what it doesn't, and then its description of them. */
 @Composable
 internal fun InfoCard(
-    info: CharacterInfo,
+    kind: PersonKind,
+    info: PersonInfo,
     unfolded: Unfolded,
-    onEvent: (CharacterEvent) -> Unit,
+    onEvent: (PersonEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val rows = rows(info)
@@ -57,13 +67,14 @@ internal fun InfoCard(
             DescriptionText(
                 html = description,
                 revealedSpoilers = unfolded.spoilers,
-                onRevealSpoiler = { onEvent(CharacterEvent.SpoilerClicked(it)) },
-                onOpenLink = { onEvent(CharacterEvent.LinkClicked(it)) },
+                onRevealSpoiler = { onEvent(PersonEvent.SpoilerClicked(it)) },
+                onOpenLink = { onEvent(PersonEvent.LinkClicked(it)) },
             )
         }
         if (rows.isEmpty() && description == null) {
+            val isCharacter = kind == PersonKind.CHARACTER
             Text(
-                text = stringResource(Res.string.info_empty),
+                text = stringResource(if (isCharacter) Res.string.info_empty else Res.string.info_empty_staff),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -103,12 +114,23 @@ private fun TonalCard(modifier: Modifier = Modifier, content: @Composable Column
 }
 
 @Composable
-private fun rows(info: CharacterInfo): List<LabeledValue> = listOfNotNull(
+private fun rows(info: PersonInfo): List<LabeledValue> = listOfNotNull(
     row(Res.string.info_birthday, info.birthday?.inWords()),
+    row(Res.string.info_date_of_death, info.dateOfDeath?.inWords()),
     row(Res.string.info_age, info.age),
     row(Res.string.info_gender, info.gender),
     row(Res.string.info_blood_type, info.bloodType),
+    row(Res.string.info_years_active, info.yearsActive?.inWords()),
+    row(Res.string.info_home_town, info.homeTown),
+    row(Res.string.info_occupations, info.occupations.joinToString().ifEmpty { null }),
 )
+
+@Composable
+private fun YearsActive.inWords(): String = when (val end = end) {
+    null -> stringResource(Res.string.years_since, start.toString())
+    start -> start.toString()
+    else -> stringResource(Res.string.years_between, start.toString(), end.toString())
+}
 
 @Composable
 private fun row(label: StringResource, value: String?): LabeledValue? =
