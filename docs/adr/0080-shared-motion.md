@@ -44,3 +44,9 @@ What there is to build on:
   - The expressive scheme: its bounce suits a few big moments, and this app is mostly lists.
   - Our own durations and easings: a second set beside the one Material's components already use.
   - A crossfade of the whole colour scheme when the theme changes: every frame would recompose the app.
+
+## Amendment (2026-12-27): counts move, and rows on a shared ground don't fade in
+- **`Counting`** joins the patterns: a number the user changes with a tap, such as +1 on Home, rises as it goes up and
+  sinks as it goes down. It is for such a count only, not for numbers that refresh by themselves.
+- **`movingItem(fadesIn = false)`** is for rows that share a ground, such as the blocks of Home. A row that fades in lets
+  the page show through its block. Without the fade the rows below uncover it as they slide away.

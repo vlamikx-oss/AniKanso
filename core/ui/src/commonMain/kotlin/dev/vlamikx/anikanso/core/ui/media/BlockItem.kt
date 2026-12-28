@@ -98,7 +98,7 @@ private fun Facts(item: LibraryItem, now: Instant, titleLines: Int, modifier: Mo
             horizontalArrangement = Arrangement.spacedBy(ItemGap),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Progress(item)
+            Progress(item, counting = true)
             Countdown(item, now)
             Marks(item)
         }
