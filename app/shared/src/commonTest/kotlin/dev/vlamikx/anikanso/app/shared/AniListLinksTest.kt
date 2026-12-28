@@ -12,7 +12,9 @@ import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import dev.vlamikx.anikanso.feature.media.api.MediaNavKeySerializers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AniListLinksTest {
 
@@ -42,7 +44,7 @@ class AniListLinksTest {
                 "#d",
             )) {
                 val url = "https://anilist.co/$page$rest"
-                assertEquals(path, aniListPath(url), url)
+                assertEquals(path, inAppPath(url), url)
                 assertEquals(screen, codec.decodeAniListLink(url), url)
             }
         }
@@ -51,8 +53,8 @@ class AniListLinksTest {
     /** As people write them in descriptions. */
     @Test
     fun anOldAddressOfTheSiteIsTheSamePage() {
-        for (site in listOf("http://anilist.co", "https://www.anilist.co", "http://www.anilist.co")) {
-            assertEquals("/media/1", aniListPath("$site/anime/1/Cowboy-Bebop"), site)
+        for (site in listOf("http://anilist.co", "https://www.anilist.co", "HTTPS://AniList.co")) {
+            assertEquals("/media/1", inAppPath("$site/anime/1/Cowboy-Bebop"), site)
         }
     }
 
@@ -79,7 +81,25 @@ class AniListLinksTest {
             "anikanso://app/media/21",
             "ftp://anilist.co/anime/21",
         )
-        for (url in others) assertNull(aniListPath(url), url)
+        for (url in others) assertNull(inAppPath(url), url)
+    }
+
+    @Test
+    fun aPageThatTheAppLacksIsOnAniListToo() {
+        for (url in listOf(
+            "https://anilist.co",
+            "https://anilist.co/anime/One-Piece",
+            "http://www.AniList.co/user/1",
+        )) {
+            assertTrue(isOnAniList(url), url)
+        }
+        for (url in listOf(
+            "https://anilist.co.example.com/",
+            "https://anilist.co@example.com/",
+            "https://example.com/",
+        )) {
+            assertFalse(isOnAniList(url), url)
+        }
     }
 
     /** The table takes it, but no page has it, so it goes to the browser as any other link does. */

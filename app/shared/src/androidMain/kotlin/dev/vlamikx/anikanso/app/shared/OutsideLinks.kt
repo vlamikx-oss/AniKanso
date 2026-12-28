@@ -12,9 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 
-/** Opens links outside the app, those of AniList that this app claims included. */
+/** Opens links outside the app, those to AniList's site included. */
 @Composable
-internal fun rememberUriHandler(): UriHandler {
+internal fun rememberOutsideUriHandler(): UriHandler {
     val context = LocalContext.current
     val platform = LocalUriHandler.current
     return remember(context, platform) { OutsideUriHandler(context, platform) }
@@ -22,12 +22,12 @@ internal fun rememberUriHandler(): UriHandler {
 
 /**
  * Once the user lets AniKanso open anilist.co's links, Android would give it "Open on AniList" too, and the page would only
- * open itself. So those links ask for the browser. [platform] opens the rest, in another app where one claims them.
+ * open itself. So links to its site ask for the browser. [platform] opens the rest, in another app where one claims them.
  */
 private class OutsideUriHandler(private val context: Context, private val platform: UriHandler) : UriHandler {
 
     override fun openUri(uri: String) {
-        if (aniListPath(uri) == null) {
+        if (!isOnAniList(uri)) {
             platform.openUri(uri)
         } else {
             // Android looks for an app that opens any web page at all, and gives that one the link.

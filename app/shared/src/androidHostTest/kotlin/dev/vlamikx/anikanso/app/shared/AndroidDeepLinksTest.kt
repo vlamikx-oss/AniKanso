@@ -173,14 +173,17 @@ class AndroidDeepLinksTest {
 
     /** "Open on AniList" would only come back to this app otherwise, once it opens the site's links. */
     @Test
-    fun `a page of AniList that the app claims opens in the browser, and other links wherever Android says`() {
+    fun `a page of AniList opens in the browser, and other links wherever Android says`() {
         app.start()
         val activity = open(Intent(Intent.ACTION_MAIN))
 
-        app.uriHandler.openUri("https://anilist.co/anime/21")
-        val claimed = shadowOf(activity.get()).nextStartedActivity
-        assertEquals("https://anilist.co/anime/21", claimed.dataString)
-        assertEquals("https:", claimed.selector?.dataString)
+        // The app claims both, and has a page only for the first.
+        for (page in listOf("https://anilist.co/anime/21", "https://anilist.co/anime/One-Piece")) {
+            app.uriHandler.openUri(page)
+            val claimed = shadowOf(activity.get()).nextStartedActivity
+            assertEquals(page, claimed.dataString)
+            assertEquals("https:", claimed.selector?.dataString)
+        }
 
         app.uriHandler.openUri("https://www.youtube.com/watch?v=1")
         val other = shadowOf(activity.get()).nextStartedActivity

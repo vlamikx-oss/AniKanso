@@ -98,7 +98,7 @@ private const val WAITING_LINK = "dev.vlamikx.anikanso.waitingLink"
 fun App(graph: AppGraphBase, deepLinks: AndroidDeepLinks, modifier: Modifier = Modifier) {
     val view = LocalView.current
     val firstDraw = remember(view) { HeldFirstDraw(view) }
-    CompositionLocalProvider(LocalUriHandler provides rememberUriHandler()) {
+    CompositionLocalProvider(LocalUriHandler provides rememberOutsideUriHandler()) {
         App(
             graph = graph,
             modifier = modifier.semantics { testTagsAsResourceId = true },

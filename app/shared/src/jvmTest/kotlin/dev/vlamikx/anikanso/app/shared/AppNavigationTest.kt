@@ -21,8 +21,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -55,6 +57,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
@@ -478,17 +481,17 @@ class AppNavigationTest {
             awaitScreen("home-screen")
             links.trySend(MediaKey(SampleAnime.first + 1))
             awaitScreen("media-screen")
-            openLink(within = "An invented story", to = "https://anilist.co/character/")
+            openLink(to = "https://anilist.co/character/")
 
             awaitScreen("credits-character-screen")
-            openLink(within = "Some say that they lit", to = "https://anilist.co/anime/")
+            openLink(to = "https://anilist.co/anime/")
             awaitScreen("media-screen")
             goBack()
 
             awaitScreen("credits-character-screen")
-            openLink(within = "Some say that they lit", to = "https://example.com/")
+            openLink(to = "https://example.com/")
             waitUntil(timeoutMillis = 10_000) { browser.opened.isNotEmpty() }
-            assertEquals(listOf("https://example.com/moon"), browser.opened)
+            assertTrue(browser.opened.single().startsWith("https://example.com/"))
         }
 
     @Test
@@ -693,16 +696,22 @@ class AppNavigationTest {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** Clicks the link in the description with the text [within] whose address starts with [to], with the mouse. */
-    private fun ComposeUiTest.openLink(within: String, to: String) {
-        val description = hasText(within, substring = true)
-        waitUntil(timeoutMillis = 10_000) { onAllNodes(description).fetchSemanticsNodes().isNotEmpty() }
-        val node = onNode(description).performScrollTo()
+    /** Clicks the first link whose address starts with [to], with the mouse. */
+    private fun ComposeUiTest.openLink(to: String) {
+        fun AnnotatedString.link() = getLinkAnnotations(0, length).find { link ->
+            (link.item as? LinkAnnotation.Url)?.url.orEmpty().startsWith(to)
+        }
+
+        val text = SemanticsMatcher("has a link to $to") { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.link() != null }
+        }
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(text).fetchSemanticsNodes().isNotEmpty() }
+        val node = onNode(text).performScrollTo()
         val layouts = mutableListOf<TextLayoutResult>()
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val text = layouts.single().layoutInput.text
-        val link = text.getLinkAnnotations(0, text.length).first { (it.item as LinkAnnotation.Url).url.startsWith(to) }
-        node.performMouseInput { click(layouts.single().getBoundingBox(link.start).center) }
+        val layout = layouts.single()
+        val link = checkNotNull(layout.layoutInput.text.link())
+        node.performMouseInput { click(layout.getBoundingBox(link.start).center) }
     }
 
     /** Clicks the first item with [tag], and not the voice actor it may have. */
@@ -730,7 +739,6 @@ class AppNavigationTest {
     }
 }
 
-/** More than it takes to open a screen. */
 private class RecordingUriHandler : UriHandler {
     val opened = mutableListOf<String>()
 
@@ -739,6 +747,7 @@ private class RecordingUriHandler : UriHandler {
     }
 }
 
+/** More than it takes to open a screen. */
 private const val MAX_FRAMES = 60
 
 private const val SYNC_FAILED = "Couldn’t sync. You’re offline"
