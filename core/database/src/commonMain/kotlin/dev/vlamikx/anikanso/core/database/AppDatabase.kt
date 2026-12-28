@@ -22,6 +22,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
     entities = [
         MediaEntity::class,
         MediaDetailEntity::class,
+        MediaSectionEntity::class,
         PersonEntity::class,
         PagedListItemEntity::class,
         RemoteKeyEntity::class,

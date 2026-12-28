@@ -63,7 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /**
- * The people and the other titles of the page, which take a request of their own. They ask for it once they are less than
+ * The people, the other titles and the stats of the page, which take a request of their own. They ask for it once they are less than
  * a screen below what [scroll] shows, so that they are there when someone arrives. [type] is that of the page's title,
  * and [canEdit] is for a Viewer, who has a Library.
  */
@@ -97,6 +97,7 @@ internal fun LowerSections(
         CharactersCard(content.sections, type, cards)
         StaffCard(content.sections, cards)
         RelationsCard(content.sections, cards)
+        StatsCard(content.sections?.stats, type, cards.showsPlaceholders)
         RecommendationsCard(content.sections, cards)
     }
 }

@@ -86,7 +86,11 @@
     <string name="your_score_stars">Your score: %1$d of 5 stars</string>
     <!-- A score or another number with one decimal, such as "8.5": use the language's decimal separator. -->
     <string name="score_decimal">%1$d.%2$d</string>
-    <!-- The average score of AniList’s users, such as "85%", and the same in words. -->
+    <!-- Between the thousands and the hundreds of a large number, such as "125,312". -->
+    <string name="thousands_separator">,</string>
+    <!-- A share that rounds to nothing: "less than 1%", as short as it gets. -->
+    <string name="less_than">&lt;%1$s</string>
+    <!-- The average score of AniList’s users or a share of people, such as "85%". The next one is that score in words. -->
     <string name="score_percent">%1$d%</string>
     <string name="average_score">Average score: %1$s</string>
     <!-- For a screen reader: who speaks a character. -->

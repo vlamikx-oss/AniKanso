@@ -59,7 +59,8 @@ of another destination leads to Home, and back there leaves the app. A deep link
 above Home when it starts the app.
 
 A list and its detail share one scene that shows one or two panes by width (ADR-0055). On Android, `@SerialName`
-doubles as the deep link (ADR-0033).
+doubles as the deep link (ADR-0033). `AniListLinks.kt` in `app/shared` turns anilist.co's links into ours, for the links
+other Android apps open and for those in descriptions on both platforms (ADR-0067).
 
 ## Presentation
 

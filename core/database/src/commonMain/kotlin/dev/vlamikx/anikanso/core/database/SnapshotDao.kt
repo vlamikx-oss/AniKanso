@@ -24,6 +24,13 @@ interface SnapshotDao {
     /** Records that a screen opened the snapshot at [now]. */
     @Query("UPDATE snapshot SET lastOpenedAt = :now WHERE `key` = :key")
     suspend fun stampOpened(key: String, now: Instant)
+
+    /** The part [section] of the page of a media, which a [StoredMediaSection] reads and writes, or null without one. */
+    @Query("SELECT * FROM media_section WHERE mediaId = :mediaId AND section = :section")
+    fun section(mediaId: Int, section: String): Flow<MediaSectionEntity?>
+
+    @Upsert
+    suspend fun upsertSection(section: MediaSectionEntity)
 }
 
 /** Writes the Viewer's Stats, which only `profile` does (`[AF-ARCH-16]`). */

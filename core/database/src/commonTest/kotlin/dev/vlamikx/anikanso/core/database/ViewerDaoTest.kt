@@ -46,7 +46,7 @@ class ViewerDaoTest {
             ViewerOptionValues(
                 titleLanguage = TitleLanguage.ROMAJI,
                 staffNameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
-                scoreFormat = ScoreFormat.POINT_10,
+                scoreFormat = ScoreFormat.POINT_100,
                 displayAdultContent = false,
             ),
             options.first(),

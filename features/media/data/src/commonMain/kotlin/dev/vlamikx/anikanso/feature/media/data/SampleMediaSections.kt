@@ -23,6 +23,7 @@ internal fun SampleData.sectionsOf(media: SampleMedia, voiceActors: VoiceActorLa
     staff = staffOf(media).page(1),
     relations = relationsOf(media),
     recommendations = recommendationsOf(media).page(1),
+    stats = statsOf(media),
 )
 
 internal fun SampleData.charactersOf(media: SampleMedia, voiceActors: VoiceActorLanguage): List<FetchedCharacter> =

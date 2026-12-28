@@ -80,7 +80,7 @@ class SnapshotWithLists<T : Any>(
     private data class Complete<T>(val snapshot: T, val oldestPart: Instant)
 
     private suspend fun store(parts: FetchedPageParts<T>): Result<Unit> = databaseAccess {
-        val json = withContext(dispatchers.default) { SnapshotJson.encodeToString(serializer, parts.snapshot) }
+        val json = withContext(dispatchers.default) { snapshotToJson(serializer, parts.snapshot) }
         val now = clock.now()
         database.withWriteTransaction {
             database.catalogueDao().upsert(people = parts.people)

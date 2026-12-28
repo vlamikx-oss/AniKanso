@@ -82,12 +82,13 @@ internal data class FetchedDate(val year: Int? = null, val month: Int? = null, v
 /** The trailer [id] on [site], such as "youtube". */
 internal data class FetchedTrailer(val id: String, val site: String, val thumbnail: String?)
 
-/** The first page of each list of a media, in AniList's order, but all of its relations, in no order. */
+/** The first page of each list of a media, in AniList's order, but all of its relations, in no order, and its stats. */
 internal data class FetchedSections(
     val characters: FetchedPage<FetchedCharacter>,
     val staff: FetchedPage<FetchedStaff>,
     val relations: List<FetchedRelation>,
     val recommendations: FetchedPage<FetchedRecommendation>,
+    val stats: StoredStats,
 )
 
 /** The [owner] is the media whose list it is. A page that was asked for alone has it, those of [FetchedSections] don't. */
