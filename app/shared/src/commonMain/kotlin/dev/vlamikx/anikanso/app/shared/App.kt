@@ -332,14 +332,14 @@ private fun ThemeSetting.toThemeMode(): ThemeMode = when (this) {
 }
 
 /**
- * One screen fades into the next, as `NavDisplay` does by itself on Android. On the desktop it would change them at once,
+ * One screen fades into the next. By itself `NavDisplay` does so on Android only. On the desktop it changes them at once,
  * and a cover would have no screen left to fly from.
  */
 private val ScreenFade: ContentTransform =
-    fadeIn(tween(SCREEN_FADE_MILLIS)) togetherWith fadeOut(tween(SCREEN_FADE_MILLIS))
+    fadeIn(tween(ScreenFadeMillis)) togetherWith fadeOut(tween(ScreenFadeMillis))
 
-/** The time `NavDisplay` takes on Android. */
-private const val SCREEN_FADE_MILLIS = 700
+/** How long one screen takes to fade into the next. */
+internal expect val ScreenFadeMillis: Int
 
 /** The line between the list and the detail on a wide window. */
 private val PaneSeparator: @Composable () -> Unit = { VerticalDivider() }
