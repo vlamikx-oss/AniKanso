@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.TagGroup
 import dev.vlamikx.anikanso.core.model.ListLayout
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
@@ -278,10 +279,10 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun aCharacterOpensItsPage() = runTestedViewModel {
-        viewModel.onEvent(SearchEvent.CharacterClicked(3))
+    fun aPersonOpensTheirPage() = runTestedViewModel {
+        viewModel.onEvent(SearchEvent.PersonClicked(PersonKind.STAFF, 3))
 
-        assertEquals(SearchSideEffect.OpenCharacter(3), viewModel.sideEffects.first())
+        assertEquals(SearchSideEffect.OpenPerson(PersonKind.STAFF, 3), viewModel.sideEffects.first())
     }
 
     @Test

@@ -21,8 +21,10 @@ import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -43,6 +45,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
@@ -210,3 +213,8 @@ internal suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorL
         .filterIsInstance<Cached.Content<MediaSections>>()
         .first { !it.refreshing }.value
 }
+
+/** Who made and who produced the first anime of the sample, as its page has them. */
+internal suspend fun SampleGraph.studiosOfTheFirstTitle(): List<MediaStudio> = mediaRepository.page(SampleAnime.first)
+    .mapNotNull { page -> ((page as? Cached.Content)?.value as? MediaPage.Shown)?.top }
+    .first().let { it.studios + it.producers }

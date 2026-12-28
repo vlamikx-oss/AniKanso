@@ -10,7 +10,7 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.core.navigation.Navigator
 import dev.vlamikx.anikanso.core.ui.AppMessages
-import dev.vlamikx.anikanso.feature.credits.api.CharacterKey
+import dev.vlamikx.anikanso.feature.credits.api.personKey
 import dev.vlamikx.anikanso.feature.discover.api.ChartKey
 import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
@@ -68,7 +68,7 @@ internal class DiscoverEntryInstaller(private val messages: AppMessages) : Entry
             start = start,
             focusField = focusField,
             onBack = navigator::back,
-            links = SearchLinks(media, openCharacter = { navigator.navigate(CharacterKey(it)) }),
+            links = SearchLinks(media, openPerson = { kind, id -> navigator.navigate(personKey(kind, id)) }),
         )
     }
 }

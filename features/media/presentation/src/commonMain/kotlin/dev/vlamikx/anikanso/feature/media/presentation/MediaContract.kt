@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.media.presentation
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
@@ -164,7 +165,8 @@ internal sealed interface MediaEvent {
     /** A title among the relations or the Recommendations. */
     data class TitleClicked(val mediaId: Int) : Open
 
-    data class CharacterClicked(val characterId: Int) : Open
+    /** Someone in the cards of the characters and the staff, or a studio. */
+    data class PersonClicked(val kind: PersonKind, val id: Int) : Open
 
     /** Open the sheet that edits the entry of the title [mediaId], or adds one. */
     data class EditEntryClicked(val mediaId: Int) : Open
@@ -212,7 +214,7 @@ internal sealed interface MediaSideEffect {
     /** Open the page of another title. */
     data class OpenMedia(val mediaId: Int) : Navigate
 
-    data class OpenCharacter(val characterId: Int) : Navigate
+    data class OpenPerson(val kind: PersonKind, val id: Int) : Navigate
 
     data class OpenEditEntry(val mediaId: Int) : Navigate
 

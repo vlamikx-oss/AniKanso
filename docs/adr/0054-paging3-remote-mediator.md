@@ -49,6 +49,9 @@ Ticket 05 pages the characters list. The owner asked for a standard, idiomatic p
 - **`CatalogueList` with `startsStored` never asks for page 1.** Its list goes on where the stored one ends. `pagesOnceStored` waits for the first page, and starts a new `Pager` each time that page is stored again, so the end of an old list isn't taken for the new one's.
 - **The list opens with its tab.** A `Pager` asks for the second page as soon as it is collected, as 25 items are less than its first load. The ViewModel therefore collects it once the tab is first open, and opening the page stays one request.
 
+## Amendment (2026-12-27): a list can have each item once
+- **`CataloguePage.mergeEdges` says how.** AniList lists a title again for each thing that a staff member did on it, and a character again for each title that they are played in, on any of its pages. With it, `CatalogueList` keeps the item where it came first, and merges the edge of the other one into its own, in the transaction that stores the page. The roles on a title are joined that way, and a character keeps the newest title.
+
 ## Amendment (2026-12-28): the starts of a title's lists come with its stats
 - **`CatalogueListStarts` stores one more part with the lists.** The request for the starts also brings a title's stats, which aren't a list. They go into `media_section` (ADR-0065) in the same transaction, and all of it is due again when a list or the stats are missing or past the TTL.
 - **No lists counts as nothing stored,** even with the stats there. A login clears the lists while a page may be open, and only a page with nothing stored is fetched again by itself.

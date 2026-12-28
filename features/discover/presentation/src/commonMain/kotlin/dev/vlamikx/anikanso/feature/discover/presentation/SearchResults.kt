@@ -150,13 +150,10 @@ private fun MediaResult(media: MediaCard, look: SearchLook, library: ViewerLibra
 @Composable
 private fun PersonResult(person: PersonCard, look: SearchLook, onEvent: (SearchEvent) -> Unit) {
     val modifier = Modifier.testTag(TestTags.SEARCH_RESULT)
+    val onClick = { onEvent(SearchEvent.PersonClicked(person.kind, person.id)) }
     when (person.kind) {
-        PersonKind.CHARACTER ->
-            PersonTile(person, look.nameLanguage, modifier) { onEvent(SearchEvent.CharacterClicked(person.id)) }
-
-        PersonKind.STAFF -> PersonTile(person, look.nameLanguage, modifier)
-
-        PersonKind.STUDIO -> StudioRow(person, modifier)
+        PersonKind.CHARACTER, PersonKind.STAFF -> PersonTile(person, look.nameLanguage, modifier, onClick)
+        PersonKind.STUDIO -> StudioRow(person, modifier, onClick)
     }
 }
 

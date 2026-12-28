@@ -10,6 +10,9 @@ import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
 import dev.vlamikx.anikanso.core.sample.castOf
+import dev.vlamikx.anikanso.core.sample.crewOf
+import dev.vlamikx.anikanso.core.sample.place
+import dev.vlamikx.anikanso.core.sample.startingAt
 
 /**
  * What the page of [media] shows further down in the Offline sample. It comes from its id, as the rest does. The first
@@ -26,14 +29,8 @@ internal fun SampleData.sectionsOf(media: SampleMedia, voiceActors: VoiceActorLa
 internal fun SampleData.charactersOf(media: SampleMedia, voiceActors: VoiceActorLanguage): List<FetchedCharacter> =
     castOf(media, voiceActors).map { FetchedCharacter(it.character, it.role, it.voiceActor) }
 
-internal fun SampleData.staffOf(media: SampleMedia): List<FetchedStaff> {
-    val people = staff.startingAt(media.place)
-    // The first one has two roles.
-    val few = (listOf(people.first()) + people).zip(StaffRoles, ::FetchedStaff)
-    if (!media.hasEverything) return few
-    return few +
-        (people + people).mapIndexed { index, person -> FetchedStaff(person, "In-Between Animation (ep $index)") }
-}
+internal fun SampleData.staffOf(media: SampleMedia): List<FetchedStaff> =
+    crewOf(media).map { FetchedStaff(it.person, it.role) }
 
 /** Other titles of its type, an adult one among them for the title with everything. */
 internal fun SampleData.recommendationsOf(of: SampleMedia): List<FetchedRecommendation> =
@@ -48,8 +45,6 @@ internal fun <T> List<T>.page(number: Int): FetchedPage<T> = FetchedPage(
     items = drop((number - 1) * NESTED_PAGE_SIZE).take(NESTED_PAGE_SIZE),
     hasNextPage = size > number * NESTED_PAGE_SIZE,
 )
-
-private val SampleMedia.place: Int get() = card.id % SampleData.FIRST_ID
 
 private val SampleMedia.hasEverything: Boolean get() = place == 0
 
@@ -71,8 +66,6 @@ internal fun SampleData.relationsOf(of: SampleMedia): List<FetchedRelation> {
     return related.map { (relation, media) -> FetchedRelation(media.card, relation, FetchedDate(media.card.startYear)) }
 }
 
-private fun <T> List<T>.startingAt(place: Int): List<T> = (place % size).let { drop(it) + take(it) }
-
 private const val MANY = 20
 private const val FEW = 6
 private const val VOTES = 7
@@ -82,15 +75,4 @@ private val AroundIt = mapOf(
     1 to MediaRelation.SEQUEL,
     2 to MediaRelation.SIDE_STORY,
     3 to MediaRelation.SPIN_OFF,
-)
-
-private val StaffRoles = listOf(
-    "Director",
-    "Storyboard (eps 1, 4, 9)",
-    "Original Creator",
-    "Series Composition",
-    "Character Design",
-    "Music",
-    "Theme Song Performance (OP)",
-    "Key Animation (eps 3, 7)",
 )

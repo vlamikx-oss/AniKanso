@@ -497,6 +497,63 @@ class CatalogueListTest {
         assertEquals(listOf(0, 1), rows.map { it.position })
     }
 
+    @Test
+    fun whatAPageRepeatsIsMergedWhereItCameFirst() = runListTest {
+        answers[1] = { Result.success(mergedPage(1 to "a", 2 to "b", 1 to "c", hasNextPage = true)) }
+        answers[2] = { Result.success(mergedPage(3 to "d", 2 to "e", 3 to "f", 4 to "g", hasNextPage = false)) }
+
+        openAndScroll(times = 2)
+
+        val rows = storedRows()
+        assertEquals(listOf(1 to "ac", 2 to "be", 3 to "df", 4 to "g"), rows.map { it.media.id to it.edge })
+        assertEquals(listOf(0, 1, 2, 3), rows.map { it.position })
+    }
+
+    /** Such as those of a film a year with the same character. */
+    @Test
+    fun aPageThatOnlyRepeatsDoesNotEndTheList() = runListTest {
+        val first = (1..NESTED_PAGE_SIZE).map { it to "a" }.toTypedArray()
+        answers[1] = { Result.success(mergedPage(*first, hasNextPage = true, merge = { kept, _ -> kept })) }
+        answers[2] = answers.getValue(1)
+        answers[3] = answers.getValue(1)
+        answers[4] = { Result.success(mergedPage(99 to "a", hasNextPage = false)) }
+
+        scope.showPaged(pager().flow) {
+            runUntilIdle()
+            scrollToEnd()
+            runUntilIdle()
+            assertEquals(99, items.last().media.id)
+        }
+
+        assertEquals(listOf(1, 2, 3, 4), requests)
+    }
+
+    /** Such as a page of which a Feature leaves everything out. */
+    @Test
+    fun anEmptyPageDoesNotEndTheList() = runListTest {
+        val empty = CataloguePage(emptyList(), hasNextPage = true)
+        answers[2] = { Result.success(empty) }
+        answers[3] = { Result.success(empty) }
+        answers[4] = { Result.success(mediaPage(listOf(999), hasNextPage = false)) }
+
+        assertEquals(page(1) + 999, openAndScroll(times = 1))
+        assertEquals(listOf(1, 2, 3, 4), requests)
+    }
+
+    @Test
+    fun aListWhoseFirstPageIsEmptyMayStillHaveItems() = runListTest {
+        val mayHaveItems = database.mayHaveItems(LABEL)
+        assertEquals(false, mayHaveItems.first())
+
+        answers[1] = { Result.success(CataloguePage(emptyList(), hasNextPage = true)) }
+        row().first { it is Cached.Content && !it.refreshing }
+        assertEquals(true, mayHaveItems.first())
+
+        for (number in 2..4) answers[number] = answers.getValue(1)
+        open()
+        assertEquals(false, mayHaveItems.first())
+    }
+
     private fun runListTest(
         maxItems: Int = 5_000,
         pageSize: Int = CATALOGUE_PAGE_SIZE,
@@ -576,9 +633,11 @@ class CatalogueListTest {
 
         suspend fun key(): RemoteKeyEntity? = database.remoteKeyDao().remoteKey(LABEL)
 
-        suspend fun storedIds(): List<Int> {
+        suspend fun storedIds(): List<Int> = storedRows().map { it.media.id }
+
+        suspend fun storedRows(): List<PagedMedia> {
             val all = database.pagedListDao().media(LABEL, showAdult = true).load(FirstLoad)
-            return assertIs<PagingSource.LoadResult.Page<Int, PagedMedia>>(all).data.map { it.media.id }
+            return assertIs<PagingSource.LoadResult.Page<Int, PagedMedia>>(all).data
         }
     }
 
@@ -594,6 +653,17 @@ class CatalogueListTest {
 
         fun hiddenPage(number: Int) =
             CataloguePage(listOf(CatalogueItem.Media(card(number).copy(isAdult = true))), hasNextPage = true)
+
+        /** Media by their ids, each with its edge. Those of a repeated one are joined, unless [merge] does something else. */
+        fun mergedPage(
+            vararg media: Pair<Int, String>,
+            hasNextPage: Boolean,
+            merge: EdgeMerge = EdgeMerge { kept, repeated -> kept + repeated },
+        ) = CataloguePage(
+            items = media.map { (id, edge) -> CatalogueItem.Media(card(id), edge) },
+            hasNextPage = hasNextPage,
+            mergeEdges = merge,
+        )
 
         fun mediaPage(ids: List<Int>, hasNextPage: Boolean = true) =
             CataloguePage(ids.map { CatalogueItem.Media(card(it)) }, hasNextPage)

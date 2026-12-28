@@ -37,9 +37,9 @@ data class MediaTop(
     val endDate: PartialDate? = null,
     /** The Season it starts in. Only that of an anime is one to browse. */
     val season: Season? = null,
-    /** The names of the studios that made it, and of its producers. */
-    val studios: List<String> = emptyList(),
-    val producers: List<String> = emptyList(),
+    /** The studios that made it, and its producers. */
+    val studios: List<MediaStudio> = emptyList(),
+    val producers: List<MediaStudio> = emptyList(),
     val source: MediaSource? = null,
     /** The other names AniList knows it by. */
     val synonyms: List<String> = emptyList(),
@@ -48,6 +48,9 @@ data class MediaTop(
     /** Where to watch or read it, and then the other pages about it. */
     val links: List<MediaLink> = emptyList(),
 )
+
+/** A studio, or another company behind a title. */
+data class MediaStudio(val id: Int, val name: String)
 
 /** The video at [url] on [site], such as "YouTube", and a still of it. */
 data class Trailer(val url: String, val site: String, val thumbnail: String?)

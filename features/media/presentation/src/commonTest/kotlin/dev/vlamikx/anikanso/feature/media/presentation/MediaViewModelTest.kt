@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.TitleLanguage
@@ -240,7 +241,7 @@ class MediaViewModelTest {
             MediaEvent.SeasonClicked to MediaSideEffect.OpenSeason(Season(MediaSeason.WINTER, 2026)),
             MediaEvent.LinkClicked("https://example.com/") to MediaSideEffect.OpenPage("https://example.com/"),
             MediaEvent.TitleClicked(8) to MediaSideEffect.OpenMedia(8),
-            MediaEvent.CharacterClicked(3) to MediaSideEffect.OpenCharacter(3),
+            MediaEvent.PersonClicked(PersonKind.STUDIO, 3) to MediaSideEffect.OpenPerson(PersonKind.STUDIO, 3),
             MediaEvent.EditEntryClicked(8) to MediaSideEffect.OpenEditEntry(8),
             MediaEvent.SeeAllClicked(MediaListKind.STAFF) to
                 MediaSideEffect.OpenList(testMedia.id, MediaListKind.STAFF),

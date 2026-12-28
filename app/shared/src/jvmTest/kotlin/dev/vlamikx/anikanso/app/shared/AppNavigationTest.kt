@@ -67,6 +67,7 @@ import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
 import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
 import dev.vlamikx.anikanso.feature.home.domain.sections
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
+import dev.vlamikx.anikanso.feature.media.api.MediaCharactersKey
 import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -431,7 +432,7 @@ class AppNavigationTest {
         }
         onNodeWithContentDescription("Official Site · Japanese").performScrollTo()
         awaitTag("media-character")
-        val character = onAllNodesWithTag("media-character").onFirst()
+        val character = onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("media-character"))).onFirst()
         character.requestFocus()
         waitForIdle()
         character.performClick()
@@ -440,7 +441,7 @@ class AppNavigationTest {
         awaitTag("credits-info")
         onNodeWithTag("credits-media-tab").performClick()
         awaitTag("credits-media-item")
-        onAllNodesWithTag("credits-media-item").onFirst().performClick()
+        openFirst("credits-media-item")
         awaitScreen("media-screen")
         goBack()
         // The tab is still open.
@@ -451,9 +452,55 @@ class AppNavigationTest {
         awaitScreen("media-screen")
         onNodeWithContentDescription("See all: Characters").performScrollTo().performClick()
         awaitTag("media-list-item")
-        // The voice actor beside them opens nothing yet.
-        onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("media-list-item"))).onFirst().performClick()
+        openFirst("media-list-item")
         awaitScreen("credits-character-screen")
+    }
+
+    @Test
+    fun `a voice actor opens from a character, and their characters and titles open`() = runSampleUiTest { graph ->
+        val links = Channel<NavKey>(Channel.BUFFERED)
+        setContent { App(graph, newLinks = links.receiveAsFlow()) }
+        awaitScreen("home-screen")
+        links.trySend(MediaCharactersKey(SampleAnime.first))
+        awaitTag("media-list-item")
+        openFirst("media-list-item")
+        awaitScreen("credits-character-screen")
+        onNodeWithTag("credits-media-tab").performClick()
+        awaitTag("credits-media-item")
+
+        onAllNodesWithContentDescription("Voiced by", substring = true).onFirst().performClick()
+        awaitScreen("credits-staff-screen")
+        awaitTag("credits-characters-tab")
+        onNodeWithTag("credits-characters-tab").performClick()
+        awaitTag("credits-character-item")
+        openFirst("credits-character-item")
+        awaitScreen("credits-character-screen")
+        goBack()
+
+        awaitScreen("credits-staff-screen")
+        onNodeWithTag("credits-media-tab").performClick()
+        awaitTag("credits-media-item")
+        openFirst("credits-media-item")
+        awaitScreen("media-screen")
+    }
+
+    @Test
+    fun `a studio opens from the facts of a title, and its titles open`() = runSampleUiTest { graph ->
+        val name = runBlocking { graph.studiosOfTheFirstTitle().first().name }
+        val links = Channel<NavKey>(Channel.BUFFERED)
+        setContent { App(graph, newLinks = links.receiveAsFlow()) }
+        awaitScreen("home-screen")
+        links.trySend(MediaKey(SampleAnime.first))
+        awaitScreen("media-screen")
+        awaitText(name)
+
+        onNodeWithText(name).performScrollTo().performClick()
+        awaitScreen("credits-studio-screen")
+        awaitTag("credits-media-item")
+        openFirst("credits-media-item")
+        awaitScreen("media-screen")
+        goBack()
+        awaitScreen("credits-studio-screen")
     }
 
     @Test
@@ -611,7 +658,11 @@ class AppNavigationTest {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** The characters of a page with their voice actors. */
+    /** Clicks the first item with [tag], and not the voice actor it may have. */
+    private fun ComposeUiTest.openFirst(tag: String) =
+        onAllNodes(hasClickAction() and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).onFirst().performClick()
+
+    /** The voice actors of the characters on a page. */
     private fun ComposeUiTest.voices(): List<String> =
         onAllNodesWithContentDescription("Voiced by", substring = true).fetchSemanticsNodes()
             .flatMap { it.config[SemanticsProperties.ContentDescription] }
@@ -643,6 +694,8 @@ private val ScreenTags = listOf(
     "media-screen",
     "media-list-screen",
     "credits-character-screen",
+    "credits-staff-screen",
+    "credits-studio-screen",
     "discover-screen",
     "discover-search-screen",
     "discover-seasonal-screen",

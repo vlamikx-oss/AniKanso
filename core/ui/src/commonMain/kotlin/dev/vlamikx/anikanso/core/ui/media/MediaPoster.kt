@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
@@ -40,12 +41,10 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
-import dev.vlamikx.anikanso.core.model.nameIn
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.average_score
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_percent
-import dev.vlamikx.anikanso.core.resources.generated.resources.voiced_by
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -53,8 +52,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A title as a poster, for a row that scrolls sideways: the cover, with AniList's average score on it when there is one,
  * and two lines for the title, which is in [titleLanguage], or in a Guest's when that is null.
- * A [label] goes above the title, such as what it is to another one. Where the poster is one of a character's, the
- * [voiceActor] who speaks them there is below the title, with the name in [nameLanguage].
+ * A [label] of up to [labelLines] goes above the title, such as what it is to another one. Where the poster is one of a
+ * character's, the [voiceActor] who speaks them there is below the title, with the name in [nameLanguage]. They are apart
+ * from the poster for a click, the keyboard and a screen reader, and [onVoiceActorClick] opens them.
  *
  * [status] is the one in the Viewer's Library, and shows as a word on the cover. [contextMenu] is what the poster
  * offers besides, and [longPress] the one of them that a long press does at once.
@@ -68,12 +68,14 @@ fun MediaPoster(
     titleLanguage: TitleLanguage?,
     modifier: Modifier = Modifier,
     label: String? = null,
+    labelLines: Int = 1,
     status: MediaListStatus? = null,
     voiceActor: PersonCard? = null,
     nameLanguage: StaffNameLanguage? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     longPress: ContextMenuItem? = null,
     fillsWidth: Boolean = false,
+    onVoiceActorClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
@@ -84,17 +86,12 @@ fun MediaPoster(
             stringResource(Res.string.average_score, stringResource(Res.string.score_percent, it))
         },
         status?.let { stringResource(it.label(media.type)) },
-        voiceActor?.let { stringResource(Res.string.voiced_by, it.nameIn(nameLanguage)) },
     ).joinToString()
-    OpenableArea(onClick, modifier.semantics { contentDescription = name }, contextMenu, longPress) {
-        Poster(
-            media = media,
-            titleLanguage = titleLanguage,
-            label = label,
-            status = status,
-            fillsWidth = fillsWidth,
-            voiceActor = voiceActor?.let { { VoiceActorRow(it, nameLanguage) } },
-        )
+    Column(modifier.posterWidth(fillsWidth, AniKansoTheme.sizes.posterWidth)) {
+        OpenableArea(onClick, Modifier.semantics { contentDescription = name }, contextMenu, longPress) {
+            Poster(media, titleLanguage, label, labelLines, status)
+        }
+        voiceActor?.let { VoiceActorRow(it, nameLanguage, onVoiceActorClick) }
     }
 }
 
@@ -103,12 +100,10 @@ private fun Poster(
     media: MediaCard,
     titleLanguage: TitleLanguage?,
     label: String?,
+    labelLines: Int,
     status: MediaListStatus?,
-    fillsWidth: Boolean,
-    voiceActor: (@Composable () -> Unit)? = null,
 ) {
     PosterLayout(
-        fillsWidth = fillsWidth,
         cover = {
             CoverImage(media.cover(), contentDescription = null, Modifier.fillMaxSize(), MaterialTheme.shapes.medium)
             media.weightedScore?.let { AverageScoreBadge(it, Modifier.align(Alignment.BottomStart)) }
@@ -121,9 +116,8 @@ private fun Poster(
                 )
             }
         },
-        label = label?.let { { PosterLabel(it) } },
+        label = label?.let { { PosterLabel(it, maxLines = labelLines) } },
         title = { PosterTitle(media.title.shownIn(titleLanguage)) },
-        voiceActor = voiceActor,
     )
 }
 
@@ -135,64 +129,59 @@ fun MediaPosterPlaceholder(
     hasVoiceActor: Boolean = false,
     fillsWidth: Boolean = false,
 ) {
-    PosterLayout(
-        fillsWidth = fillsWidth,
-        modifier = modifier,
-        cover = { Placeholder(Modifier.fillMaxSize(), MaterialTheme.shapes.medium) },
-        label = if (hasLabel) {
-            {
-                PosterLabel(text = "", Modifier.clearAndSetSemantics {})
+    Column(modifier.posterWidth(fillsWidth, AniKansoTheme.sizes.posterWidth)) {
+        PosterLayout(
+            cover = { Placeholder(Modifier.fillMaxSize(), MaterialTheme.shapes.medium) },
+            label = if (hasLabel) {
+                {
+                    PosterLabel(text = "", Modifier.clearAndSetSemantics {})
+                    Placeholder(
+                        Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 48.dp, height = 10.dp),
+                    )
+                }
+            } else {
+                null
+            },
+            title = {
+                // As tall as a title at any font size, so nothing below moves once the row has loaded.
+                PosterTitle(text = "", Modifier.clearAndSetSemantics {})
                 Placeholder(
-                    Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 48.dp, height = 10.dp),
+                    Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 80.dp, height = 12.dp),
                 )
-            }
-        } else {
-            null
-        },
-        title = {
-            // As tall as a title at any font size, so nothing below moves once the row has loaded.
-            PosterTitle(text = "", Modifier.clearAndSetSemantics {})
-            Placeholder(Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 80.dp, height = 12.dp))
-        },
-        voiceActor = if (hasVoiceActor) {
-            { Placeholder(Modifier.size(VoiceActorSize), CircleShape) }
-        } else {
-            null
-        },
-    )
+            },
+        )
+        if (hasVoiceActor) VoiceActorPlaceholder()
+    }
 }
+
+/** As wide as its column in a grid, and [width] in a row. */
+internal fun Modifier.posterWidth(fillsWidth: Boolean, width: Dp): Modifier =
+    if (fillsWidth) fillMaxWidth() else width(width)
 
 @Composable
 private fun PosterLayout(
     cover: @Composable BoxScope.() -> Unit,
     title: @Composable () -> Unit,
-    fillsWidth: Boolean,
-    modifier: Modifier = Modifier,
     label: (@Composable () -> Unit)? = null,
-    voiceActor: (@Composable () -> Unit)? = null,
 ) {
-    Column(
-        modifier = if (fillsWidth) modifier.fillMaxWidth() else modifier.width(AniKansoTheme.sizes.posterWidth),
-        verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small)) {
         Box(Modifier.fillMaxWidth().aspectRatio(COVER_RATIO), content = cover)
         Column {
             if (label != null) Box { label() }
             Box { title() }
         }
-        voiceActor?.invoke()
     }
 }
 
-/** One line, in the colour of the theme to tell it from the title. */
+/** In the colour of the theme to tell it from the title. */
 @Composable
-private fun PosterLabel(text: String, modifier: Modifier = Modifier) {
+private fun PosterLabel(text: String, modifier: Modifier = Modifier, maxLines: Int = 1) {
     Text(
         text = text,
         modifier = modifier,
         color = MaterialTheme.colorScheme.primary,
         overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
+        maxLines = maxLines,
         style = MaterialTheme.typography.labelMedium,
     )
 }

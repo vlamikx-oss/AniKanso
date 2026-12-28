@@ -2,6 +2,7 @@
 <resources>
     <string name="tab_info">Info</string>
     <string name="tab_media">Medien</string>
+    <string name="tab_characters">Figuren</string>
     <plurals name="favourite_count">
         <item quantity="one">%1$s Favorit</item>
         <item quantity="other">%1$s Favoriten</item>
@@ -13,6 +14,14 @@
     <string name="info_age">Alter</string>
     <string name="info_gender">Geschlecht</string>
     <string name="info_blood_type">Blutgruppe</string>
+    <string name="info_date_of_death">Todestag</string>
+    <string name="info_years_active">Aktive Jahre</string>
+    <string name="info_home_town">Heimatort</string>
+    <string name="info_occupations">Berufe</string>
+    <string name="years_since">seit %1$s</string>
+    <string name="years_between">%1$s–%2$s</string>
     <string name="info_empty">AniList weiß nicht mehr über diese Figur</string>
+    <string name="info_empty_staff">AniList weiß nicht mehr über diese Person</string>
     <string name="media_empty">Keine Titel zum Anzeigen</string>
+    <string name="characters_empty">Keine Figuren zum Anzeigen</string>
 </resources>

@@ -52,8 +52,22 @@ private const val ANILIST_LIST_CAP = 5_000
 /**
  * One page of a list, as a `data` Layer fetched it. The [owner] is the title whose list it is, if AniList gave its card
  * too. It is stored with the page, so that a screen that opened by a link knows what it shows.
+ *
+ * AniList may list the same item several times, such as a title for each thing that someone did on it. With
+ * [mergeEdges] the list has each item once, where it came first, on whichever page the others are. Without it, every
+ * one of them is an item.
  */
-data class CataloguePage(val items: List<CatalogueItem>, val hasNextPage: Boolean, val owner: MediaCard? = null)
+data class CataloguePage(
+    val items: List<CatalogueItem>,
+    val hasNextPage: Boolean,
+    val owner: MediaCard? = null,
+    val mergeEdges: EdgeMerge? = null,
+)
+
+/** What an item keeps as its edge when the list has it already with [kept], and AniList lists it again with [repeated]. */
+fun interface EdgeMerge {
+    fun merge(kept: String?, repeated: String?): String?
+}
 
 /** One item of a list: its card, and JSON for what belongs to its place in this list, such as a character's role. */
 sealed interface CatalogueItem {
@@ -173,7 +187,7 @@ class CatalogueList(
 
     /** Fetches page 1 and puts it in the place of everything cached. Gives whether that is the whole list. */
     private suspend fun refresh(): Result<Boolean> = load(FIRST_PAGE) { page ->
-        database.replaceList(label, page.items, page.pageAfter(FIRST_PAGE), clock.now())
+        database.replaceList(label, page, page.pageAfter(FIRST_PAGE), clock.now())
     }
 
     /** Fetches the page after the last one cached and adds it. Gives whether the list has reached its end. */
@@ -188,7 +202,7 @@ class CatalogueList(
             val current = keys.remoteKey(label)?.takeIf { it.nextPage == number && it.fetchedAt == key.fetchedAt }
             replaced = current == null
             if (current != null) {
-                database.addToList(label, page.items, start = lists.nextPosition(label))
+                database.addToList(label, page)
                 keys.upsert(current.copy(nextPage = page.pageAfter(number)))
             }
         }
@@ -256,24 +270,60 @@ private const val FIRST_PAGE = 1
  */
 private const val LAST_HIDDEN_PAGE = 4
 
+/**
+ * Whether the list called [label] has an item, or is worth opening to look for one: its first page may have nothing to
+ * show while a later one does. Adult media count too.
+ */
+fun AppDatabase.mayHaveItems(label: String): Flow<Boolean> =
+    remoteKeyDao().hasItemsOrGoesOn(label, LAST_HIDDEN_PAGE).distinctUntilChanged()
+
 /** Whether the list called [label] has an item that isn't hidden from the Viewer. */
 private suspend fun AppDatabase.showsAnything(label: String): Boolean =
     pagedListDao().showsAnything(label, viewerDao().optionValues().first().displayAdultContent)
 
-/** Puts [items], a list's first page, in the place of everything cached of it. Call it in a transaction. */
-internal suspend fun AppDatabase.replaceList(label: String, items: List<CatalogueItem>, nextPage: Int?, now: Instant) {
+/** Puts [page], a list's first one, in the place of everything cached of it. Call it in a transaction. */
+internal suspend fun AppDatabase.replaceList(label: String, page: CataloguePage, nextPage: Int?, now: Instant) {
     pagedListDao().delete(label)
-    addToList(label, items, start = 0)
+    addToList(label, page)
     remoteKeyDao().upsert(RemoteKeyEntity(label, nextPage, fetchedAt = now, lastUsedAt = now))
 }
 
-private suspend fun AppDatabase.addToList(label: String, items: List<CatalogueItem>, start: Int) {
+/** Adds [page] after what is cached of the list, or into it where the page merges what it repeats. */
+private suspend fun AppDatabase.addToList(label: String, page: CataloguePage) {
     catalogueDao().upsert(
-        media = items.filterIsInstance<CatalogueItem.Media>().map { it.card },
-        people = items.filterIsInstance<CatalogueItem.Person>().map { it.card },
+        media = page.items.filterIsInstance<CatalogueItem.Media>().map { it.card },
+        people = page.items.filterIsInstance<CatalogueItem.Person>().map { it.card },
     )
-    pagedListDao().insert(items.mapIndexed { index, item -> item.at(label, start + index) })
+    val lists = pagedListDao()
+    if (page.items.isEmpty()) {
+        // Paging goes on past a page with nothing in it once it hears of a change, so the last item is written again.
+        lists.lastItem(label)?.let { lists.update(listOf(it)) }
+        return
+    }
+    val start = lists.nextPosition(label)
+    val merge = page.mergeEdges
+    if (merge == null) {
+        lists.insert(page.items.mapIndexed { index, item -> item.at(label, start + index) })
+        return
+    }
+    val cached = lists.itemsWithIds(label, page.items.map { it.id }.distinct())
+    val merged = cached.associateByTo(LinkedHashMap()) { it.kind to it.id }
+    var next = start
+    for (item in page.items.map { it.at(label, position = start) }) {
+        val place = item.kind to item.id
+        val kept = merged[place]
+        merged[place] = kept?.copy(edge = merge.merge(kept.edge, item.edge)) ?: item.copy(position = next++)
+    }
+    val (added, changed) = (merged.values - cached.toSet()).partition { it.position >= start }
+    lists.insert(added)
+    lists.update(changed)
 }
+
+private val CatalogueItem.id: Int
+    get() = when (this) {
+        is CatalogueItem.Media -> card.id
+        is CatalogueItem.Person -> card.id
+    }
 
 private fun CatalogueItem.at(label: String, position: Int) = when (this) {
     is CatalogueItem.Media -> PagedListItemEntity(label, position, PagedItemKind.MEDIA, card.id, edge)

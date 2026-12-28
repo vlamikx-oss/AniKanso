@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.discover.presentation
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.designsystem.component.GenreAndTagOptions
 import dev.vlamikx.anikanso.core.model.ListLayout
+import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
@@ -80,8 +81,8 @@ internal sealed interface SearchEvent {
     /** Open the anime or manga [mediaId]. */
     data class MediaClicked(val mediaId: Int) : ResultClicked
 
-    /** Open the page of the character [characterId]. */
-    data class CharacterClicked(val characterId: Int) : ResultClicked
+    /** Open the page of the character, the staff member or the studio [id]. */
+    data class PersonClicked(val kind: PersonKind, val id: Int) : ResultClicked
 
     /** The field has [text] now. */
     data class TextChanged(val text: String) : SearchEvent
@@ -108,7 +109,7 @@ internal sealed interface SearchSideEffect {
 
     data class OpenMedia(val mediaId: Int) : SearchSideEffect
 
-    data class OpenCharacter(val characterId: Int) : SearchSideEffect
+    data class OpenPerson(val kind: PersonKind, val id: Int) : SearchSideEffect
 
     /** The list has to load again: only the one who shows Paging's items can tell it to. */
     data object ReloadResults : SearchSideEffect

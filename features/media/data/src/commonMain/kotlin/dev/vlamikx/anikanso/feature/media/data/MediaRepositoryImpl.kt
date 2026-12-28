@@ -37,6 +37,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
@@ -240,8 +241,8 @@ private fun MediaDetailEntity.toTop(type: MediaType, showAdult: Boolean) = Media
     endDate = partialDate(endYear, endMonth, endDay),
     // Only anime have Seasons, whatever AniList says of a manga.
     season = season?.takeIf { type == MediaType.ANIME }?.let { season -> seasonYear?.let { Season(season, it) } },
-    studios = studios.filter { it.isMain }.map { it.name },
-    producers = studios.filterNot { it.isMain }.map { it.name },
+    studios = studios.filter { it.isMain }.map { MediaStudio(it.id, it.name) },
+    producers = studios.filterNot { it.isMain }.map { MediaStudio(it.id, it.name) },
     source = source,
     synonyms = synonyms,
     tags = tags.filter { showAdult || !it.isAdult }

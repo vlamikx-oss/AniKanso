@@ -34,6 +34,7 @@ import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.media.data.ScriptedMediaRemoteDataSource.Call
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
+import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
@@ -267,8 +268,8 @@ class MediaRepositoryImplTest {
             season = Season(MediaSeason.SPRING, 2026),
             source = MediaSource.MANGA,
             synonyms = listOf("Other"),
-            studios = listOf("Studio"),
-            producers = listOf("Producer"),
+            studios = listOf(MediaStudio(2, "Studio")),
+            producers = listOf(MediaStudio(1, "Producer")),
             tags = listOf(
                 MediaTag("High", 90, "About High", isSpoiler = true),
                 MediaTag("Middle", 50, "About Middle", isSpoiler = true),
