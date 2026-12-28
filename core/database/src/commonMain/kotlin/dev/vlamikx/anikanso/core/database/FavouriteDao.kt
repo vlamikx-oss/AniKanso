@@ -75,5 +75,21 @@ abstract class FavouriteWriteDao {
     protected abstract suspend fun upsertSync(sync: FavouriteSyncEntity)
 }
 
+/** The DAOs of the Favourites, which [AppDatabase] has. */
+interface FavouriteDaos {
+    fun favouriteDao(): FavouriteDao
+
+    fun favouriteWriteDao(): FavouriteWriteDao
+}
+
+/** The part of [SessionDataDao] that deletes the Favourites. */
+abstract class FavouriteDeletes {
+    @Query("DELETE FROM favourite")
+    protected abstract suspend fun deleteFavourites()
+
+    @Query("DELETE FROM favourite_sync")
+    protected abstract suspend fun deleteFavouriteSyncs()
+}
+
 /** What SQLite takes for no limit at all. */
 private const val NO_LIMIT = -1

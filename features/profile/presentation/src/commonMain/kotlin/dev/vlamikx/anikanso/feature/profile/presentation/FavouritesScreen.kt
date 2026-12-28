@@ -18,6 +18,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -241,7 +242,9 @@ private val Favourite.id: Int
     }
 
 private val FavouriteKind.columnWidth: Dp
-    @Composable get() = when (this) {
+    @Composable
+    @ReadOnlyComposable
+    get() = when (this) {
         FavouriteKind.ANIME, FavouriteKind.MANGA -> posterColumnWidth
         FavouriteKind.CHARACTER, FavouriteKind.STAFF -> PersonTileMinWidth
         FavouriteKind.STUDIO -> AniKansoTheme.sizes.minColumnWidth
@@ -249,7 +252,9 @@ private val FavouriteKind.columnWidth: Dp
 
 /** The studios are lines of text, which have enough room of their own. */
 private val FavouriteKind.lineGap: Dp
-    @Composable get() =
+    @Composable
+    @ReadOnlyComposable
+    get() =
         if (this == FavouriteKind.STUDIO) AniKansoTheme.spacing.extraSmall else AniKansoTheme.spacing.medium
 
 private val FavouriteKind.label: StringResource

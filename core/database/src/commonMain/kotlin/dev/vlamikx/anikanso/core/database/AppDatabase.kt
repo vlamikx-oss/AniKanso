@@ -42,7 +42,9 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 // A DAO may return a Paging `PagingSource`.
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
-abstract class AppDatabase : RoomDatabase() {
+abstract class AppDatabase :
+    RoomDatabase(),
+    FavouriteDaos {
     abstract fun catalogueDao(): CatalogueDao
 
     abstract fun pagedListDao(): PagedListDao
@@ -62,10 +64,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun libraryWriteDao(): LibraryWriteDao
 
     abstract fun libraryEditWriteDao(): LibraryEditWriteDao
-
-    abstract fun favouriteDao(): FavouriteDao
-
-    abstract fun favouriteWriteDao(): FavouriteWriteDao
 
     abstract fun sessionDataDao(): SessionDataDao
 }
