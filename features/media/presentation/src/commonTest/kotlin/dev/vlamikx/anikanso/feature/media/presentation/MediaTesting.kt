@@ -4,14 +4,25 @@
 package dev.vlamikx.anikanso.feature.media.presentation
 
 import dev.vlamikx.anikanso.core.model.AiringEpisode
+import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaFormat
+import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.feature.media.domain.MediaCharacter
+import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.media.domain.MediaStaff
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
@@ -34,3 +45,25 @@ internal val testMedia = MediaCard(
 
 internal val testTop =
     MediaTop(bannerImage = null, duration = 24, meanScore = 85, popularity = 125_312, favourites = 3_649)
+
+internal val testSections = MediaSections(
+    characters = listOf(
+        MediaCharacter(
+            testPerson(PersonKind.CHARACTER, "Mia"),
+            CharacterRole.MAIN,
+            testPerson(PersonKind.STAFF, "Yui"),
+        ),
+        MediaCharacter(testPerson(PersonKind.CHARACTER, "Tom"), CharacterRole.SUPPORTING, voiceActor = null),
+    ),
+    staff = listOf("Director", "Music").map { MediaStaff(testPerson(PersonKind.STAFF, "Ken"), it) },
+    relations = listOf(
+        RelatedMedia(
+            testMedia.copy(id = 8, title = MediaTitle(romaji = "Tomoshibi 2", english = "Lantern 2", native = null)),
+            MediaRelation.SEQUEL,
+        ),
+    ),
+    titleLanguage = TitleLanguage.ENGLISH,
+    nameLanguage = StaffNameLanguage.ROMAJI,
+)
+
+private fun testPerson(kind: PersonKind, name: String) = PersonCard(kind, id = 1, PersonName(first = name))

@@ -89,6 +89,8 @@
     <!-- The average score of AniList’s users, such as "85%", and the same in words. -->
     <string name="score_percent">%1$d%</string>
     <string name="average_score">Average score: %1$s</string>
+    <!-- For a screen reader: who speaks a character. -->
+    <string name="voiced_by">Voiced by %1$s</string>
     <!-- The three scores of someone who scores with smileys. -->
     <string name="score_disliked">Disliked</string>
     <string name="score_average">Average</string>

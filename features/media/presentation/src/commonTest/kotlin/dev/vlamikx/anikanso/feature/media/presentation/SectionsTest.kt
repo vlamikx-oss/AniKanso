@@ -409,8 +409,9 @@ class SectionsTest {
         }
     }
 
-    /** As the ViewModel does. */
+    /** As the ViewModel does, and without what the page asks for by itself. */
     private fun onEvent(event: MediaEvent) {
+        if (event == MediaEvent.LowerSectionsNear) return
         events += event
         if (event is MediaEvent.Unfold) unfolded = unfolded.after(event)
     }

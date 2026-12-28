@@ -5,12 +5,14 @@ package dev.vlamikx.anikanso.core.database
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.common.failureOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -18,7 +20,7 @@ import kotlin.time.Instant
 
 /**
  * Shows [row] from Room and keeps it fresh (ADR-0065), for data that is one row. A paged list goes
- * through its [CatalogueList].
+ * through its [CatalogueList], and the starts of several from one request through [CatalogueListStarts].
  *
  * A collection calls [fetch] once when the row is missing, when its [fetchedAt] is at least [ttl] ago, or with [force],
  * for a pull-to-refresh. It fetches again only when the row it showed is deleted. To refresh again, collect again.
@@ -65,6 +67,20 @@ private fun <T : Any> stateOf(value: T?, refresh: Refresh): Cached<T> = when {
 
     // Being fetched, or just written and about to arrive.
     else -> Cached.Loading
+}
+
+/**
+ * Keeps the last failure with content that is [incomplete][isIncomplete]. [cached] lets go of it when something else
+ * changes the row, such as a Sync, and nothing would say then that the rest isn't on its way.
+ */
+fun <T : Any> Flow<Cached<T>>.keepFailureWhile(isIncomplete: (T) -> Boolean): Flow<Cached<T>> = flow {
+    var failure: Throwable? = null
+    collect { state ->
+        val lacksReason = state is Cached.Content && !state.refreshing && isIncomplete(state.value)
+        val shown = if (lacksReason) state.copy(failure = state.failure ?: failure) else state
+        failure = shown.failureOrNull()
+        emit(shown)
+    }
 }
 
 /** A row from the future is stale: the device's clock was ahead when it was fetched, and it could stay for years. */

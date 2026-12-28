@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.feature.media.domain
+
+import dev.vlamikx.anikanso.core.model.CharacterRole
+import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaRelation
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
+import dev.vlamikx.anikanso.core.model.TitleLanguage
+
+/**
+ * The start of each list that the page of a title shows further down, its titles named in [titleLanguage] and its
+ * people in [nameLanguage]. A list is null until it was fetched, and empty when AniList has nothing for it.
+ */
+data class MediaSections(
+    val characters: List<MediaCharacter>?,
+    val staff: List<MediaStaff>?,
+    val relations: List<RelatedMedia>?,
+    val titleLanguage: TitleLanguage,
+    val nameLanguage: StaffNameLanguage,
+) {
+    companion object {
+        /** How many items of each list there are at most. */
+        const val SIZE = 15
+    }
+}
+
+/** A [character], how much of the title they are in, and who speaks them, if someone does in the language asked for. */
+data class MediaCharacter(val character: PersonCard, val role: CharacterRole?, val voiceActor: PersonCard?)
+
+/** Someone who worked on the title, and as what, in AniList's words. */
+data class MediaStaff(val person: PersonCard, val role: String?)
+
+/** Another title, and what it is to this one: a [relation] of `PREQUEL` is what comes before. */
+data class RelatedMedia(val media: MediaCard, val relation: MediaRelation)

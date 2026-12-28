@@ -97,7 +97,7 @@ internal fun MediaPreview(state: MediaState) {
 internal val PreviewNow = Instant.fromEpochSeconds(1_800_000_000)
 
 /** Never loaded: the screenshot test draws a picture of its own instead. */
-private const val PREVIEW_URL = "https://example.com/picture.png"
+internal const val PREVIEW_URL = "https://example.com/picture.png"
 
 private const val PREVIEW_LONG_TITLE =
     "The Lighthouse Keeper Who Was Reborn as the Only Postbox in a Village That Sends No Letters"

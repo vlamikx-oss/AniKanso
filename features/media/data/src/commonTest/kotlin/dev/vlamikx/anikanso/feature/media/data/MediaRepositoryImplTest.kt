@@ -433,7 +433,7 @@ class MediaRepositoryImplTest {
     }
 }
 
-private val card = MediaCard(
+internal val card = MediaCard(
     id = 1,
     type = MediaType.ANIME,
     format = MediaFormat.TV,

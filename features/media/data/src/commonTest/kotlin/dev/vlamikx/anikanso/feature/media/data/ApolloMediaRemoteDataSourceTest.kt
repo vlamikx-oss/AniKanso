@@ -12,19 +12,31 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.database.StoredLink
 import dev.vlamikx.anikanso.core.database.StoredStudio
 import dev.vlamikx.anikanso.core.database.StoredTag
+import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaSource
 import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.network.graphql.fragment.CharacterCardFields
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
+import dev.vlamikx.anikanso.core.network.graphql.fragment.StaffCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.ExternalLinkType
+import dev.vlamikx.anikanso.core.network.graphql.type.StaffLanguage
+import dev.vlamikx.anikanso.feature.media.data.graphql.MediaSectionsQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaTopQuery
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import dev.vlamikx.anikanso.core.network.graphql.type.CharacterRole as ApiCharacterRole
+import dev.vlamikx.anikanso.core.network.graphql.type.MediaRelation as ApiMediaRelation
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSeason as ApiMediaSeason
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaSource as ApiMediaSource
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType as ApiMediaType
@@ -121,6 +133,91 @@ class ApolloMediaRemoteDataSourceTest {
 
         assertIs<AppError.Network>(remote.top(1).exceptionOrNull())
     }
+
+    @Test
+    fun givesTheFirstPagesAndTheRelations() = runTest {
+        answerSections(
+            MediaSectionsQuery.Media(
+                characters = MediaSectionsQuery.Characters(
+                    pageInfo = MediaSectionsQuery.PageInfo(hasNextPage = true),
+                    edges = listOf(
+                        null,
+                        MediaSectionsQuery.Edge(
+                            ApiCharacterRole.MAIN,
+                            listOf(null) + listOf(5, 6).map { MediaSectionsQuery.VoiceActor("Staff", staff(it)) },
+                            MediaSectionsQuery.Node("Character", CharacterCardFields(1, name = null, image = null)),
+                        ),
+                        MediaSectionsQuery.Edge(
+                            ApiCharacterRole.UNKNOWN__,
+                            voiceActors = null,
+                            MediaSectionsQuery.Node("Character", CharacterCardFields(2, name = null, image = null)),
+                        ),
+                        MediaSectionsQuery.Edge(ApiCharacterRole.MAIN, voiceActors = null, node = null),
+                    ),
+                ),
+                staff = MediaSectionsQuery.Staff(
+                    pageInfo = null,
+                    edges = listOf("Director", " ")
+                        .map { MediaSectionsQuery.Edge1(it, MediaSectionsQuery.Node1("Staff", staff(5))) },
+                ),
+                relations = MediaSectionsQuery.Relations(
+                    listOf(
+                        related(ApiMediaRelation.PREQUEL),
+                        related(ApiMediaRelation.UNKNOWN__),
+                        related(ApiMediaRelation.PREQUEL, ApiMediaType.UNKNOWN__),
+                    ),
+                ),
+            ),
+        )
+
+        val expected = FetchedSections(
+            characters = FetchedPage(
+                listOf(
+                    FetchedCharacter(person(PersonKind.CHARACTER, 1), CharacterRole.MAIN, person(PersonKind.STAFF, 5)),
+                    FetchedCharacter(person(PersonKind.CHARACTER, 2), role = null, voiceActor = null),
+                ),
+                hasNextPage = true,
+            ),
+            staff = FetchedPage(
+                listOf("Director", null).map { FetchedStaff(person(PersonKind.STAFF, 5), it) },
+                hasNextPage = false,
+            ),
+            relations = listOf(MediaRelation.PREQUEL, MediaRelation.OTHER)
+                .map { FetchedRelation(card, it, FetchedDate(2026, 4, 1)) },
+        )
+        assertEquals(expected, remote.sections(1, VoiceActorLanguage.GERMAN).getOrThrow())
+    }
+
+    @Test
+    fun sectionsThatAreMissingAreEmptyAndAMissingMediaIsNotFound() = runTest {
+        answerSections(MediaSectionsQuery.Media(characters = null, staff = null, relations = null))
+        val none = FetchedSections(FetchedPage(emptyList(), false), FetchedPage(emptyList(), false), emptyList())
+        assertEquals(none, remote.sections(1, VoiceActorLanguage.GERMAN).getOrThrow())
+
+        answerSections(null)
+        assertIs<AppError.NotFound>(remote.sections(1, VoiceActorLanguage.GERMAN).exceptionOrNull())
+    }
+
+    /** The Setting has the languages of AniList, by its names. */
+    @Test
+    fun everyVoiceActorLanguageIsOneOfAniLists() {
+        assertEquals(
+            StaffLanguage.entries.map { it.name }.filterNot { it.startsWith("UNKNOWN") }.toSet(),
+            VoiceActorLanguage.entries.map { it.name }.toSet(),
+        )
+    }
+
+    private fun answerSections(media: MediaSectionsQuery.Media?) =
+        client.enqueueTestResponse(MediaSectionsQuery(1, StaffLanguage.GERMAN), MediaSectionsQuery.Data(media))
+
+    private fun staff(id: Int) = StaffCardFields(id, name = null, image = null)
+
+    private fun person(kind: PersonKind, id: Int) = PersonCard(kind, id, PersonName())
+
+    private fun related(relation: ApiMediaRelation, type: ApiMediaType = ApiMediaType.ANIME) = MediaSectionsQuery.Edge2(
+        relation,
+        MediaSectionsQuery.Node2("Media", MediaSectionsQuery.StartDate(2026, 4, 1), cardFields.copy(type = type)),
+    )
 
     private fun answer(media: MediaTopQuery.Media?) =
         client.enqueueTestResponse(MediaTopQuery(1), MediaTopQuery.Data(media))

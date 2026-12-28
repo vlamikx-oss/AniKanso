@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -166,6 +167,8 @@ internal interface SampleGraph : AppGraphBase {
     val homeRepository: HomeRepository
 
     val libraryRepository: LibraryRepository
+
+    val mediaRepository: MediaRepository
 
     val libraryEntryActions: LibraryEntryActions
 

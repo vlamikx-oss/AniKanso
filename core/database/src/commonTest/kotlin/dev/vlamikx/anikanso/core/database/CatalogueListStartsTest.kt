@@ -1,0 +1,201 @@
+// SPDX-FileCopyrightText: The AniKanso contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package dev.vlamikx.anikanso.core.database
+
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import app.cash.turbine.test
+import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaCover
+import dev.vlamikx.anikanso.core.model.MediaTitle
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.PersonKind
+import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.testClock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+
+@OptIn(ExperimentalCoroutinesApi::class) // Moving the virtual time.
+class CatalogueListStartsTest {
+
+    @Test
+    fun oneFetchFillsEveryListAndEachGivesItsStart() = runStartsTest {
+        assertEquals(mapOf("media" to listOf(1, 2), "people" to listOf(7, 7), "none" to emptyList()), open(count = 2))
+
+        assertEquals(1, fetches)
+        // The rest of the page is there for whoever opens the whole list.
+        assertEquals(4, database.pagedListDao().nextPosition("media"))
+        assertEquals(RemoteKeyEntity("media", nextPage = 2, TestStart, TestStart), key("media"))
+        assertEquals(RemoteKeyEntity("none", nextPage = null, TestStart, TestStart), key("none"))
+    }
+
+    @Test
+    fun theEdgesStayWithTheirPlaces() = runStartsTest {
+        open()
+
+        val people = starts().items(count = 15, showAdult = false) { error("Nothing is due.") }.first()
+        assertEquals(listOf("a", "b"), (people as Cached.Content).value["people"]?.map { it.edge })
+    }
+
+    @Test
+    fun aHiddenAdultMediaLeavesItsPlaceToTheNext() = runStartsTest {
+        pages = pages + ("media" to CataloguePage(listOf(media(1, isAdult = true), media(2)), hasNextPage = false))
+
+        assertEquals(listOf(2), open(count = 1)["media"])
+    }
+
+    @Test
+    fun theyAreFetchedAgainOnceTheOldestIsPastItsTtl() = runStartsTest {
+        open()
+        scope.advanceTimeBy(TTL - 1.milliseconds)
+        open()
+        assertEquals(1, fetches)
+
+        scope.advanceTimeBy(1.milliseconds)
+        open()
+        assertEquals(2, fetches)
+    }
+
+    @Test
+    fun aMissingListIsFetchedWhileTheOthersShow() = runStartsTest {
+        open()
+        database.useWriterConnection { it.executeSQL("DELETE FROM remote_keys WHERE label = 'none'") }
+        val failure = AppError.Network()
+        val answer = CompletableDeferred<Result<Map<String, CataloguePage>>>()
+
+        starts().items(count = 15, showAdult = false) {
+            fetches++
+            answer.await()
+        }.test {
+            val waiting = awaitItem() as Cached.Content
+            assertEquals(setOf("media", "people"), waiting.value.keys)
+            assertEquals(true, waiting.refreshing)
+
+            answer.complete(Result.failure(failure))
+            assertEquals(Cached.Content(waiting.value, refreshing = false, failure), awaitItem())
+
+            // Something else that changes what shows doesn't take the reason away.
+            database.catalogueDao().upsert(media = listOf(media(1).card.copy(episodes = 3)))
+            val changed = awaitItem() as Cached.Content
+            assertEquals(failure, changed.failure)
+        }
+        assertEquals(2, fetches)
+    }
+
+    @Test
+    fun theyAreStoredTogetherOrNotAtAll() = runStartsTest {
+        // Storing the last list fails, when the others are written.
+        val broken = object : AbstractList<CatalogueItem>() {
+            override val size = 1
+            override fun get(index: Int): CatalogueItem = error("No such item.")
+        }
+        val answer = Result.success(pages + ("none" to CataloguePage(broken, hasNextPage = false)))
+
+        val shown = starts().items(count = 15, showAdult = false) { answer }.first { it != Cached.Loading }
+
+        assertIs<Cached.Failed>(shown)
+        assertEquals(listOf(null, null, null), LABELS.map { key(it) })
+        assertEquals(0, database.pagedListDao().nextPosition("media"))
+    }
+
+    @Test
+    fun openingThemStampsWhenTheyWereUsed() = runStartsTest {
+        open()
+        scope.advanceTimeBy(1.hours)
+
+        open()
+
+        assertEquals(listOf(TestStart + 1.hours), LABELS.map { key(it)?.lastUsedAt }.distinct())
+        assertEquals(TestStart, key("media")?.fetchedAt)
+    }
+
+    @Test
+    fun anEdgeThatCannotBeReadIsNone() {
+        val staff = StaffEdge("Director")
+        val item = media(1).copy(edge = edgeToJson(StaffEdge.serializer(), staff))
+
+        assertEquals(staff, item.edge(StaffEdge.serializer()))
+        assertNull(item.edge(RelationEdge.serializer()))
+        assertNull(item.copy(edge = null).edge(StaffEdge.serializer()))
+    }
+
+    private fun runStartsTest(test: suspend StartsTest.() -> Unit): TestResult = runTest {
+        val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        StartsTest(this, database).test()
+        database.close()
+    }
+
+    private class StartsTest(val scope: TestScope, val database: AppDatabase) {
+        private val clock = scope.testClock()
+        var fetches = 0
+        var pages = mapOf(
+            "media" to CataloguePage((1..4).map { media(it) }, hasNextPage = true),
+            // Someone with two roles.
+            "people" to CataloguePage(
+                listOf("a", "b").map { CatalogueItem.Person(PersonCard(PersonKind.STAFF, 7, PersonName("P")), it) },
+                hasNextPage = false,
+            ),
+            "none" to CataloguePage(emptyList(), hasNextPage = false),
+        )
+
+        fun starts() = CatalogueListStarts(LABELS, TTL, database, clock)
+
+        /** Opens the lists, waits until nothing is fetched, and gives the ids they show. */
+        suspend fun open(count: Int = 15): Map<String, List<Int>> {
+            val shown = starts().items(count, showAdult = false) {
+                fetches++
+                Result.success(pages)
+            }.first { it is Cached.Content && !it.refreshing } as Cached.Content
+            return shown.value.mapValues { (_, items) ->
+                items.map {
+                    when (it) {
+                        is CatalogueItem.Media -> it.card.id
+                        is CatalogueItem.Person -> it.card.id
+                    }
+                }
+            }
+        }
+
+        suspend fun key(label: String) = database.remoteKeyDao().remoteKey(label)
+    }
+}
+
+private val LABELS = listOf("media", "people", "none")
+private val TTL = 12.hours
+
+private fun media(id: Int, isAdult: Boolean = false) = CatalogueItem.Media(
+    MediaCard(
+        id = id,
+        type = MediaType.ANIME,
+        format = null,
+        status = null,
+        isAdult = isAdult,
+        title = MediaTitle(romaji = "Title $id", english = null, native = null),
+        cover = MediaCover(medium = null, large = null, extraLarge = null, color = null),
+        episodes = null,
+        chapters = null,
+        volumes = null,
+        startYear = null,
+        weightedScore = null,
+        genres = emptyList(),
+        nextAiringEpisode = null,
+    ),
+)

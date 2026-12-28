@@ -76,7 +76,7 @@ internal fun LinksPreview() {
 }
 
 @Composable
-private fun CardPreview(card: @Composable () -> Unit) {
+internal fun CardPreview(card: @Composable () -> Unit) {
     AniKansoPreview {
         Surface(Modifier.fillMaxSize()) {
             CenteredPane(Modifier.verticalScroll(rememberScrollState())) {

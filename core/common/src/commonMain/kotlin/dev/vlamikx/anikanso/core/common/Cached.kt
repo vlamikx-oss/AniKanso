@@ -27,3 +27,10 @@ inline fun <T, R> Cached<T>.mapValue(transform: (T) -> R): Cached<R> = when (thi
     is Cached.Content -> Cached.Content(transform(value), refreshing, failure)
     is Cached.Failed -> this
 }
+
+/** Why the last fetch failed, if it did, whether or not there is a value to show. */
+fun Cached<*>.failureOrNull(): Throwable? = when (this) {
+    Cached.Loading -> null
+    is Cached.Content -> failure
+    is Cached.Failed -> failure
+}

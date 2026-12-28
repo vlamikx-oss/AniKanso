@@ -7,8 +7,10 @@ import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.mapValue
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CacheTtl
+import dev.vlamikx.anikanso.core.database.CatalogueListStarts
 import dev.vlamikx.anikanso.core.database.MediaDetailEntity
 import dev.vlamikx.anikanso.core.database.cached
+import dev.vlamikx.anikanso.core.database.keepFailureWhile
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
@@ -16,9 +18,11 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PartialDate
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
@@ -61,12 +65,35 @@ internal class MediaRepositoryImpl(
                 clock = clock,
                 force = force.also { force = false },
                 fetch = { remote.top(mediaId).map { store(it) } },
-            ).keepWhyThereIsNoTop()
+            ).keepFailureWhile { it is StoredPage.Shown && it.top == null }
         }
         val titleLanguage = options.map { it.titleLanguage }.distinctUntilChanged()
         catalogue.stampOpened(mediaId, clock.now())
         emitAll(
             combine(stored, titleLanguage) { page, language -> page.mapValue { it.toPage(language) } }
+                .distinctUntilChanged(),
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override fun sections(
+        mediaId: Int,
+        voiceActors: VoiceActorLanguage,
+        refresh: Boolean,
+    ): Flow<Cached<MediaSections>> = flow {
+        // As for the page.
+        var force = refresh
+        val options = database.viewerDao().optionValues()
+        val stored = options.map { it.displayAdultContent }.distinctUntilChanged().flatMapLatest { showAdult ->
+            val lists = SectionLists(mediaId, showAdult, voiceActors)
+            CatalogueListStarts(lists.labels, CacheTtl.MediaSections, database, clock)
+                .items(MediaSections.SIZE, showAdult, force.also { force = false }) {
+                    remote.sections(mediaId, voiceActors).map(lists::pages)
+                }
+                .map { lists to it }
+        }
+        emitAll(
+            combine(stored, options) { (lists, items), values -> items.mapValue { lists.sections(it, values) } }
                 .distinctUntilChanged(),
         )
     }
@@ -101,26 +128,6 @@ private sealed interface StoredPage {
     data object Hidden : StoredPage
 
     data class Shown(val media: MediaCard, val top: MediaTop?, val topFetchedAt: Instant?) : StoredPage
-}
-
-/**
- * Keeps the last failure with a card whose details couldn't be fetched. `cached` lets go of it when a list or a Sync
- * stores the card anew, and nothing would say then that the details aren't on their way.
- */
-private fun Flow<Cached<StoredPage>>.keepWhyThereIsNoTop(): Flow<Cached<StoredPage>> = flow {
-    var failure: Throwable? = null
-    collect { page ->
-        val isCardAlone = page is Cached.Content && page.value.let { it is StoredPage.Shown && it.top == null }
-        val shown = if (isCardAlone && !page.refreshing) page.copy(failure = page.failure ?: failure) else page
-        failure = shown.failureOrNull()
-        emit(shown)
-    }
-}
-
-private fun Cached<*>.failureOrNull(): Throwable? = when (this) {
-    Cached.Loading -> null
-    is Cached.Failed -> failure
-    is Cached.Content -> failure
 }
 
 /** A hidden page is never too old, and a card without its details always is. */

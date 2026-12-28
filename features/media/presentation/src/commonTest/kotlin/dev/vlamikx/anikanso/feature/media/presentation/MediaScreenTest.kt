@@ -309,6 +309,11 @@ class MediaScreenTest {
         onAllNodesWithContentDescription("Back").fetchSemanticsNodes().let { assertEquals(0, it.size) }
     }
 
+    /** Without what the page asks for by itself. */
+    private fun onEvent(event: MediaEvent) {
+        if (event != MediaEvent.LowerSectionsNear) events += event
+    }
+
     private fun ComposeUiTest.press(key: Key) {
         // An open menu is a root of its own, on top of the screen's.
         onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
@@ -328,7 +333,7 @@ class MediaScreenTest {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 // The app's root, which runs the shortcuts and moves the focus with the arrow keys.
                 KeyboardShortcutRoot(actions = emptyMap()) {
-                    MediaScreen(state = state, onEvent = { events += it }, canShare = canShare)
+                    MediaScreen(state = state, onEvent = ::onEvent, canShare = canShare)
                 }
             }
         }

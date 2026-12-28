@@ -77,3 +77,24 @@ appId: dev.vlamikx.anikanso
         - text: Cowboy Bebop
     timeout: 90000
 - takeScreenshot: search
+# The title's page: the result opens it, and the characters load as they come near. A character is told by AniList's name.
+- tapOn:
+    id: discover-search-result
+    containsDescendants:
+      - text: Cowboy Bebop
+- extendedWaitUntil:
+    visible:
+      id: media-screen
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: media-characters
+    centerElement: true
+    timeout: 90000
+- extendedWaitUntil:
+    visible:
+      id: media-character
+      containsDescendants:
+        - text: Spike Spiegel
+    timeout: 90000
+- takeScreenshot: media-characters
