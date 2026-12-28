@@ -10,6 +10,8 @@ kotlin {
         commonMain.dependencies {
             // Who is using the app, and the login.
             implementation(project(":features:auth:api"))
+            // The page of a character.
+            implementation(project(":features:credits:api"))
             // A genre, a tag and a Season open there.
             implementation(project(":features:discover:api"))
             // The sheet that edits a title's entry in the Library.

@@ -114,3 +114,8 @@ include(":features:media:api")
 include(":features:media:domain")
 include(":features:media:data")
 include(":features:media:presentation")
+
+include(":features:credits:api")
+include(":features:credits:domain")
+include(":features:credits:data")
+include(":features:credits:presentation")

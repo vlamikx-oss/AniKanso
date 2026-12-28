@@ -28,6 +28,7 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.log_in
+import dev.vlamikx.anikanso.core.resources.generated.resources.not_on_anilist
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
@@ -38,7 +39,6 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.adult_hidden
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.adult_hidden_line
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.not_on_anilist
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.settings
 import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
@@ -152,7 +152,7 @@ private fun WithoutPage(state: MediaState, onEvent: (MediaEvent) -> Unit, modifi
 /** It has no "Retry": AniList would say the same again. */
 @Composable
 private fun NotFoundMessage(modifier: Modifier = Modifier) {
-    StateMessage(AppIcons.Error, stringResource(Res.string.not_on_anilist), modifier)
+    StateMessage(AppIcons.Error, stringResource(SharedRes.string.not_on_anilist), modifier)
 }
 
 @Composable

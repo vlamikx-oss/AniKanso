@@ -2,14 +2,14 @@
 
 The app's one Room database (ADR-0007, ADR-0053). A Feature reads it through its `data` Layer to work offline.
 
-- Entities and DAOs live here, next to `AppDatabase`, because `@Database` has to list them. Only `data`, `core/*` and
-  the Composition root import Room (`[AF-ARCH-13]`).
+- Entities and DAOs live here, next to `AppDatabase`, because `@Database` has to list them. Who imports Room:
+  `[AF-ARCH-13]`.
 - Write media and people through `CatalogueDao.upsert`, and what Media details alone shows through `upsertDetail`. A
   query that gives out media filters `isAdult = 0 OR :showAdult`.
 - Titles, names, scores and `showAdult` follow `ViewerDao.optionValues()`, which has a Guest's too.
 - Stale rows are read through `cached`, JSON through `CatalogueSnapshot` or `StoredMediaSection` (ADR-0065, `CacheTtl`).
 - `library_entry` includes the Viewer's Pending edits: write it through `library`'s stores, never around them (ADR-0066).
-- A paged list is a `CatalogueList` under a `pagedListLabel` (ADR-0054); several from one request, `CatalogueListStarts`.
+- A paged list is a `CatalogueList`; several from one request, `CatalogueListStarts` or `SnapshotWithLists` (ADR-0054).
 - `PlatformDatabaseBindings` is the only hand-written `actual` (`[AF-DB-01]`). It only decides where the file lives
   (ADR-0050). The offline sample's database is in memory, so it never replaces the live app's cache.
 

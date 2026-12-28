@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.core.model.AiringEpisode
 import dev.vlamikx.anikanso.core.resources.generated.resources.average_score
 import dev.vlamikx.anikanso.core.resources.generated.resources.episode_airs_in
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_percent
+import dev.vlamikx.anikanso.core.ui.compactCount
 import dev.vlamikx.anikanso.core.ui.media.countdownText
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.favourites

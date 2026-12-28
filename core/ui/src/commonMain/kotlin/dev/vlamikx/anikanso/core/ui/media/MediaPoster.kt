@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,11 +37,15 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.PersonCard
+import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.model.nameIn
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.average_score
 import dev.vlamikx.anikanso.core.resources.generated.resources.score_percent
+import dev.vlamikx.anikanso.core.resources.generated.resources.voiced_by
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -48,7 +53,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A title as a poster, for a row that scrolls sideways: the cover, with AniList's average score on it when there is one,
  * and two lines for the title, which is in [titleLanguage], or in a Guest's when that is null.
- * A [label] goes above the title, such as what it is to another one.
+ * A [label] goes above the title, such as what it is to another one. Where the poster is one of a character's, the
+ * [voiceActor] who speaks them there is below the title, with the name in [nameLanguage].
  *
  * [status] is the one in the Viewer's Library, and shows as a word on the cover. [contextMenu] is what the poster
  * offers besides, and [longPress] the one of them that a long press does at once.
@@ -63,6 +69,8 @@ fun MediaPoster(
     modifier: Modifier = Modifier,
     label: String? = null,
     status: MediaListStatus? = null,
+    voiceActor: PersonCard? = null,
+    nameLanguage: StaffNameLanguage? = null,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     longPress: ContextMenuItem? = null,
     fillsWidth: Boolean = false,
@@ -76,9 +84,17 @@ fun MediaPoster(
             stringResource(Res.string.average_score, stringResource(Res.string.score_percent, it))
         },
         status?.let { stringResource(it.label(media.type)) },
+        voiceActor?.let { stringResource(Res.string.voiced_by, it.nameIn(nameLanguage)) },
     ).joinToString()
     OpenableArea(onClick, modifier.semantics { contentDescription = name }, contextMenu, longPress) {
-        Poster(media, titleLanguage, label, status, fillsWidth)
+        Poster(
+            media = media,
+            titleLanguage = titleLanguage,
+            label = label,
+            status = status,
+            fillsWidth = fillsWidth,
+            voiceActor = voiceActor?.let { { VoiceActorRow(it, nameLanguage) } },
+        )
     }
 }
 
@@ -89,6 +105,7 @@ private fun Poster(
     label: String?,
     status: MediaListStatus?,
     fillsWidth: Boolean,
+    voiceActor: (@Composable () -> Unit)? = null,
 ) {
     PosterLayout(
         fillsWidth = fillsWidth,
@@ -106,12 +123,18 @@ private fun Poster(
         },
         label = label?.let { { PosterLabel(it) } },
         title = { PosterTitle(media.title.shownIn(titleLanguage)) },
+        voiceActor = voiceActor,
     )
 }
 
 /** What a [MediaPoster] leaves room for while its row or its grid is loading. */
 @Composable
-fun MediaPosterPlaceholder(modifier: Modifier = Modifier, hasLabel: Boolean = false, fillsWidth: Boolean = false) {
+fun MediaPosterPlaceholder(
+    modifier: Modifier = Modifier,
+    hasLabel: Boolean = false,
+    hasVoiceActor: Boolean = false,
+    fillsWidth: Boolean = false,
+) {
     PosterLayout(
         fillsWidth = fillsWidth,
         modifier = modifier,
@@ -131,6 +154,11 @@ fun MediaPosterPlaceholder(modifier: Modifier = Modifier, hasLabel: Boolean = fa
             PosterTitle(text = "", Modifier.clearAndSetSemantics {})
             Placeholder(Modifier.padding(top = AniKansoTheme.spacing.extraSmall).size(width = 80.dp, height = 12.dp))
         },
+        voiceActor = if (hasVoiceActor) {
+            { Placeholder(Modifier.size(VoiceActorSize), CircleShape) }
+        } else {
+            null
+        },
     )
 }
 
@@ -141,6 +169,7 @@ private fun PosterLayout(
     fillsWidth: Boolean,
     modifier: Modifier = Modifier,
     label: (@Composable () -> Unit)? = null,
+    voiceActor: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = if (fillsWidth) modifier.fillMaxWidth() else modifier.width(AniKansoTheme.sizes.posterWidth),
@@ -151,6 +180,7 @@ private fun PosterLayout(
             if (label != null) Box { label() }
             Box { title() }
         }
+        voiceActor?.invoke()
     }
 }
 
@@ -231,15 +261,24 @@ internal fun MediaPosterPreview() {
     }
 }
 
-/** With what a title is to another one. */
+/** With what a title is to another one, and with the voice actor of a character. */
 @FormFactorPreviews
 @Composable
 internal fun MediaPosterLabelPreview() {
     AniKansoPreview {
         Surface(Modifier.fillMaxSize()) {
-            WrappingRow(Modifier.padding(AniKansoTheme.spacing.medium)) {
-                MediaPoster(PreviewItems.first().media, titleLanguage = null, label = "Side story")
-                MediaPosterPlaceholder(hasLabel = true)
+            val gap = Arrangement.spacedBy(AniKansoTheme.spacing.medium)
+            Column(Modifier.padding(AniKansoTheme.spacing.medium), verticalArrangement = gap) {
+                Row(horizontalArrangement = gap) {
+                    MediaPoster(PreviewItems.first().media, titleLanguage = null, label = "Side story")
+                    MediaPosterPlaceholder(hasLabel = true)
+                }
+                Row(horizontalArrangement = gap) {
+                    PreviewPeople.take(2).forEach { person ->
+                        MediaPoster(PreviewItems[1].media, titleLanguage = null, label = "Main", voiceActor = person)
+                    }
+                    MediaPosterPlaceholder(hasLabel = true, hasVoiceActor = true)
+                }
             }
         }
     }

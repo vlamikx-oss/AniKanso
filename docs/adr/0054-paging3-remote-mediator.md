@@ -1,6 +1,6 @@
 # 0054. Paging 3 with a RemoteMediator for paged lists
 
-Status: accepted (2026-11-21), amended 2026-12-22, 2026-12-23, 2026-12-26 and 2026-12-28 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
+Status: accepted (2026-11-21), amended 2026-12-22, 2026-12-23, 2026-12-26, 2026-12-27 and 2026-12-28 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
 
 ## Context
 Ticket 05 pages the characters list. The owner asked for a standard, idiomatic paging library instead of a cursor written by hand in the ViewModel. AndroidX Paging 3 is multiplatform: `paging-common`, `paging-compose` and `paging-testing` ship desktop and Android variants. Room 3 has `room3-paging`, which lets a DAO return a `PagingSource`. Store5 and a network-only `PagingSource` were the alternatives. Store5 brings a second caching model next to Room. A network-only source would page past the Room cache, so the list would no longer work offline (ADR-0007).
@@ -43,6 +43,11 @@ Ticket 05 pages the characters list. The owner asked for a standard, idiomatic p
 - **Shared pieces.** `pages` and `pagesByAdult` in `core:database` make the `Pager`s of every Feature's list. What a list shows by Paging's load states, and its loading, failed and last rows, are in `core:ui`, which takes `paging-compose` for them.
 - **Hidden pages are skipped, up to page 4.** Paging asks for the next page when someone nears the last item. If the first page has only adult media, and those are hidden, there is no item and the list would load for ever. So a refresh goes on by itself until something shows, and gives up after four pages: AniList answers 30 requests a minute. Then the list counts as empty, also when it is opened again.
 - **A page can bring its owner.** The requests of a title's lists ask for the card of that title too, and it is stored with the page. So a list that was opened by a link knows whether its title is adult and has to be hidden, at no extra request.
+
+## Amendment (2026-12-27): one request can bring a snapshot and the first pages of its lists
+- **`SnapshotWithLists` stores both.** A character's page asks once for what is known of the character and for the first of their titles. One transaction writes a snapshot and one `paged_list_item` label for each list. The page is as old as its oldest part, so all of it is fetched again when one part is missing or past its TTL, and a refresh repeats the one request.
+- **`CatalogueList` with `startsStored` never asks for page 1.** Its list goes on where the stored one ends. `pagesOnceStored` waits for the first page, and starts a new `Pager` each time that page is stored again, so the end of an old list isn't taken for the new one's.
+- **The list opens with its tab.** A `Pager` asks for the second page as soon as it is collected, as 25 items are less than its first load. The ViewModel therefore collects it once the tab is first open, and opening the page stays one request.
 
 ## Amendment (2026-12-28): the starts of a title's lists come with its stats
 - **`CatalogueListStarts` stores one more part with the lists.** The request for the starts also brings a title's stats, which aren't a list. They go into `media_section` (ADR-0065) in the same transaction, and all of it is due again when a list or the stats are missing or past the TTL.

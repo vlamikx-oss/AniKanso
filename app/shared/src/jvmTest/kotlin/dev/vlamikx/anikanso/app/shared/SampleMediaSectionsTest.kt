@@ -3,15 +3,12 @@
 
 package dev.vlamikx.anikanso.app.shared
 
-import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
-import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
@@ -76,14 +73,6 @@ class SampleMediaSectionsTest {
             assertTrue(stats?.statuses.orEmpty().size > 3)
             assertTrue(stats?.scores.orEmpty().size > 3)
         }
-    }
-
-    private suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorLanguage): MediaSections {
-        // Whoever sees the sections is on the page, which stores the title.
-        mediaRepository.page(mediaId).first { it is Cached.Content && !it.refreshing }
-        return mediaRepository.sections(mediaId, voiceActors)
-            .filterIsInstance<Cached.Content<MediaSections>>()
-            .first { !it.refreshing }.value
     }
 }
 

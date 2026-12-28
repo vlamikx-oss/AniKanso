@@ -17,6 +17,9 @@ import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
+/** Where the results of a search lead. */
+internal class SearchLinks(val media: MediaLinks, val openCharacter: (characterId: Int) -> Unit)
+
 /**
  * Connects the search, which opens on [start], to its ViewModel, and reloads, goes back or says what failed for it. With
  * [focusField] someone can type at once.
@@ -27,7 +30,7 @@ internal fun SearchRoute(
     start: SearchStart,
     focusField: Boolean,
     onBack: () -> Unit,
-    media: MediaLinks,
+    links: SearchLinks,
     modifier: Modifier = Modifier,
 ) {
     // Kept like the text of the field, for when Android ends the app in the background and starts it again.
@@ -40,9 +43,11 @@ internal fun SearchRoute(
 
     viewModel.sideEffects.CollectSideEffects { sideEffect ->
         when (sideEffect) {
-            is OpenEditEntry -> media.edit(sideEffect.mediaId)
+            is OpenEditEntry -> links.media.edit(sideEffect.mediaId)
 
-            is SearchSideEffect.OpenMedia -> media.open(sideEffect.mediaId)
+            is SearchSideEffect.OpenMedia -> links.media.open(sideEffect.mediaId)
+
+            is SearchSideEffect.OpenCharacter -> links.openCharacter(sideEffect.characterId)
 
             SearchSideEffect.ReloadResults -> results.refresh()
 

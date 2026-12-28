@@ -3,7 +3,6 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
-import dev.vlamikx.anikanso.core.model.CharacterRole
 import dev.vlamikx.anikanso.core.model.MediaRelation
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.Res
@@ -23,9 +22,6 @@ import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relat
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_spin_off
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relation_summary
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.relations
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.role_background
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.role_main
-import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.role_supporting
 import dev.vlamikx.anikanso.feature.media.presentation.generated.resources.staff
 import org.jetbrains.compose.resources.StringResource
 
@@ -36,13 +32,6 @@ internal val MediaListKind.title: StringResource
         MediaListKind.STAFF -> Res.string.staff
         MediaListKind.RELATIONS -> Res.string.relations
         MediaListKind.RECOMMENDATIONS -> Res.string.recommendations
-    }
-
-internal val CharacterRole.label: StringResource
-    get() = when (this) {
-        CharacterRole.MAIN -> Res.string.role_main
-        CharacterRole.SUPPORTING -> Res.string.role_supporting
-        CharacterRole.BACKGROUND -> Res.string.role_background
     }
 
 internal val MediaRelation.label: StringResource

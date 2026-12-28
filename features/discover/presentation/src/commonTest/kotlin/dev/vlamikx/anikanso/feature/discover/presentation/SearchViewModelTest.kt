@@ -278,6 +278,13 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun aCharacterOpensItsPage() = runTestedViewModel {
+        viewModel.onEvent(SearchEvent.CharacterClicked(3))
+
+        assertEquals(SearchSideEffect.OpenCharacter(3), viewModel.sideEffects.first())
+    }
+
+    @Test
     fun backGoesBack() = runTestedViewModel {
         viewModel.onEvent(SearchEvent.BackClicked)
 

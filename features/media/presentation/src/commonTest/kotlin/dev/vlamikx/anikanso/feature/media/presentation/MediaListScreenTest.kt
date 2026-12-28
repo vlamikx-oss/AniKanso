@@ -79,10 +79,11 @@ class MediaListScreenTest {
         show(MediaListKind.CHARACTERS)
 
         onNodeWithText("Characters").assertIsDisplayed()
-        // The pages of people don't exist yet.
-        for (person in listOf("Person 0, Main", "Voiced by Yui, Japanese")) {
-            onNodeWithContentDescription(person).assertIsDisplayed().assertHasNoClickAction()
-        }
+        // The page of a staff member doesn't exist yet.
+        onNodeWithContentDescription("Voiced by Yui, Japanese").assertIsDisplayed().assertHasNoClickAction()
+        onNodeWithContentDescription("Person 0, Main").performClick()
+
+        assertEquals(listOf<MediaListEvent>(MediaListEvent.CharacterClicked(1)), events)
     }
 
     @Test

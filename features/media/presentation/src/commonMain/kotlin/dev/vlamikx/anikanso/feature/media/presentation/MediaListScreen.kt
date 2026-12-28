@@ -24,7 +24,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,7 +48,9 @@ import dev.vlamikx.anikanso.core.ui.media.PersonItem
 import dev.vlamikx.anikanso.core.ui.media.PersonItemGap
 import dev.vlamikx.anikanso.core.ui.media.PersonItemPlaceholder
 import dev.vlamikx.anikanso.core.ui.media.coverColor
+import dev.vlamikx.anikanso.core.ui.media.editEntry
 import dev.vlamikx.anikanso.core.ui.media.label
+import dev.vlamikx.anikanso.core.ui.media.posterColumnWidth
 import dev.vlamikx.anikanso.core.ui.paging.FailedList
 import dev.vlamikx.anikanso.core.ui.paging.ListEnd
 import dev.vlamikx.anikanso.core.ui.paging.LoadingGrid
@@ -179,11 +180,7 @@ private fun MediaListState.grid(contentPadding: PaddingValues): ListGrid {
         MediaListKind.CHARACTERS, MediaListKind.STAFF ->
             ListGrid(AniKansoTheme.sizes.minColumnWidth, PersonItemGap, padding)
 
-        MediaListKind.RELATIONS, MediaListKind.RECOMMENDATIONS -> {
-            // Large text needs wider posters, or their titles are cut off after a word.
-            val width = PosterColumnWidth * LocalDensity.current.fontScale.coerceIn(1f, WIDEST_POSTER)
-            ListGrid(width, margin, padding)
-        }
+        MediaListKind.RELATIONS, MediaListKind.RECOMMENDATIONS -> ListGrid(posterColumnWidth, margin, padding)
     }
 }
 
@@ -222,6 +219,7 @@ private fun Item(
             modifier = modifier,
             voiceActor = item.character.voiceActor,
             voiceActorLanguage = state.voiceActors?.let { stringResource(it.label) },
+            onClick = { onEvent(MediaListEvent.CharacterClicked(item.character.character.id)) },
         )
 
         is MediaListItem.Staff ->
@@ -260,9 +258,3 @@ private fun EmptyList(contentPadding: PaddingValues) {
         item { StateMessage(icon = null, stringResource(Res.string.list_empty), Modifier.fillParentMaxSize()) }
     }
 }
-
-/** Three posters beside each other on a phone. */
-private val PosterColumnWidth = 112.dp
-
-/** How much wider the columns of posters get at most. A phone then has two of them. */
-private const val WIDEST_POSTER = 1.5f

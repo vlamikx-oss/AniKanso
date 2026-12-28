@@ -74,8 +74,14 @@ internal sealed interface GenresAndTagsState {
 /** What the search reports to its ViewModel. */
 internal sealed interface SearchEvent {
 
+    /** Open what the search found. */
+    sealed interface ResultClicked : SearchEvent
+
     /** Open the anime or manga [mediaId]. */
-    data class MediaClicked(val mediaId: Int) : SearchEvent
+    data class MediaClicked(val mediaId: Int) : ResultClicked
+
+    /** Open the page of the character [characterId]. */
+    data class CharacterClicked(val characterId: Int) : ResultClicked
 
     /** The field has [text] now. */
     data class TextChanged(val text: String) : SearchEvent
@@ -101,6 +107,8 @@ internal sealed interface SearchEvent {
 internal sealed interface SearchSideEffect {
 
     data class OpenMedia(val mediaId: Int) : SearchSideEffect
+
+    data class OpenCharacter(val characterId: Int) : SearchSideEffect
 
     /** The list has to load again: only the one who shows Paging's items can tell it to. */
     data object ReloadResults : SearchSideEffect

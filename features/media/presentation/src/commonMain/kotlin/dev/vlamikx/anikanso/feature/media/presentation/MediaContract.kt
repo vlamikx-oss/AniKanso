@@ -164,6 +164,8 @@ internal sealed interface MediaEvent {
     /** A title among the relations or the Recommendations. */
     data class TitleClicked(val mediaId: Int) : Open
 
+    data class CharacterClicked(val characterId: Int) : Open
+
     /** Open the sheet that edits the entry of the title [mediaId], or adds one. */
     data class EditEntryClicked(val mediaId: Int) : Open
 
@@ -209,6 +211,8 @@ internal sealed interface MediaSideEffect {
 
     /** Open the page of another title. */
     data class OpenMedia(val mediaId: Int) : Navigate
+
+    data class OpenCharacter(val characterId: Int) : Navigate
 
     data class OpenEditEntry(val mediaId: Int) : Navigate
 

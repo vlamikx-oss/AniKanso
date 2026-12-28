@@ -147,6 +147,8 @@
     <!-- A date, such as "Oct 2, 2026", from the month, the day and the year. Then one whose day is unknown. -->
     <string name="date_day">%1$s %2$d, %3$d</string>
     <string name="date_month">%1$s %2$d</string>
+    <!-- A day whose year is unknown, such as the birthday "Jun 26". -->
+    <string name="date_day_of_year">%1$s %2$d</string>
     <!-- A time on a 12-hour clock, from the hour and the minutes with two digits, such as "9:05 PM". -->
     <string name="time_am">%1$d:%2$s AM</string>
     <string name="time_pm">%1$d:%2$s PM</string>
@@ -170,4 +172,19 @@
     <string name="language_german">German</string>
     <string name="language_hebrew">Hebrew</string>
     <string name="language_hungarian">Hungarian</string>
+    <!-- A large number in short, such as "3.6k" for 3,649 and "1.2M" for 1,234,567. -->
+    <string name="count_thousands">%1$sk</string>
+    <string name="count_millions">%1$sM</string>
+    <!-- What a tap on the title or the name of a page does, for a screen reader: after "Double-tap to". -->
+    <string name="open_on_anilist">Open on AniList</string>
+    <!-- The button at the top that shares the link to the page on AniList, or copies it on the desktop. -->
+    <string name="share">Share</string>
+    <string name="copy_link">Copy link</string>
+    <string name="link_copied">Link copied</string>
+    <!-- AniList has no such title or person, or no longer has it. -->
+    <string name="not_on_anilist">Couldn’t find this on AniList</string>
+    <!-- How much of a title a character is in. -->
+    <string name="role_main">Main</string>
+    <string name="role_supporting">Supporting</string>
+    <string name="role_background">Background</string>
 </resources>

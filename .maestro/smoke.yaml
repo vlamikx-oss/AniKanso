@@ -98,3 +98,22 @@ appId: dev.vlamikx.anikanso
         - text: Spike Spiegel
     timeout: 90000
 - takeScreenshot: media-characters
+# Their page: a tap opens it, and the title is told by AniList's name for it, in the tab of the titles they are in.
+- tapOn:
+    id: media-character
+    containsDescendants:
+      - text: Spike Spiegel
+- extendedWaitUntil:
+    visible:
+      id: credits-info
+    timeout: 90000
+- takeScreenshot: character
+- tapOn:
+    id: credits-media-tab
+- extendedWaitUntil:
+    visible:
+      id: credits-media-item
+      containsDescendants:
+        - text: .*Tengoku no Tobira.*
+    timeout: 90000
+- takeScreenshot: character-media

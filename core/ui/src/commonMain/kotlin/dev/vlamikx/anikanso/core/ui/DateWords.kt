@@ -6,8 +6,10 @@ package dev.vlamikx.anikanso.core.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.PersonDate
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res
 import dev.vlamikx.anikanso.core.resources.generated.resources.date_day
+import dev.vlamikx.anikanso.core.resources.generated.resources.date_day_of_year
 import dev.vlamikx.anikanso.core.resources.generated.resources.date_month
 import dev.vlamikx.anikanso.core.resources.generated.resources.months_short
 import dev.vlamikx.anikanso.core.resources.generated.resources.time_am
@@ -28,6 +30,18 @@ fun PartialDate.inWords(): String {
         day == null -> stringResource(Res.string.date_month, monthName, year)
         else -> stringResource(Res.string.date_day, monthName, day, year)
     }
+}
+
+/**
+ * Such as "Oct 2, 2026" or, without the year, "Oct 2" or "Oct", by what is known of the date. Null when that says nothing,
+ * as a day of no month.
+ */
+@Composable
+fun PersonDate.inWords(): String? {
+    val day = day
+    year?.let { return PartialDate(it, month, day).inWords() }
+    val monthName = month?.let { stringArrayResource(Res.array.months_short).getOrNull(it - 1) } ?: return null
+    return if (day == null) monthName else stringResource(Res.string.date_day_of_year, monthName, day)
 }
 
 /** Such as "21:05", or "9:05 PM" where the clock has [12 hours][is24Hour]. */

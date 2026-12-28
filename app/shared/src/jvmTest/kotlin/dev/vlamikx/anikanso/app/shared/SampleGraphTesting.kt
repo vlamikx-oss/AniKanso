@@ -9,16 +9,20 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.feature.auth.api.ViewerOptions
 import dev.vlamikx.anikanso.feature.auth.domain.LoginRepository
+import dev.vlamikx.anikanso.feature.credits.domain.CreditsRepository
 import dev.vlamikx.anikanso.feature.home.domain.HomeRepository
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -37,6 +41,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
@@ -170,6 +176,8 @@ internal interface SampleGraph : AppGraphBase {
 
     val mediaRepository: MediaRepository
 
+    val creditsRepository: CreditsRepository
+
     val libraryEntryActions: LibraryEntryActions
 
     val libraryOutbox: LibraryOutbox
@@ -193,4 +201,12 @@ internal interface SampleGraph : AppGraphBase {
             @Provides dispatchers: RecordingDispatchers,
         ): SampleGraph
     }
+}
+
+/** The lower sections of a title, whose page is opened first: they belong to a title that is stored. */
+internal suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorLanguage): MediaSections {
+    mediaRepository.page(mediaId).first { it is Cached.Content && !it.refreshing }
+    return mediaRepository.sections(mediaId, voiceActors)
+        .filterIsInstance<Cached.Content<MediaSections>>()
+        .first { !it.refreshing }.value
 }

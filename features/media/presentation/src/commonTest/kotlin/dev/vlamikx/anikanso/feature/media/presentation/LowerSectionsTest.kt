@@ -63,9 +63,19 @@ class LowerSectionsTest {
 
         for (title in Titles) onNode(hasText(title) and isHeading()).assertExists()
         for (person in listOf("Mia, Main, Voiced by Yui", "Tom, Supporting", "Ken, Director", "Ken, Music")) {
-            // The pages of people don't exist yet.
-            onNodeWithContentDescription(person).assertExists().assertHasNoClickAction()
+            onNodeWithContentDescription(person).assertExists()
         }
+    }
+
+    @Test
+    fun aCharacterOpens() = runComposeUiTest {
+        show(LowerContent(testSections))
+
+        onNodeWithContentDescription("Mia, Main, Voiced by Yui").performClick()
+        // The page of a staff member doesn't exist yet.
+        onNodeWithContentDescription("Ken, Director").assertHasNoClickAction()
+
+        assertEquals(MediaEvent.CharacterClicked(1), events.last())
     }
 
     @Test

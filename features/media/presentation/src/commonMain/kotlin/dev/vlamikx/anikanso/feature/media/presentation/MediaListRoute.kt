@@ -12,6 +12,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
+import dev.vlamikx.anikanso.feature.credits.api.CharacterKey
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
 import dev.vlamikx.anikanso.feature.media.api.MediaKey
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
@@ -45,6 +46,8 @@ internal fun MediaListRoute(
                 )
 
             is MediaListSideEffect.OpenMedia -> onOpen(MediaKey(sideEffect.mediaId))
+
+            is MediaListSideEffect.OpenCharacter -> onOpen(CharacterKey(sideEffect.characterId))
 
             is MediaListSideEffect.OpenEditEntry -> onOpen(EditEntryKey(sideEffect.mediaId))
 

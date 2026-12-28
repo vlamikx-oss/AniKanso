@@ -40,6 +40,8 @@ internal sealed interface MediaListEvent {
     /** Open the title [mediaId], a relation or a Recommendation. */
     data class TitleClicked(val mediaId: Int) : MediaListEvent
 
+    data class CharacterClicked(val characterId: Int) : MediaListEvent
+
     /** Open the sheet that edits the entry of the title [mediaId], or adds one. */
     data class EditEntryClicked(val mediaId: Int) : MediaListEvent
 
@@ -58,6 +60,8 @@ internal sealed interface MediaListSideEffect {
     data class RefreshFailed(val failure: LoadFailure) : MediaListSideEffect
 
     data class OpenMedia(val mediaId: Int) : MediaListSideEffect
+
+    data class OpenCharacter(val characterId: Int) : MediaListSideEffect
 
     data class OpenEditEntry(val mediaId: Int) : MediaListSideEffect
 
