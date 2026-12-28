@@ -10,10 +10,10 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
  * What the device knows of a media in the Viewer's Library: its [entry], or null when it isn't in it. Until the Library
  * [isFetched] nobody knows whether AniList has one.
  */
-data class MediaTracking(val entry: TrackedEntry?, val isFetched: Boolean)
+data class MediaTracking(val entry: MediaEntry?, val isFetched: Boolean)
 
 /** The Library entry of a media. */
-data class TrackedEntry(
+data class MediaEntry(
     val status: MediaListStatus,
     /** The episodes watched or the chapters read. */
     val progress: Int,

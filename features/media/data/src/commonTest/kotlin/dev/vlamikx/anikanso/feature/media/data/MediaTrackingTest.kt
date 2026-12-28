@@ -16,8 +16,8 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.feature.media.domain.MediaEntry
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
-import dev.vlamikx.anikanso.feature.media.domain.TrackedEntry
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -44,7 +44,7 @@ class MediaTrackingTest {
             // Another title's entry is none of this one's.
             database.store(mediaId = 2)
             database.store(card.id)
-            val entry = TrackedEntry(MediaListStatus.CURRENT, 5, 70, ScoreFormat.POINT_5, airedEpisodes = 6)
+            val entry = MediaEntry(MediaListStatus.CURRENT, 5, 70, ScoreFormat.POINT_5, airedEpisodes = 6)
             assertEquals(MediaTracking(entry, isFetched = true), awaitItem())
 
             database.viewerWriteDao().setScoreFormat(testViewer.id, ScoreFormat.POINT_3)

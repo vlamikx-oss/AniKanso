@@ -199,16 +199,19 @@ internal sealed interface MediaEvent {
     /** Add the title to the Library with this [status]. */
     data class AddClicked(val status: MediaListStatus) : Track
 
-    data object BackClicked : MediaEvent
+    /** Leads away, whether there is a page or not. */
+    sealed interface Leave : MediaEvent
+
+    data object BackClicked : Leave
 
     data object OpenOnAniListClicked : MediaEvent
 
     /** Share the link, or copy it where nothing can be shared. */
     data object ShareClicked : MediaEvent
 
-    data object LogInClicked : MediaEvent
+    data object LogInClicked : Leave
 
-    data object SettingsClicked : MediaEvent
+    data object SettingsClicked : Leave
 }
 
 internal sealed interface MediaSideEffect {

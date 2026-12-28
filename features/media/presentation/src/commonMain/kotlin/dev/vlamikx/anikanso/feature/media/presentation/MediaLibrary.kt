@@ -8,29 +8,43 @@ import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.media.addedMessage
 import dev.vlamikx.anikanso.core.ui.media.label
+import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
+import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
+import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * What the Viewer changes of a title's Library entry on its page. It lives as long as the app, so that a title can still
- * be taken out again after its page has closed.
+ * The Viewer's Library for the page of a title. It lives as long as the app, so that a title can still be taken out again
+ * after its page has closed.
  */
 @SingleIn(AppScope::class)
 @Inject
-internal class EntryEdits(
+internal class MediaLibrary(
+    private val session: Session,
+    private val repository: MediaRepository,
     private val actions: LibraryEntryActions,
     private val outbox: LibraryOutbox,
     private val messages: AppMessages,
@@ -38,8 +52,19 @@ internal class EntryEdits(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
-    /** Logs one more episode or chapter of the media [mediaId], and says what came of it. */
-    suspend fun plusOne(mediaId: Int): IncrementResult = actions.incrementProgress(mediaId)
+    /** What it has of the media [mediaId], or null for a Guest. A lapsed Session still has its Library. */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    fun tracking(mediaId: Int): Flow<MediaTracking?> = session.state
+        .map { it == SessionState.Guest }
+        .distinctUntilChanged()
+        .flatMapLatest { isGuest -> if (isGuest) flowOf(null) else repository.tracking(mediaId) }
+
+    /**
+     * Logs one more episode or chapter of the media [mediaId], and says what came of it. Whoever asks and is gone before it
+     * is stored, as with the page that closes, doesn't stop it.
+     */
+    suspend fun plusOne(mediaId: Int): IncrementResult =
+        withContext(NonCancellable) { actions.incrementProgress(mediaId) }
 
     /**
      * Adds [media] with this [status], says so with its [title], and offers to undo it. The offer ends once AniList turns
@@ -63,4 +88,4 @@ internal class EntryEdits(
     }
 }
 
-private val log = Logger.withTag("EntryEdits")
+private val log = Logger.withTag("MediaLibrary")

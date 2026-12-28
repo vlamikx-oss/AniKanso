@@ -68,7 +68,7 @@ fun EntryItem(item: LibraryItem, onEdit: () -> Unit, onPlusOne: () -> Unit, modi
                 horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                StatusButton(item)
+                StatusBadge(item)
                 ScoreDisplay(item.scoreRaw, item.scoreFormat)
             }
             ProgressRow(item, onPlusOne)
@@ -76,9 +76,9 @@ fun EntryItem(item: LibraryItem, onEdit: () -> Unit, onPlusOne: () -> Unit, modi
     }
 }
 
-/** It looks like the button that it is for, and leaves the click to the card, which does the same. */
+/** It looks as a status does in the sheet that the card opens. It has no click of its own. */
 @Composable
-private fun StatusButton(item: LibraryItem) {
+private fun StatusBadge(item: LibraryItem) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.unfolding(MaterialTheme.motionScheme),

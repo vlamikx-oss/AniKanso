@@ -129,7 +129,7 @@ private fun TrailerPicture(page: MediaState.Page, trailer: Trailer, onClick: () 
     val shape = MaterialTheme.shapes.medium
     Box(
         modifier = Modifier
-            .widthIn(max = MaxTrailerWidth)
+            .widthIn(max = MaxActionWidth)
             .fillMaxWidth()
             .aspectRatio(TRAILER_RATIO)
             .clip(shape)
@@ -178,6 +178,6 @@ private const val CAPTION_ALPHA = 0.65f
 
 private const val TRAILER_RATIO = 16f / 9f
 
-/** Beyond this, the picture would fill a wide window, and be blurry in it. */
-private val MaxTrailerWidth = 480.dp
+/** Beyond this, the trailer's picture would be blurry. The buttons of the [EntryCard] get as wide, to line up with it. */
+internal val MaxActionWidth = 480.dp
 private val PlaySize = 32.dp

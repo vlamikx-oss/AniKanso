@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -21,6 +23,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,13 +90,22 @@ internal fun EntryCard(
     }
 }
 
+/** In a wide window, no wider than the trailer below. The card's own width is passed down as the least, so drop that. */
+@Composable
+@ReadOnlyComposable
+private fun Modifier.buttonRow(): Modifier = this
+    .padding(AniKansoTheme.spacing.medium)
+    .wrapContentWidth(Alignment.Start)
+    .widthIn(max = MaxActionWidth)
+    .fillMaxWidth()
+
 @Composable
 private fun LogInToTrack(onClick: () -> Unit) {
     MainButton(
         icon = AppIcons.Profile,
         label = stringResource(Res.string.log_in_to_track),
         onClick = onClick,
-        modifier = Modifier.padding(AniKansoTheme.spacing.medium).fillMaxWidth(),
+        modifier = Modifier.buttonRow(),
     )
 }
 
@@ -102,7 +114,7 @@ private fun LogInToTrack(onClick: () -> Unit) {
 private fun AddToLibrary(type: MediaType, onAdd: (MediaListStatus) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier.padding(AniKansoTheme.spacing.medium).fillMaxWidth(),
+        modifier = Modifier.buttonRow(),
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {

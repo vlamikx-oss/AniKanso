@@ -23,19 +23,22 @@ import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
+import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
+import dev.vlamikx.anikanso.feature.media.domain.MediaEntry
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
-import dev.vlamikx.anikanso.feature.media.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -49,7 +52,7 @@ class EntryCardViewModelTest {
     private val outbox = FakeLibraryOutbox()
     private val posted = mutableListOf<AppMessage>()
 
-    private val entry = TrackedEntry(MediaListStatus.CURRENT, 5, 85, ScoreFormat.POINT_10, airedEpisodes = 6)
+    private val entry = MediaEntry(MediaListStatus.CURRENT, 5, 85, ScoreFormat.POINT_10, airedEpisodes = 6)
     private val inLibrary = EntryContent.InLibrary(
         LibraryItem(
             media = testMedia,
@@ -107,6 +110,28 @@ class EntryCardViewModelTest {
             }
         }
         assertEquals(List(4) { testMedia.id }, actions.incremented)
+    }
+
+    /** Back right after the tap. */
+    @Test
+    fun aPlusOneIsStoredEvenIfThePageClosesFirst() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : LibraryEntryActions by actions {
+            override suspend fun incrementProgress(mediaId: Int): IncrementResult {
+                gate.await()
+                return actions.incrementProgress(mediaId)
+            }
+        }
+        val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+        val library = MediaLibrary(session, repository, slow, outbox, { posted += it }, dispatchers)
+
+        val page = launch { library.plusOne(testMedia.id) }
+        runCurrent()
+        page.cancel()
+        gate.complete(Unit)
+        page.join()
+
+        assertEquals(listOf(testMedia.id), actions.incremented)
     }
 
     @Test
@@ -180,9 +205,8 @@ class EntryCardViewModelTest {
         return MediaViewModel(
             testMedia.id,
             repository,
-            session,
             FakeDeviceSettings(),
-            EntryEdits(actions, outbox, { posted += it }, dispatchers),
+            MediaLibrary(session, repository, actions, outbox, { posted += it }, dispatchers),
             testClock(),
             TestTimeZoneProvider,
         ).also {

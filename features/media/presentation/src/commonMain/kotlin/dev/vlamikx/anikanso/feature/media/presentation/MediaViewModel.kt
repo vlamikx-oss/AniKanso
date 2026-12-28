@@ -10,12 +10,10 @@ import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.common.failureOrNull
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
-import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
-import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
@@ -38,7 +36,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -47,9 +44,8 @@ import kotlin.time.Clock
 internal class MediaViewModel(
     @Assisted private val mediaId: Int,
     private val repository: MediaRepository,
-    private val session: Session,
     private val settings: DeviceSettings,
-    private val edits: EntryEdits,
+    private val library: MediaLibrary,
     private val clock: Clock,
     private val timeZone: TimeZoneProvider,
 ) : ContractViewModel<MediaState, MediaEvent, MediaSideEffect>(MediaState.Opening) {
@@ -91,15 +87,11 @@ internal class MediaViewModel(
 
             is MediaEvent.Open -> withPage { opened(event) }
 
-            MediaEvent.BackClicked -> emitSideEffect(MediaSideEffect.GoBack)
-
             MediaEvent.OpenOnAniListClicked -> withPage { MediaSideEffect.OpenPage(media.aniListUrl()) }
 
             MediaEvent.ShareClicked -> withPage { MediaSideEffect.ShareLink(media.aniListUrl()) }
 
-            MediaEvent.LogInClicked -> emitSideEffect(MediaSideEffect.OpenLogin)
-
-            MediaEvent.SettingsClicked -> emitSideEffect(MediaSideEffect.OpenSettings)
+            is MediaEvent.Leave -> emitSideEffect(event.sideEffect())
         }
     }
 
@@ -107,10 +99,10 @@ internal class MediaViewModel(
         val page = currentState as? MediaState.Page ?: return
         val title = page.media.title.shownIn(page.titleLanguage)
         when (event) {
-            is MediaEvent.AddClicked -> edits.add(page.media, title, event.status)
+            is MediaEvent.AddClicked -> library.add(page.media, title, event.status)
 
             MediaEvent.PlusOneClicked -> viewModelScope.launch {
-                val result = edits.plusOne(mediaId)
+                val result = library.plusOne(mediaId)
                 if (result is IncrementResult.Completed) {
                     emitSideEffect(MediaSideEffect.Completed(mediaId, title, result.scored))
                 }
@@ -146,9 +138,8 @@ internal class MediaViewModel(
         fetching = refresh
         pageJob?.cancel()
         pageJob = viewModelScope.launch {
-            val isGuest = session.state.map { it == SessionState.Guest }.distinctUntilChanged()
-            combine(repository.page(mediaId, refresh), isGuest, repository.tracking(mediaId), ::Triple)
-                .collect { (page, guest, tracking) -> show(page, guest, tracking) }
+            combine(repository.page(mediaId, refresh), library.tracking(mediaId), ::Pair)
+                .collect { (page, tracking) -> show(page, tracking) }
         }
     }
 
@@ -168,15 +159,6 @@ internal class MediaViewModel(
         }
     }
 
-    /** A hidden title shows none of them, so nothing keeps them fresh. The page asks anew if it shows again. */
-    private fun forgetLower() {
-        lowerJob?.cancel()
-        lowerJob = null
-        fetchingLower = false
-        lowerFailure = null
-        lower = LowerContent()
-    }
-
     private fun showLower(sections: Cached<MediaSections>) {
         fetchingLower = sections.isFetching
         lowerFailure = sections.failureOrNull()
@@ -186,12 +168,19 @@ internal class MediaViewModel(
         endRefresh()
     }
 
-    private fun show(page: Cached<MediaPage>, isGuest: Boolean, tracking: MediaTracking) {
+    private fun show(page: Cached<MediaPage>, tracking: MediaTracking?) {
         fetching = page.isFetching
         failure = page.failureOrNull()
         val before = currentState as? MediaState.Page
-        if ((page as? Cached.Content)?.value == MediaPage.Hidden) forgetLower()
-        updateState { page.toState(isGuest, tracking, before) }
+        if ((page as? Cached.Content)?.value == MediaPage.Hidden) {
+            // It shows none of the lower sections, so nothing keeps them fresh. The page asks anew if it shows again.
+            lowerJob?.cancel()
+            lowerJob = null
+            fetchingLower = false
+            lowerFailure = null
+            lower = LowerContent()
+        }
+        updateState { page.toState(tracking, before) }
         endRefresh()
     }
 
@@ -216,34 +205,31 @@ internal class MediaViewModel(
     }
 
     /** What the screen shows for this, when [before] was the page it showed last, if it was one. */
-    private fun Cached<MediaPage>.toState(
-        isGuest: Boolean,
-        tracking: MediaTracking,
-        before: MediaState.Page?,
-    ): MediaState = when (this) {
-        Cached.Loading -> MediaState.Loading
+    private fun Cached<MediaPage>.toState(tracking: MediaTracking?, before: MediaState.Page?): MediaState =
+        when (this) {
+            Cached.Loading -> MediaState.Loading
 
-        is Cached.Failed ->
-            if (failure is AppError.NotFound) MediaState.NotFound else MediaState.Failed(LoadFailure.of(failure))
+            is Cached.Failed ->
+                if (failure is AppError.NotFound) MediaState.NotFound else MediaState.Failed(LoadFailure.of(failure))
 
-        is Cached.Content -> when (val page = value) {
-            MediaPage.Hidden -> MediaState.Hidden(isGuest)
+            is Cached.Content -> when (val page = value) {
+                MediaPage.Hidden -> MediaState.Hidden(isGuest = tracking == null)
 
-            is MediaPage.Shown -> MediaState.Page(
-                media = page.media,
-                titleLanguage = page.titleLanguage,
-                top = page.topContent(failure),
-                now = clock.now(),
-                refreshing = before?.refreshing == true,
-                revealed = before?.revealed == true,
-                timeZone = timeZone(),
-                unfolded = before?.unfoldedFor(page) ?: Unfolded(),
-                lower = lower,
-                canEdit = !isGuest,
-                entry = if (isGuest) EntryContent.Guest else tracking.contentOf(page),
-            )
+                is MediaPage.Shown -> MediaState.Page(
+                    media = page.media,
+                    titleLanguage = page.titleLanguage,
+                    top = page.topContent(failure),
+                    now = clock.now(),
+                    refreshing = before?.refreshing == true,
+                    revealed = before?.revealed == true,
+                    timeZone = timeZone(),
+                    unfolded = before?.unfoldedFor(page) ?: Unfolded(),
+                    lower = lower,
+                    canEdit = tracking != null,
+                    entry = if (tracking == null) EntryContent.Guest else tracking.contentOf(page),
+                )
+            }
         }
-    }
 
     /** Does what [sideEffect] makes of the page, if there is one and it makes something of it. */
     private fun withPage(sideEffect: MediaState.Page.() -> MediaSideEffect?) {
@@ -289,6 +275,12 @@ private fun MediaPage.Shown.topContent(failure: Throwable?): TopContent {
         failure is AppError.NotFound -> TopContent.NotFound
         else -> TopContent.Failed(LoadFailure.of(failure))
     }
+}
+
+private fun MediaEvent.Leave.sideEffect(): MediaSideEffect = when (this) {
+    MediaEvent.BackClicked -> MediaSideEffect.GoBack
+    MediaEvent.LogInClicked -> MediaSideEffect.OpenLogin
+    MediaEvent.SettingsClicked -> MediaSideEffect.OpenSettings
 }
 
 internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {

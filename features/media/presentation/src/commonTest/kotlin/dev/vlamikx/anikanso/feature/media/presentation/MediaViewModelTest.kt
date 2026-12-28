@@ -457,21 +457,21 @@ class MediaViewModelTest {
 
     private fun MediaViewModel.shownPage() = state.value as MediaState.Page
 
-    private fun TestScope.viewModel() =
-        MediaViewModel(
-            testMedia.id,
-            repository,
+    private fun TestScope.viewModel() = MediaViewModel(
+        testMedia.id,
+        repository,
+        settings,
+        MediaLibrary(
             session,
-            settings,
-            EntryEdits(
-                FakeLibraryEntryActions(),
-                FakeLibraryOutbox(),
-                AppMessages {},
-                TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
-            ),
-            testClock(),
-            TestTimeZoneProvider,
-        )
+            repository,
+            FakeLibraryEntryActions(),
+            FakeLibraryOutbox(),
+            AppMessages {},
+            TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+        ),
+        testClock(),
+        TestTimeZoneProvider,
+    )
 
     private suspend fun TestScope.openedWith(page: Cached<MediaPage>): MediaViewModel {
         repository.page.emit(page)

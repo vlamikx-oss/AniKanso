@@ -51,16 +51,20 @@ sealed interface MessageText {
 }
 
 suspend fun MessageText.load(): String = when (this) {
-    is MessageText.Plain ->
-        getString(resource, *arguments.map { if (it is StringResource) getString(it) else it }.toTypedArray())
+    is MessageText.Plain -> {
+        val words = arguments.map { if (it is StringResource) getString(it) else it }
+        getString(resource, *Array(words.size) { words[it] })
+    }
 
     is MessageText.Counted -> getPluralString(resource, count, count)
 }
 
 @Composable
 internal fun MessageText.words(): String = when (this) {
-    is MessageText.Plain ->
-        stringResource(resource, *arguments.map { if (it is StringResource) stringResource(it) else it }.toTypedArray())
+    is MessageText.Plain -> {
+        val words = arguments.map { if (it is StringResource) stringResource(it) else it }
+        stringResource(resource, *Array(words.size) { words[it] })
+    }
 
     is MessageText.Counted -> pluralStringResource(resource, count, count)
 }

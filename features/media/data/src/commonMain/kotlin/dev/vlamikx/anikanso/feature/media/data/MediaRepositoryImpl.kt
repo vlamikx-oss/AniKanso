@@ -33,6 +33,7 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.model.airedEpisodes
+import dev.vlamikx.anikanso.feature.media.domain.MediaEntry
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
 import dev.vlamikx.anikanso.feature.media.domain.MediaListItem
@@ -44,7 +45,6 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
-import dev.vlamikx.anikanso.feature.media.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -214,7 +214,7 @@ internal class MediaRepositoryImpl(
     }
 }
 
-private fun LibraryEntryWithMedia.toTracked(scoreFormat: ScoreFormat) = TrackedEntry(
+private fun LibraryEntryWithMedia.toTracked(scoreFormat: ScoreFormat) = MediaEntry(
     status = entry.status,
     progress = entry.progress,
     scoreRaw = entry.scoreRaw,
