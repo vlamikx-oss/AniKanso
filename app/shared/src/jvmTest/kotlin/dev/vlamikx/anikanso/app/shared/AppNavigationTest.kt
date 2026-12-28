@@ -17,13 +17,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -41,14 +47,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -456,6 +467,33 @@ class AppNavigationTest {
         awaitScreen("credits-character-screen")
     }
 
+    /** Any other link opens in the browser. */
+    @Test
+    fun `an anilist_co link in a description opens in the app, on a title's page and on a character's`() =
+        runSampleUiTest { graph ->
+            val links = Channel<NavKey>(Channel.BUFFERED)
+            val browser = RecordingUriHandler()
+            setContent {
+                CompositionLocalProvider(LocalUriHandler provides browser) {
+                    App(graph, newLinks = links.receiveAsFlow())
+                }
+            }
+            awaitScreen("home-screen")
+            links.trySend(MediaKey(SampleAnime.first + 1))
+            awaitScreen("media-screen")
+            openLink(to = "https://anilist.co/character/")
+
+            awaitScreen("credits-character-screen")
+            openLink(to = "https://anilist.co/anime/")
+            awaitScreen("media-screen")
+            goBack()
+
+            awaitScreen("credits-character-screen")
+            openLink(to = "https://example.com/")
+            waitUntil(timeoutMillis = 10_000) { browser.opened.isNotEmpty() }
+            assertTrue(browser.opened.single().startsWith("https://example.com/"))
+        }
+
     @Test
     fun `a voice actor opens from a character, and their characters and titles open`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
@@ -658,6 +696,24 @@ class AppNavigationTest {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
+    /** Clicks the first link whose address starts with [to], with the mouse. */
+    private fun ComposeUiTest.openLink(to: String) {
+        fun AnnotatedString.link() = getLinkAnnotations(0, length).find { link ->
+            (link.item as? LinkAnnotation.Url)?.url.orEmpty().startsWith(to)
+        }
+
+        val text = SemanticsMatcher("has a link to $to") { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.link() != null }
+        }
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(text).fetchSemanticsNodes().isNotEmpty() }
+        val node = onNode(text).performScrollTo()
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
+        val layout = layouts.single()
+        val link = checkNotNull(layout.layoutInput.text.link())
+        node.performMouseInput { click(layout.getBoundingBox(link.start).center) }
+    }
+
     /** Clicks the first item with [tag], and not the voice actor it may have. */
     private fun ComposeUiTest.openFirst(tag: String) =
         onAllNodes(hasClickAction() and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).onFirst().performClick()
@@ -680,6 +736,14 @@ class AppNavigationTest {
     private fun ComposeUiTest.awaitScreen(tag: String) = waitUntil(timeoutMillis = 10_000) {
         val shown = ScreenTags.filter { onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }
         shown == listOf(tag)
+    }
+}
+
+private class RecordingUriHandler : UriHandler {
+    val opened = mutableListOf<String>()
+
+    override fun openUri(uri: String) {
+        opened += uri
     }
 }
 
