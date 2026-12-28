@@ -3,6 +3,11 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.Icon
 import androidx.compose.material3.VerticalDivider
@@ -144,6 +149,8 @@ fun App(
                                     entryProvider = entryProvider,
                                 ),
                                 onBack = navigator::back,
+                                transitionSpec = { ScreenFade },
+                                popTransitionSpec = { ScreenFade },
                                 sceneStrategies = listOf(
                                     // First, because a dialog lies over what the next one shows.
                                     remember { DialogSceneStrategy() },
@@ -323,6 +330,16 @@ private fun ThemeSetting.toThemeMode(): ThemeMode = when (this) {
     ThemeSetting.Light -> ThemeMode.Light
     ThemeSetting.Dark -> ThemeMode.Dark
 }
+
+/**
+ * One screen fades into the next, as `NavDisplay` does by itself on Android. On the desktop it would change them at once,
+ * and a cover would have no screen left to fly from.
+ */
+private val ScreenFade: ContentTransform =
+    fadeIn(tween(SCREEN_FADE_MILLIS)) togetherWith fadeOut(tween(SCREEN_FADE_MILLIS))
+
+/** The time `NavDisplay` takes on Android. */
+private const val SCREEN_FADE_MILLIS = 700
 
 /** The line between the list and the detail on a wide window. */
 private val PaneSeparator: @Composable () -> Unit = { VerticalDivider() }

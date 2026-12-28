@@ -60,4 +60,7 @@ What there is to build on:
   and changes the ordinary way.
 - **The picture is scaled on its way,** never measured anew, so no size in between is loaded. The page shows the card's
   picture until its own, larger one is there.
+- **Every screen fades into the next on the desktop as well.** `NavDisplay` fades on Android, but changes at once on the
+  desktop, which leaves a cover no screen to fly from. The app now gives it Android's own fade, of 700 ms, on both.
+- **A page scrolled down past its cover** changes the ordinary way, or the cover would drop in over the bar.
 - **Each `CoverImage` of a card can take part, but only an opened one costs anything:** the others get no modifier.
