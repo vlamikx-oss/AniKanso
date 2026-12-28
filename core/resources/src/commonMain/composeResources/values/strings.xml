@@ -123,6 +123,10 @@
     <string name="type_manga">Manga</string>
     <!-- In the menu of a title: opens the sheet with its status, its score and more. -->
     <string name="edit_entry">Edit entry</string>
+    <!-- Of a title that isn’t in the Library. “Planning” is the status it gets. -->
+    <string name="add_to_planning">Add to Planning</string>
+    <!-- The snackbar after a title was added: the title, and the status it got, such as “Planning” or “Watching”. -->
+    <string name="added_title">Added %1$s to %2$s</string>
     <!-- A snackbar, after the last episode or chapter was logged. The argument is a title. -->
     <string name="completed_title">Completed %1$s</string>
     <!-- Its button: give the title a score. -->

@@ -36,7 +36,7 @@ data class LibraryItem(
         get() = status.isInProgress
 
     /** Whether nothing more is out than what's watched or read. */
-    private val isAtLimit: Boolean
+    internal val isAtLimit: Boolean
         get() = media.progressLimit(airedEpisodes)?.let { progress >= it } == true
 
     internal val isCaughtUp: Boolean

@@ -11,13 +11,17 @@ import dev.vlamikx.anikanso.core.common.failureOrNull
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
+import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
@@ -45,6 +49,7 @@ internal class MediaViewModel(
     private val repository: MediaRepository,
     private val session: Session,
     private val settings: DeviceSettings,
+    private val edits: EntryEdits,
     private val clock: Clock,
     private val timeZone: TimeZoneProvider,
 ) : ContractViewModel<MediaState, MediaEvent, MediaSideEffect>(MediaState.Opening) {
@@ -82,6 +87,8 @@ internal class MediaViewModel(
 
             is MediaEvent.Unfold -> updatePage { copy(unfolded = unfolded.after(event)) }
 
+            is MediaEvent.Track -> track(event)
+
             is MediaEvent.Open -> withPage { opened(event) }
 
             MediaEvent.BackClicked -> emitSideEffect(MediaSideEffect.GoBack)
@@ -93,6 +100,21 @@ internal class MediaViewModel(
             MediaEvent.LogInClicked -> emitSideEffect(MediaSideEffect.OpenLogin)
 
             MediaEvent.SettingsClicked -> emitSideEffect(MediaSideEffect.OpenSettings)
+        }
+    }
+
+    private fun track(event: MediaEvent.Track) {
+        val page = currentState as? MediaState.Page ?: return
+        val title = page.media.title.shownIn(page.titleLanguage)
+        when (event) {
+            is MediaEvent.AddClicked -> edits.add(page.media, title, event.status)
+
+            MediaEvent.PlusOneClicked -> viewModelScope.launch {
+                val result = edits.plusOne(mediaId)
+                if (result is IncrementResult.Completed) {
+                    emitSideEffect(MediaSideEffect.Completed(mediaId, title, result.scored))
+                }
+            }
         }
     }
 
@@ -125,7 +147,8 @@ internal class MediaViewModel(
         pageJob?.cancel()
         pageJob = viewModelScope.launch {
             val isGuest = session.state.map { it == SessionState.Guest }.distinctUntilChanged()
-            combine(repository.page(mediaId, refresh), isGuest, ::Pair).collect { (page, guest) -> show(page, guest) }
+            combine(repository.page(mediaId, refresh), isGuest, repository.tracking(mediaId), ::Triple)
+                .collect { (page, guest, tracking) -> show(page, guest, tracking) }
         }
     }
 
@@ -163,12 +186,12 @@ internal class MediaViewModel(
         endRefresh()
     }
 
-    private fun show(page: Cached<MediaPage>, isGuest: Boolean) {
+    private fun show(page: Cached<MediaPage>, isGuest: Boolean, tracking: MediaTracking) {
         fetching = page.isFetching
         failure = page.failureOrNull()
         val before = currentState as? MediaState.Page
         if ((page as? Cached.Content)?.value == MediaPage.Hidden) forgetLower()
-        updateState { page.toState(isGuest, before) }
+        updateState { page.toState(isGuest, tracking, before) }
         endRefresh()
     }
 
@@ -193,7 +216,11 @@ internal class MediaViewModel(
     }
 
     /** What the screen shows for this, when [before] was the page it showed last, if it was one. */
-    private fun Cached<MediaPage>.toState(isGuest: Boolean, before: MediaState.Page?): MediaState = when (this) {
+    private fun Cached<MediaPage>.toState(
+        isGuest: Boolean,
+        tracking: MediaTracking,
+        before: MediaState.Page?,
+    ): MediaState = when (this) {
         Cached.Loading -> MediaState.Loading
 
         is Cached.Failed ->
@@ -213,6 +240,7 @@ internal class MediaViewModel(
                 unfolded = before?.unfoldedFor(page) ?: Unfolded(),
                 lower = lower,
                 canEdit = !isGuest,
+                entry = if (isGuest) EntryContent.Guest else tracking.contentOf(page),
             )
         }
     }
@@ -236,6 +264,22 @@ internal class MediaViewModel(
 
 private val Cached<*>.isFetching: Boolean
     get() = this is Cached.Loading || (this is Cached.Content && refreshing)
+
+/** Null while nobody knows: adding it could replace the entry that AniList has. */
+private fun MediaTracking.contentOf(page: MediaPage.Shown): EntryContent? {
+    val entry = entry ?: return EntryContent.NotInLibrary.takeIf { isFetched }
+    return EntryContent.InLibrary(
+        LibraryItem(
+            media = page.media,
+            status = entry.status,
+            progress = entry.progress,
+            scoreRaw = entry.scoreRaw,
+            scoreFormat = entry.scoreFormat,
+            titleLanguage = page.titleLanguage,
+            airedEpisodes = entry.airedEpisodes,
+        ),
+    )
+}
 
 private fun MediaPage.Shown.topContent(failure: Throwable?): TopContent {
     val top = top

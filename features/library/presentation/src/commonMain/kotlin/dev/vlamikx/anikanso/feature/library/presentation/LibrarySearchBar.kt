@@ -41,6 +41,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.StatusOrder
 import dev.vlamikx.anikanso.core.model.formats
 import dev.vlamikx.anikanso.core.resources.generated.resources.search
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
@@ -49,7 +50,6 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.withShortcut
 import dev.vlamikx.anikanso.feature.library.domain.LibraryFilters
-import dev.vlamikx.anikanso.feature.library.domain.StatusOrder
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.filter_airing
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.filter_format

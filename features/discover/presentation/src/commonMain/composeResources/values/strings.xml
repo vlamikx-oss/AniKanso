@@ -71,8 +71,4 @@
     <!-- In place of the anime of a season, such as "Winter 2028". The line is there while some formats are left out. -->
     <string name="no_anime_for_season">No anime for %1$s</string>
     <string name="no_anime_for_season_line">There may be some in the formats that are off.</string>
-    <!-- In the menu of a title that isn't in the Library. “Planning” is the status it gets. -->
-    <string name="add_to_planning">Add to Planning</string>
-    <!-- The snackbar after that. The argument is a title. -->
-    <string name="added_to_planning">Added %1$s to Planning</string>
 </resources>
