@@ -78,24 +78,28 @@ internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSa
 }
 
 /**
- * Draws the app frame by frame until [condition] holds, or fails after [AWAIT_LIMIT] of the test's clock. That clock
- * stands still while the [graph] works, so on a slow computer this takes longer and doesn't fail. Compose's `waitUntil`
- * goes by real time, which one frame can use up: the first draws the whole app in a JVM that has just started.
+ * Draws the app frame by frame until [condition] holds, or fails after [AWAIT_LIMIT] of the test's clock. It lets no
+ * time pass while the [graph] works, so a slow query or frame doesn't fail it. Compose's `waitUntil` goes by real time,
+ * which one frame can use up: the first draws the whole app in a JVM that has just started. The limit of Compose's test
+ * as a whole, a minute, is still real time.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.await(graph: SampleGraph, condition: () -> Boolean) {
     val startedAt = mainClock.currentTime
-    var idleAt = TimeSource.Monotonic.markNow()
-    while (!condition()) {
-        if (graph.dispatchers.isWorking) {
-            if (idleAt.elapsedNow() > STUCK_AFTER) throw AssertionError("The graph works without end.")
+    var lastIdle = TimeSource.Monotonic.markNow()
+    while (true) {
+        // Asked before the condition: work that ends in between may be what the test waits for.
+        val isWorking = graph.dispatchers.isWorking
+        if (condition()) return
+        if (isWorking) {
+            if (lastIdle.elapsedNow() > STUCK_AFTER) throw AssertionError("The graph works without end.")
             Thread.sleep(1)
         } else {
             if (mainClock.currentTime - startedAt > AWAIT_LIMIT.inWholeMilliseconds) {
                 throw AssertionError("The app has nothing left to do, and what the test waits for hasn't come.")
             }
             mainClock.advanceTimeByFrame()
-            idleAt = TimeSource.Monotonic.markNow()
+            lastIdle = TimeSource.Monotonic.markNow()
         }
     }
 }
@@ -146,8 +150,10 @@ internal fun SampleGraph.stopAndClose(limit: Duration = 10.seconds) = runBlockin
 }
 
 /**
- * The real dispatchers, which keep the jobs that run on them. The app's own scopes live as long as its process, and
- * Compose's test ends without clearing its ViewModels, so both would go on reading the database after a test.
+ * The real dispatchers, which keep the jobs that run on them, and tell [await] whether they have work.
+ *
+ * The app's own scopes live as long as its process, and Compose's test ends without clearing its ViewModels, so
+ * both would go on reading the database after a test.
  */
 internal class RecordingDispatchers : DispatcherProvider {
     private val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
