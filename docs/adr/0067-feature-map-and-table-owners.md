@@ -98,3 +98,12 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
   fetch it again otherwise.
 - **`undoRemove` does nothing** once the entry was added again, or another Viewer has logged in.
 - **`EditEntryKey` is in `library:api`,** so any Feature can open the sheet.
+
+## Amendment (2026-12-28): links in descriptions, and the way out to AniList
+- **Links in descriptions use the same rewrite table,** on the desktop too, although it gets no links from outside
+  (ADR-0048). The Composition root gives `core:ui`'s `DescriptionText` what opens them, `LocalInAppLinks`: only it knows
+  every screen. A link the table can't rewrite goes to the browser.
+- **The table also takes `http://` and `www.anilist.co`,** which people write in descriptions. The manifest claims only
+  `https://anilist.co`.
+- **"Open on AniList" asks Android for the browser.** Once the user lets the app open anilist.co's links, a plain intent
+  for such a page would come back to the app.

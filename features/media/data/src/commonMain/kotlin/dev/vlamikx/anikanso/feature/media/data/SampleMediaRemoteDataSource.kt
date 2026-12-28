@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.model.MediaSource
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.model.nameIn
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleMedia
 import dev.vlamikx.anikanso.core.sample.studiosOf
@@ -85,9 +86,12 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
         )
     }
 
-    /** Every second one is long, with a spoiler and links. */
+    /** Each links to a character on AniList, which the app opens itself. Every second one is long, with a spoiler too. */
     private fun SampleMedia.description(): String {
-        val start = "<p>An invented story about <i>${card.title.romaji}</i>.<br><br>Nobody has ever seen it, and " +
+        val character = sample.characters.first()
+        val link = "https://anilist.co/character/${character.id}/A-Slug"
+        val start = "<p>An invented story about <i>${card.title.romaji}</i>, with " +
+            "<a href='$link'>${character.nameIn(language = null)}</a> in it.<br><br>Nobody has ever seen it, and " +
             "<b>everybody</b> has an opinion on how it ends."
         if (card.id % 2 != 0) return "$start</p>"
         return "$start Some say that the lamp at the end of the pier goes out, and some that it was never lit. A few " +

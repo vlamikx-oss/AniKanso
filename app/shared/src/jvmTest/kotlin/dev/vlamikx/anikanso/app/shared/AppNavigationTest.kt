@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -24,6 +27,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -41,14 +45,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -456,6 +464,33 @@ class AppNavigationTest {
         awaitScreen("credits-character-screen")
     }
 
+    /** Any other link opens in the browser. */
+    @Test
+    fun `an anilist_co link in a description opens in the app, on a title's page and on a character's`() =
+        runSampleUiTest { graph ->
+            val links = Channel<NavKey>(Channel.BUFFERED)
+            val browser = RecordingUriHandler()
+            setContent {
+                CompositionLocalProvider(LocalUriHandler provides browser) {
+                    App(graph, newLinks = links.receiveAsFlow())
+                }
+            }
+            awaitScreen("home-screen")
+            links.trySend(MediaKey(SampleAnime.first + 1))
+            awaitScreen("media-screen")
+            openLink(within = "An invented story", to = "https://anilist.co/character/")
+
+            awaitScreen("credits-character-screen")
+            openLink(within = "Some say that they lit", to = "https://anilist.co/anime/")
+            awaitScreen("media-screen")
+            goBack()
+
+            awaitScreen("credits-character-screen")
+            openLink(within = "Some say that they lit", to = "https://example.com/")
+            waitUntil(timeoutMillis = 10_000) { browser.opened.isNotEmpty() }
+            assertEquals(listOf("https://example.com/moon"), browser.opened)
+        }
+
     @Test
     fun `a voice actor opens from a character, and their characters and titles open`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
@@ -658,6 +693,18 @@ class AppNavigationTest {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
+    /** Clicks the link in the description with the text [within] whose address starts with [to], with the mouse. */
+    private fun ComposeUiTest.openLink(within: String, to: String) {
+        val description = hasText(within, substring = true)
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(description).fetchSemanticsNodes().isNotEmpty() }
+        val node = onNode(description).performScrollTo()
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val text = layouts.single().layoutInput.text
+        val link = text.getLinkAnnotations(0, text.length).first { (it.item as LinkAnnotation.Url).url.startsWith(to) }
+        node.performMouseInput { click(layouts.single().getBoundingBox(link.start).center) }
+    }
+
     /** Clicks the first item with [tag], and not the voice actor it may have. */
     private fun ComposeUiTest.openFirst(tag: String) =
         onAllNodes(hasClickAction() and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).onFirst().performClick()
@@ -684,6 +731,14 @@ class AppNavigationTest {
 }
 
 /** More than it takes to open a screen. */
+private class RecordingUriHandler : UriHandler {
+    val opened = mutableListOf<String>()
+
+    override fun openUri(uri: String) {
+        opened += uri
+    }
+}
+
 private const val MAX_FRAMES = 60
 
 private const val SYNC_FAILED = "Couldn’t sync. You’re offline"

@@ -64,7 +64,8 @@ private fun PersonCard.characterDescription(isLong: Boolean): String {
         "<p><strong>Occupation:</strong> Invented<br />\n<strong>Hobbies:</strong> Letters, long walks</p>" +
             "\n<p>${nameIn(language = null)} has never been seen, and <em>everybody</em> has an opinion on them.</p>"
     if (!isLong) return start
-    return "$start\n<p>Some say that they lit the lamp at the end of the pier. In the last chapter, " +
+    return "$start\n<p>Some say that they lit the lamp at the end of the pier. In " +
+        "<a href='https://anilist.co/anime/${SampleData.FIRST_ID}/A-Slug'>the last chapter</a>, " +
         "<span class='markdown_spoiler'><span>they turn out to be the moon</span></span>, as " +
         "<a href='https://example.com/moon'>the keeper</a> knew all along.</p>"
 }

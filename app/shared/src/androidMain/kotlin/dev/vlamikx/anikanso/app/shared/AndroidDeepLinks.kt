@@ -9,8 +9,10 @@ import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -22,8 +24,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transform
 
 /**
- * The deep links [activity] receives, such as `anikanso://app/character/42` (ADR-0033). [scheme] and [host] are the
- * ones the manifest's intent filter declares. Create one in each `onCreate`, after `super.onCreate`, and pass it to [App].
+ * The deep links [activity] receives: ours, such as `anikanso://app/character/42` (ADR-0033), and AniList's own, such as
+ * `https://anilist.co/character/42/A-Name` (ADR-0067). [scheme] and [host] are those of ours, which the manifest's intent
+ * filter declares. Create one in each `onCreate`, after `super.onCreate`, and pass it to [App].
  *
  * The system may recreate the activity before the app has read its settings and drawn anything. There is no back stack
  * to save by then, so saved state doesn't mean that the link was opened.
@@ -78,7 +81,7 @@ class AndroidDeepLinks(
             return null
         }
         val uri = intent.data ?: return null
-        if (uri.scheme != scheme || uri.host != host) return null
+        if (uri.scheme != scheme || uri.host != host) return codec.decodeAniListLink(uri.toString())
         return uri.encodedPath?.let(codec::decode)
     }
 }
@@ -95,13 +98,15 @@ private const val WAITING_LINK = "dev.vlamikx.anikanso.waitingLink"
 fun App(graph: AppGraphBase, deepLinks: AndroidDeepLinks, modifier: Modifier = Modifier) {
     val view = LocalView.current
     val firstDraw = remember(view) { HeldFirstDraw(view) }
-    App(
-        graph = graph,
-        modifier = modifier.semantics { testTagsAsResourceId = true },
-        openedLink = deepLinks.openedLink,
-        newLinks = deepLinks.newLinks,
-        onStart = { firstDraw.release() },
-    )
+    CompositionLocalProvider(LocalUriHandler provides rememberUriHandler()) {
+        App(
+            graph = graph,
+            modifier = modifier.semantics { testTagsAsResourceId = true },
+            openedLink = deepLinks.openedLink,
+            newLinks = deepLinks.newLinks,
+            onStart = { firstDraw.release() },
+        )
+    }
 }
 
 /** Keeps the window of [view] from drawing, and so the splash on the screen, until [release]. */
