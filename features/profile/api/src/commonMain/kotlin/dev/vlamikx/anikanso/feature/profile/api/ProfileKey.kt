@@ -22,7 +22,12 @@ import kotlinx.serialization.modules.polymorphic
 @SerialName("profile")
 data object ProfileKey : NavKey
 
-/** Registers [ProfileKey]. A key that is missing here crashes the desktop app when it's opened. */
+/** The Viewer's Favourites, in tabs. Deep link: `/favourites`. */
+@Serializable
+@SerialName("favourites")
+data object FavouritesKey : NavKey
+
+/** Registers the keys above. A key that is missing here crashes the desktop app when it's opened. */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object ProfileNavKeySerializers {
@@ -31,6 +36,7 @@ object ProfileNavKeySerializers {
     fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(ProfileKey::class, ProfileKey.serializer())
+            subclass(FavouritesKey::class, FavouritesKey.serializer())
         }
     }
 }

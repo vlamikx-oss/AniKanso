@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
+import kotlinx.collections.immutable.toImmutableList
 
 @FormFactorPreviews
 @Composable
@@ -85,4 +86,5 @@ private val PreviewAnime = Totals(titles = 23, amount = 71_136, meanScore = 80.2
 private val PreviewPage = ProfileState.Viewer(
     viewer = PreviewViewer,
     stats = StatsContent.Loaded(PreviewAnime, manga = Totals(titles = 10, amount = 2_395, meanScore = 90.0)),
+    favourites = PreviewFavouriteAnime.toImmutableList(),
 )

@@ -24,4 +24,20 @@
     <!-- AniList ended the user’s login, and refreshing needs it. The button next to it says "Log in". -->
     <string name="log_in_to_refresh">Log in again to refresh this</string>
     <string name="log_in">Log in</string>
+    <!-- The row on Profile and the screen it opens: what the user marked with the heart on AniList. -->
+    <string name="favourites_title">Favourites</string>
+    <!-- The tabs of the Favourites. -->
+    <string name="favourites_anime">Anime</string>
+    <string name="favourites_manga">Manga</string>
+    <string name="favourites_characters">Characters</string>
+    <string name="favourites_staff">Staff</string>
+    <string name="favourites_studios">Studios</string>
+    <!-- What an empty tab says. -->
+    <string name="favourites_no_anime">No favourite anime yet</string>
+    <string name="favourites_no_manga">No favourite manga yet</string>
+    <string name="favourites_no_characters">No favourite characters yet</string>
+    <string name="favourites_no_staff">No favourite staff yet</string>
+    <string name="favourites_no_studios">No favourite studios yet</string>
+    <!-- “A page” is that of an anime, a manga, a character, a staff member or a studio. -->
+    <string name="favourites_empty_line">Tap the heart on a page to add one.</string>
 </resources>

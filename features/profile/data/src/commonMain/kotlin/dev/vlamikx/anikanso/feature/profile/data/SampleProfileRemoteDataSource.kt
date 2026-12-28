@@ -4,6 +4,8 @@
 package dev.vlamikx.anikanso.feature.profile.data
 
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
+import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -14,6 +16,7 @@ import dev.vlamikx.anikanso.core.model.shownScore
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleLibraryEntry
 import dev.vlamikx.anikanso.core.sample.SampleMedia
+import dev.vlamikx.anikanso.feature.profile.domain.Favourite
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
 import dev.vlamikx.anikanso.feature.profile.domain.StatsPerson
@@ -24,12 +27,36 @@ import dev.zacsweers.metro.Inject
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** Answers with the Stats of the sample Library, at once and always (ADR-0070). */
+/** Answers with the Stats of the sample Library and with Favourites of every kind, at once and always (ADR-0070). */
 @Inject
 internal class SampleProfileRemoteDataSource(private val sample: SampleData) : ProfileRemoteDataSource {
 
     override suspend fun stats(lane: Lane): Result<ViewerStats> = Result.success(
         ViewerStats(sample.viewer.id, Stats(statsOf(MediaType.ANIME), statsOf(MediaType.MANGA))),
+    )
+
+    override suspend fun favourites(kinds: Set<FavouriteKind>, page: Int, lane: Lane): Result<ViewerFavourites> =
+        Result.success(ViewerFavourites(sample.viewer.id, kinds.associateWith { favouritesOf(it).page(page) }))
+
+    /** Enough anime for a second page, an adult one among them, and some of everything else. */
+    private fun favouritesOf(kind: FavouriteKind): List<Favourite> = when (kind) {
+        FavouriteKind.ANIME -> media(MediaType.ANIME, FAVOURITE_ANIME)
+        FavouriteKind.MANGA -> media(MediaType.MANGA, FAVOURITE_MANGA)
+        FavouriteKind.CHARACTER -> sample.characters.spread(FAVOURITE_CHARACTERS).map { Favourite.Person(it) }
+        FavouriteKind.STAFF -> sample.staff.spread(FAVOURITE_STAFF).map { Favourite.Person(it) }
+        FavouriteKind.STUDIO -> sample.studios.spread(FAVOURITE_STUDIOS).map { Favourite.Person(it) }
+    }
+
+    private fun media(type: MediaType, count: Int): List<Favourite> {
+        val (adult, others) = sample.media.map { it.card }.filter { it.type == type }.partition { it.isAdult }
+        return (others.spread(count) + adult.take(1)).map { Favourite.Media(it) }
+    }
+
+    /** As AniList gives them: 25 at a time. */
+    private fun List<Favourite>.page(number: Int) = FetchedFavourites(
+        items = mapIndexed { index, item -> FetchedFavourite(item, order = index + 1) }
+            .drop((number - 1) * NESTED_PAGE_SIZE).take(NESTED_PAGE_SIZE),
+        hasNextPage = size > number * NESTED_PAGE_SIZE,
     )
 
     private fun statsOf(type: MediaType): TypeStats {
@@ -73,6 +100,10 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData) : P
 
     private fun PersonCard.toStatsPerson() = StatsPerson(id, nameIn(sample.viewer.staffNameLanguage), image = null)
 }
+
+/** At most [count] of these, from all over the list. */
+private fun <T> List<T>.spread(count: Int): List<T> =
+    chunked((size / count).coerceAtLeast(1)) { it.first() }.take(count)
 
 private class SampleTitle(val entry: SampleLibraryEntry, val media: SampleMedia) {
     /** The episodes watched or the chapters read, every time through. */
@@ -123,6 +154,12 @@ private val ChapterBuckets = listOf(1, 10, 25, 50, 100, 200)
 
 private val SampleTags = listOf("Found Family", "Coming of Age", "Slow Life", "Ensemble Cast", "Time Skip", "Rural")
     .mapIndexed { index, name -> StatsTag(SampleData.FIRST_ID + index, name, isAdult = false) }
+
+private const val FAVOURITE_ANIME = 32
+private const val FAVOURITE_MANGA = 9
+private const val FAVOURITE_CHARACTERS = 14
+private const val FAVOURITE_STAFF = 6
+private const val FAVOURITE_STUDIOS = 4
 
 private const val EPISODE_MINUTES = 24
 private const val MOVIE_MINUTES = 100

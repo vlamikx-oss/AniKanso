@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
+import dev.vlamikx.anikanso.feature.profile.domain.FavouritesRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.zacsweers.metro.AppScope
@@ -17,7 +18,9 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -25,12 +28,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Profile. It follows the Session, and the Viewer and their Stats in [repository] while there is one. */
+/** Profile. It follows the Session, and the Viewer and their Stats in [repository] while there is one, with the first of their [favourites]. */
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
 @Inject
-internal class ProfileViewModel(private val session: Session, private val repository: ProfileRepository) :
-    ContractViewModel<ProfileState, ProfileEvent, ProfileSideEffect>(initialState(session.state.value)) {
+internal class ProfileViewModel(
+    private val session: Session,
+    private val repository: ProfileRepository,
+    private val favourites: FavouritesRepository,
+) : ContractViewModel<ProfileState, ProfileEvent, ProfileSideEffect>(initialState(session.state.value)) {
 
     private var statsJob: Job? = null
 
@@ -53,7 +59,14 @@ internal class ProfileViewModel(private val session: Session, private val reposi
                     if (shown) loadStats(refresh = false)
                 }
                 if (sessionState == SessionState.Guest) return@collectLatest
-                repository.viewer().collect { viewer -> updatePage { copy(viewer = viewer) } }
+                coroutineScope {
+                    launch {
+                        favourites.firstAnime(STRIP_COVERS).collect { first ->
+                            updatePage { copy(favourites = first.toImmutableList()) }
+                        }
+                    }
+                    repository.viewer().collect { viewer -> updatePage { copy(viewer = viewer) } }
+                }
             }
         }
     }
@@ -73,6 +86,8 @@ internal class ProfileViewModel(private val session: Session, private val reposi
             ProfileEvent.SettingsClicked -> emitSideEffect(ProfileSideEffect.OpenSettings)
 
             ProfileEvent.LogInClicked -> emitSideEffect(ProfileSideEffect.OpenLogin)
+
+            ProfileEvent.FavouritesClicked -> emitSideEffect(ProfileSideEffect.OpenFavourites)
 
             ProfileEvent.OpenOnAniListClicked ->
                 (currentState as? ProfileState.Viewer)?.viewer?.siteUrl?.let {

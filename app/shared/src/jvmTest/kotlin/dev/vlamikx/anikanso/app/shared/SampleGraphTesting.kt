@@ -23,6 +23,7 @@ import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
+import dev.vlamikx.anikanso.feature.profile.domain.FavouritesRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -183,6 +184,8 @@ internal interface SampleGraph : AppGraphBase {
     val libraryOutbox: LibraryOutbox
 
     val profileRepository: ProfileRepository
+
+    val favouritesRepository: FavouritesRepository
 
     val viewerOptions: ViewerOptions
 

@@ -25,6 +25,8 @@ abstract class SessionDataDao {
         deleteLibraryEntries()
         deleteLibrarySync()
         deletePendingEdits()
+        deleteFavourites()
+        deleteFavouriteSyncs()
         deleteAdultMedia()
         deletePagedLists()
     }
@@ -64,4 +66,10 @@ abstract class SessionDataDao {
 
     @Query("DELETE FROM pending_edit")
     protected abstract suspend fun deletePendingEdits()
+
+    @Query("DELETE FROM favourite")
+    protected abstract suspend fun deleteFavourites()
+
+    @Query("DELETE FROM favourite_sync")
+    protected abstract suspend fun deleteFavouriteSyncs()
 }

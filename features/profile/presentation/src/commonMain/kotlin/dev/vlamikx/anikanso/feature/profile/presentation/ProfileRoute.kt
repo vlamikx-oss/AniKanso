@@ -29,6 +29,7 @@ internal fun ProfileRoute(
     messages: AppMessages,
     onOpenSettings: () -> Unit,
     onLogIn: () -> Unit,
+    onOpenFavourites: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = metroViewModel(),
 ) {
@@ -56,6 +57,8 @@ internal fun ProfileRoute(
             ProfileSideEffect.OpenSettings -> onOpenSettings()
 
             ProfileSideEffect.OpenLogin -> onLogIn()
+
+            ProfileSideEffect.OpenFavourites -> onOpenFavourites()
 
             is ProfileSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
         }

@@ -89,6 +89,7 @@ private fun ViewerProfile(state: ProfileState.Viewer, onEvent: (ProfileEvent) ->
                     ) {
                         if (state.lapsed) LapsedBanner(onLogIn = { onEvent(ProfileEvent.LogInClicked) })
                         StatsCards(state, onEvent)
+                        FavouritesCard(state.favourites, onClick = { onEvent(ProfileEvent.FavouritesClicked) })
                     }
                 }
             }

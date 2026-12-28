@@ -18,4 +18,16 @@
     <string name="number_group_separator">.</string>
     <string name="log_in_to_refresh">Melde dich zum Aktualisieren neu an</string>
     <string name="log_in">Anmelden</string>
+    <string name="favourites_title">Favoriten</string>
+    <string name="favourites_anime">Anime</string>
+    <string name="favourites_manga">Manga</string>
+    <string name="favourites_characters">Charaktere</string>
+    <string name="favourites_staff">Mitwirkende</string>
+    <string name="favourites_studios">Studios</string>
+    <string name="favourites_no_anime">Noch keine Lieblings-Anime</string>
+    <string name="favourites_no_manga">Noch keine Lieblings-Manga</string>
+    <string name="favourites_no_characters">Noch keine Lieblingscharaktere</string>
+    <string name="favourites_no_staff">Noch keine Mitwirkenden als Favoriten</string>
+    <string name="favourites_no_studios">Noch keine Lieblingsstudios</string>
+    <string name="favourites_empty_line">Tippe auf einer Seite auf das Herz, um einen Favoriten hinzuzufügen.</string>
 </resources>

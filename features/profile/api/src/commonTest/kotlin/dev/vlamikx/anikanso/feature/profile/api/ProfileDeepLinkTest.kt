@@ -12,12 +12,14 @@ class ProfileDeepLinkTest {
     private val codec = DeepLinkCodec(setOf(ProfileNavKeySerializers.provideSerializers()))
 
     @Test
-    fun theKeyEncodesToItsPublishedPath() {
+    fun theKeysEncodeToTheirPublishedPaths() {
         assertEquals("/profile", codec.encode(ProfileKey))
+        assertEquals("/favourites", codec.encode(FavouritesKey))
     }
 
     @Test
-    fun thePathDecodesToTheKey() {
+    fun thePathsDecodeToTheKeys() {
         assertEquals(ProfileKey, codec.decode("/profile"))
+        assertEquals(FavouritesKey, codec.decode("/favourites"))
     }
 }

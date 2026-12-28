@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -21,12 +22,13 @@ class ProfileViewModelTest {
 
     private val session = FakeSession(SessionState.LoggedIn(viewerId = 7))
     private val repository = FakeProfileRepository(testViewer)
+    private val favourites = FakeFavouritesRepository()
     private val fresh = Cached.Content(testStats, refreshing = false)
     private val page = ProfileState.Viewer(viewer = testViewer, stats = testTotals)
 
     @Test
     fun aGuestSeesTheLoginCardAndNothingIsFetched() = runViewModelTest {
-        val viewModel = ProfileViewModel(FakeSession(), repository)
+        val viewModel = ProfileViewModel(FakeSession(), repository, favourites)
 
         viewModel.test {
             assertEquals(ProfileState.Guest, awaitState())
@@ -39,7 +41,7 @@ class ProfileViewModelTest {
 
     @Test
     fun aViewerSeesPlaceholdersAndThenTheirPage() = runViewModelTest {
-        val viewModel = ProfileViewModel(session, repository)
+        val viewModel = ProfileViewModel(session, repository, favourites)
 
         viewModel.test {
             assertEquals(ProfileState.Viewer(), awaitState())
@@ -131,7 +133,7 @@ class ProfileViewModelTest {
     fun aLapsedSessionShowsWhatIsStoredAndFetchesNothing() = runViewModelTest {
         session.state.value = SessionState.Lapsed(viewerId = 7)
         repository.stored.value = testStats
-        val viewModel = ProfileViewModel(session, repository)
+        val viewModel = ProfileViewModel(session, repository, favourites)
 
         viewModel.onEvent(ProfileEvent.Shown)
         runCurrent()
@@ -143,7 +145,7 @@ class ProfileViewModelTest {
     @Test
     fun aLapsedSessionWithNothingStoredShowsNoStats() = runViewModelTest {
         session.state.value = SessionState.Lapsed(viewerId = 7)
-        val viewModel = ProfileViewModel(session, repository)
+        val viewModel = ProfileViewModel(session, repository, favourites)
 
         viewModel.onEvent(ProfileEvent.Shown)
         runCurrent()
@@ -155,7 +157,7 @@ class ProfileViewModelTest {
     fun aRefreshWhileLapsedAsksToLogIn() = runViewModelTest {
         session.state.value = SessionState.Lapsed(viewerId = 7)
         repository.stored.value = testStats
-        val viewModel = ProfileViewModel(session, repository)
+        val viewModel = ProfileViewModel(session, repository, favourites)
         viewModel.onEvent(ProfileEvent.Shown)
         runCurrent()
 
@@ -173,7 +175,7 @@ class ProfileViewModelTest {
     @Test
     fun aRefreshBeforeTheViewerIsKnownEnds() = runViewModelTest {
         repository.viewer.value = null
-        val viewModel = ProfileViewModel(session, repository)
+        val viewModel = ProfileViewModel(session, repository, favourites)
 
         viewModel.test {
             assertEquals(ProfileState.Viewer(), awaitState())
@@ -211,6 +213,24 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun theFirstFavouriteAnimeShowAlsoWhileLapsedAndGoWithTheViewer() = runViewModelTest {
+        favourites.anime.value = PreviewFavouriteAnime.take(2)
+        val viewModel = shownViewModel()
+        val first = PreviewFavouriteAnime.take(2).toImmutableList()
+        assertEquals(page.copy(favourites = first), viewModel.state.value)
+
+        session.state.value = SessionState.Lapsed(viewerId = 7)
+        runCurrent()
+        assertEquals(first, viewModel.state.value.asViewer().favourites)
+
+        session.state.value = SessionState.Guest
+        runCurrent()
+        assertEquals(ProfileState.Guest, viewModel.state.value)
+        // They are read from the device alone.
+        assertEquals(emptyList(), favourites.loads)
+    }
+
+    @Test
     fun theButtonsLeadOut() = runViewModelTest {
         val viewModel = shownViewModel()
 
@@ -222,13 +242,15 @@ class ProfileViewModelTest {
             assertEquals(ProfileSideEffect.OpenLogin, awaitSideEffect())
             viewModel.onEvent(ProfileEvent.OpenOnAniListClicked)
             assertEquals(ProfileSideEffect.OpenPage("https://anilist.co/user/7"), awaitSideEffect())
+            viewModel.onEvent(ProfileEvent.FavouritesClicked)
+            assertEquals(ProfileSideEffect.OpenFavourites, awaitSideEffect())
         }
     }
 
     /** Profile on screen with what the repository gives, which is fresh Stats unless the test sent something else. */
     private suspend fun TestScope.shownViewModel(): ProfileViewModel {
         if (repository.stats.replayCache.isEmpty()) repository.stats.emit(fresh)
-        return ProfileViewModel(session, repository).also {
+        return ProfileViewModel(session, repository, favourites).also {
             it.onEvent(ProfileEvent.Shown)
             runCurrent()
         }
