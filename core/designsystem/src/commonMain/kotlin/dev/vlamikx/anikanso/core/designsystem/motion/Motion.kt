@@ -17,13 +17,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,12 +108,12 @@ fun <T : Any> Swapping(
 }
 
 /**
- * Shows a [count] that the user changes, such as the episodes watched: as it goes up, the new one rises into the place of
- * the old one, and as it goes down, the new one sinks into it. Until it first changes it costs nothing, so a long list can
- * have one in each row.
+ * The [text] of a [count] that the user changes, such as the episodes watched: as it goes up, the new one rises into the
+ * place of the old one, and as it goes down, the new one sinks into it. Until it first changes it costs nothing, so a
+ * long list can have one in each row.
  */
 @Composable
-fun Counting(count: Int, modifier: Modifier = Modifier, content: @Composable (Int) -> Unit) {
+fun Counting(count: Int, modifier: Modifier = Modifier, text: @Composable (Int) -> String) {
     val shown = remember { MutableTransitionState(count) }
     var moves by remember { mutableStateOf(false) }
     if (shown.targetState != count) {
@@ -121,7 +121,7 @@ fun Counting(count: Int, modifier: Modifier = Modifier, content: @Composable (In
         moves = true
     }
     if (!moves) {
-        Box(modifier) { content(count) }
+        Text(text(count), modifier)
         return
     }
     val motion = MaterialTheme.motionScheme
@@ -135,7 +135,7 @@ fun Counting(count: Int, modifier: Modifier = Modifier, content: @Composable (In
                 slideOutVertically(motion.defaultSpatialSpec()) { height -> -way * height / 2 }
             enter togetherWith exit using null
         },
-    ) { content(it) }
+    ) { Text(text(it)) }
 }
 
 /** For what unfolds more of itself in place, such as a card: it grows and shrinks instead of jumping. */

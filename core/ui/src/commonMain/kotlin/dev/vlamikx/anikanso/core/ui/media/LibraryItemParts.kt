@@ -101,13 +101,10 @@ internal fun Progress(item: LibraryItem) {
             )
         },
     ) {
-        Counting(progress) { ProgressText(it, total) }
+        Counting(progress) {
+            if (total == null) "$it" else stringResource(Res.string.progress_of_total, it, total)
+        }
     }
-}
-
-@Composable
-private fun ProgressText(progress: Int, total: Int?) {
-    Text(if (total == null) "$progress" else stringResource(Res.string.progress_of_total, progress, total))
 }
 
 /** How long until the next episode airs, unless it's unknown or has just aired. */

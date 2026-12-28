@@ -48,7 +48,6 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.WaitingChanges
 import dev.vlamikx.anikanso.core.ui.media.CompactItem
-import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.media.LoadingLibraryItems
 import dev.vlamikx.anikanso.core.ui.media.StandardItem
 import dev.vlamikx.anikanso.core.ui.media.TypeSwitch
@@ -69,7 +68,6 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_anime_matches_query
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_manga_matches_filters
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.no_manga_matches_query
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
@@ -251,7 +249,7 @@ private fun Page(
         is LibraryContent.Loaded -> if (content.items.isEmpty()) {
             StatePage(content.selected.icon, stringResource(Res.string.empty_tab), contentPadding)
         } else {
-            Rows(content.items, state, onEvent, contentPadding)
+            Rows(state, onEvent, contentPadding)
         }
 
         is LibraryContent.Found -> if (content.items.isEmpty()) {
@@ -264,7 +262,7 @@ private fun Page(
         } else {
             // Each search starts at its top, and so does each sort.
             key(content.search, state.sort) {
-                Rows(content.items, state, onEvent, contentPadding, count = content.countText())
+                Rows(state, onEvent, contentPadding)
             }
         }
     }
@@ -290,18 +288,12 @@ private fun LibraryContent.Found.countText(): String {
 
 /** The rows in the picked layout. The other one fades in, and starts at the title that was the first in the window. */
 @Composable
-private fun Rows(
-    rows: ImmutableList<LibraryItem>,
-    state: LibraryState.Viewer,
-    onEvent: (LibraryEvent) -> Unit,
-    contentPadding: PaddingValues,
-    count: String? = null,
-) {
+private fun Rows(state: LibraryState.Viewer, onEvent: (LibraryEvent) -> Unit, contentPadding: PaddingValues) {
     val last = remember { LastGrid() }
     Swapping(state.layout, contentKey = { it.name }) { layout ->
         val gridState = rememberLazyGridState(last.state?.firstVisibleItemIndex ?: 0)
         remember(gridState) { last.apply { this.state = gridState } }
-        RowsGrid(rows, state.copy(layout = layout), onEvent, contentPadding, gridState, count)
+        RowsGrid(state.copy(layout = layout), onEvent, contentPadding, gridState)
     }
 }
 
@@ -312,13 +304,12 @@ private class LastGrid {
 
 @Composable
 private fun RowsGrid(
-    rows: ImmutableList<LibraryItem>,
     state: LibraryState.Viewer,
     onEvent: (LibraryEvent) -> Unit,
     contentPadding: PaddingValues,
     gridState: LazyGridState,
-    count: String?,
 ) {
+    val count = (state.content as? LibraryContent.Found)?.countText()
     val motion = MaterialTheme.motionScheme
     val editLabel = stringResource(SharedRes.string.edit_entry)
     AdaptiveGrid(
@@ -335,7 +326,7 @@ private fun RowsGrid(
                 )
             }
         }
-        items(rows, key = { it.media.id }) { item ->
+        items(state.content.items, key = { it.media.id }) { item ->
             val open = { onEvent(LibraryEvent.TitleClicked(item.media.id)) }
             val plusOne = { onEvent(LibraryEvent.PlusOneClicked(item.media.id)) }
             val edit = ContextMenuItem(editLabel) { onEvent(LibraryEvent.EditClicked(item.media.id)) }
