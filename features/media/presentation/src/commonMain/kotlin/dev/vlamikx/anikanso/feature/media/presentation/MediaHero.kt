@@ -37,6 +37,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.PictureViewer
 import dev.vlamikx.anikanso.core.designsystem.component.StatusBarTint
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverArrival
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.ui.PageTitle
@@ -135,6 +136,7 @@ private fun Cover(page: MediaState.Page, isBlurred: Boolean, onClick: () -> Unit
         modifier = Modifier.testTag(TestTags.COVER).size(CoverWidth, CoverHeight).clip(shape).then(button),
         shape = shape,
         revealed = page.revealed,
+        flight = rememberCoverArrival(page.media.id),
     )
 }
 

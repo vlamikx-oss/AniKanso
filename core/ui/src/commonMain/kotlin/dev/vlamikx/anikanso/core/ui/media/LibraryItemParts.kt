@@ -23,6 +23,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.motion.Counting
+import dev.vlamikx.anikanso.core.designsystem.motion.CoverFlight
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -49,11 +50,12 @@ import kotlin.time.Instant
 
 /** The cover of [media], blurred by the rules of [CoverImage]. The title beside it names it, so it stays silent. */
 @Composable
-fun MediaCover(media: MediaCard, modifier: Modifier = Modifier) {
+fun MediaCover(media: MediaCard, modifier: Modifier = Modifier, flight: CoverFlight? = null) {
     CoverImage(
         image = media.cover(),
         contentDescription = null,
         modifier = modifier,
+        flight = flight,
     )
 }
 

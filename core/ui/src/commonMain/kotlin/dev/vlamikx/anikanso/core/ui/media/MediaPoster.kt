@@ -33,6 +33,8 @@ import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
 import dev.vlamikx.anikanso.core.designsystem.component.WrappingRow
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.CoverFlight
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverDeparture
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -78,6 +80,7 @@ fun MediaPoster(
     onVoiceActorClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val departure = rememberCoverDeparture(media.id)
     // On the poster itself: where the window cuts it off, its title may be outside, and it would have no name.
     val name = listOfNotNull(
         label,
@@ -88,8 +91,19 @@ fun MediaPoster(
         status?.let { stringResource(it.label(media.type)) },
     ).joinToString()
     Column(modifier.posterWidth(fillsWidth, AniKansoTheme.sizes.posterWidth)) {
-        OpenableArea(onClick, Modifier.semantics { contentDescription = name }, contextMenu, longPress) {
-            Poster(media, titleLanguage, label, labelLines, status)
+        OpenableArea(
+            onClick?.let(departure::opening),
+            Modifier.semantics { contentDescription = name },
+            contextMenu,
+            longPress,
+        ) {
+            Poster(
+                media = media,
+                titleLanguage = titleLanguage,
+                label = label?.let { { PosterLabel(it, maxLines = labelLines) } },
+                status = status,
+                flight = departure.flight,
+            )
         }
         voiceActor?.let { VoiceActorRow(it, nameLanguage, onVoiceActorClick) }
     }
@@ -99,13 +113,19 @@ fun MediaPoster(
 private fun Poster(
     media: MediaCard,
     titleLanguage: TitleLanguage?,
-    label: String?,
-    labelLines: Int,
+    label: (@Composable () -> Unit)?,
     status: MediaListStatus?,
+    flight: CoverFlight,
 ) {
     PosterLayout(
         cover = {
-            CoverImage(media.cover(), contentDescription = null, Modifier.fillMaxSize(), MaterialTheme.shapes.medium)
+            CoverImage(
+                image = media.cover(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                shape = MaterialTheme.shapes.medium,
+                flight = flight,
+            )
             media.weightedScore?.let { AverageScoreBadge(it, Modifier.align(Alignment.BottomStart)) }
             status?.let {
                 StatusPill(
@@ -116,7 +136,7 @@ private fun Poster(
                 )
             }
         },
-        label = label?.let { { PosterLabel(it, maxLines = labelLines) } },
+        label = label,
         title = { PosterTitle(media.title.shownIn(titleLanguage)) },
     )
 }

@@ -28,6 +28,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.DialogSceneStrategy
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import dev.vlamikx.anikanso.app.shared.generated.resources.Res
@@ -40,6 +41,8 @@ import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.NavigationLabel
 import dev.vlamikx.anikanso.core.designsystem.component.Tooltip
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.CoverFlightLayout
+import dev.vlamikx.anikanso.core.designsystem.motion.CoverFlightScreen
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.designsystem.theme.ThemeMode
@@ -134,25 +137,27 @@ fun App(
                 ) {
                     // The rail takes part of a wide window, so the panes count only the width left beside it.
                     BoxWithConstraints {
-                        NavDisplay(
-                            entries = navigator.navEntries(
-                                entryDecorators = { entryDecorators() },
-                                entryProvider = entryProvider,
-                            ),
-                            onBack = navigator::back,
-                            sceneStrategies = listOf(
-                                // First, because a dialog lies over what the next one shows.
-                                remember { DialogSceneStrategy() },
-                                // An entry that is a sheet goes over whatever the other strategies make of the rest.
-                                BottomSheetSceneStrategy(AppSheet),
-                                // Shows a list entry and a detail entry side by side when there is room for both, and
-                                // one at a time when there isn't. The entries say which is which with their metadata.
-                                rememberListDetailSceneStrategy(
-                                    paneSeparator = PaneSeparator,
-                                    availableWidth = maxWidth,
+                        CoverFlightLayout {
+                            NavDisplay(
+                                entries = navigator.navEntries(
+                                    entryDecorators = { entryDecorators() },
+                                    entryProvider = entryProvider,
                                 ),
-                            ),
-                        )
+                                onBack = navigator::back,
+                                sceneStrategies = listOf(
+                                    // First, because a dialog lies over what the next one shows.
+                                    remember { DialogSceneStrategy() },
+                                    // An entry that is a sheet goes over whatever the other strategies make of the rest.
+                                    BottomSheetSceneStrategy(AppSheet),
+                                    // Shows a list entry and a detail entry side by side when there is room for both, and
+                                    // one at a time when there isn't. The entries say which is which with their metadata.
+                                    rememberListDetailSceneStrategy(
+                                        paneSeparator = PaneSeparator,
+                                        availableWidth = maxWidth,
+                                    ),
+                                ),
+                            )
+                        }
                         MessageHost(graph.appMessages)
                     }
                 }
@@ -206,6 +211,10 @@ private fun entryDecorators(): List<NavEntryDecorator<NavKey>> = listOf(
     rememberSaveableStateHolderNavEntryDecorator(),
     // Gives each entry its own ViewModels, and clears them when the entry leaves its back stack.
     rememberViewModelStoreNavEntryDecorator(),
+    // Tells each screen's covers whether it comes or goes, so that they can fly from one to the other.
+    remember {
+        NavEntryDecorator { entry -> CoverFlightScreen(LocalNavAnimatedContentScope.current) { entry.Content() } }
+    },
 )
 
 /** What the user picked for how the app looks, in the design system's names. */
