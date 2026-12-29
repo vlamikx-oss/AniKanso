@@ -6,6 +6,8 @@ package dev.vlamikx.anikanso.core.designsystem.motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -21,8 +23,12 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
 // The app's animations (ADR-0080). Their speeds are Material's own, from `MaterialTheme.motionScheme`: a "spatial" spec
@@ -102,14 +108,24 @@ fun <T : Any> Swapping(
 }
 
 /**
- * Shows a [count] that the user changes, such as the episodes watched: as it goes up, the new one rises into the place of
- * the old one, and as it goes down, the new one sinks into it.
+ * The [text] of a [count] that the user changes, such as the episodes watched: as it goes up, the new one rises into the
+ * place of the old one, and as it goes down, the new one sinks into it. Until it first changes it costs nothing, so a
+ * long list can have one in each row.
  */
 @Composable
-fun Counting(count: Int, modifier: Modifier = Modifier, content: @Composable (Int) -> Unit) {
+fun Counting(count: Int, modifier: Modifier = Modifier, text: @Composable (Int) -> String) {
+    val shown = remember { MutableTransitionState(count) }
+    var moves by remember { mutableStateOf(false) }
+    if (shown.targetState != count) {
+        shown.targetState = count
+        moves = true
+    }
+    if (!moves) {
+        Text(text(count), modifier)
+        return
+    }
     val motion = MaterialTheme.motionScheme
-    AnimatedContent(
-        targetState = count,
+    rememberTransition(shown).AnimatedContent(
         modifier = modifier,
         transitionSpec = {
             val way = if (targetState > initialState) 1 else -1
@@ -119,7 +135,7 @@ fun Counting(count: Int, modifier: Modifier = Modifier, content: @Composable (In
                 slideOutVertically(motion.defaultSpatialSpec()) { height -> -way * height / 2 }
             enter togetherWith exit using null
         },
-    ) { content(it) }
+    ) { Text(text(it)) }
 }
 
 /** For what unfolds more of itself in place, such as a card: it grows and shrinks instead of jumping. */

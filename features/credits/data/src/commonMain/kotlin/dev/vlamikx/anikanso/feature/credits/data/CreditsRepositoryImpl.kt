@@ -74,7 +74,8 @@ internal class CreditsRepositoryImpl(
                 }
             }
             val hasCharacters = characters?.let { database.mayHaveItems(it) } ?: flowOf(false)
-            combine(page, hasCharacters, ::Pair)
+            // Asked after each reading of the page: two readings at once may show a page before its characters.
+            page.flatMapLatest { read -> hasCharacters.map { read to it } }
         }
         val card = database.catalogueDao().person(kind, id).map { it?.toCard() }
         emitAll(

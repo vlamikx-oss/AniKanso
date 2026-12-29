@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverDeparture
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -56,14 +57,15 @@ fun StandardItem(
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     longPress: ContextMenuItem? = null,
 ) {
+    val departure = rememberCoverDeparture(item.media.id)
     ItemCard(modifier) {
-        ClickableSurface(onClick, contextMenu = contextMenu, longPress = longPress) {
+        ClickableSurface(departure.opening(onClick), contextMenu = contextMenu, longPress = longPress) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(ItemGap),
                 horizontalArrangement = Arrangement.spacedBy(ItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MediaCover(item.media, Modifier.size(StandardCoverSize))
+                MediaCover(item.media, Modifier.size(StandardCoverSize), departure.flight)
                 Facts(item, now, Modifier.weight(1f))
                 if (onPlusOne != null && item.isInProgress) {
                     PlusOne(item) { label, text ->

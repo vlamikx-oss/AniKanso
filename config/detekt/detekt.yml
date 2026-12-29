@@ -49,6 +49,10 @@ Compose:
       - LocalInAppLinks
       # The keyboard shortcuts the shown screens add (core:ui).
       - LocalScreenShortcutActions
+      # What a flying cover shares between two screens, and whether its screen comes or goes, which a card in a list
+      # and a page can only learn from around them (core:designsystem).
+      - LocalCoverFlights
+      - LocalScreenVisibility
 
 complexity:
   TooManyFunctions:

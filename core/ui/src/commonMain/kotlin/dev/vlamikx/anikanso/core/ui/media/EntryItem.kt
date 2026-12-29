@@ -108,7 +108,7 @@ private fun ProgressRow(item: LibraryItem, onPlusOne: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(ItemGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Progress(item, counting = true)
+        Progress(item)
         // Why the button is disabled.
         if (item.isCaughtUp) {
             HintedIcon(AppIcons.CaughtUp, stringResource(Res.string.caught_up), MaterialTheme.colorScheme.tertiary)
