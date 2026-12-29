@@ -50,14 +50,15 @@ object DatabaseBindings {
 fun inMemoryAppDatabase(dispatchers: DispatcherProvider): AppDatabase =
     inMemoryAppDatabase(dispatchers, BundledSQLiteDriver())
 
-/** As the other, on a connection of [driver]. Room may drop it while it opens: [KeptConnectionDriver] keeps it. */
+/** The same database, opened with [driver]. [KeptConnectionDriver] keeps a connection that Room drops as it opens. */
 internal fun inMemoryAppDatabase(dispatchers: DispatcherProvider, driver: SQLiteDriver): AppDatabase =
     Room.inMemoryDatabaseBuilder(AppDatabaseConstructor::initialize)
         .buildAppDatabase(dispatchers, KeptConnectionDriver(driver))
 
 /**
- * What every platform shares: the bundled SQLite (ADR-0007), queries on the I/O dispatcher, and the migrations. There is
- * no destructive fallback, in any build: the database holds edits that AniList doesn't have yet (ADR-0078).
+ * What every platform shares: the bundled SQLite (ADR-0007) unless a test gives another [driver], queries on the I/O
+ * dispatcher, and the migrations. There is no destructive fallback, in any build: the database holds edits that AniList
+ * doesn't have yet (ADR-0078).
  */
 internal fun RoomDatabase.Builder<AppDatabase>.buildAppDatabase(
     dispatchers: DispatcherProvider,
