@@ -80,7 +80,12 @@ class StatsScreenTest {
 
     @Test
     fun mangaCountsChaptersAndVolumes() = runComposeUiTest {
-        val stats = testStats.manga.copy(volumesRead = 214, scores = listOf(group(100, 1, meanScore = 100.0, 1_200)))
+        val stats = testStats.manga.copy(
+            volumesRead = 214,
+            scores = listOf(group(100, 1, meanScore = 100.0, 1_200)),
+            statuses = listOf(group(MediaListStatus.CURRENT, 1)),
+            startYears = listOf(group(2026, 1, amount = 1)),
+        )
         show(OverviewContent.Loaded(stats, ScoreFormat.POINT_100, ScoreFormat.POINT_100), MediaType.MANGA)
 
         onNodeWithText("Manga stats").assertIsDisplayed()
@@ -88,6 +93,8 @@ class StatsScreenTest {
         onNodeWithContentDescription("Volumes read: 214").assertExists()
         onNodeWithContentDescription("Score: 100: 1 title\u00A0· 1,200 chapters\u00A0· Mean score: 100")
             .assertExists()
+        onNodeWithContentDescription("Status: Reading: ", substring = true).assertExists()
+        onNodeWithContentDescription("Read year: 2026: 1 title\u00A0· 1 chapter\u00A0· Mean score: 80").assertExists()
     }
 
     @Test
@@ -133,6 +140,8 @@ class StatsScreenTest {
         waitUntilExactlyOneExists(hasText("8.5: 2 titles\u00A0· 3d 4h\u00A0· Mean score: 8.5"))
 
         val statuses = onNodeWithContentDescription("Status: ", substring = true).performScrollTo()
+        statuses.performTouchInput { click(Offset(width - 5f, 5f)) }
+        waitUntilExactlyOneExists(hasText("Planning: 1 title\u00A0· 25%"))
         statuses.performMouseInput { moveTo(Offset(width * 0.25f, 5f)) }
         waitUntilExactlyOneExists(hasText("Watching: 3 titles\u00A0· 75%\u00A0· 1d 1h\u00A0· Mean score: 8.0"))
     }

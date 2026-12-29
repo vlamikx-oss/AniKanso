@@ -124,7 +124,7 @@ class ProfileRepositoryImplTest {
     }
 
     @Test
-    fun aRefreshFetchesFreshStatsAgain() = runProfileTest {
+    fun aRefreshFetchesFreshStatsAgainInTheNowLane() = runProfileTest {
         logIn()
         store(old)
         remote.enqueueStats(Result.success(ViewerStats(testViewer.id, new)))
@@ -132,7 +132,7 @@ class ProfileRepositoryImplTest {
         repository.stats(refresh = true).test {
             awaitUntil(Cached.Content(new, refreshing = false))
         }
-        assertEquals(1, remote.calls.size)
+        assertEquals(listOf<Call>(Call.Stats(Lane.Now, TestStart)), remote.calls)
     }
 
     @Test
