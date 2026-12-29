@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.app.shared
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DefaultDispatcherProvider
 import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
+import dev.vlamikx.anikanso.core.database.pagedListLabel
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.testing.PagedList
@@ -57,10 +58,11 @@ class SamplePeopleTest {
             awaitItemsPast(NESTED_PAGE_SIZE)
             assertEquals(items.distinctBy { it.media.id }, items)
         }
+        // Counted before the list is shown: that loads the next page by itself, as the first one has few characters.
+        val firstPage = graph.storedCharacters(voiceActor)
+        assertTrue(firstPage > 0)
         showPaged(graph.creditsRepository.characters(voiceActor)) {
-            awaitItemsPast(0)
-            // The first page alone has a character several times.
-            awaitItemsPast(items.size)
+            awaitItemsPast(firstPage)
             assertEquals(items.distinctBy { it.character.id }, items)
         }
     }
@@ -78,7 +80,12 @@ class SamplePeopleTest {
         }
     }
 
-    /** Scrolls until there are more than [count] items. */
+    /** How many characters of a voice actor are stored. Their list is there with or without adult titles, not both. */
+    private suspend fun SampleGraph.storedCharacters(voiceActor: Int): Int = listOf(true, false).sumOf { showAdult ->
+        database.pagedListDao().nextPosition(pagedListLabel("staff:$voiceActor:characters", showAdult))
+    }
+
+    /** Scrolls until there are more than [count] items. A [count] read from the list itself may be all there are. */
     private suspend fun PagedList<*>.awaitItemsPast(count: Int) {
         awaitLoadStates { items.isNotEmpty() }
         // The database works on real threads, which the test's clock doesn't wait for.
