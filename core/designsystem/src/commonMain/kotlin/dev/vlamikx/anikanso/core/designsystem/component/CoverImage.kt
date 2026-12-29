@@ -37,6 +37,8 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.vlamikx.anikanso.core.designsystem.motion.CoverFlight
+import dev.vlamikx.anikanso.core.designsystem.motion.Flying
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -54,6 +56,7 @@ val LocalBlurAdultCovers = staticCompositionLocalOf { true }
  * sharp there. The picture's colour, or a neutral tone, shows until it's loaded, and stays when it can't be.
  *
  * An adult title's picture is blurred while [LocalBlurAdultCovers] is on. [revealed] shows it sharp anyway, at once.
+ * A cover with a [flight] flies between the screens that show it.
  */
 @Composable
 fun CoverImage(
@@ -62,31 +65,39 @@ fun CoverImage(
     modifier: Modifier = Modifier,
     shape: Shape = CoverShape,
     revealed: Boolean = false,
+    flight: CoverFlight? = null,
 ) {
     val blurred = image.isAdult && LocalBlurAdultCovers.current && !revealed
-    BoxWithConstraints(
-        modifier
-            .clip(shape)
-            .background(image.color ?: MaterialTheme.colorScheme.surfaceContainerHighest),
-    ) {
-        check(constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
-            "Give the CoverImage a width and a height"
-        }
-        // A picture this small can't be seen, and Coil refuses to load one without a width or a height.
-        if (constraints.maxWidth == 0 || constraints.maxHeight == 0) return@BoxWithConstraints
+    Flying(flight, shape) { flying ->
+        BoxWithConstraints(
+            modifier
+                .then(flying)
+                .clip(shape)
+                .background(image.color ?: MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            check(constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
+                "Give the CoverImage a width and a height"
+            }
+            // A picture this small can't be seen, and Coil refuses to load one without a width or a height.
+            if (constraints.maxWidth == 0 || constraints.maxHeight == 0) return@BoxWithConstraints
 
-        // The key keeps a list's reused item from showing its last picture while this one loads.
-        key(image) {
-            val shown = remember { ShownPicture() }
-            AsyncImage(
-                model = imageRequest(image.urlFor(constraints.maxWidth), constraints, fadeIn = shown.painter == null),
-                contentDescription = contentDescription,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (blurred) Modifier.coverBlur(minOf(maxWidth, maxHeight), shape) else Modifier),
-                transform = shown.keep,
-                contentScale = ContentScale.Crop,
-            )
+            // The key keeps a list's reused item from showing its last picture while this one loads.
+            key(image) {
+                val shown = remember { ShownPicture(flight) }
+                AsyncImage(
+                    model = imageRequest(
+                        image.urlFor(constraints.maxWidth),
+                        constraints,
+                        fadeIn = shown.painter == null,
+                    ),
+                    contentDescription = contentDescription,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (blurred) Modifier.coverBlur(minOf(maxWidth, maxHeight), shape) else Modifier),
+                    transform = shown.keep,
+                    contentScale = ContentScale.Crop,
+                )
+            }
         }
     }
 }
@@ -112,9 +123,13 @@ private fun imageRequest(url: String?, constraints: Constraints, fadeIn: Boolean
  * The picture a [CoverImage] shows. A resized one loads again, for its new size: the one shown stays until the new one
  * replaces it, or for good when that can't be loaded, as while offline.
  */
-private class ShownPicture {
-    var painter: Painter? = null
-        private set
+private class ShownPicture(private val flight: CoverFlight?) {
+    /** It starts with the one its cover had on the screen before. */
+    var painter: Painter? = flight?.picture
+        private set(value) {
+            field = value
+            flight?.picture = value
+        }
 
     val keep: (AsyncImagePainter.State) -> AsyncImagePainter.State = { state ->
         when (state) {

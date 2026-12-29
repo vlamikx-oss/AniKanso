@@ -26,6 +26,8 @@ import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.CoverFlight
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverDeparture
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -67,21 +69,29 @@ fun CatalogueCard(
     longPress: ContextMenuItem? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val departure = rememberCoverDeparture(media.id)
+    val open = onClick?.let(departure::opening)
     when (layout) {
         ListLayout.Standard -> ItemCard(modifier) {
-            OpenableArea(onClick, contextMenu = contextMenu, longPress = longPress) {
-                StandardContent(media, titleLanguage, rank, status)
+            OpenableArea(open, contextMenu = contextMenu, longPress = longPress) {
+                StandardContent(media, titleLanguage, rank, status, departure.flight)
             }
         }
 
-        ListLayout.Compact -> OpenableArea(onClick, modifier, contextMenu, longPress) {
-            CompactContent(media, titleLanguage, rank, status)
+        ListLayout.Compact -> OpenableArea(open, modifier, contextMenu, longPress) {
+            CompactContent(media, titleLanguage, rank, status, departure.flight)
         }
     }
 }
 
 @Composable
-private fun StandardContent(media: MediaCard, titleLanguage: TitleLanguage?, rank: Int?, status: MediaListStatus?) {
+private fun StandardContent(
+    media: MediaCard,
+    titleLanguage: TitleLanguage?,
+    rank: Int?,
+    status: MediaListStatus?,
+    flight: CoverFlight,
+) {
     // Beside large text, the score would leave the facts too little room for a word.
     val scoreBelow = LocalDensity.current.fontScale >= LARGE_TEXT
     Row(
@@ -90,7 +100,7 @@ private fun StandardContent(media: MediaCard, titleLanguage: TitleLanguage?, ran
         verticalAlignment = Alignment.CenterVertically,
     ) {
         rank?.let { Rank(it) }
-        MediaCover(media, Modifier.size(StandardCoverSize))
+        MediaCover(media, Modifier.size(StandardCoverSize), flight)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall)) {
             Text(
                 text = media.title.shownIn(titleLanguage),
@@ -108,14 +118,20 @@ private fun StandardContent(media: MediaCard, titleLanguage: TitleLanguage?, ran
 }
 
 @Composable
-private fun CompactContent(media: MediaCard, titleLanguage: TitleLanguage?, rank: Int?, status: MediaListStatus?) {
+private fun CompactContent(
+    media: MediaCard,
+    titleLanguage: TitleLanguage?,
+    rank: Int?,
+    status: MediaListStatus?,
+    flight: CoverFlight,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ItemGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         rank?.let { Rank(it) }
-        MediaCover(media, Modifier.size(CompactCoverSize))
+        MediaCover(media, Modifier.size(CompactCoverSize), flight)
         Column(Modifier.weight(1f)) {
             Text(
                 text = media.title.shownIn(titleLanguage),
