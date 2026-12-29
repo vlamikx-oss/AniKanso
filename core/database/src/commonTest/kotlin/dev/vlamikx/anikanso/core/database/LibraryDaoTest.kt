@@ -142,6 +142,28 @@ class LibraryDaoTest {
     }
 
     @Test
+    fun theStatsCountEveryEntry() = runLibraryTest { database ->
+        // Adult, and only on its Custom lists.
+        val media = fullMedia.copy(id = 1, isAdult = true)
+        database.catalogueDao().upsert(media = listOf(media))
+        database.libraryWriteDao().upsert(listOf(libraryRows(media.id)))
+
+        val counted = with(libraryRows(media.id).entry) {
+            CountedEntry(
+                media.type,
+                status,
+                media.format,
+                media.episodes,
+                media.chapters,
+                scoreRaw,
+                progress,
+                rewatches,
+            )
+        }
+        assertEquals(listOf(counted), database.libraryDao().countedEntries().first())
+    }
+
+    @Test
     fun entriesOfSomeStatusesComeWithTheOnesAskedForByMedia() = runLibraryTest { database ->
         val dao = database.libraryDao()
         assertEquals(false, dao.hasEntries(showAdult = true))

@@ -21,6 +21,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -55,9 +56,17 @@ internal class ProfileRepositoryImpl(
                 if (viewer == null) flowOf(Cached.Loading) else cachedStats(viewer.second, refresh)
             }.distinctUntilChanged()
 
-    override fun storedStats(): Flow<Stats?> = snapshot().map { it?.value }
+    override fun storedStats(): Flow<Stats?> =
+        combine(snapshot(), library()) { row, library -> row?.value?.withSingleTitles(library) }.distinctUntilChanged()
 
-    private fun cachedStats(format: ScoreFormat, refresh: Boolean): Flow<Cached<Stats>> = cached(
+    private fun cachedStats(format: ScoreFormat, refresh: Boolean): Flow<Cached<Stats>> =
+        combine(cachedSnapshot(format, refresh), library()) { stats, library ->
+            stats.mapValue { it.value.withSingleTitles(library) }
+        }
+
+    private fun library() = database.libraryDao().countedEntries().distinctUntilChanged()
+
+    private fun cachedSnapshot(format: ScoreFormat, refresh: Boolean): Flow<Cached<StoredSnapshot<Stats>>> = cached(
         row = snapshot(),
         // Those counted in another Score format are old, however new they are.
         fetchedAt = { if (it.value.scoreFormat == format) it.fetchedAt else Instant.DISTANT_PAST },
@@ -65,7 +74,7 @@ internal class ProfileRepositoryImpl(
         clock = clock,
         force = refresh,
         fetch = { remote.stats().map { store(it) } },
-    ).map { row -> row.mapValue { it.value } }
+    )
 
     private suspend fun store(fetched: ViewerStats) {
         val json = withContext(dispatchers.default) { Json.encodeToString(fetched.stats) }

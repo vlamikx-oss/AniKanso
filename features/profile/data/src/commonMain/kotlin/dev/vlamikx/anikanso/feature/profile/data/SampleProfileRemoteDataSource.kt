@@ -111,23 +111,8 @@ private fun <Key> List<SampleTitle>.groupsBy(keysOf: (SampleTitle) -> List<Key>)
 private fun ScoreFormat.bucketOf(raw: Int): Int? =
     if (this == ScoreFormat.POINT_10_DECIMAL) raw.takeIf { it > 0 } else shownScore(raw)?.toInt()
 
-/** The bucket of a title this long, such as "7-16" or "101+", in AniList's words. */
-private fun lengthBucket(length: Int, type: MediaType): String {
-    val ends = if (type == MediaType.ANIME) EpisodeBuckets else ChapterBuckets
-    val index = ends.indexOfFirst { length <= it }
-    return when (index) {
-        -1 -> "${ends.last() + 1}+"
-        0 -> "${ends.first()}"
-        else -> "${ends[index - 1] + 1}-${ends[index]}"
-    }
-}
-
 /** The item of this list for [title], which is always the same one. */
 private fun <T> List<T>.of(title: SampleTitle, offset: Int = 0): T = this[(title.entry.mediaId + offset) % size]
-
-/** The longest title of each bucket but the last, which has no end. */
-private val EpisodeBuckets = listOf(1, 6, 16, 28, 55, 100)
-private val ChapterBuckets = listOf(1, 10, 25, 50, 100, 200)
 
 private val SampleTags = listOf("Found Family", "Coming of Age", "Slow Life", "Ensemble Cast", "Time Skip", "Rural")
     .mapIndexed { index, name -> StatsTag(SampleData.FIRST_ID + index, name, isAdult = false) }

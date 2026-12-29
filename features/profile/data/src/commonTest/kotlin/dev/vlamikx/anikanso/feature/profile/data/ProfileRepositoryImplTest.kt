@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.VIEWER_STATS_KEY
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
@@ -19,6 +20,7 @@ import dev.vlamikx.anikanso.feature.profile.data.ScriptedProfileRemoteDataSource
 import dev.vlamikx.anikanso.feature.profile.data.ScriptedProfileRemoteDataSource.Companion.RefusedToken
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
+import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -102,6 +104,24 @@ class ProfileRepositoryImplTest {
             awaitUntil(Cached.Content(new, refreshing = false))
         }
         assertEquals(listOf<Call>(Call.Stats(Lane.Now, TestStart + 24.hours)), remote.calls)
+    }
+
+    @Test
+    fun aStatusWithOneTitleComesFromTheLibrary() = runProfileTest {
+        logIn()
+        val short = stats(animeTitles = 3)
+        store(short)
+        val dropped = StatsGroup(MediaListStatus.DROPPED, titles = 1, meanScore = 40.0, amount = 0)
+        val complete = short.copy(anime = short.anime.copy(statuses = short.anime.statuses + dropped))
+
+        repository.stats().test {
+            assertEquals(Cached.Content(short, refreshing = false), awaitItem())
+
+            addToLibrary(mediaId = 5, MediaListStatus.DROPPED, scoreRaw = 40)
+
+            assertEquals(Cached.Content(complete, refreshing = false), awaitItem())
+        }
+        assertEquals(complete, repository.storedStats().first())
     }
 
     @Test
@@ -223,6 +243,12 @@ class ProfileRepositoryImplTest {
         val repository: ProfileRepositoryImpl,
     ) {
         suspend fun logIn() = database.viewerWriteDao().replace(testViewer)
+
+        /** An anime of which only the [status] and the score are known. */
+        suspend fun addToLibrary(mediaId: Int, status: MediaListStatus, scoreRaw: Int) {
+            database.catalogueDao().upsert(media = listOf(animeCard(mediaId)))
+            database.libraryWriteDao().upsert(listOf(libraryRows(mediaId, status, scoreRaw)))
+        }
 
         /** Has the repository fetch and store [stats], as an earlier visit did, and forgets the call. */
         suspend fun store(stats: Stats) {
