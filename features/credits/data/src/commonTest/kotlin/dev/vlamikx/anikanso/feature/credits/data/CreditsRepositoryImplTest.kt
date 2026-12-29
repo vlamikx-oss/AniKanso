@@ -237,9 +237,9 @@ internal fun title(id: Int) = MediaCard(
     nextAiringEpisode = null,
 )
 
-/** The card and the Info are stored together and read one after the other, so either may show first. */
+/** The card may show before the Info, but a page that is [Loaded] has both. */
 private suspend fun TurbineTestContext<PersonPage>.awaitUntilLoaded(): PersonPage {
     var page = awaitItem()
-    while (page.whole != Loaded || page.person == null) page = awaitItem()
+    while (page.whole != Loaded) page = awaitItem()
     return page
 }
