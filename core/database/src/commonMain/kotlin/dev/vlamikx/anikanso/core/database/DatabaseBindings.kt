@@ -63,8 +63,7 @@ internal fun inMemoryAppDatabase(dispatchers: DispatcherProvider, driver: SQLite
 internal fun RoomDatabase.Builder<AppDatabase>.buildAppDatabase(
     dispatchers: DispatcherProvider,
     driver: SQLiteDriver = BundledSQLiteDriver(),
-): AppDatabase =
-    setDriver(driver)
-        .setQueryCoroutineContext(dispatchers.io)
-        .apply { Migrations.all.forEach { addMigrations(it) } }
-        .build()
+): AppDatabase = setDriver(driver)
+    .setQueryCoroutineContext(dispatchers.io)
+    .apply { Migrations.all.forEach { addMigrations(it) } }
+    .build()
