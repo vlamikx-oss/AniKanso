@@ -23,6 +23,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -123,7 +124,22 @@ class StaffAndStudioPagesTest {
     /** Otherwise their tab comes in after the page. The page is stored at once, but read in parts, in any order. */
     @Test
     fun aPageThatIsThereSaysAtOnceThatItHasCharacters() = runTest {
-        val seen = (1..SEEDS).associateWith { seed ->
+        val seen = seenOnceLoaded { it.hasCharacters }
+
+        assertEquals(seen.mapValues { listOf(true) }, seen)
+    }
+
+    /** The name is read on its own, as any list may have brought it. */
+    @Test
+    fun aPageThatIsThereHasItsNameAndItsInfoAtOnce() = runTest {
+        val seen = seenOnceLoaded { it.person to it.info }
+
+        assertEquals(seen.mapValues { listOf(yui to staffInfo) }, seen)
+    }
+
+    /** What [part] was, each time that a page being fetched showed as loaded, by the order in which it was read. */
+    private suspend fun <T> TestScope.seenOnceLoaded(part: (PersonPage) -> T): Map<Int, List<T>> =
+        (1..SEEDS).associateWith { seed ->
             val pages = mutableListOf<PersonPage>()
             withCredits(UnevenDispatcher(this, seed)) {
                 remote.enqueuePerson(Result.success(staff(characters = listOf(played(1, "Pier")))))
@@ -131,11 +147,8 @@ class StaffAndStudioPagesTest {
                 scope.testScheduler.advanceUntilIdle()
                 showing.cancelAndJoin()
             }
-            pages.filter { it.whole == Loaded }.map { it.hasCharacters }.distinct()
+            pages.filter { it.whole == Loaded }.map(part).distinct()
         }
-
-        assertEquals(seen.mapValues { listOf(true) }, seen)
-    }
 
     @Test
     fun whoPlaysNobodyHasNoCharacters() = runCreditsTest {
