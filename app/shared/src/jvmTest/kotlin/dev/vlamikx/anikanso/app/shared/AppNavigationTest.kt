@@ -523,6 +523,27 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `a card on Profile opens the Stats of its type, and back returns to it`() = runSampleUiTest { graph ->
+        runBlocking { graph.syncRunner.syncNow() }
+        setContent { App(graph) }
+        awaitScreen("home-screen")
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen("profile-screen")
+
+        for ((card, title) in listOf("Anime" to "Anime stats", "Manga" to "Manga stats")) {
+            awaitText(card)
+            onNodeWithText(card).performClick()
+            awaitScreen("profile-stats-screen")
+            onNodeWithText(title).assertIsDisplayed()
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithContentDescription("Score: ", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            goBack()
+            awaitScreen("profile-screen")
+        }
+    }
+
+    @Test
     fun `a studio opens from the facts of a title, and its titles open`() = runSampleUiTest { graph ->
         val name = runBlocking { graph.studiosOfTheFirstTitle().first().name }
         val links = Channel<NavKey>(Channel.BUFFERED)
@@ -764,6 +785,7 @@ private val ScreenTags = listOf(
     "discover-search-screen",
     "discover-seasonal-screen",
     "profile-screen",
+    "profile-stats-screen",
     "settings-screen",
     "settings-licences-screen",
     "login-screen",

@@ -105,6 +105,25 @@ class ProfileRepositoryImplTest {
     }
 
     @Test
+    fun statsCountedInAnotherScoreFormatAreFetchedAgain() = runProfileTest {
+        logIn()
+        store(old)
+        val inTens = stats(animeTitles = 1, scoreFormat = ScoreFormat.POINT_10)
+        val answer = remote.enqueueLateStats()
+
+        repository.stats().test {
+            assertEquals(Cached.Content(old, refreshing = false), awaitItem())
+
+            database.viewerWriteDao().replace(testViewer.copy(scoreFormat = ScoreFormat.POINT_10))
+            assertEquals(Cached.Content(old, refreshing = true), awaitItem())
+            answer.complete(Result.success(ViewerStats(testViewer.id, inTens)))
+
+            awaitUntil(Cached.Content(inTens, refreshing = false))
+        }
+        assertEquals(1, remote.calls.size)
+    }
+
+    @Test
     fun aRefreshFetchesFreshStatsAgain() = runProfileTest {
         logIn()
         store(old)

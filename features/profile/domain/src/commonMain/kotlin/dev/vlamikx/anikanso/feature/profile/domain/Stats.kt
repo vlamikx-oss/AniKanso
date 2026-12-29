@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.profile.domain
 
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,7 +13,12 @@ import kotlinx.serialization.Serializable
  * classes makes it unreadable.
  */
 @Serializable
-data class Stats(val anime: TypeStats, val manga: TypeStats)
+data class Stats(
+    /** The Viewer's Score format when AniList counted them, on whose scale the buckets of the scores are. */
+    val scoreFormat: ScoreFormat,
+    val anime: TypeStats,
+    val manga: TypeStats,
+)
 
 /** The Stats of one type. The means are raw, 0 to 100, and 0 where nothing is scored. */
 @Serializable
@@ -25,7 +31,7 @@ data class TypeStats(
     val episodesWatched: Int,
     val chaptersRead: Int,
     val volumesRead: Int,
-    /** By score, on the scale of the Viewer's Score format: see [scoreOfBucket]. */
+    /** By score, on the scale of [Stats.scoreFormat]: see [scoreOfBucket]. */
     val scores: List<StatsGroup<Int>>,
     /** By the number of episodes or chapters, such as "7-16". */
     val lengths: List<StatsGroup<String>>,

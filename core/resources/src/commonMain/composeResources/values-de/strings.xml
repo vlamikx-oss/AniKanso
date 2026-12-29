@@ -141,4 +141,8 @@
     <string name="role_main">Hauptrolle</string>
     <string name="role_supporting">Nebenrolle</string>
     <string name="role_background">Hintergrund</string>
+    <string name="country_japan">Japan</string>
+    <string name="country_south_korea">Südkorea</string>
+    <string name="country_china">China</string>
+    <string name="country_taiwan">Taiwan</string>
 </resources>

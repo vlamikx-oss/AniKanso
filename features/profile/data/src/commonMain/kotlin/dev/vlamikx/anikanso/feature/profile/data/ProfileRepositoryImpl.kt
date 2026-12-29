@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.database.StoredSnapshot
 import dev.vlamikx.anikanso.core.database.VIEWER_STATS_KEY
 import dev.vlamikx.anikanso.core.database.cached
 import dev.vlamikx.anikanso.core.database.storedSnapshot
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** The Viewer from the row that a Sync keeps, and their Stats from the snapshot that this fills from [remote]. */
 @ContributesBinding(AppScope::class)
@@ -42,18 +44,23 @@ internal class ProfileRepositoryImpl(
         viewer?.run { ProfileViewer(name, avatarMedium, avatarLarge, bannerImage, siteUrl, scoreFormat) }
     }.distinctUntilChanged()
 
-    /** The Stats belong to one Viewer, so another one, or none after a logout, starts over and stops the request. */
+    /**
+     * The Stats belong to one Viewer, so another one, or none after a logout, starts over and stops the request. So
+     * does another Score format, whose buckets AniList counts anew.
+     */
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     override fun stats(refresh: Boolean): Flow<Cached<Stats>> =
-        database.viewerDao().viewer().map { it?.id }.distinctUntilChanged().flatMapLatest { viewerId ->
-            if (viewerId == null) flowOf(Cached.Loading) else cachedStats(refresh)
-        }.distinctUntilChanged()
+        database.viewerDao().viewer().map { it?.run { id to scoreFormat } }.distinctUntilChanged()
+            .flatMapLatest { viewer ->
+                if (viewer == null) flowOf(Cached.Loading) else cachedStats(viewer.second, refresh)
+            }.distinctUntilChanged()
 
     override fun storedStats(): Flow<Stats?> = snapshot().map { it?.value }
 
-    private fun cachedStats(refresh: Boolean): Flow<Cached<Stats>> = cached(
+    private fun cachedStats(format: ScoreFormat, refresh: Boolean): Flow<Cached<Stats>> = cached(
         row = snapshot(),
-        fetchedAt = { it.fetchedAt },
+        // Those counted in another Score format are old, however new they are.
+        fetchedAt = { if (it.value.scoreFormat == format) it.fetchedAt else Instant.DISTANT_PAST },
         ttl = CacheTtl.Stats,
         clock = clock,
         force = refresh,

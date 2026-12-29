@@ -34,7 +34,8 @@ internal val testViewer = ViewerEntity(
 )
 
 /** Stats of [animeTitles] anime with a group in every list, and of no manga. */
-internal fun stats(animeTitles: Int) = Stats(
+internal fun stats(animeTitles: Int, scoreFormat: ScoreFormat = ScoreFormat.POINT_100) = Stats(
+    scoreFormat = scoreFormat,
     anime = NoStats.copy(
         titles = animeTitles,
         meanScore = 76.41,

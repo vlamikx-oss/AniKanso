@@ -29,6 +29,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
@@ -110,8 +111,8 @@ private fun StatsCards(state: ProfileState.Viewer, onEvent: (ProfileEvent) -> Un
 
             is StatsContent.Loaded -> state.viewer?.let { viewer ->
                 Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium)) {
-                    AnimeCard(stats.anime, viewer.scoreFormat)
-                    MangaCard(stats.manga, viewer.scoreFormat)
+                    AnimeCard(stats.anime, viewer.scoreFormat) { onEvent(ProfileEvent.StatsClicked(MediaType.ANIME)) }
+                    MangaCard(stats.manga, viewer.scoreFormat) { onEvent(ProfileEvent.StatsClicked(MediaType.MANGA)) }
                 }
             }
         }

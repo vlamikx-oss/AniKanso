@@ -12,4 +12,6 @@ internal object TestTags {
 
     /** The gear. */
     const val OPEN_SETTINGS = "profile-open-settings"
+
+    const val STATS_SCREEN = "profile-stats-screen"
 }

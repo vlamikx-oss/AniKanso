@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.profile.data
 
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -21,18 +22,25 @@ import dev.vlamikx.anikanso.feature.profile.domain.StatsStudio
 import dev.vlamikx.anikanso.feature.profile.domain.StatsTag
 import dev.vlamikx.anikanso.feature.profile.domain.TypeStats
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.first
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** Answers with the Stats of the sample Library, at once and always (ADR-0070). */
+/**
+ * Answers with the Stats of the sample Library, at once and always (ADR-0070). Its scores are in the Score format that
+ * the Viewer in the [database] has now.
+ */
 @Inject
-internal class SampleProfileRemoteDataSource(private val sample: SampleData) : ProfileRemoteDataSource {
+internal class SampleProfileRemoteDataSource(private val sample: SampleData, private val database: AppDatabase) :
+    ProfileRemoteDataSource {
 
-    override suspend fun stats(lane: Lane): Result<ViewerStats> = Result.success(
-        ViewerStats(sample.viewer.id, Stats(statsOf(MediaType.ANIME), statsOf(MediaType.MANGA))),
-    )
+    override suspend fun stats(lane: Lane): Result<ViewerStats> {
+        val format = database.viewerDao().viewer().first()?.scoreFormat ?: sample.viewer.scoreFormat
+        val stats = Stats(format, statsOf(MediaType.ANIME, format), statsOf(MediaType.MANGA, format))
+        return Result.success(ViewerStats(sample.viewer.id, stats))
+    }
 
-    private fun statsOf(type: MediaType): TypeStats {
+    private fun statsOf(type: MediaType, scoreFormat: ScoreFormat): TypeStats {
         val media = sample.media.associateBy { it.card.id }
         val library = sample.library.map { SampleTitle(it, media.getValue(it.mediaId)) }
             .filter { it.media.card.type == type }
@@ -50,7 +58,7 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData) : P
             episodesWatched = if (isAnime) parts else 0,
             chaptersRead = if (isAnime) 0 else parts,
             volumesRead = if (isAnime) 0 else parts / CHAPTERS_PER_VOLUME,
-            scores = begun.groupsBy { listOfNotNull(sample.viewer.scoreFormat.bucketOf(it.entry.scoreRaw)) },
+            scores = begun.groupsBy { listOfNotNull(scoreFormat.bucketOf(it.entry.scoreRaw)) },
             lengths = begun.groupsBy { title -> listOfNotNull(title.media.length?.let { lengthBucket(it, type) }) },
             statuses = library.groupsBy { listOf(it.entry.status) },
             formats = begun.groupsBy { listOfNotNull(it.media.card.format) },
