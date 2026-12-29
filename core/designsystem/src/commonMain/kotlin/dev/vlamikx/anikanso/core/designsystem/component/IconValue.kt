@@ -58,6 +58,12 @@ fun IconValue(icon: AppIcons, hint: String, modifier: Modifier = Modifier, value
  */
 @Composable
 fun StatTile(icon: AppIcons, value: String, hint: String, modifier: Modifier = Modifier) {
+    StatTile(icon, hint, modifier) { Text(value) }
+}
+
+/** The same with a [value] that draws itself, such as a smiley. A number that no icon stands for has none. */
+@Composable
+fun StatTile(icon: AppIcons?, hint: String, modifier: Modifier = Modifier, value: @Composable () -> Unit) {
     Hint(hint, modifier) {
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             IconAndValue(
@@ -65,14 +71,15 @@ fun StatTile(icon: AppIcons, value: String, hint: String, modifier: Modifier = M
                 filled = true,
                 textStyle = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(horizontal = TileHorizontalPadding, vertical = TileVerticalPadding),
-            ) { Text(value) }
+                value = value,
+            )
         }
     }
 }
 
 @Composable
 private fun IconAndValue(
-    icon: AppIcons,
+    icon: AppIcons?,
     filled: Boolean,
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
@@ -83,13 +90,15 @@ private fun IconAndValue(
         horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val colors = MaterialTheme.colorScheme
-        Icon(
-            painter = icon.painter(filled),
-            contentDescription = null,
-            modifier = Modifier.size(with(LocalDensity.current) { textStyle.lineHeight.toDp() }),
-            tint = if (filled) colors.primary else colors.onSurfaceVariant,
-        )
+        if (icon != null) {
+            val colors = MaterialTheme.colorScheme
+            Icon(
+                painter = icon.painter(filled),
+                contentDescription = null,
+                modifier = Modifier.size(with(LocalDensity.current) { textStyle.lineHeight.toDp() }),
+                tint = if (filled) colors.primary else colors.onSurfaceVariant,
+            )
+        }
         ProvideTextStyle(textStyle) { value() }
     }
 }
@@ -132,6 +141,7 @@ internal fun StatTilePreview() {
                 StatTile(AppIcons.MeanScore, value = "84%", hint = "Mean score: 84%")
                 StatTile(AppIcons.Popularity, value = "125k", hint = "Popularity: 125k")
                 StatTile(AppIcons.Favourite, value = "3.6k", hint = "Favourites: 3.6k")
+                StatTile(icon = null, hint = "Standard deviation: 1.4") { Text("± 1.4") }
             }
         }
     }

@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.discover.domain
 
+import dev.vlamikx.anikanso.core.model.Country
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -53,9 +54,6 @@ data class SearchFilters(
     /** These filters for [type], which has formats of its own. */
     fun keptFor(type: MediaType): SearchFilters = copy(formats = formats intersect type.formats.toSet())
 }
-
-/** The countries that AniList's titles come from, by its [code] for each. */
-enum class Country(val code: String) { JAPAN("JP"), SOUTH_KOREA("KR"), CHINA("CN"), TAIWAN("TW") }
 
 /**
  * Which titles of the Viewer's Library a search finds. The names are in the labels of stored lists, so they never

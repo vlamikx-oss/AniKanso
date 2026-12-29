@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.profile.presentation
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
@@ -220,6 +221,8 @@ class ProfileViewModelTest {
             assertEquals(ProfileSideEffect.OpenSettings, awaitSideEffect())
             viewModel.onEvent(ProfileEvent.LogInClicked)
             assertEquals(ProfileSideEffect.OpenLogin, awaitSideEffect())
+            viewModel.onEvent(ProfileEvent.StatsClicked(MediaType.MANGA))
+            assertEquals(ProfileSideEffect.OpenStats(MediaType.MANGA), awaitSideEffect())
             viewModel.onEvent(ProfileEvent.OpenOnAniListClicked)
             assertEquals(ProfileSideEffect.OpenPage("https://anilist.co/user/7"), awaitSideEffect())
         }
