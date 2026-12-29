@@ -126,7 +126,12 @@ private inline fun withSampleGraph(block: (SampleGraph) -> Unit) {
             ),
             dispatchers,
         )
-        AutoCloseable { graph.stopAndClose() }.use { block(graph) }
+        AutoCloseable { graph.stopAndClose() }.use {
+            // Room creates the tables as it opens the database. If the query that opens it is cancelled just then, as when a
+            // screen is left at once, Room drops the connection, and a database in memory stays without tables.
+            runBlocking { graph.database.useWriterConnection { } }
+            block(graph)
+        }
     }
 }
 
