@@ -15,9 +15,12 @@ import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.library.domain.CustomListChoice
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
 import dev.vlamikx.anikanso.feature.library.domain.EntryChange
+import dev.vlamikx.anikanso.feature.library.domain.EntryListing
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
+import dev.vlamikx.anikanso.feature.library.domain.ListingChange
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.SectionScore
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
@@ -25,6 +28,7 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.removed_title
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions.Removal
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -129,6 +133,42 @@ class EditEntryViewModelTest {
             viewModel.title.entry,
         )
         assertEquals(LocalDate(2026, 1, 16), viewModel.title.today)
+    }
+
+    @Test
+    fun theListsShowInTheirOrderAndFastPicksAddUp() = runViewModelTest {
+        val lists = listOf("B", "A", "C").map { CustomListChoice(it, isIn = it == "C") }
+        repository = FakeEntryRepository(editableTitle().copy(listing = EntryListing(lists, hidden = false, private = false)))
+        val viewModel = openViewModel()
+        assertEquals(ListingState(lists.toImmutableList()), viewModel.title.listing)
+
+        viewModel.onEvent(EditEntryEvent.ListingChanged(ListingChange.CustomList("A", isIn = true)))
+        viewModel.onEvent(EditEntryEvent.ListingChanged(ListingChange.CustomList("C", isIn = false)))
+        viewModel.onEvent(EditEntryEvent.ListingChanged(ListingChange.Private(true)))
+        viewModel.viewModelScope.cancel()
+        runCurrent()
+
+        val stored = repository.title.value?.listing
+        assertEquals(listOf("A"), stored?.customLists?.filter { it.isIn }?.map { it.name })
+        assertEquals(true, stored?.private)
+    }
+
+    @Test
+    fun hidingIsOfferedWithAListOrOnceHiddenAndThenUntilTheSheetCloses() = runViewModelTest {
+        assertEquals(ListingState(canHide = false), openViewModel().title.listing)
+
+        val hidden = EntryListing(emptyList(), hidden = true, private = false)
+        repository = FakeEntryRepository(editableTitle().copy(listing = hidden))
+        val viewModel = openViewModel()
+        assertEquals(ListingState(canHide = true, hidden = true), viewModel.title.listing)
+        assertEquals(true, viewModel.title.listing?.onlyInSearch)
+
+        // A slip can be taken back.
+        viewModel.onEvent(EditEntryEvent.ListingChanged(ListingChange.Hidden(false)))
+        runCurrent()
+        assertEquals(ListingState(canHide = true, hidden = false), viewModel.title.listing)
+
+        assertEquals(ListingState(canHide = false), openViewModel().title.listing)
     }
 
     @Test

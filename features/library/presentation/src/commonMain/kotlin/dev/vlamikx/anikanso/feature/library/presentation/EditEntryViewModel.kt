@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
+import dev.vlamikx.anikanso.feature.library.domain.EntryListing
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
@@ -66,6 +67,9 @@ internal class EditEntryViewModel(
     private var typedNotes: String? = null
     private var notesPause: Job? = null
 
+    /** The entry was hidden at some time while the sheet was open, so hiding it again stays on offer. */
+    private var wasHidden = false
+
     /** The entry was removed here, so the sheet is closing and stays as it is until it is gone. */
     private var isClosing = false
 
@@ -91,6 +95,8 @@ internal class EditEntryViewModel(
                 edit { repository.pickSectionScore(mediaId, event.section, event.value) }
 
             is EditEntryEvent.EntryChanged -> edit { repository.change(mediaId, event.change) }
+
+            is EditEntryEvent.ListingChanged -> edit { repository.changeListing(mediaId, event.change) }
 
             is EditEntryEvent.NotesTyped -> typeNotes(event.notes)
 
@@ -180,6 +186,10 @@ internal class EditEntryViewModel(
             entry = title.entry,
             score = title.score?.toState(),
             notes = title.notes,
+            listing = title.listing?.let {
+                wasHidden = wasHidden || it.hidden
+                it.toState(wasHidden)
+            },
             today = title.today,
         )
     }
@@ -198,6 +208,14 @@ internal class EditEntryViewModel(
         fun create(mediaId: Int): EditEntryViewModel
     }
 }
+
+/** With [wasHidden], hiding it is on offer without a Custom list too. */
+private fun EntryListing.toState(wasHidden: Boolean) = ListingState(
+    customLists = customLists.toImmutableList(),
+    canHide = customLists.isNotEmpty() || wasHidden,
+    hidden = hidden,
+    private = private,
+)
 
 /** How long typing notes has to pause before they are stored. */
 private val NotesPause = 1.seconds

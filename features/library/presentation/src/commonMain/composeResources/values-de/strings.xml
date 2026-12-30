@@ -80,6 +80,13 @@
     <string name="notes_length">%1$s / %2$s</string>
     <string name="notes_length_spoken">%1$s von %2$s Zeichen</string>
     <string name="suggested">Vorgeschlagen</string>
+    <string name="custom_lists">Eigene Listen</string>
+    <string name="hide">Ausblenden</string>
+    <string name="hide_hint">Aus den Statuslisten ausblenden</string>
+    <string name="only_in_search">Erscheint nur in der Suche</string>
+    <string name="private_entry">Privat</string>
+    <string name="private_hint">Privat: Nur du siehst diesen Eintrag</string>
+    <string name="only_you">Nur du siehst diesen Eintrag</string>
     <string name="remove">Entfernen</string>
     <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>
     <string name="adult_hidden_line">Schalte sie in den Einstellungen ein</string>

@@ -54,9 +54,12 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.library.domain.CustomListChoice
 import dev.vlamikx.anikanso.feature.library.domain.EntryChange
+import dev.vlamikx.anikanso.feature.library.domain.ListingChange
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,6 +79,9 @@ class EditEntryScreenTest {
         entry = TrackedEntry.New.copy(status = MediaListStatus.CURRENT, progress = 3, startedOn = someDay),
         score = ScoreState(ScoreFormat.POINT_100, shown = 73.0),
         notes = "",
+        listing = ListingState(
+            persistentListOf(CustomListChoice("Rainy evenings", isIn = true), CustomListChoice("2019", isIn = false)),
+        ),
         today = LocalDate(2026, 1, 16),
     )
 
@@ -109,6 +115,14 @@ class EditEntryScreenTest {
         press(listOf(Key.Enter))
         tabTo("Notes")
         type("go")
+        tabTo("Rainy evenings")
+        press(listOf(Key.Spacebar))
+        tabTo("2019")
+        press(listOf(Key.Enter))
+        tabTo("Hide from status lists")
+        press(listOf(Key.Enter))
+        tabTo("Private: only you can see this entry")
+        press(listOf(Key.Enter))
         tabTo("Remove")
         press(listOf(Key.Enter))
         assertEquals(
@@ -121,6 +135,10 @@ class EditEntryScreenTest {
                 EditEntryEvent.EntryChanged(EntryChange.Started(null)),
                 EditEntryEvent.EntryChanged(EntryChange.Completed(PartialDate(2026, 1, 16))),
                 EditEntryEvent.NotesTyped("go"),
+                EditEntryEvent.ListingChanged(ListingChange.CustomList("Rainy evenings", isIn = false)),
+                EditEntryEvent.ListingChanged(ListingChange.CustomList("2019", isIn = true)),
+                EditEntryEvent.ListingChanged(ListingChange.Hidden(true)),
+                EditEntryEvent.ListingChanged(ListingChange.Private(true)),
                 EditEntryEvent.RemoveClicked,
             ),
             events,
@@ -157,8 +175,39 @@ class EditEntryScreenTest {
     }
 
     @Test
+    fun whatHideAndPrivateMeanShowsWhileTheyAreOn() = runComposeUiTest {
+        val lists = persistentListOf(CustomListChoice("Rainy evenings", isIn = true))
+        var listing by mutableStateOf(ListingState(lists))
+        setContent {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                ListingRows(listing, onChange = {}, onRemove = {})
+            }
+        }
+        onNodeWithText("Rainy evenings").assertIsSelected()
+        onNodeWithText("Only you can see this entry").assertDoesNotExist()
+
+        // Its Custom list shows it too.
+        listing = ListingState(lists, hidden = true, private = true)
+        waitForIdle()
+        onNodeWithContentDescription("Hide from status lists").assertIsSelected()
+        onNodeWithText("Shows only in search").assertDoesNotExist()
+        onNodeWithText("Only you can see this entry").assertIsDisplayed()
+
+        listing = ListingState(persistentListOf(CustomListChoice("Rainy evenings", isIn = false)), hidden = true)
+        waitForIdle()
+        onNodeWithText("Shows only in search").assertIsDisplayed()
+        onNodeWithText("Only you can see this entry").assertDoesNotExist()
+
+        listing = ListingState()
+        waitForIdle()
+        onNodeWithContentDescription("Hide from status lists").assertDoesNotExist()
+        onNodeWithContentDescription("Custom lists").assertDoesNotExist()
+        onNodeWithContentDescription("Private: only you can see this entry").assertIsNotSelected()
+    }
+
+    @Test
     fun aTitleOutsideTheLibraryOffersTheStatusesOfItsType() = runComposeUiTest {
-        show(watching.copy(media = watching.media.copy(type = MediaType.MANGA), entry = null, score = null))
+        show(watching.copy(media = watching.media.copy(type = MediaType.MANGA), entry = null, score = null, listing = null))
         onNodeWithText("Add to your Library").assertIsDisplayed()
         onNodeWithText("Remove").assertDoesNotExist()
         for (word in listOf("Reading", "Rereading", "Planning", "Completed", "Paused", "Dropped")) {

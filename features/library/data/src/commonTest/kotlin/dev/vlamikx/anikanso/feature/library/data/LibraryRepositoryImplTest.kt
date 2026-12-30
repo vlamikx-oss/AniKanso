@@ -18,6 +18,7 @@ import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
+import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import kotlinx.coroutines.flow.first
@@ -187,6 +188,51 @@ class LibraryRepositoryImplTest {
     }
 
     @Test
+    fun aHeldRowLeavesTheStatusTabOnceItIsHiddenAndComesBackToItsPlace() = runRepositoryTest {
+        store(libraryEntry(mediaId = 1, customLists = setOf("First")), libraryEntry(mediaId = 2))
+        val watching = LibraryTab.Status(MediaListStatus.CURRENT)
+
+        repository.page(MediaType.ANIME, watching, held = listOf(1, 2)).test {
+            assertEquals(listOf(1, 2), assertNotNull(awaitItem()).ids())
+
+            edit(mediaId = 1) { copy(hiddenFromStatusLists = true) }
+            val hidden = assertNotNull(expectMostRecentPage())
+            assertEquals(listOf(2), hidden.ids())
+            assertEquals(listOf(status(MediaListStatus.CURRENT, 1), list("First", 1)), hidden.tabs)
+            assertEquals(listOf(1), page(tab = LibraryTab.CustomList("First")).ids())
+            assertEquals(setOf(1, 2), assertNotNull(repository.search(MediaType.ANIME, LibrarySearch()).first()).ids().toSet())
+
+            edit(mediaId = 1) { copy(hiddenFromStatusLists = false) }
+            assertEquals(listOf(1, 2), assertNotNull(expectMostRecentPage()).ids())
+        }
+    }
+
+    @Test
+    fun aHeldRowMovesBetweenTheCustomListTabsWithItsSet() = runRepositoryTest {
+        store(
+            libraryEntry(mediaId = 1, customLists = setOf("First")),
+            libraryEntry(mediaId = 2, customLists = setOf("First")),
+        )
+
+        repository.page(MediaType.ANIME, LibraryTab.CustomList("First"), held = listOf(1, 2)).test {
+            assertEquals(listOf(1, 2), assertNotNull(awaitItem()).ids())
+
+            edit(mediaId = 1, customLists = setOf("Second"))
+            val moved = assertNotNull(expectMostRecentPage())
+            assertEquals(listOf(2), moved.ids())
+            assertEquals(listOf(status(MediaListStatus.CURRENT, 2), list("First", 1), list("Second", 1)), moved.tabs)
+            assertEquals(listOf(1), page(tab = LibraryTab.CustomList("Second")).ids())
+
+            edit(mediaId = 1, customLists = setOf("First"))
+            assertEquals(listOf(1, 2), assertNotNull(expectMostRecentPage()).ids())
+
+            // Another status is no reason to leave a Custom list.
+            edit(mediaId = 1) { copy(status = MediaListStatus.PAUSED) }
+            assertEquals(listOf(1, 2), assertNotNull(expectMostRecentPage()).ids())
+        }
+    }
+
+    @Test
     fun aHeldTabStaysOnceItsLastRowLeft() = runRepositoryTest {
         store(libraryEntry(mediaId = 1).with(MediaListStatus.REPEATING), libraryEntry(mediaId = 2))
         val rewatching = LibraryTab.Status(MediaListStatus.REPEATING)
@@ -222,9 +268,15 @@ class LibraryRepositoryImplTest {
         private val scheduler: TestCoroutineScheduler,
     ) {
 
-        suspend fun edit(mediaId: Int, change: LibraryEntryEntity.() -> LibraryEntryEntity) {
-            val stored = checkNotNull(database.libraryEditWriteDao().entry(mediaId)).entry
-            edits.save(EditableEntry(stored.change(), customLists = emptySet()))
+        /** The entry stays in its Custom lists, unless [customLists] are others. */
+        suspend fun edit(
+            mediaId: Int,
+            customLists: Set<String>? = null,
+            change: LibraryEntryEntity.() -> LibraryEntryEntity = { this },
+        ) {
+            val dao = database.libraryEditWriteDao()
+            val stored = checkNotNull(dao.entry(mediaId)).entry
+            edits.save(EditableEntry(stored.change(), customLists ?: dao.customLists(mediaId).toSet()))
         }
 
         /** The page once everything that an edit changes has been read: the counts and the rows come one by one. */
