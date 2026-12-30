@@ -23,6 +23,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.RefreshBox
 import dev.vlamikx.anikanso.core.designsystem.component.ScreenScaffold
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.CoverTheme
@@ -87,6 +88,16 @@ private fun DetailsPage(
                 CenteredPane(Modifier.fillMaxSize().verticalScroll(scroll).padding(contentPadding)) {
                     Column {
                         MediaHero(page, bar, onEvent)
+                        Appearing(page.entry) { entry ->
+                            EntryCard(
+                                media = page.media,
+                                entry = entry,
+                                onEvent = onEvent,
+                                modifier = Modifier
+                                    .padding(horizontal = AniKansoTheme.spacing.medium)
+                                    .padding(top = AniKansoTheme.spacing.medium),
+                            )
+                        }
                         StatStrip(page)
                         Swapping(page.top) { top ->
                             when (top) {

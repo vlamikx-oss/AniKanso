@@ -237,7 +237,7 @@ class MediaScreenTest {
 
     @Test
     fun aHiddenTitleSaysWhatToDo() {
-        for ((isGuest, button, event) in listOf(
+        for ((isGuest, button, event) in listOf<Triple<Boolean, String, MediaEvent>>(
             Triple(true, "Log in", MediaEvent.LogInClicked),
             Triple(false, "Settings", MediaEvent.SettingsClicked),
         )) {

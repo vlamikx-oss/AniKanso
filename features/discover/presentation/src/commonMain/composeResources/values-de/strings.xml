@@ -48,6 +48,4 @@
     <string name="ok">OK</string>
     <string name="no_anime_for_season">Keine Anime für %1$s</string>
     <string name="no_anime_for_season_line">Vielleicht gibt es welche in den ausgeschalteten Formaten.</string>
-    <string name="add_to_planning">Zu „Geplant“ hinzufügen</string>
-    <string name="added_to_planning">%1$s zu „Geplant“ hinzugefügt</string>
 </resources>
