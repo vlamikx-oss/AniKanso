@@ -36,11 +36,10 @@ enum class StatsSort {
  * The first [TOP_COUNT] groups of the [list] by [sort]. Those that are equal in it are in the order of their names. By the
  * mean score there are only those with a score: the others have no place among them.
  */
-fun TypeStats.top(list: StatsList, sort: StatsSort): List<StatsGroup<StatsItem>> =
-    groupsOf(list)
-        .filter { it.titles > 0 && (sort != StatsSort.MEAN_SCORE || it.meanScore > 0) }
-        .sortedWith(sort.order)
-        .take(TOP_COUNT)
+fun TypeStats.top(list: StatsList, sort: StatsSort): List<StatsGroup<StatsItem>> = groupsOf(list)
+    .filter { it.titles > 0 && (sort != StatsSort.MEAN_SCORE || it.meanScore > 0) }
+    .sortedWith(sort.order)
+    .take(TOP_COUNT)
 
 private fun TypeStats.groupsOf(list: StatsList): List<StatsGroup<StatsItem>> = when (list) {
     StatsList.GENRES -> genres.map { StatsGroup(StatsGenre(it.key), it.titles, it.meanScore, it.amount) }

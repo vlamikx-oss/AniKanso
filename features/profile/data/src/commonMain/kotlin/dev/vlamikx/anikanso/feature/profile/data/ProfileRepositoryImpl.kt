@@ -71,8 +71,7 @@ internal class ProfileRepositoryImpl(
 
     private fun library() = database.libraryDao().countedEntries().distinctUntilChanged()
 
-    private fun showsAdult() =
-        database.viewerDao().optionValues().map { it.displayAdultContent }.distinctUntilChanged()
+    private fun showsAdult() = database.viewerDao().optionValues().map { it.displayAdultContent }.distinctUntilChanged()
 
     private fun cachedSnapshot(format: ScoreFormat, refresh: Boolean): Flow<Cached<StoredSnapshot<Stats>>> = cached(
         row = snapshot(),
