@@ -3,6 +3,8 @@
 
 package dev.vlamikx.anikanso.core.database
 
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
@@ -63,7 +65,37 @@ class PlatformDatabaseBindingsTest {
         reopened.close()
     }
 
+    @Test
+    fun `a new database file has its tables when the first query is cancelled`() = runTest {
+        val driver = OpeningDriver()
+        val database = openDatabase(driver)
+
+        driver.cancelTheFirstQuery(database)
+        database.remoteKeyDao().upsert(nextPage)
+
+        assertEquals(nextPage, database.remoteKeyDao().remoteKey("items"))
+        database.close()
+        driver.closeAll()
+    }
+
+    @Test
+    fun `what is in the database file is still there when the first query is cancelled`() = runTest {
+        openDatabase().run {
+            remoteKeyDao().upsert(nextPage)
+            close()
+        }
+        val driver = OpeningDriver()
+        val reopened = openDatabase(driver)
+
+        driver.cancelTheFirstQuery(reopened)
+
+        assertEquals(nextPage, reopened.remoteKeyDao().remoteKey("items"))
+        reopened.close()
+        driver.closeAll()
+    }
+
     /** Opens the database the way the desktop app does. */
-    private fun TestScope.openDatabase(): AppDatabase = PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
-        .buildAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+    private fun TestScope.openDatabase(driver: SQLiteDriver = BundledSQLiteDriver()): AppDatabase =
+        PlatformDatabaseBindings.platformDatabaseBuilder(appDirs)
+            .buildAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)), driver)
 }
