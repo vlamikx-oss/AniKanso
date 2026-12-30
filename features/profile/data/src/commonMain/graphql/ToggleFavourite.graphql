@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Adds the one that is given to the Viewer's Favourites, or takes it out. The answer has the first page of its kind as it
+# is after that, where a new one is the last.
+mutation ToggleFavourite(
+  $animeId: Int
+  $mangaId: Int
+  $characterId: Int
+  $staffId: Int
+  $studioId: Int
+  $page: Int!
+  $anime: Boolean!
+  $manga: Boolean!
+  $characters: Boolean!
+  $staff: Boolean!
+  $studios: Boolean!
+) {
+  ToggleFavourite(
+    animeId: $animeId
+    mangaId: $mangaId
+    characterId: $characterId
+    staffId: $staffId
+    studioId: $studioId
+  ) {
+    ...FavouritePages
+  }
+}

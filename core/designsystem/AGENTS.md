@@ -26,7 +26,7 @@ needs in a stable composable here; it may still opt in (ADR-0014), unless `anika
   the colour while there is no picture, and blurs adult titles (ADR-0077). `PictureViewer` opens one. No `AsyncImage` in a Feature.
 - `icon/AppIcons`: every icon, one entry per meaning, outlined or filled (`[AF-UI-04]`). Its KDoc says how to add one.
 - `Hint` names an icon-led value, `ControlHint` an icon-only control: one text for the tooltip and the screen reader.
-  `IconValue`, `StatTile` and `IconToggle` are built on them. Pull-to-refresh is `RefreshBox`, not Material's.
+  `IconValue`, `StatTile`, `IconToggle` and `PillToggle` are built on them. Pull-to-refresh is `RefreshBox`, not Material's.
 - One of a few options: `ChoiceChips`; filters: `FilterRow`, its chips and `GenreAndTagPicker`. A day: `DayPicker`.
   In place of a top bar: `SearchField`. A bottom sheet: `ModalSheet`. In place of content: `StateMessage`, `StatePage`,
   `Placeholder`, `LoadMoreFailure`, `LoginCard`, `LoginPage`, `LapsedBanner`, `core/ui`'s `LoadFailureMessage` and `LoadingMessage`.

@@ -26,6 +26,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -34,17 +35,18 @@ import kotlin.time.Instant
 @FormFactorPreviews
 @Composable
 internal fun MediaScreenPreview() {
-    MediaPreview(PreviewPage)
+    MediaPreview(PreviewPage.copy(favourite = Heart(isFavourite = true, canToggle = true)))
 }
 
 /** Dark is black here. */
 @FormFactorPreviews
 @Composable
 internal fun MediaPureBlackPreview() {
-    AniKansoTheme(colorSource = ColorSource.Vermilion, pureBlack = true) { MediaScreen(PreviewPage, onEvent = {}) }
+    val page = PreviewPage.copy(favourite = Heart(isFavourite = false, canToggle = true))
+    AniKansoTheme(colorSource = ColorSource.Vermilion, pureBlack = true) { MediaScreen(page, onEvent = {}) }
 }
 
-/** A long title, without a banner, a colour and half of the numbers. */
+/** A long title, without a banner, a colour and half of the numbers. Its heart is disabled, as it is offline. */
 @FormFactorPreviews
 @Composable
 internal fun MediaSparsePreview() {
@@ -60,6 +62,7 @@ internal fun MediaSparsePreview() {
     MediaPreview(
         PreviewPage.copy(
             media = media,
+            favourite = Heart(isFavourite = false, canToggle = false),
             top = TopContent.Loaded(PreviewTop.copy(bannerImage = null, meanScore = null)),
         ),
     )

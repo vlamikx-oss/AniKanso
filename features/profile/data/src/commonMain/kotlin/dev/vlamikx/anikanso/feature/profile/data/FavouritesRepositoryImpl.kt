@@ -53,6 +53,11 @@ internal class FavouritesRepositoryImpl(
 
     override fun stored(kind: FavouriteKind): Flow<FavouritesPage?> = storedPage(kind).map { it?.page }
 
+    override suspend fun refreshAll(): Result<Unit> {
+        val viewerId = database.viewerDao().id() ?: return Result.success(Unit)
+        return fetch.run(viewerId, FavouriteKind.entries.toSet(), Lane.Later)
+    }
+
     override fun firstAnime(count: Int): Flow<List<MediaCard>> = database.viewerDao().optionValues()
         .flatMapLatest { database.favouriteDao().media(MediaType.ANIME, it.displayAdultContent, limit = count) }
         .map { media -> media.map(MediaEntity::toCard) }

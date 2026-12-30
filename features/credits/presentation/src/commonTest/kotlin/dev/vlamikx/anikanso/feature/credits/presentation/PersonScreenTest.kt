@@ -13,6 +13,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -56,6 +59,7 @@ import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia.Part
 import dev.vlamikx.anikanso.feature.credits.domain.YearsActive
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -92,6 +96,43 @@ class PersonScreenTest {
         for (text in listOf("Mia Vale", "ミア", "Mimi, Miss Vale", "23k favourites")) {
             onNodeWithText(text).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun aViewersHeartSaysTheFavouritesToo() = runPagedUiTest {
+        state = state.copy(favourite = Heart(isFavourite = true, canToggle = true))
+        show()
+
+        onNodeWithText("23k favourites").assertDoesNotExist()
+        onNodeWithContentDescription("Favourite\u00A0· 23k favourites").assertIsOn().performClick()
+
+        assertEquals(listOf<PersonEvent>(PersonEvent.HeartClicked), events)
+    }
+
+    @Test
+    fun aHeartIsDisabledWhenAniListBlocksIt() = runPagedUiTest {
+        val heart = Heart(isFavourite = false, canToggle = true)
+        state = state.copy(favourite = heart, info = testInfo.copy(isFavouriteBlocked = true))
+        show()
+
+        onNodeWithContentDescription("Can’t be a favourite\u00A0· 23k favourites").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aStudiosHeartIsBesideItsNameAndFavourites() = runPagedUiTest {
+        state = PersonState(
+            kind = PersonKind.STUDIO,
+            isRead = true,
+            person = PersonCard(PersonKind.STUDIO, id = 1, name = PersonName(full = "Studio Pier")),
+            info = PersonInfo(favourites = 20_194),
+            favourite = Heart(isFavourite = false, canToggle = true),
+        )
+        show()
+
+        onNodeWithText("20k favourites").assertIsDisplayed()
+        onNodeWithContentDescription("Favourite").assertIsOff().performClick()
+
+        assertEquals(listOf<PersonEvent>(PersonEvent.HeartClicked), events)
     }
 
     @Test

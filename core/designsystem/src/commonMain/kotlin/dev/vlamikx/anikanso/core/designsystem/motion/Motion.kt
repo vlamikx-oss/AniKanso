@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.designsystem.motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.expandHorizontally
@@ -25,11 +26,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 
 // The app's animations (ADR-0080). Their speeds are Material's own, from `MaterialTheme.motionScheme`: a "spatial" spec
 // for what moves or changes its size, an "effects" one for colours and transparency.
@@ -158,3 +161,24 @@ fun LazyGridItemScope.movingItem(motion: MotionScheme): Modifier = Modifier.anim
     placementSpec = motion.defaultSpatialSpec(),
     fadeOutSpec = motion.fastEffectsSpec(),
 )
+
+/** Shrinks what it is on for a moment and lets it spring back, each time [on] changes, such as a heart that was tapped. */
+@Composable
+internal fun Modifier.popping(on: Boolean): Modifier {
+    val scale = remember { Animatable(1f) }
+    val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    var last by remember { mutableStateOf(on) }
+    LaunchedEffect(on) {
+        if (on != last) {
+            last = on
+            scale.snapTo(POPPED)
+            scale.animateTo(1f, spring)
+        }
+    }
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }
+}
+
+private const val POPPED = 0.6f

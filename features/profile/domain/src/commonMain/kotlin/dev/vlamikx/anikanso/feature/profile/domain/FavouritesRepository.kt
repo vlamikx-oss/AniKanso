@@ -23,6 +23,11 @@ interface FavouritesRepository {
     /** The Favourites of the [kind] as they were last fetched, or null when they never were. It fetches nothing. */
     fun stored(kind: FavouriteKind): Flow<FavouritesPage?>
 
+    /**
+     * Fetches the Favourites of every kind again, once nothing more urgent is asked of AniList. A failure is an `AppError`.
+     */
+    suspend fun refreshAll(): Result<Unit>
+
     /** The first [count] favourite anime on the device. It fetches nothing. */
     fun firstAnime(count: Int): Flow<List<MediaCard>>
 }

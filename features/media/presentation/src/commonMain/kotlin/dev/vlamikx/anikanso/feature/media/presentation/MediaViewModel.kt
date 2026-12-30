@@ -8,9 +8,11 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.TimeZoneProvider
 import dev.vlamikx.anikanso.core.common.failureOrNull
+import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.shownIn
+import dev.vlamikx.anikanso.core.ui.HeartTaps
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
@@ -20,6 +22,8 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
+import dev.vlamikx.anikanso.feature.profile.api.Favourites
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
@@ -32,6 +36,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -46,6 +51,8 @@ internal class MediaViewModel(
     private val repository: MediaRepository,
     private val settings: DeviceSettings,
     private val library: MediaLibrary,
+    private val favourites: Favourites,
+    private val hearts: HeartTaps,
     private val clock: Clock,
     private val timeZone: TimeZoneProvider,
 ) : ContractViewModel<MediaState, MediaEvent, MediaSideEffect>(MediaState.Opening) {
@@ -64,8 +71,13 @@ internal class MediaViewModel(
     private var lowerFailure: Throwable? = null
     private var lower = LowerContent()
 
+    /** What the heart is of, once the page has told whether it is an anime or a manga. */
+    private val heartKind = MutableStateFlow<FavouriteKind?>(null)
+    private var favourite: Heart? = null
+
     init {
         load(refresh = false)
+        showHeart()
     }
 
     override fun processEvent(event: MediaEvent) {
@@ -84,6 +96,8 @@ internal class MediaViewModel(
             is MediaEvent.Unfold -> updatePage { copy(unfolded = unfolded.after(event)) }
 
             is MediaEvent.Track -> track(event)
+
+            MediaEvent.HeartClicked -> toggleHeart()
 
             is MediaEvent.Open -> withPage { opened(event) }
 
@@ -108,6 +122,25 @@ internal class MediaViewModel(
                 }
             }
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private fun showHeart() {
+        viewModelScope.launch {
+            heartKind.filterNotNull().flatMapLatest { favourites.heart(it, mediaId) }.collect {
+                favourite = it
+                updatePage { copy(favourite = it) }
+            }
+        }
+    }
+
+    private fun toggleHeart() {
+        val kind = heartKind.value ?: return
+        hearts.tap(
+            target = kind to mediaId,
+            toggle = { favourites.toggle(kind, mediaId) },
+            onLapsed = { emitSideEffect(MediaSideEffect.LogInToSave) },
+        )
     }
 
     private fun onLower(event: MediaEvent.Lower) {
@@ -181,6 +214,7 @@ internal class MediaViewModel(
             lower = LowerContent()
         }
         updateState { page.toState(tracking, before) }
+        (currentState as? MediaState.Page)?.let { heartKind.value = it.media.type.favouriteKind }
         endRefresh()
     }
 
@@ -227,6 +261,7 @@ internal class MediaViewModel(
                     lower = lower,
                     canEdit = tracking != null,
                     entry = if (tracking == null) EntryContent.Guest else tracking.contentOf(page),
+                    favourite = favourite,
                 )
             }
         }
@@ -250,6 +285,12 @@ internal class MediaViewModel(
 
 private val Cached<*>.isFetching: Boolean
     get() = this is Cached.Loading || (this is Cached.Content && refreshing)
+
+private val MediaType.favouriteKind: FavouriteKind
+    get() = when (this) {
+        MediaType.ANIME -> FavouriteKind.ANIME
+        MediaType.MANGA -> FavouriteKind.MANGA
+    }
 
 /** Null while nobody knows: adding it could replace the entry that AniList has. */
 private fun MediaTracking.contentOf(page: MediaPage.Shown): EntryContent? {

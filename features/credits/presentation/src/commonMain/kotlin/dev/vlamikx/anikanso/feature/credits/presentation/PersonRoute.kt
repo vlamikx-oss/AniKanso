@@ -22,11 +22,13 @@ import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.job
+import dev.vlamikx.anikanso.core.ui.logInToSaveMessage
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.vlamikx.anikanso.core.ui.rememberShareLink
 import dev.vlamikx.anikanso.core.ui.shareOrCopy
+import dev.vlamikx.anikanso.feature.auth.api.LoginKey
 import dev.vlamikx.anikanso.feature.credits.api.personKey
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
 import dev.vlamikx.anikanso.feature.media.api.MediaKey
@@ -81,6 +83,8 @@ internal fun PersonRoute(
             is PersonSideEffect.OpenEditEntry -> onOpen(EditEntryKey(sideEffect.mediaId))
 
             PersonSideEffect.GoBack -> onBack()
+
+            PersonSideEffect.LogInToSave -> messages.post(logInToSaveMessage(viewModel.job) { onOpen(LoginKey) })
         }
     }
 

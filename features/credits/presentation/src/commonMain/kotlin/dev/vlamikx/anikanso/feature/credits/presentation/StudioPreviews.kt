@@ -15,11 +15,12 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia.Part
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 
 @FormFactorPreviews
 @Composable
 internal fun StudioPreview() {
-    PersonPreview(PreviewStudio, PreviewProductions)
+    PersonPreview(PreviewStudio.copy(favourite = Heart(isFavourite = true, canToggle = true)), PreviewProductions)
 }
 
 /** The list is short enough that its end is in every window. */

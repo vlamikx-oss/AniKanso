@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.profile.data.ScriptedProfileRemoteDataSource.Call
@@ -34,6 +35,8 @@ internal class FavouritesTest(
     val remote: ScriptedProfileRemoteDataSource,
     val step: FavouritesSyncStep,
     val repository: FavouritesRepositoryImpl,
+    val favourites: FavouritesImpl,
+    val connectivity: FakeConnectivity,
 ) {
     /** AniList answers the next request with these ids of each kind, in this order. */
     fun answer(vararg ids: Pair<FavouriteKind, List<Int>>, more: Set<FavouriteKind> = emptySet()) =
@@ -57,7 +60,9 @@ internal fun runFavouritesTest(test: suspend FavouritesTest.() -> Unit): TestRes
     val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
     val database = inMemoryAppDatabase(dispatchers)
     val remote = ScriptedProfileRemoteDataSource(clock)
-    val fetch = FavouritesFetch(remote, database, clock)
+    val tapped = TappedHearts()
+    val fetch = FavouritesFetch(remote, tapped, database, clock)
+    val connectivity = FakeConnectivity()
     try {
         database.viewerWriteDao().replace(testViewer)
         FavouritesTest(
@@ -66,6 +71,8 @@ internal fun runFavouritesTest(test: suspend FavouritesTest.() -> Unit): TestRes
             remote = remote,
             step = FavouritesSyncStep(fetch, database, clock),
             repository = FavouritesRepositoryImpl(fetch, database, clock, dispatchers),
+            favourites = FavouritesImpl(remote, fetch, tapped, database, connectivity, clock, dispatchers),
+            connectivity = connectivity,
         ).test()
     } finally {
         database.close()

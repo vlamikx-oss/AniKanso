@@ -30,6 +30,8 @@ data class MediaTop(
     val popularity: Int?,
     /** How many people have it among their Favourites. */
     val favourites: Int?,
+    /** Whether AniList lets nobody make it a Favourite. */
+    val isFavouriteBlocked: Boolean = false,
     /** The synopsis, in AniList's HTML. */
     val description: String? = null,
     val trailer: Trailer? = null,

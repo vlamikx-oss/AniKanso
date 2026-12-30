@@ -17,13 +17,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
+import dev.vlamikx.anikanso.core.designsystem.motion.popping
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 
 /**
  * An icon that is on or off, such as the Favourite heart: outlined while off, filled while [checked]. [hint] names it,
- * and a screen reader adds whether it is on, so the text doesn't.
+ * and a screen reader adds whether it is on, so the text doesn't. It pops when that changes. On a ground of another colour,
+ * pass that ground's [color] and [checkedColor].
  */
 @Composable
 fun IconToggle(
@@ -33,6 +35,8 @@ fun IconToggle(
     hint: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    checkedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     ControlHint(hint, modifier) { label ->
         // Without a container it looks like `IconToggleButton`. That one doesn't take over the tooltip's long press, so
@@ -44,16 +48,20 @@ fun IconToggle(
             enabled = enabled,
             colors = IconButtonDefaults.filledIconToggleButtonColors(
                 containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentColor = color,
                 disabledContainerColor = Color.Transparent,
+                disabledContentColor = color.copy(alpha = DISABLED_ALPHA),
                 checkedContainerColor = Color.Transparent,
-                checkedContentColor = MaterialTheme.colorScheme.primary,
+                checkedContentColor = checkedColor,
             ),
         ) {
-            Icon(icon.painter(filled = checked), contentDescription = null)
+            Icon(icon.painter(filled = checked), contentDescription = null, Modifier.popping(checked))
         }
     }
 }
+
+/** Material's, for what is disabled. */
+internal const val DISABLED_ALPHA = 0.38f
 
 @FormFactorPreviews
 @Composable

@@ -1,7 +1,7 @@
 # 0067. The Feature map: nine Features, one writer per Viewer table
 
 Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20, 2026-12-22,
-2026-12-24 and 2026-12-28 (below)
+2026-12-24, 2026-12-28 and 2026-12-30 (below)
 
 ## Context
 AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
@@ -107,3 +107,12 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
   `https://anilist.co`.
 - **A link that leaves for AniList's site asks Android for the browser,** such as "Open on AniList". Once the user lets the
   app open anilist.co's links, a plain intent for such a page would come back to the app.
+
+## Amendment (2026-12-30): what a heart shows, and who says that a toggle failed
+- **`Favourites` also has `heart(kind, id)`,** a flow of whether that is a Favourite and whether it can be changed now, or
+  null for a Guest. The hearts on the pages of `media` and `credits` read it from their `presentation`. Their `data` could
+  read the `favourite` table itself, but not whether a toggle is on its way.
+- **A toggle outlives the page it was asked on.** `profile` finishes it, and `core:ui`'s `HeartTaps` says that it failed and
+  offers to try again. The Composition root makes the only one, because it knows the Session.
+- **While AniList is asked, what else is stored of that kind keeps the heart as it was tapped.** A Sync's answer may be
+  from before the tap.

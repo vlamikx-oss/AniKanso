@@ -10,6 +10,9 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -40,6 +43,7 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZone
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -77,6 +81,41 @@ class MediaScreenTest {
             "3.6k" to "Favourites: 3.6k",
         )
         for (hint in tiles.values) onNodeWithContentDescription(hint).assertExists()
+    }
+
+    @Test
+    fun aViewerTogglesTheHeartInTheBar() = runComposeUiTest {
+        show(page.copy(favourite = Heart(isFavourite = true, canToggle = true)))
+
+        onNodeWithContentDescription("Favourite").assertIsOn().assertIsEnabled().performClick()
+
+        assertEquals(listOf<MediaEvent>(MediaEvent.HeartClicked), events)
+    }
+
+    @Test
+    fun aHeartThatCannotBeTappedSaysWhy() {
+        val blocked = TopContent.Loaded(testTop.copy(isFavouriteBlocked = true))
+        val hearts = mapOf(
+            "Favourite. You’re offline" to page.copy(favourite = Heart(isFavourite = false, canToggle = false)),
+            "Can’t be a favourite" to page.copy(
+                favourite = Heart(isFavourite = false, canToggle = true),
+                top = blocked,
+            ),
+        )
+        for ((hint, state) in hearts) {
+            runComposeUiTest {
+                show(state)
+                onNodeWithContentDescription(hint).assertIsNotEnabled()
+            }
+        }
+    }
+
+    @Test
+    fun aGuestHasNoHeart() = runComposeUiTest {
+        show(page)
+
+        onNodeWithContentDescription("Share").assertExists()
+        onNodeWithContentDescription("Favourite").assertDoesNotExist()
     }
 
     @Test

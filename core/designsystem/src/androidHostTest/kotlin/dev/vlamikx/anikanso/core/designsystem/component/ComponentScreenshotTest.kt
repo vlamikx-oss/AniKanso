@@ -56,6 +56,9 @@ class ComponentScreenshotTest : ScreenshotTest() {
     fun iconToggle() = captureFormFactors("IconToggle") { IconTogglePreview() }
 
     @Test
+    fun pillToggle() = captureFormFactors("PillToggle") { PillTogglePreview() }
+
+    @Test
     fun pictureViewer() = captureFormFactors("PictureViewer", inspectionMode = true) {
         WithTestCover { PictureViewerPreview() }
     }

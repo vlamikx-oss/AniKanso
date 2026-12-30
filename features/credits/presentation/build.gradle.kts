@@ -12,6 +12,8 @@ kotlin {
             implementation(project(":features:auth:api"))
             // The sheet that edits a title's entry in the Library.
             implementation(project(":features:library:api"))
+            // The heart that makes something a Favourite.
+            implementation(project(":features:profile:api"))
             // A tap on a title opens its details.
             implementation(project(":features:media:api"))
             // The language of the voice actors.
@@ -24,6 +26,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(project(":features:auth:testing"))
+            implementation(project(":features:profile:testing"))
             implementation(project(":features:settings:testing"))
         }
     }

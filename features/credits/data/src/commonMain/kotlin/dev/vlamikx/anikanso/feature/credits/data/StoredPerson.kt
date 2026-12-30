@@ -30,6 +30,7 @@ internal data class StoredPerson(
         alternativeNames = alternativeNames,
         spoilerNames = spoilerNames,
         favourites = favourites,
+        isFavouriteBlocked = isFavouriteBlocked,
         birthday = birthday?.toDate(),
         age = age,
         gender = gender,

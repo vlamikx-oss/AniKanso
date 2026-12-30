@@ -6,18 +6,24 @@ package dev.vlamikx.anikanso.feature.credits.presentation
 import androidx.paging.PagingData
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.showPaged
+import dev.vlamikx.anikanso.core.ui.AppMessage
+import dev.vlamikx.anikanso.core.ui.HeartState
+import dev.vlamikx.anikanso.core.ui.HeartTaps
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
 import dev.vlamikx.anikanso.feature.credits.domain.PersonPage
+import dev.vlamikx.anikanso.feature.profile.testing.FakeFavourites
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +31,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -36,6 +43,9 @@ class PersonViewModelTest {
     private val session = FakeSession()
     private val settings = FakeDeviceSettings()
     private val repository = FakeCreditsRepository()
+
+    private val favourites = FakeFavourites().apply { hasViewer.value = false }
+    private val posted = mutableListOf<AppMessage>()
 
     /** Collects the state while the page is on screen. */
     private var screen: Job? = null
@@ -304,10 +314,88 @@ class PersonViewModelTest {
         endScreen()
     }
 
+    @Test
+    fun theHeartIsAViewersAndIsDisabledOfflineAndWhenAniListBlocksIt() = runViewModelTest {
+        val viewModel = shown()
+        send(Loaded)
+        assertEquals(null, viewModel.state.value.heart)
+
+        favourites.hasViewer.value = true
+        favourites.online.value = false
+        runCurrent()
+        assertEquals(HeartState(isFavourite = false, isOnline = false), viewModel.state.value.heart)
+
+        favourites.online.value = true
+        send(Loaded, info = testInfo.copy(isFavouriteBlocked = true))
+        assertEquals(HeartState(isFavourite = false, isBlocked = true), viewModel.state.value.heart)
+        endScreen()
+    }
+
+    @Test
+    fun aTapOnTheHeartTogglesTheOneOfItsKind() = runViewModelTest {
+        favourites.hasViewer.value = true
+        val kinds = mapOf(
+            PersonKind.CHARACTER to FavouriteKind.CHARACTER,
+            PersonKind.STAFF to FavouriteKind.STAFF,
+            PersonKind.STUDIO to FavouriteKind.STUDIO,
+        )
+        for ((kind, favouriteKind) in kinds) {
+            val viewModel = shown(kind = kind)
+            viewModel.onEvent(PersonEvent.HeartClicked)
+            runCurrent()
+
+            assertEquals(favouriteKind to testCharacter.id, favourites.toggled.last())
+            assertEquals(HeartState(isFavourite = true), viewModel.state.value.heart)
+            endScreen()
+        }
+        assertEquals(emptyList(), posted)
+    }
+
+    @Test
+    fun aHeartThatFailedCanBeRetried() = runViewModelTest {
+        favourites.hasViewer.value = true
+        favourites.failure = FakeFavourites.Refused
+        val viewModel = shown()
+        viewModel.onEvent(PersonEvent.HeartClicked)
+        runCurrent()
+        assertEquals(HeartState(isFavourite = false), viewModel.state.value.heart)
+
+        favourites.failure = null
+        checkNotNull(posted.single().action).run()
+        runCurrent()
+
+        assertEquals(HeartState(isFavourite = true), viewModel.state.value.heart)
+        endScreen()
+    }
+
+    @Test
+    fun aLapsedSessionAsksForTheLoginInstead() = runViewModelTest {
+        favourites.hasViewer.value = true
+        session.state.value = SessionState.Lapsed(viewerId = 7)
+        val viewModel = shown()
+
+        viewModel.onEvent(PersonEvent.HeartClicked)
+
+        assertEquals(PersonSideEffect.LogInToSave, viewModel.sideEffects.first())
+        assertEquals(emptyList(), favourites.toggled)
+        endScreen()
+    }
+
     private fun TestScope.shown(
         tab: PersonTab = PersonTab.Info,
         kind: PersonKind = PersonKind.CHARACTER,
-    ): PersonViewModel = PersonViewModel(kind, testCharacter.id, tab, repository, settings, session).also {
+    ): PersonViewModel = PersonViewModel(
+        kind,
+        testCharacter.id,
+        tab,
+        repository,
+        settings,
+        session,
+        favourites,
+        HeartTaps({ posted += it }, TestDispatcherProvider(StandardTestDispatcher(testScheduler))) {
+            session.state.value is SessionState.Lapsed
+        },
+    ).also {
         show(it)
         runCurrent()
     }

@@ -10,6 +10,8 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            // The heart that other Features show, which this Layer implements.
+            api(project(":features:profile:api"))
             // The Stats in the database.
             implementation(libs.kotlinx.serialization.json)
         }
