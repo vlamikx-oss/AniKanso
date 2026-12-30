@@ -30,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,8 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -55,7 +52,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,7 +87,6 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.ent
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.entry_load_failed
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.open_settings
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.remove
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.suggested
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
@@ -346,14 +341,9 @@ private fun ColumnScope.RemoveButton(onClick: () -> Unit) {
     }
 }
 
-/**
- * A tile for each status, as tall as each other in a row whatever their words need. Planning is the suggested one: it
- * stands out and has the keyboard first, so that Enter picks it. Nothing is added before a pick.
- */
+/** A tile for each status, as tall as each other in a row whatever their words need. Nothing is added before a pick. */
 @Composable
 private fun AddToLibrary(type: MediaType, onPick: (MediaListStatus) -> Unit) {
-    val suggested = remember { FocusRequester() }
-    SideEffect(suggested) { suggested.requestFocus() }
     val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) 2 else 3
     Column(
         modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.large).padding(top = RowMargin),
@@ -370,16 +360,11 @@ private fun AddToLibrary(type: MediaType, onPick: (MediaListStatus) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
             ) {
                 for (status in row) {
-                    val isSuggested = status == MediaListStatus.PLANNING
                     AddTile(
                         status = status,
                         type = type,
-                        suggested = isSuggested,
                         onClick = { onPick(status) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .then(if (isSuggested) Modifier.focusRequester(suggested) else Modifier),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
             }
@@ -387,27 +372,14 @@ private fun AddToLibrary(type: MediaType, onPick: (MediaListStatus) -> Unit) {
     }
 }
 
-/** A [suggested] one is filled like the main button of a screen, which no selected status is. */
 @Composable
-private fun AddTile(
-    status: MediaListStatus,
-    type: MediaType,
-    suggested: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun AddTile(status: MediaListStatus, type: MediaType, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val suggestion = stringResource(Res.string.suggested)
     Surface(
         onClick = onClick,
-        modifier = modifier
-            .semantics {
-                role = Role.Button
-                if (suggested) stateDescription = suggestion
-            }
-            .pointerHoverIcon(PointerIcon.Hand),
+        modifier = modifier.semantics { role = Role.Button }.pointerHoverIcon(PointerIcon.Hand),
         shape = MaterialTheme.shapes.large,
-        color = if (suggested) colors.primary else colors.surfaceContainerHigh,
+        color = colors.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier.heightIn(min = TileHeight).padding(AniKansoTheme.spacing.small),
@@ -417,7 +389,7 @@ private fun AddTile(
             Icon(
                 painter = status.icon.painter(filled = true),
                 contentDescription = null,
-                tint = if (suggested) colors.onPrimary else colors.primary,
+                tint = colors.primary,
             )
             Text(
                 text = stringResource(status.label(type)),

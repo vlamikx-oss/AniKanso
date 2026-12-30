@@ -3,13 +3,12 @@
 
 package dev.vlamikx.anikanso.app.shared
 
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.longClick
@@ -20,11 +19,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
@@ -97,7 +94,7 @@ class AddFromDiscoverTest {
         }
 
     @Test
-    fun `A long press opens the sheet, where Enter adds the title with Planning`() = runSampleUiTest { graph ->
+    fun `A long press opens the sheet, which adds the title once a status is picked`() = runSampleUiTest { graph ->
         graph.backgroundWork.start()
         assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
         val mediaId = runBlocking { graph.forget(WATCHED, MediaListStatus.CURRENT) }.mediaId
@@ -106,10 +103,10 @@ class AddFromDiscoverTest {
         poster(WATCHED).performTouchInput { longClick() }
         awaitText("Add to your Library")
         waitForIdle()
-        onNodeWithText("Planning").assertIsFocused()
+        onNodeWithText("Planning").assertIsNotFocused()
         assertEquals(null, graph.stored(mediaId))
 
-        onNodeWithText("Planning").performKeyInput { pressKey(Key.Enter) }
+        onNodeWithText("Planning").performClick()
         await { graph.stored(mediaId)?.status == MediaListStatus.PLANNING }
     }
 

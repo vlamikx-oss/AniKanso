@@ -199,3 +199,9 @@ Media details shows charts as well, so they are `core:designsystem`'s and not Pr
   colour. A segment keeps its colour when another is empty.
 - **Values** show in a tooltip on hover, a tap or focus. A chart is one Tab stop, and the arrow keys go through it. A
   screen reader hears one description with every value.
+
+## Amendment (2026-12-30): the sheet that adds a title suggests no status
+This replaces the suggestion of 2026-12-26. The Viewer picks a status with a click anyway, and a filled Planning looked
+like one that was picked already. For a title that isn't in the Library, every status now looks the same, none has the
+keyboard focus when the sheet opens, and Enter adds nothing until a status has the focus. "Add to Planning" in the menus
+and on the details page stays: it says what it does.
