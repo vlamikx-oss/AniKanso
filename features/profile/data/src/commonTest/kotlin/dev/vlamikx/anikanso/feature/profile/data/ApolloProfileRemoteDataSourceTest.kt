@@ -9,10 +9,18 @@ import com.apollographql.apollo.testing.QueueTestNetworkTransport
 import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
 import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.model.FavouriteKind
+import dev.vlamikx.anikanso.core.network.graphql.fragment.CharacterCardFields
+import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
+import dev.vlamikx.anikanso.core.network.graphql.fragment.StaffCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaListStatus
+import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
 import dev.vlamikx.anikanso.core.network.graphql.type.ScoreFormat
+import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerFavouritesQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerStatsQuery
+import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouriteMediaFields
+import dev.vlamikx.anikanso.feature.profile.domain.Favourite
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -90,6 +98,72 @@ class ApolloProfileRemoteDataSourceTest {
         assertIs<AppError.Network>(remote.stats().exceptionOrNull())
     }
 
+    @Test
+    fun givesAPageOfEachKindThatIsAskedFor() = runTest {
+        val query =
+            ViewerFavouritesQuery(1, anime = true, manga = false, characters = true, staff = true, studios = true)
+        client.enqueueTestResponse(
+            query,
+            ViewerFavouritesQuery.Data(ViewerFavouritesQuery.Viewer(id = 7, favourites)),
+        )
+
+        val asked = setOf(FavouriteKind.ANIME, FavouriteKind.CHARACTER, FavouriteKind.STAFF, FavouriteKind.STUDIO)
+        val pages = remote.favourites(asked, page = 1).getOrThrow()
+
+        assertEquals(7, pages.viewerId)
+        assertEquals(
+            mapOf(
+                // Media of a type the app doesn't know, and what AniList leaves out, are not there.
+                FavouriteKind.ANIME to FetchedFavourites(
+                    listOf(FetchedFavourite(Favourite.Media(mediaCard(1)), order = 17)),
+                    hasNextPage = true,
+                ),
+                FavouriteKind.CHARACTER to
+                    FetchedFavourites(
+                        listOf(FetchedFavourite(favourite(FavouriteKind.CHARACTER, 2), order = 3)),
+                        hasNextPage = false,
+                    ),
+                FavouriteKind.STAFF to
+                    FetchedFavourites(
+                        listOf(FetchedFavourite(favourite(FavouriteKind.STAFF, 3), order = null)),
+                        hasNextPage = true,
+                    ),
+                // An empty page is the last one, though AniList says otherwise.
+                FavouriteKind.STUDIO to FetchedFavourites(emptyList(), hasNextPage = false),
+            ),
+            pages.pages,
+        )
+    }
+
+    @Test
+    fun aKindThatDoesNotSayWhatItHasIsLeftOut() = runTest {
+        val query =
+            ViewerFavouritesQuery(1, anime = false, manga = false, characters = true, staff = true, studios = false)
+        val partial = favourites.copy(
+            anime = null,
+            characters = favourites.characters?.copy(edges = null),
+            staff = favourites.staff?.copy(pageInfo = null),
+            studios = null,
+        )
+        client.enqueueTestResponse(query, ViewerFavouritesQuery.Data(ViewerFavouritesQuery.Viewer(id = 7, partial)))
+
+        val kinds = setOf(FavouriteKind.CHARACTER, FavouriteKind.STAFF)
+
+        assertEquals(emptyMap(), remote.favourites(kinds, page = 1).getOrThrow().pages)
+    }
+
+    @Test
+    fun anAnswerWithoutTheFavouritesIsAFailure() = runTest {
+        val query =
+            ViewerFavouritesQuery(2, anime = false, manga = true, characters = false, staff = false, studios = false)
+        client.enqueueTestResponse(
+            query,
+            ViewerFavouritesQuery.Data(ViewerFavouritesQuery.Viewer(id = 7, favourites = null)),
+        )
+
+        assertIs<AppError.NotFound>(remote.favourites(setOf(FavouriteKind.MANGA), page = 2).exceptionOrNull())
+    }
+
     private fun answer(statistics: ViewerStatsQuery.Statistics?, format: ScoreFormat? = ScoreFormat.POINT_100) =
         client.enqueueTestResponse(
             ViewerStatsQuery(),
@@ -149,5 +223,74 @@ class ApolloProfileRemoteDataSourceTest {
         genres = emptyList(),
         tags = emptyList(),
         staff = emptyList(),
+    )
+
+    private val favourites = ViewerFavouritesQuery.Favourites(
+        anime = ViewerFavouritesQuery.Anime(
+            __typename = "",
+            favouriteMediaFields = FavouriteMediaFields(
+                pageInfo = FavouriteMediaFields.PageInfo(hasNextPage = true),
+                edges = listOf(
+                    FavouriteMediaFields.Edge(17, FavouriteMediaFields.Node("", mediaFields(1, MediaType.ANIME))),
+                    FavouriteMediaFields.Edge(18, FavouriteMediaFields.Node("", mediaFields(2, MediaType.UNKNOWN__))),
+                    FavouriteMediaFields.Edge(19, node = null),
+                    null,
+                ),
+            ),
+        ),
+        manga = null,
+        characters = ViewerFavouritesQuery.Characters(
+            pageInfo = ViewerFavouritesQuery.PageInfo(hasNextPage = false),
+            edges = listOf(
+                ViewerFavouritesQuery.Edge(
+                    favouriteOrder = 3,
+                    node = ViewerFavouritesQuery.Node(
+                        __typename = "",
+                        characterCardFields = CharacterCardFields(
+                            id = 2,
+                            name = CharacterCardFields.Name(null, null, null, full = "CHARACTER 2", native = null),
+                            image = null,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        staff = ViewerFavouritesQuery.Staff(
+            pageInfo = ViewerFavouritesQuery.PageInfo1(hasNextPage = true),
+            edges = listOf(
+                ViewerFavouritesQuery.Edge1(
+                    favouriteOrder = null,
+                    node = ViewerFavouritesQuery.Node1(
+                        __typename = "",
+                        staffCardFields = StaffCardFields(
+                            id = 3,
+                            name = StaffCardFields.Name(null, null, null, full = "STAFF 3", native = null),
+                            image = null,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        studios = ViewerFavouritesQuery.Studios(
+            pageInfo = ViewerFavouritesQuery.PageInfo2(hasNextPage = true),
+            edges = emptyList(),
+        ),
+    )
+
+    private fun mediaFields(id: Int, type: MediaType) = MediaCardFields(
+        id = id,
+        type = type,
+        format = null,
+        status = null,
+        isAdult = false,
+        title = MediaCardFields.Title(romaji = "Title $id", english = null, native = null),
+        coverImage = null,
+        episodes = null,
+        chapters = null,
+        volumes = null,
+        startDate = null,
+        weightedScore = null,
+        genres = null,
+        nextAiringEpisode = null,
     )
 }

@@ -79,7 +79,6 @@
     <string name="add_notes">Notizen hinzufügen</string>
     <string name="notes_length">%1$s / %2$s</string>
     <string name="notes_length_spoken">%1$s von %2$s Zeichen</string>
-    <string name="suggested">Vorgeschlagen</string>
     <string name="custom_lists">Eigene Listen</string>
     <string name="hide">Ausblenden</string>
     <string name="hide_hint">Aus den Statuslisten ausblenden</string>
