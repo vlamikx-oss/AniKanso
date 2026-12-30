@@ -53,7 +53,7 @@ class MediaViewModelTest {
     private val session = FakeSession()
     private val settings = FakeDeviceSettings()
     private val repository = FakeMediaRepository()
-    private val favourites = FakeFavourites()
+    private val favourites = FakeFavourites().apply { hasViewer.value = false }
 
     private val posted = mutableListOf<AppMessage>()
 
@@ -457,7 +457,6 @@ class MediaViewModelTest {
     /** Its kind is the title's type: the ids of the kinds overlap. */
     @Test
     fun theHeartIsThereForAViewerAloneAndSaysWhetherTheTitleIsAFavourite() = runViewModelTest {
-        favourites.hasViewer.value = false
         val viewModel = openedWith(fresh)
         assertEquals(null, viewModel.shownPage().heart)
 
@@ -473,6 +472,7 @@ class MediaViewModelTest {
 
     @Test
     fun theHeartIsDisabledOfflineAndWhenAniListBlocksIt() = runViewModelTest {
+        favourites.hasViewer.value = true
         val viewModel = openedWith(fresh)
 
         favourites.online.value = false
@@ -489,6 +489,7 @@ class MediaViewModelTest {
 
     @Test
     fun aTapOnTheHeartTogglesTheTitle() = runViewModelTest {
+        favourites.hasViewer.value = true
         val viewModel = openedWith(fresh)
 
         viewModel.onEvent(MediaEvent.HeartClicked)
@@ -501,6 +502,7 @@ class MediaViewModelTest {
 
     @Test
     fun aHeartThatFailedCanBeRetried() = runViewModelTest {
+        favourites.hasViewer.value = true
         val viewModel = openedWith(fresh)
         favourites.failure = FakeFavourites.Refused
         viewModel.onEvent(MediaEvent.HeartClicked)
@@ -516,6 +518,7 @@ class MediaViewModelTest {
 
     @Test
     fun aLapsedSessionAsksForTheLoginInstead() = runViewModelTest {
+        favourites.hasViewer.value = true
         val viewModel = openedWith(fresh)
         session.state.value = SessionState.Lapsed(viewerId = 7)
 
