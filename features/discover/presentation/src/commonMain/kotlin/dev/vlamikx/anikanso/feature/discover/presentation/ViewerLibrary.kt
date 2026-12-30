@@ -10,9 +10,8 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
+import dev.vlamikx.anikanso.core.resources.generated.resources.add_to_planning
 import dev.vlamikx.anikanso.core.resources.generated.resources.edit_entry
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.add_to_planning
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -73,7 +72,7 @@ internal fun mediaMenu(
     val edit = editEntry(media, library, onEvent)
     if (library == null || edit == null) return persistentListOf()
     if (media.id in library.statuses || !library.isFetched) return persistentListOf(edit)
-    val add = ContextMenuItem(stringResource(Res.string.add_to_planning)) {
+    val add = ContextMenuItem(stringResource(SharedRes.string.add_to_planning)) {
         onEvent(MediaMenuEvent.AddToPlanningClicked(media.id, media.title.shownIn(titleLanguage)))
     }
     return persistentListOf(edit, add)

@@ -9,15 +9,11 @@ import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.viewerIdOrNull
-import dev.vlamikx.anikanso.core.resources.generated.resources.undo
-import dev.vlamikx.anikanso.core.ui.AppMessage
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_planning
 import dev.vlamikx.anikanso.core.ui.AppMessages
-import dev.vlamikx.anikanso.core.ui.MessageAction
-import dev.vlamikx.anikanso.core.ui.MessageText
+import dev.vlamikx.anikanso.core.ui.media.addedMessage
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.discover.domain.DiscoverRepository
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.added_to_planning
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.api.LibraryOutbox
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
@@ -84,15 +80,9 @@ internal class DiscoverLibrary(
             outbox.events.first { it is OutboxEvent.AlreadyThere && it.mediaId == mediaId }
         }
         messages.post(
-            AppMessage(
-                text = MessageText.Plain(Res.string.added_to_planning, listOf(title)),
-                action = MessageAction(SharedRes.string.undo) {
-                    offer.cancel()
-                    launchLogged("Undoing an addition failed") { actions.undoAdd(mediaId) }
-                },
-                owner = offer,
-                onDismiss = { offer.cancel() },
-            ),
+            addedMessage(title, SharedRes.string.entry_status_planning, offer) {
+                launchLogged("Undoing an addition failed") { actions.undoAdd(mediaId) }
+            },
         )
     }
 

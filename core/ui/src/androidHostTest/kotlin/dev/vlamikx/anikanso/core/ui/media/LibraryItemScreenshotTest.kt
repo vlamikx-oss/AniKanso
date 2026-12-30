@@ -27,6 +27,11 @@ class LibraryItemScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun entryItem() = captureFormFactors("EntryItem", inspectionMode = true) {
+        WithTestCover { EntryItemPreview() }
+    }
+
+    @Test
     fun placeholders() = captureFormFactors("LibraryItemPlaceholders") { LibraryItemPlaceholdersPreview() }
 
     @Test

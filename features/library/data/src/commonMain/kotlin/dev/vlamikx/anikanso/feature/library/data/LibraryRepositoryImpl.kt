@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.database.LibraryEntryWithMedia
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.StatusOrder
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.core.model.airedEpisodes
@@ -18,7 +19,6 @@ import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySearch
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
-import dev.vlamikx.anikanso.feature.library.domain.StatusOrder
 import dev.vlamikx.anikanso.feature.library.domain.TabCount
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding

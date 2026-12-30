@@ -14,7 +14,10 @@ import dev.vlamikx.anikanso.core.model.isInProgress
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.core.model.progressTotal
 
-/** A Library entry as a [StandardItem], a [CompactItem] or a [BlockItem] shows it, in the Viewer's title language and Score format. */
+/**
+ * A Library entry as a [StandardItem], a [CompactItem], a [BlockItem] or an [EntryItem] shows it, in the Viewer's title
+ * language and Score format.
+ */
 @Immutable
 data class LibraryItem(
     val media: MediaCard,
@@ -31,12 +34,12 @@ data class LibraryItem(
     /** Whether the row says what status it has, where its list doesn't: in a Custom list, in search or after an edit. */
     val showStatus: Boolean = false,
 ) {
-    /** Whether it's being watched or read, for the first time or again. Only such an entry counts on with +1. */
+    /** Whether it's being watched or read, for the first time or again. In a list, only such an entry counts on with +1. */
     internal val isInProgress: Boolean
         get() = status.isInProgress
 
     /** Whether nothing more is out than what's watched or read. */
-    private val isAtLimit: Boolean
+    internal val isAtLimit: Boolean
         get() = media.progressLimit(airedEpisodes)?.let { progress >= it } == true
 
     internal val isCaughtUp: Boolean

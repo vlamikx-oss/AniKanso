@@ -11,6 +11,9 @@ import dev.vlamikx.anikanso.core.model.MediaTitle
 import dev.vlamikx.anikanso.core.model.SearchType
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.resources.generated.resources.Res
+import dev.vlamikx.anikanso.core.resources.generated.resources.added_title
+import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_planning
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.testClock
@@ -20,8 +23,6 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.discover.domain.LibraryStatuses
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonalChart
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.added_to_planning
 import dev.vlamikx.anikanso.feature.library.api.OutboxEvent
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
@@ -70,7 +71,10 @@ class DiscoverLibraryTest {
         runCurrent()
 
         assertEquals(listOf(1 to MediaListStatus.PLANNING), actions.added)
-        assertEquals(MessageText.Plain(Res.string.added_to_planning, listOf("Title 1")), posted.single().text)
+        assertEquals(
+            MessageText.Plain(Res.string.added_title, listOf("Title 1", Res.string.entry_status_planning)),
+            posted.single().text,
+        )
         assertEquals(emptyList(), actions.undoneAdds)
 
         posted.single().action?.run()
