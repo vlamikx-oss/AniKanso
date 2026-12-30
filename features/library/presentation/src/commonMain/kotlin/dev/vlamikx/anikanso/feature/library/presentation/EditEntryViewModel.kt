@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.library.presentation
 
 import androidx.lifecycle.viewModelScope
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.model.shownScore
 import dev.vlamikx.anikanso.core.model.viewerIdOrNull
@@ -25,8 +26,10 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -38,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 
 /** The sheet of the media [mediaId], for one opening. It shows what the device has, and stores each change at once. */
 @AssistedInject
@@ -58,6 +62,10 @@ internal class EditEntryViewModel(
     /** The status that was picked last, which the next pick takes back. Only read and written while [editing]. */
     private var lastPick: StatusPick? = null
 
+    /** The notes that were typed and aren't stored yet, and the pause in typing that they wait for. */
+    private var typedNotes: String? = null
+    private var notesPause: Job? = null
+
     /** The entry was removed here, so the sheet is closing and stays as it is until it is gone. */
     private var isClosing = false
 
@@ -75,28 +83,51 @@ internal class EditEntryViewModel(
             is EditEntryEvent.StatusPicked ->
                 edit { lastPick = repository.pickStatus(mediaId, event.status, lastPick) }
 
-            is EditEntryEvent.AddPicked -> edit {
-                if (actions.add(mediaId, event.status)) {
-                    val added = repository.title(mediaId).first()?.entry
-                    lastPick = added?.let { StatusPick(before = TrackedEntry.New, after = it) }
-                }
-            }
+            is EditEntryEvent.AddPicked -> add(event.status)
 
             is EditEntryEvent.ScorePicked -> edit { repository.pickScore(mediaId, event.shown) }
 
             is EditEntryEvent.SectionScorePicked ->
                 edit { repository.pickSectionScore(mediaId, event.section, event.value) }
 
+            is EditEntryEvent.EntryChanged -> edit { repository.change(mediaId, event.change) }
+
+            is EditEntryEvent.NotesTyped -> typeNotes(event.notes)
+
+            is EditEntryEvent.NotesLeft -> {
+                typedNotes = event.notes
+                edit { storeNotes() }
+            }
+
             EditEntryEvent.RemoveClicked -> remove()
 
-            EditEntryEvent.RetryClicked ->
-                // A second click finds it loading already.
-                if (failure.getAndUpdate { null } != null) viewModelScope.launch { load() }
+            EditEntryEvent.RetryClicked -> retry()
 
             EditEntryEvent.LogInClicked -> emitSideEffect(EditEntrySideEffect.OpenLogin)
 
             EditEntryEvent.SettingsClicked -> emitSideEffect(EditEntrySideEffect.OpenSettings)
         }
+    }
+
+    private fun add(status: MediaListStatus) = edit {
+        if (actions.add(mediaId, status)) {
+            val added = repository.title(mediaId).first()?.entry
+            lastPick = added?.let { StatusPick(before = TrackedEntry.New, after = it) }
+        }
+    }
+
+    private fun typeNotes(notes: String) {
+        typedNotes = notes
+        notesPause?.cancel()
+        notesPause = viewModelScope.launch {
+            delay(NotesPause)
+            edit { storeNotes() }
+        }
+    }
+
+    private fun retry() {
+        // A second click finds it loading already.
+        if (failure.getAndUpdate { null } != null) viewModelScope.launch { load() }
     }
 
     /** Closing the sheet right after a click must not lose the change. */
@@ -106,11 +137,24 @@ internal class EditEntryViewModel(
         }
     }
 
+    /** Only while [editing]. */
+    private suspend fun storeNotes() {
+        notesPause?.cancel()
+        val notes = typedNotes ?: return
+        // More can be typed while these are being stored.
+        typedNotes = null
+        repository.writeNotes(mediaId, notes)
+    }
+
     private fun remove() {
         val title = currentState as? EditEntryState.Title ?: return
         isClosing = true
-        removal.remove(mediaId, title.media.title.shownIn(title.titleLanguage))
-        emitSideEffect(EditEntrySideEffect.Close)
+        edit {
+            // An Undo brings back what was typed just before, too.
+            storeNotes()
+            removal.remove(mediaId, title.media.title.shownIn(title.titleLanguage))
+            emitSideEffect(EditEntrySideEffect.Close)
+        }
     }
 
     private suspend fun followTitle() = coroutineScope {
@@ -127,8 +171,17 @@ internal class EditEntryViewModel(
 
     private fun toState(title: EditableTitle?, failure: LoadFailure?): EditEntryState = when {
         title == null -> failure?.let(EditEntryState::Failed) ?: EditEntryState.Loading
+
         title.hidden -> EditEntryState.AdultHidden
-        else -> EditEntryState.Title(title.media, title.titleLanguage, title.entry?.status, title.score?.toState())
+
+        else -> EditEntryState.Title(
+            media = title.media,
+            titleLanguage = title.titleLanguage,
+            entry = title.entry,
+            score = title.score?.toState(),
+            notes = title.notes,
+            today = title.today,
+        )
     }
 
     private fun EntryScore.toState() = ScoreState(format, format.shownScore(raw), sections.toImmutableList())
@@ -145,3 +198,6 @@ internal class EditEntryViewModel(
         fun create(mediaId: Int): EditEntryViewModel
     }
 }
+
+/** How long typing notes has to pause before they are stored. */
+private val NotesPause = 1.seconds

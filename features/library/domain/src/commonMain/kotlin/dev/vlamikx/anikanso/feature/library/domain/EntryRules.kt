@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.progressLimit
 import dev.vlamikx.anikanso.core.model.progressTotal
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -36,6 +37,9 @@ data class StatusPick(val before: TrackedEntry, val after: TrackedEntry)
 
 /** A day of which any part may be unknown. */
 data class PartialDate(val year: Int?, val month: Int?, val day: Int?)
+
+/** All of the day is known. */
+fun LocalDate.toPartialDate(): PartialDate = PartialDate(year, month.number, day)
 
 /** What else changes when the Viewer changes a Library entry, as AniList would do it. Today is by [clock] and [timeZone]. */
 class EntryRules(private val clock: Clock, private val timeZone: TimeZoneProvider) {
@@ -72,6 +76,38 @@ class EntryRules(private val clock: Clock, private val timeZone: TimeZoneProvide
         return StatusPick(before, after)
     }
 
+    /**
+     * The [entry] of [media] after this [change], with what comes with it. Progress and volumes stay between 0 and the
+     * known total, however many are out. More of either starts an entry in Planning, and progress up to the total
+     * completes one. A lower number is a correction, which leaves the status.
+     */
+    fun change(entry: TrackedEntry, media: MediaCard, change: EntryChange): TrackedEntry = when (change) {
+        is EntryChange.Progress -> {
+            val count = change.count.within(media.progressTotal)
+            val isMore = count > entry.progress
+            val changed = entry.startedIf(isMore).copy(progress = count)
+            val completes = isMore && count == media.progressTotal && entry.status != MediaListStatus.COMPLETED
+            if (completes) changed.completed(media) else changed
+        }
+
+        is EntryChange.Volumes -> {
+            val count = change.count.within(media.volumes)
+            entry.startedIf(count > entry.progressVolumes).copy(progressVolumes = count)
+        }
+
+        is EntryChange.Rewatches -> entry.copy(rewatches = change.count.within(MAX_REWATCHES))
+
+        is EntryChange.Started -> entry.copy(startedOn = change.on)
+
+        is EntryChange.Completed -> entry.copy(completedOn = change.on)
+    }
+
+    private fun Int.within(total: Int?): Int = coerceIn(0, total ?: Int.MAX_VALUE)
+
+    /** Only what was planned gets under way. A paused or dropped entry stays that until its status is picked. */
+    private fun TrackedEntry.startedIf(isMore: Boolean): TrackedEntry =
+        if (isMore && status == MediaListStatus.PLANNING) underWay() else this
+
     private fun StatusPick.takenBackFrom(entry: TrackedEntry): TrackedEntry {
         fun <T> untouched(field: TrackedEntry.() -> T): T =
             if (entry.field() == after.field()) before.field() else entry.field()
@@ -89,7 +125,7 @@ class EntryRules(private val clock: Clock, private val timeZone: TimeZoneProvide
         MediaListStatus.CURRENT, MediaListStatus.REPEATING -> this
 
         // Only from here does it start: a paused one was started before, even if nobody knows when.
-        MediaListStatus.PLANNING -> copy(status = MediaListStatus.CURRENT, startedOn = startedOn ?: today())
+        MediaListStatus.PLANNING -> copy(status = MediaListStatus.CURRENT, startedOn = startedOn ?: todayAsDate())
 
         MediaListStatus.PAUSED, MediaListStatus.DROPPED, MediaListStatus.COMPLETED ->
             copy(status = MediaListStatus.CURRENT)
@@ -100,8 +136,11 @@ class EntryRules(private val clock: Clock, private val timeZone: TimeZoneProvide
         progress = media.progressTotal ?: progress,
         progressVolumes = media.volumes ?: progressVolumes,
         rewatches = if (status == MediaListStatus.REPEATING) rewatches + 1 else rewatches,
-        completedOn = completedOn ?: today(),
+        completedOn = completedOn ?: todayAsDate(),
     )
 
-    private fun today(): PartialDate = clock.todayIn(timeZone()).let { PartialDate(it.year, it.month.number, it.day) }
+    /** The day it is for the user. */
+    fun today(): LocalDate = clock.todayIn(timeZone())
+
+    private fun todayAsDate(): PartialDate = today().toPartialDate()
 }

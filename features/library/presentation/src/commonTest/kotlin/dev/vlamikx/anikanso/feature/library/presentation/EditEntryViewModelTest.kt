@@ -16,7 +16,9 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
+import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.SectionScore
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
@@ -28,12 +30,16 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class) // The virtual time.
 class EditEntryViewModelTest {
@@ -49,13 +55,13 @@ class EditEntryViewModelTest {
     @Test
     fun theNextPickIsGivenTheLastOneToTakeBack() = runViewModelTest {
         val viewModel = openViewModel()
-        assertEquals(MediaListStatus.CURRENT, viewModel.title.status)
+        assertEquals(MediaListStatus.CURRENT, viewModel.title.entry?.status)
 
         viewModel.onEvent(EditEntryEvent.StatusPicked(MediaListStatus.COMPLETED))
         viewModel.onEvent(EditEntryEvent.StatusPicked(MediaListStatus.PAUSED))
         runCurrent()
 
-        assertEquals(MediaListStatus.PAUSED, viewModel.title.status)
+        assertEquals(MediaListStatus.PAUSED, viewModel.title.entry?.status)
         assertEquals(listOf(MediaListStatus.COMPLETED, MediaListStatus.PAUSED), repository.picks.map { it.first })
         assertEquals(listOf(null, MediaListStatus.COMPLETED), repository.picks.map { it.second?.after?.status })
     }
@@ -109,17 +115,101 @@ class EditEntryViewModelTest {
     }
 
     @Test
+    fun progressCompletesARewatchAndShowsItAtOnce() = runViewModelTest {
+        val rewatch = TrackedEntry.New.copy(status = MediaListStatus.REPEATING, progress = 3, rewatches = 1)
+        repository = FakeEntryRepository(editableTitle().copy(entry = rewatch))
+        val viewModel = openViewModel()
+
+        viewModel.onEvent(EditEntryEvent.EntryChanged(EntryChange.Progress(12)))
+        runCurrent()
+
+        val today = PartialDate(2026, 1, 16)
+        assertEquals(
+            TrackedEntry(MediaListStatus.COMPLETED, 12, 0, rewatches = 2, startedOn = null, completedOn = today),
+            viewModel.title.entry,
+        )
+        assertEquals(LocalDate(2026, 1, 16), viewModel.title.today)
+    }
+
+    @Test
+    fun changesRightBeforeTheSheetClosesAreKeptInTheirOrder() = runViewModelTest {
+        val viewModel = openViewModel()
+        val changes = listOf(
+            EntryChange.Progress(4),
+            EntryChange.Progress(5),
+            EntryChange.Started(PartialDate(2019, null, null)),
+            EntryChange.Completed(null),
+        )
+
+        changes.forEach { viewModel.onEvent(EditEntryEvent.EntryChanged(it)) }
+        viewModel.viewModelScope.cancel()
+        runCurrent()
+
+        assertEquals(changes, repository.changes)
+        assertEquals(5, repository.title.value?.entry?.progress)
+    }
+
+    @Test
+    fun notesAreStoredOnceTypingPausesForASecond() = runViewModelTest {
+        val viewModel = openViewModel()
+
+        viewModel.onEvent(EditEntryEvent.NotesTyped("G"))
+        advanceTimeBy(900.milliseconds)
+        viewModel.onEvent(EditEntryEvent.NotesTyped("Good"))
+        advanceTimeBy(999.milliseconds)
+        runCurrent()
+        assertEquals(emptyList(), repository.written)
+
+        advanceTimeBy(1.milliseconds)
+        runCurrent()
+        assertEquals(listOf("Good"), repository.written)
+        assertEquals("Good", viewModel.title.notes)
+
+        // Each pause stores once, and an empty field clears them.
+        viewModel.onEvent(EditEntryEvent.NotesTyped(""))
+        advanceTimeBy(5.seconds)
+        assertEquals(listOf("Good", ""), repository.written)
+        assertEquals("", viewModel.title.notes)
+    }
+
+    @Test
+    fun closingTheSheetStoresTheNotesAtOnceAndOnlyOnce() = runViewModelTest {
+        val viewModel = openViewModel()
+
+        viewModel.onEvent(EditEntryEvent.NotesTyped("Goo"))
+        viewModel.onEvent(EditEntryEvent.NotesLeft("Good"))
+        viewModel.viewModelScope.cancel()
+        advanceTimeBy(5.seconds)
+
+        assertEquals(listOf("Good"), repository.written)
+    }
+
+    @Test
+    fun removingStoresTheNotesFirstSoThatAnUndoBringsThemBack() = runViewModelTest {
+        val viewModel = openViewModel()
+        repository.onWrite = { assertEquals(emptyList(), actions.removals) }
+
+        viewModel.onEvent(EditEntryEvent.NotesTyped("Good"))
+        viewModel.onEvent(EditEntryEvent.RemoveClicked)
+        viewModel.onEvent(EditEntryEvent.NotesLeft("Good"))
+        runCurrent()
+
+        assertEquals(listOf("Good"), repository.written)
+        assertEquals(listOf<Removal>(Removal.Removed(1, undoable = true)), actions.removals)
+    }
+
+    @Test
     fun aTitleOutsideTheLibraryIsAddedOnlyOnceAStatusIsPicked() = runViewModelTest {
         repository = FakeEntryRepository(editableTitle(status = null))
         actions.onAdd = { _, status -> repository.title.value = editableTitle(status) }
         val viewModel = openViewModel()
-        assertNull(viewModel.title.status)
+        assertNull(viewModel.title.entry)
         assertEquals(emptyList(), actions.added)
 
         viewModel.onEvent(EditEntryEvent.AddPicked(MediaListStatus.COMPLETED))
         runCurrent()
         assertEquals(listOf(1 to MediaListStatus.COMPLETED), actions.added)
-        assertEquals(MediaListStatus.COMPLETED, viewModel.title.status)
+        assertEquals(MediaListStatus.COMPLETED, viewModel.title.entry?.status)
 
         // What the add filled in goes too with the next pick.
         viewModel.onEvent(EditEntryEvent.StatusPicked(MediaListStatus.PLANNING))
@@ -134,7 +224,7 @@ class EditEntryViewModelTest {
         repository.title.value = editableTitle(status = null)
         runCurrent()
 
-        assertNull(viewModel.title.status)
+        assertNull(viewModel.title.entry)
     }
 
     @Test
@@ -146,7 +236,7 @@ class EditEntryViewModelTest {
         repository.title.value = editableTitle(status = null)
         runCurrent()
 
-        assertEquals(MediaListStatus.CURRENT, viewModel.title.status)
+        assertEquals(MediaListStatus.CURRENT, viewModel.title.entry?.status)
         assertEquals(listOf<Removal>(Removal.Removed(1, undoable = true)), actions.removals)
         assertEquals(MessageText.Plain(Res.string.removed_title, listOf("Title 1")), posted.single().text)
         viewModel.test {
@@ -204,7 +294,7 @@ class EditEntryViewModelTest {
         assertEquals(EditEntryState.Loading, viewModel.state.value)
         answers[1].complete(Result.success(editableTitle(status = null)))
         runCurrent()
-        assertNull(viewModel.title.status)
+        assertNull(viewModel.title.entry)
     }
 
     @Test
@@ -220,13 +310,13 @@ class EditEntryViewModelTest {
 
         session.state.value = SessionState.LoggedIn(viewerId = 7)
         runCurrent()
-        assertEquals(MediaListStatus.CURRENT, viewModel.title.status)
+        assertEquals(MediaListStatus.CURRENT, viewModel.title.entry?.status)
 
         // A lapsed Session still edits.
         session.state.value = SessionState.Lapsed(viewerId = 7)
         viewModel.onEvent(EditEntryEvent.StatusPicked(MediaListStatus.PAUSED))
         runCurrent()
-        assertEquals(MediaListStatus.PAUSED, viewModel.title.status)
+        assertEquals(MediaListStatus.PAUSED, viewModel.title.entry?.status)
     }
 
     @Test
@@ -245,7 +335,8 @@ class EditEntryViewModelTest {
     private fun TestScope.openViewModel(): EditEntryViewModel {
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
         val removal = removal ?: EntryRemoval(actions, { posted += it }, dispatchers).also { removal = it }
-        return EditEntryViewModel(mediaId = 1, session, repository, actions, removal).also { runCurrent() }
+        return EditEntryViewModel(mediaId = 1, session, repository, actions, removal)
+            .also { runCurrent() }
     }
 
     private val EditEntryViewModel.title get() = assertIs<EditEntryState.Title>(state.value)
