@@ -83,7 +83,7 @@ class OverviewTest {
 
 private const val AMOUNT = 48
 
-private val NoStats = TypeStats(
+internal val NoStats = TypeStats(
     titles = 0,
     meanScore = 0.0,
     standardDeviation = 0.0,

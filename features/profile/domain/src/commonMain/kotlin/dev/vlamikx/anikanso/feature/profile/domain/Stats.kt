@@ -61,12 +61,20 @@ data class StatsGroup<out Key>(
     val amount: Int,
 )
 
+/** What a group in one of the lists is of, by its name on AniList. */
+sealed interface StatsItem {
+    val name: String
+}
+
+/** AniList has no id for a genre. */
+data class StatsGenre(override val name: String) : StatsItem
+
 @Serializable
-data class StatsTag(val id: Int, val name: String, val isAdult: Boolean)
+data class StatsTag(val id: Int, override val name: String, val isAdult: Boolean) : StatsItem
 
 /** Someone of the staff, named as the Viewer had chosen on AniList when the Stats were fetched. */
 @Serializable
-data class StatsPerson(val id: Int, val name: String, val image: String?)
+data class StatsPerson(val id: Int, override val name: String, val image: String?) : StatsItem
 
 @Serializable
-data class StatsStudio(val id: Int, val name: String)
+data class StatsStudio(val id: Int, override val name: String) : StatsItem

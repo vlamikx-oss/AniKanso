@@ -73,6 +73,12 @@ internal class StatsViewModel(
 
             StatsEvent.Refresh -> refresh()
 
+            is StatsEvent.TabPicked -> updatePage { copy(list = event.list) }
+
+            is StatsEvent.SortPicked -> updatePage { copy(sort = event.sort) }
+
+            is StatsEvent.ItemClicked -> emitSideEffect(StatsSideEffect.OpenItem(type, event.item))
+
             StatsEvent.LogInClicked -> emitSideEffect(StatsSideEffect.OpenLogin)
 
             StatsEvent.BackClicked -> emitSideEffect(StatsSideEffect.GoBack)

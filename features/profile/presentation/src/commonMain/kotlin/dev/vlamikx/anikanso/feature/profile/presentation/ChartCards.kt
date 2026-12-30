@@ -24,9 +24,6 @@ import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.Country
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
-import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_days
-import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_hours
-import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_minutes
 import dev.vlamikx.anikanso.core.ui.media.joinedByDots
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.media.scoreText
@@ -34,11 +31,9 @@ import dev.vlamikx.anikanso.core.ui.media.smileyOf
 import dev.vlamikx.anikanso.core.ui.shareInWords
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
 import dev.vlamikx.anikanso.feature.profile.domain.lastOfLength
-import dev.vlamikx.anikanso.feature.profile.domain.listTimeOf
 import dev.vlamikx.anikanso.feature.profile.domain.scoreOfBucket
 import dev.vlamikx.anikanso.feature.profile.domain.shownMean
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_chapter_count
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_country
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_format
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_group
@@ -50,13 +45,11 @@ import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.sta
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_score
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_star_count
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_status
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_title_count
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_watch_year
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
 /** A card for each chart of the [type] that has something to show, in two columns in a window of 600 dp or more. */
 @Composable
@@ -187,28 +180,11 @@ private class GroupWords(private val type: MediaType, private val scoreFormat: S
     @Composable
     fun of(label: String, group: StatsGroup<*>, share: String? = null): String {
         val figures = listOfNotNull(
-            pluralStringResource(Res.plurals.stats_title_count, group.titles, countText(group.titles)),
+            titlesText(group.titles),
             share,
-            group.amount.takeIf { it > 0 }?.let { amountText(it) },
+            group.amount.takeIf { it > 0 }?.let { amountText(it, type) },
             scoreFormat.shownMean(group.meanScore)?.let { meanInWords(it, scoreFormat) },
         )
         return stringResource(Res.string.stats_group, label, figures.joinedByDots())
-    }
-
-    @Composable
-    private fun amountText(amount: Int): String = when (type) {
-        MediaType.ANIME -> timeText(amount)
-        MediaType.MANGA -> pluralStringResource(Res.plurals.stats_chapter_count, amount, countText(amount))
-    }
-}
-
-/** Such as "3d 4h". */
-@Composable
-private fun timeText(minutes: Int): String {
-    val time = listTimeOf(minutes)
-    return when {
-        time.days > 0 -> stringResource(SharedRes.string.countdown_days, time.days, time.hours)
-        time.hours > 0 -> stringResource(SharedRes.string.countdown_hours, time.hours, time.minutes)
-        else -> stringResource(SharedRes.string.countdown_minutes, time.minutes)
     }
 }

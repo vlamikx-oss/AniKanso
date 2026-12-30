@@ -69,7 +69,7 @@ internal fun StatsGuestPreview() {
 }
 
 @Composable
-private fun StatsPreview(state: StatsState) {
+internal fun StatsPreview(state: StatsState) {
     AniKansoPreview { StatsScreen(state = state, onEvent = {}) }
 }
 
@@ -110,13 +110,13 @@ private val PreviewAnimeStats = TypeStats(
     studios = emptyList(),
 ).inOverviewOrder()
 
-private val PreviewAnimeOverview =
+internal val PreviewAnimeOverview =
     OverviewContent.Loaded(PreviewAnimeStats, ScoreFormat.POINT_10_DECIMAL, ScoreFormat.POINT_10_DECIMAL)
 
 private val PreviewSmileys = listOf(group(2, titles = 1, meanScore = 45.0), group(3, titles = 13))
 
 /** Scored in stars. */
-private val PreviewMangaOverview = OverviewContent.Loaded(
+internal val PreviewMangaOverview = OverviewContent.Loaded(
     stats = PreviewAnimeStats.copy(
         titles = 10,
         meanScore = 90.0,

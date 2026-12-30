@@ -28,6 +28,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -80,6 +81,7 @@ import dev.vlamikx.anikanso.feature.home.domain.sections
 import dev.vlamikx.anikanso.feature.library.api.EditEntryKey
 import dev.vlamikx.anikanso.feature.media.api.MediaCharactersKey
 import dev.vlamikx.anikanso.feature.media.api.MediaKey
+import dev.vlamikx.anikanso.feature.profile.api.StatsKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -542,6 +544,36 @@ class AppNavigationTest {
             awaitScreen(graph, "profile-screen")
         }
     }
+
+    @Test
+    fun `a row of each list of the Stats opens its search or its page, and back returns to the list`() =
+        runSampleUiTest { graph ->
+            runBlocking { graph.syncRunner.syncNow() }
+            val links = Channel<NavKey>(Channel.BUFFERED)
+            setContent { App(graph, newLinks = links.receiveAsFlow()) }
+            awaitScreen(graph, "home-screen")
+            links.trySend(StatsKey(MediaType.ANIME))
+            awaitScreen(graph, "profile-stats-screen")
+
+            val opened = listOf(
+                "Genres" to "discover-search-screen",
+                "Tags" to "discover-search-screen",
+                "Staff" to "credits-staff-screen",
+                "Voice actors" to "credits-staff-screen",
+                "Studios" to "credits-studio-screen",
+            )
+            for ((tab, screen) in opened) {
+                onNodeWithText(tab).performScrollTo().performClick()
+                // The rows of the tab before it are gone then.
+                waitForIdle()
+                awaitTag(graph, "profile-stats-item")
+                openFirst("profile-stats-item")
+                awaitScreen(graph, screen)
+                goBack()
+                awaitScreen(graph, "profile-stats-screen")
+                onNodeWithText(tab).assertIsSelected()
+            }
+        }
 
     @Test
     fun `a studio opens from the facts of a title, and its titles open`() = runSampleUiTest { graph ->

@@ -8,14 +8,17 @@ import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.mapValue
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CacheTtl
+import dev.vlamikx.anikanso.core.database.CountedEntry
 import dev.vlamikx.anikanso.core.database.StoredSnapshot
 import dev.vlamikx.anikanso.core.database.VIEWER_STATS_KEY
 import dev.vlamikx.anikanso.core.database.cached
+import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.storedSnapshot
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
+import dev.vlamikx.anikanso.feature.profile.domain.TypeStats
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -57,14 +60,18 @@ internal class ProfileRepositoryImpl(
             }.distinctUntilChanged()
 
     override fun storedStats(): Flow<Stats?> =
-        combine(snapshot(), library()) { row, library -> row?.value?.withSingleTitles(library) }.distinctUntilChanged()
+        combine(snapshot(), library(), showsAdult()) { row, library, showsAdult ->
+            row?.value?.shown(library, showsAdult)
+        }.distinctUntilChanged()
 
     private fun cachedStats(format: ScoreFormat, refresh: Boolean): Flow<Cached<Stats>> =
-        combine(cachedSnapshot(format, refresh), library()) { stats, library ->
-            stats.mapValue { it.value.withSingleTitles(library) }
+        combine(cachedSnapshot(format, refresh), library(), showsAdult()) { stats, library, showsAdult ->
+            stats.mapValue { it.value.shown(library, showsAdult) }
         }
 
     private fun library() = database.libraryDao().countedEntries().distinctUntilChanged()
+
+    private fun showsAdult() = database.viewerDao().optionValues().map { it.displayAdultContent }.distinctUntilChanged()
 
     private fun cachedSnapshot(format: ScoreFormat, refresh: Boolean): Flow<Cached<StoredSnapshot<Stats>>> = cached(
         row = snapshot(),
@@ -84,3 +91,12 @@ internal class ProfileRepositoryImpl(
     private fun snapshot(): Flow<StoredSnapshot<Stats>?> =
         database.snapshotDao().storedSnapshot(VIEWER_STATS_KEY, Stats.serializer(), dispatchers.default)
 }
+
+/** These Stats as they show: complete with the [library], and with adult tags only when the Viewer [showsAdult]. */
+private fun Stats.shown(library: List<CountedEntry>, showsAdult: Boolean): Stats {
+    val complete = withSingleTitles(library)
+    if (showsAdult) return complete
+    return complete.copy(anime = complete.anime.withoutAdultTags(), manga = complete.manga.withoutAdultTags())
+}
+
+private fun TypeStats.withoutAdultTags() = copy(tags = tags.filterNot { it.key.isAdult })

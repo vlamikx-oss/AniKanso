@@ -12,11 +12,15 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.ScoreFormat
+import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.model.nameIn
 import dev.vlamikx.anikanso.core.model.shownScore
 import dev.vlamikx.anikanso.core.sample.SampleData
 import dev.vlamikx.anikanso.core.sample.SampleLibraryEntry
 import dev.vlamikx.anikanso.core.sample.SampleMedia
+import dev.vlamikx.anikanso.core.sample.castOf
+import dev.vlamikx.anikanso.core.sample.crewOf
+import dev.vlamikx.anikanso.core.sample.studiosOf
 import dev.vlamikx.anikanso.feature.profile.domain.Favourite
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
@@ -36,6 +40,11 @@ import kotlin.math.sqrt
 @Inject
 internal class SampleProfileRemoteDataSource(private val sample: SampleData, private val database: AppDatabase) :
     ProfileRemoteDataSource {
+
+    /** The tags by their name, which is all that the sample knows them by. */
+    private val tags = sample.tags
+        .mapIndexed { index, tag -> StatsTag(SampleData.FIRST_ID + index, tag.name, tag.isAdult) }
+        .associateBy { it.name }
 
     override suspend fun stats(lane: Lane): Result<ViewerStats> {
         val format = database.viewerDao().viewer().first()?.scoreFormat ?: sample.viewer.scoreFormat
@@ -93,18 +102,23 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData, pri
             releaseYears = begun.groupsBy { listOfNotNull(it.media.card.startYear) },
             startYears = begun.groupsBy { listOfNotNull(it.entry.startedOn?.year) },
             genres = begun.groupsBy { it.media.card.genres },
-            // The sample's media name no tags and nobody who made them, so each gets some by its id.
-            tags = begun.groupsBy { listOf(SampleTags.of(it), SampleTags.of(it, offset = 1)) },
-            staff = begun.groupsBy { listOf(sample.staff.of(it).toStatsPerson()) },
-            voiceActors = if (isAnime) begun.groupsBy { listOf(voiceActorOf(it).toStatsPerson()) } else emptyList(),
-            studios = if (isAnime) begun.groupsBy { listOf(studioOf(it)) } else emptyList(),
+            tags = begun.groupsBy { title -> title.media.tags.map(tags::getValue) },
+            staff = begun.groupsBy { crewOf(it.media) },
+            voiceActors = begun.groupsBy { voiceActorsOf(it.media) },
+            studios = begun.groupsBy { studiosOf(it.media) },
         )
     }
 
-    private fun voiceActorOf(title: SampleTitle) = sample.staff.of(title, offset = sample.staff.size / 2)
+    private fun crewOf(media: SampleMedia): List<StatsPerson> =
+        sample.crewOf(media).map { it.person.toStatsPerson() }.distinct()
 
-    private fun studioOf(title: SampleTitle) =
-        sample.studios.of(title).let { StatsStudio(it.id, it.nameIn(language = null)) }
+    /** Those of the language that someone who never picked another one hears. */
+    private fun voiceActorsOf(media: SampleMedia): List<StatsPerson> =
+        sample.castOf(media, VoiceActorLanguage.JAPANESE).mapNotNull { it.voiceActor?.toStatsPerson() }.distinct()
+
+    /** AniList counts a title for the studios that made it, and not for its producers. */
+    private fun studiosOf(media: SampleMedia): List<StatsStudio> = sample.studiosOf(media).filter { it.isMain }
+        .map { StatsStudio(it.studio.id, it.studio.nameIn(language = null)) }
 
     private fun PersonCard.toStatsPerson() = StatsPerson(id, nameIn(sample.viewer.staffNameLanguage), image = null)
 }
@@ -141,12 +155,6 @@ private fun <Key> List<SampleTitle>.groupsBy(keysOf: (SampleTitle) -> List<Key>)
 /** AniList's bucket of a [raw] score: the score as it shows, but 85 for 8.5. Null for an unscored title. */
 private fun ScoreFormat.bucketOf(raw: Int): Int? =
     if (this == ScoreFormat.POINT_10_DECIMAL) raw.takeIf { it > 0 } else shownScore(raw)?.toInt()
-
-/** The item of this list for [title], which is always the same one. */
-private fun <T> List<T>.of(title: SampleTitle, offset: Int = 0): T = this[(title.entry.mediaId + offset) % size]
-
-private val SampleTags = listOf("Found Family", "Coming of Age", "Slow Life", "Ensemble Cast", "Time Skip", "Rural")
-    .mapIndexed { index, name -> StatsTag(SampleData.FIRST_ID + index, name, isAdult = false) }
 
 private const val FAVOURITE_ANIME = 32
 private const val FAVOURITE_MANGA = 9

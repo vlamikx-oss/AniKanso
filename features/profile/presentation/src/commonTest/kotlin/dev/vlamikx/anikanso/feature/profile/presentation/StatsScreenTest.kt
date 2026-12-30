@@ -174,9 +174,8 @@ class StatsScreenTest {
 
         press(Key.Tab)
         press(Key.Enter)
-        // The tab, and then the first chart.
-        press(Key.Tab)
-        press(Key.Tab)
+        // The six tabs, and then the first chart.
+        repeat(6 + 1) { press(Key.Tab) }
         waitUntilExactlyOneExists(hasText("8.5: 2 titles\u00A0· 3d 4h\u00A0· Mean score: 8.5"))
         press(Key.DirectionRight)
         waitUntilExactlyOneExists(hasText("9: 1 title\u00A0· 45m\u00A0· Mean score: 9.0"))
@@ -194,8 +193,7 @@ class StatsScreenTest {
         press(Key.Tab)
         press(Key.Tab)
         press(Key.Enter)
-        press(Key.Tab)
-        press(Key.Tab)
+        repeat(6 + 1) { press(Key.Tab) }
         press(Key.Enter)
 
         assertEquals(listOf<StatsEvent>(StatsEvent.LogInClicked, StatsEvent.Retry), events)
