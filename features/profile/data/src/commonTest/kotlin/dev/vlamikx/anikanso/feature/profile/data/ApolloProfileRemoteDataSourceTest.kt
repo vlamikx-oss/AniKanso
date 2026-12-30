@@ -25,6 +25,7 @@ import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouriteMedia
 import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouritePages
 import dev.vlamikx.anikanso.feature.profile.domain.Favourite
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
+import dev.vlamikx.anikanso.feature.profile.domain.StatsTag
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,7 +44,9 @@ class ApolloProfileRemoteDataSourceTest {
     fun givesEveryListOfAnimeWithTheMinutesWatched() = runTest {
         answer(ViewerStatsQuery.Statistics(anime, noManga))
 
-        assertEquals(ViewerStats(viewerId = 7, stats(animeTitles = 258)), remote.stats().getOrThrow())
+        val expected = stats(animeTitles = 258)
+        val animeStats = expected.anime.copy(tags = listOf(group(StatsTag(1, "Tag", isAdult = true))))
+        assertEquals(ViewerStats(viewerId = 7, expected.copy(anime = animeStats)), remote.stats().getOrThrow())
     }
 
     @Test

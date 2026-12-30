@@ -45,6 +45,27 @@
     <string name="stats_manga_title">Manga stats</string>
     <!-- The first tab of that screen: the totals and the charts. -->
     <string name="stats_overview">Overview</string>
+    <!-- The other tabs: lists of what the user’s titles are and who made them. -->
+    <string name="stats_genres">Genres</string>
+    <string name="stats_tags">Tags</string>
+    <string name="stats_staff">Staff</string>
+    <string name="stats_voice_actors">Voice actors</string>
+    <string name="stats_studios">Studios</string>
+    <!-- The chips that sort a list, most first. The time is that spent watching. -->
+    <string name="stats_sort_titles">Titles</string>
+    <string name="stats_sort_mean_score">Mean score</string>
+    <string name="stats_sort_time">Time</string>
+    <string name="stats_sort_chapters">Chapters</string>
+    <!-- Over a list, with the chip that sorts it. -->
+    <string name="stats_top_by_titles">Your top 30 by titles</string>
+    <string name="stats_top_by_mean_score">Your top 30 by mean score</string>
+    <string name="stats_top_by_time">Your top 30 by time</string>
+    <string name="stats_top_by_chapters">Your top 30 by chapters</string>
+    <!-- The place in a list, such as "#1". -->
+    <string name="stats_rank">#%1$d</string>
+    <!-- A list that AniList has not filled yet, although the user has titles. -->
+    <string name="stats_nothing">Nothing to show yet</string>
+    <string name="stats_nothing_scored">Nothing is scored yet</string>
     <!-- The tooltips of the other totals. The standard deviation is that of the user’s scores. -->
     <string name="stats_episodes_watched">Episodes watched: %1$s</string>
     <string name="stats_volumes_read">Volumes read: %1$s</string>

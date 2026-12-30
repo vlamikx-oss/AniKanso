@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
@@ -17,6 +18,15 @@ import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.job
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
+import dev.vlamikx.anikanso.feature.credits.api.StaffKey
+import dev.vlamikx.anikanso.feature.credits.api.StudioKey
+import dev.vlamikx.anikanso.feature.discover.api.GenreSearchKey
+import dev.vlamikx.anikanso.feature.discover.api.TagSearchKey
+import dev.vlamikx.anikanso.feature.profile.domain.StatsGenre
+import dev.vlamikx.anikanso.feature.profile.domain.StatsItem
+import dev.vlamikx.anikanso.feature.profile.domain.StatsPerson
+import dev.vlamikx.anikanso.feature.profile.domain.StatsStudio
+import dev.vlamikx.anikanso.feature.profile.domain.StatsTag
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.log_in
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.log_in_to_refresh
@@ -29,6 +39,7 @@ internal fun StatsRoute(
     type: MediaType,
     onBack: () -> Unit,
     onLogIn: () -> Unit,
+    onOpen: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StatsViewModel = assistedMetroViewModel<StatsViewModel, StatsViewModel.Factory> { create(type) },
 ) {
@@ -49,6 +60,8 @@ internal fun StatsRoute(
                 ),
             )
 
+            is StatsSideEffect.OpenItem -> onOpen(sideEffect.item.key(sideEffect.type))
+
             StatsSideEffect.OpenLogin -> onLogIn()
 
             StatsSideEffect.GoBack -> onBack()
@@ -56,4 +69,11 @@ internal fun StatsRoute(
     }
 
     StatsScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
+}
+
+private fun StatsItem.key(type: MediaType): NavKey = when (this) {
+    is StatsGenre -> GenreSearchKey(type, name)
+    is StatsTag -> TagSearchKey(type, name)
+    is StatsPerson -> StaffKey(id)
+    is StatsStudio -> StudioKey(id)
 }

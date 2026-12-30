@@ -21,6 +21,7 @@ import dev.vlamikx.anikanso.feature.profile.data.ScriptedProfileRemoteDataSource
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
+import dev.vlamikx.anikanso.feature.profile.domain.StatsTag
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -122,6 +123,30 @@ class ProfileRepositoryImplTest {
             assertEquals(Cached.Content(complete, refreshing = false), awaitItem())
         }
         assertEquals(complete, repository.storedStats().first())
+    }
+
+    @Test
+    fun adultTagsAreThereOnlyWhileTheViewerHasAdultContentOn() = runProfileTest {
+        logIn()
+        val clean = stats(animeTitles = 3)
+        val adultTag = group(StatsTag(9, "Adult", isAdult = true))
+        val all = Stats(
+            clean.scoreFormat,
+            anime = clean.anime.copy(tags = clean.anime.tags + adultTag),
+            manga = clean.manga.copy(tags = listOf(adultTag)),
+        )
+        store(all)
+
+        repository.stats().test {
+            assertEquals(Cached.Content(clean, refreshing = false), awaitItem())
+            assertEquals(clean, repository.storedStats().first())
+
+            database.viewerWriteDao().setDisplayAdultContent(testViewer.id, shown = true)
+
+            assertEquals(Cached.Content(all, refreshing = false), awaitItem())
+            assertEquals(all, repository.storedStats().first())
+        }
+        assertEquals(emptyList(), remote.calls)
     }
 
     @Test

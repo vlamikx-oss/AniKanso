@@ -22,4 +22,7 @@ internal object TestTags {
     const val FAVOURITE = "profile-favourite"
 
     const val STATS_SCREEN = "profile-stats-screen"
+
+    /** A row of a list of the Stats. */
+    const val STATS_ITEM = "profile-stats-item"
 }
