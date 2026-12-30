@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,7 +73,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** What an open list tab shows: the [list] of the [type] in [overview], in the order of the [sort]. */
 @Immutable
-internal class OpenList(
+internal data class OpenList(
     val type: MediaType,
     val list: StatsList,
     val sort: StatsSort,
@@ -115,7 +115,7 @@ internal fun StatsListTab(
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            items(rows.withIndex().toList(), key = { (_, group) -> group.key.listKey }) { (index, group) ->
+            itemsIndexed(rows, key = { _, group -> group.key.listKey }) { index, group ->
                 StatsRow(
                     rank = index + 1,
                     group = group,
