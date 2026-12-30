@@ -200,7 +200,10 @@ class LibraryRepositoryImplTest {
             assertEquals(listOf(2), hidden.ids())
             assertEquals(listOf(status(MediaListStatus.CURRENT, 1), list("First", 1)), hidden.tabs)
             assertEquals(listOf(1), page(tab = LibraryTab.CustomList("First")).ids())
-            assertEquals(setOf(1, 2), assertNotNull(repository.search(MediaType.ANIME, LibrarySearch()).first()).ids().toSet())
+            assertEquals(
+                setOf(1, 2),
+                assertNotNull(repository.search(MediaType.ANIME, LibrarySearch()).first()).ids().toSet(),
+            )
 
             edit(mediaId = 1) { copy(hiddenFromStatusLists = false) }
             assertEquals(listOf(1, 2), assertNotNull(expectMostRecentPage()).ids())

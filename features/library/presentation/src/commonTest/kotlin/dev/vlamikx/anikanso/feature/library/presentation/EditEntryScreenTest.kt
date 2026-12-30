@@ -207,7 +207,14 @@ class EditEntryScreenTest {
 
     @Test
     fun aTitleOutsideTheLibraryOffersTheStatusesOfItsType() = runComposeUiTest {
-        show(watching.copy(media = watching.media.copy(type = MediaType.MANGA), entry = null, score = null, listing = null))
+        show(
+            watching.copy(
+                media = watching.media.copy(type = MediaType.MANGA),
+                entry = null,
+                score = null,
+                listing = null,
+            ),
+        )
         onNodeWithText("Add to your Library").assertIsDisplayed()
         onNodeWithText("Remove").assertDoesNotExist()
         for (word in listOf("Reading", "Rereading", "Planning", "Completed", "Paused", "Dropped")) {

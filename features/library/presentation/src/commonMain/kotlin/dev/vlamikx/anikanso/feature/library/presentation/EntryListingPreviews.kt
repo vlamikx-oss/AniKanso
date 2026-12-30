@@ -27,8 +27,7 @@ internal fun EditEntryListsPreview() = EditEntryPreview(
 /** Hidden, for a Viewer without Custom lists. */
 @FormFactorPreviews
 @Composable
-internal fun EditEntryHiddenPreview() =
-    EditEntryPreview(PreviewEntry.copy(listing = ListingState(hidden = true)))
+internal fun EditEntryHiddenPreview() = EditEntryPreview(PreviewEntry.copy(listing = ListingState(hidden = true)))
 
 @FormFactorPreviews
 @Composable

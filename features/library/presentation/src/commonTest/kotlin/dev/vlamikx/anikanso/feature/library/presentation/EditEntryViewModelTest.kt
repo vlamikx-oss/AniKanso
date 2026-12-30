@@ -138,7 +138,8 @@ class EditEntryViewModelTest {
     @Test
     fun theListsShowInTheirOrderAndFastPicksAddUp() = runViewModelTest {
         val lists = listOf("B", "A", "C").map { CustomListChoice(it, isIn = it == "C") }
-        repository = FakeEntryRepository(editableTitle().copy(listing = EntryListing(lists, hidden = false, private = false)))
+        repository =
+            FakeEntryRepository(editableTitle().copy(listing = EntryListing(lists, hidden = false, private = false)))
         val viewModel = openViewModel()
         assertEquals(ListingState(lists.toImmutableList()), viewModel.title.listing)
 
