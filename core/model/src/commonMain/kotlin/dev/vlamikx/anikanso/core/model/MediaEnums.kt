@@ -41,6 +41,16 @@ enum class MediaSeason { WINTER, SPRING, SUMMER, FALL }
 /** The status of a Library entry. */
 enum class MediaListStatus { CURRENT, PLANNING, COMPLETED, DROPPED, PAUSED, REPEATING }
 
+/** The order of the Library's status tabs and of every choice of a status, whatever order the Viewer gave the lists on AniList. */
+val StatusOrder: List<MediaListStatus> = listOf(
+    MediaListStatus.CURRENT,
+    MediaListStatus.REPEATING,
+    MediaListStatus.PLANNING,
+    MediaListStatus.COMPLETED,
+    MediaListStatus.PAUSED,
+    MediaListStatus.DROPPED,
+)
+
 /** Whether a title with this status is being watched or read, for the first time or again. */
 val MediaListStatus.isInProgress: Boolean
     get() = this == MediaListStatus.CURRENT || this == MediaListStatus.REPEATING

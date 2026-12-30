@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.profile.presentation
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 
@@ -68,6 +69,9 @@ internal sealed interface ProfileEvent {
     data object LogInClicked : ProfileEvent
 
     data object OpenOnAniListClicked : ProfileEvent
+
+    /** The card of the [type]. */
+    data class StatsClicked(val type: MediaType) : ProfileEvent
 }
 
 internal sealed interface ProfileSideEffect {
@@ -81,6 +85,8 @@ internal sealed interface ProfileSideEffect {
     data object OpenSettings : ProfileSideEffect
 
     data object OpenLogin : ProfileSideEffect
+
+    data class OpenStats(val type: MediaType) : ProfileSideEffect
 
     /** Open the Viewer's page on anilist.co in the browser. */
     data class OpenPage(val url: String) : ProfileSideEffect

@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.database.CacheTtl
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CatalogueList
 import dev.vlamikx.anikanso.core.database.CatalogueListStarts
+import dev.vlamikx.anikanso.core.database.LibraryEntryWithMedia
 import dev.vlamikx.anikanso.core.database.MediaDetailEntity
 import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.PagedMedia
@@ -27,9 +28,12 @@ import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PartialDate
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.model.airedEpisodes
+import dev.vlamikx.anikanso.feature.media.domain.MediaEntry
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
 import dev.vlamikx.anikanso.feature.media.domain.MediaListItem
@@ -40,6 +44,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -88,6 +93,18 @@ internal class MediaRepositoryImpl(
             combine(stored, titleLanguage) { page, language -> page.mapValue { it.toPage(language) } }
                 .distinctUntilChanged(),
         )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    override fun tracking(mediaId: Int): Flow<MediaTracking> {
+        val library = database.libraryDao()
+        // The entry is read after that is known, so it is never missed when the first fetch stores it.
+        val isFetched = library.sync().map { it != null }.distinctUntilChanged()
+        return combine(isFetched, database.viewerDao().optionValues(), ::Pair).flatMapLatest { (isFetched, options) ->
+            library.entriesWithStatusOrOf(emptySet(), setOf(mediaId), options.displayAdultContent).map { entries ->
+                MediaTracking(entries.firstOrNull()?.toTracked(options.scoreFormat), isFetched)
+            }
+        }.distinctUntilChanged()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
@@ -196,6 +213,15 @@ internal class MediaRepositoryImpl(
         catalogue.upsertDetail(top.card, top.toEntity(fetchedAt = now, lastOpenedAt = now))
     }
 }
+
+private fun LibraryEntryWithMedia.toTracked(scoreFormat: ScoreFormat) = MediaEntry(
+    status = entry.status,
+    progress = entry.progress,
+    scoreRaw = entry.scoreRaw,
+    scoreFormat = scoreFormat,
+    // The device stores no aired episodes yet, so the card's next one tells.
+    airedEpisodes = media.toCard().airedEpisodes(newestAired = null),
+)
 
 private fun PagingData<PagedPerson>.toPeople(kind: MediaListKind): PagingData<MediaListItem> = map {
     val person = CatalogueItem.Person(it.person.toCard(), it.edge)

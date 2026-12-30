@@ -22,6 +22,7 @@ import kotlin.time.Instant
 @Dao
 interface LibraryDao :
     LibrarySearchQueries,
+    LibraryStatsQueries,
     LibraryStatusQueries {
 
     /** The entries of the [type], in no order. Without [showAdult] the ones of adult media are left out. */

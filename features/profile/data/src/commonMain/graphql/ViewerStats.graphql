@@ -1,10 +1,14 @@
 # SPDX-FileCopyrightText: The AniKanso contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# The Viewer's Stats of both types in one request, unsorted. The id tells whose they are.
+# The Viewer's Stats of both types in one request, unsorted. The id tells whose they are, and the Score format on which
+# scale the buckets of the scores are.
 query ViewerStats {
   Viewer {
     id
+    mediaListOptions {
+      scoreFormat
+    }
     statistics {
       anime {
         count

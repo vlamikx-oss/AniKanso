@@ -15,11 +15,17 @@ import dev.vlamikx.anikanso.feature.credits.data.ScriptedCreditsRemoteDataSource
 import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia.Part
+import dev.vlamikx.anikanso.feature.credits.domain.PersonPage
 import dev.vlamikx.anikanso.feature.credits.domain.PlayedCharacter
 import dev.vlamikx.anikanso.feature.credits.domain.YearsActive
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
@@ -115,6 +121,35 @@ class StaffAndStudioPagesTest {
         }
     }
 
+    /** Otherwise their tab comes in after the page. The page is stored at once, but read in parts, in any order. */
+    @Test
+    fun aPageThatIsThereSaysAtOnceThatItHasCharacters() = runTest {
+        val seen = seenOnceLoaded { it.hasCharacters }
+
+        assertEquals(seen.mapValues { listOf(true) }, seen)
+    }
+
+    /** The name is read on its own, as any list may have brought it. */
+    @Test
+    fun aPageThatIsThereHasItsNameAndItsInfoAtOnce() = runTest {
+        val seen = seenOnceLoaded { it.person to it.info }
+
+        assertEquals(seen.mapValues { listOf(yui to staffInfo) }, seen)
+    }
+
+    /** What [part] was, each time that a page being fetched showed as loaded, by the order in which it was read. */
+    private suspend fun <T> TestScope.seenOnceLoaded(part: (PersonPage) -> T): Map<Int, List<T>> =
+        (1..SEEDS).associateWith { seed ->
+            val pages = mutableListOf<PersonPage>()
+            withCredits(UnevenDispatcher(this, seed)) {
+                remote.enqueuePerson(Result.success(staff(characters = listOf(played(1, "Pier")))))
+                val showing = scope.launch { repository.person(PersonKind.STAFF, STAFF_ID, JAPANESE).toList(pages) }
+                scope.testScheduler.advanceUntilIdle()
+                showing.cancelAndJoin()
+            }
+            pages.filter { it.whole == Loaded }.map(part).distinct()
+        }
+
     @Test
     fun whoPlaysNobodyHasNoCharacters() = runCreditsTest {
         visit(PersonKind.STAFF, staff(titles = listOf(work(0, "Music"))))
@@ -197,3 +232,6 @@ private fun played(characterId: Int, title: String, isAdult: Boolean = false) =
     FetchedCharacter(character(characterId), MediaTitle(title, null, null), isAdult)
 
 private fun character(id: Int) = PersonCard(PersonKind.CHARACTER, id, PersonName("Character $id"))
+
+/** How many orders of reading are tried. */
+private const val SEEDS = 20

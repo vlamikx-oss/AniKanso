@@ -13,14 +13,18 @@ import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZone
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
+import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
@@ -30,6 +34,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -55,6 +60,7 @@ class MediaViewModelTest {
         top = TopContent.Loaded(testTop),
         now = TestStart,
         timeZone = TestTimeZone,
+        entry = EntryContent.Guest,
     )
 
     @Test
@@ -119,7 +125,7 @@ class MediaViewModelTest {
         repository.page.emit(fresh)
         runCurrent()
         // A Viewer has a Library.
-        assertEquals(page.copy(canEdit = true), viewModel.state.value)
+        assertEquals(page.copy(canEdit = true, entry = EntryContent.NotInLibrary), viewModel.state.value)
     }
 
     @Test
@@ -451,8 +457,21 @@ class MediaViewModelTest {
 
     private fun MediaViewModel.shownPage() = state.value as MediaState.Page
 
-    private fun TestScope.viewModel() =
-        MediaViewModel(testMedia.id, repository, session, settings, testClock(), TestTimeZoneProvider)
+    private fun TestScope.viewModel() = MediaViewModel(
+        testMedia.id,
+        repository,
+        settings,
+        MediaLibrary(
+            session,
+            repository,
+            FakeLibraryEntryActions(),
+            FakeLibraryOutbox(),
+            AppMessages {},
+            TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+        ),
+        testClock(),
+        TestTimeZoneProvider,
+    )
 
     private suspend fun TestScope.openedWith(page: Cached<MediaPage>): MediaViewModel {
         repository.page.emit(page)

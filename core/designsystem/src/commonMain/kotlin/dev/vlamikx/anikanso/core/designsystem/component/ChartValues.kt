@@ -41,9 +41,9 @@ import dev.vlamikx.anikanso.core.designsystem.theme.StateLayer
  * values is one stop on the way through a page.
  */
 @Stable
-internal class ChartFocus(size: Int) {
+internal class ChartFocus(size: Int, startsAtEnd: Boolean) {
     private val values = List(size) { FocusRequester() }
-    private var current by mutableIntStateOf(0)
+    private var current by mutableIntStateOf(if (startsAtEnd) size - 1 else 0)
 
     fun place(index: Int): Modifier =
         Modifier.focusRequester(values[index]).focusProperties { canFocus = index == current }
@@ -58,7 +58,8 @@ internal class ChartFocus(size: Int) {
 }
 
 @Composable
-internal fun rememberChartFocus(size: Int): ChartFocus = remember(size) { ChartFocus(size) }
+internal fun rememberChartFocus(size: Int, startsAtEnd: Boolean = false): ChartFocus =
+    remember(size, startsAtEnd) { ChartFocus(size, startsAtEnd) }
 
 /** A chart whose values the arrow keys go through, and which a screen reader reads as [description] and nothing else. */
 @Composable

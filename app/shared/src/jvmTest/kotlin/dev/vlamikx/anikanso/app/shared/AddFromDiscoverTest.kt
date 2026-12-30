@@ -50,18 +50,18 @@ class AddFromDiscoverTest {
             fun stored() = graph.stored(theirs.mediaId)
             openDiscover(graph)
 
-            add(WATCHED)
+            add(graph, WATCHED)
             assertEquals(MediaListStatus.PLANNING, stored()?.status)
 
             val addedAt = mainClock.currentTime
             assertEquals(FlushOutcome.Done, runBlocking { graph.libraryOutbox.flush() })
-            awaitText("$WATCHED was already in your Library")
+            awaitText(graph, "$WATCHED was already in your Library")
             assertTrue(mainClock.currentTime - addedAt < UNDO_SHOWS_FOR, "It waited for the Undo to go.")
             assertTrue(onAllNodesWithText("Undo").fetchSemanticsNodes().isEmpty())
             assertEquals(theirs, stored())
 
             onNodeWithText("Use mine").performClick()
-            await { stored()?.status == MediaListStatus.PLANNING }
+            await(graph) { stored()?.status == MediaListStatus.PLANNING }
             assertEquals(theirs.progress, stored()?.progress)
         }
 
@@ -73,9 +73,9 @@ class AddFromDiscoverTest {
             val theirs = runBlocking { graph.forget(PLANNED, MediaListStatus.PLANNING) }
             openDiscover(graph)
 
-            add(PLANNED)
+            add(graph, PLANNED)
             runBlocking { graph.libraryOutbox.flush() }
-            awaitText("$PLANNED was already in your Library")
+            awaitText(graph, "$PLANNED was already in your Library")
             assertTrue(onAllNodesWithText("Undo").fetchSemanticsNodes().isEmpty())
             assertTrue(onAllNodesWithText("Use mine").fetchSemanticsNodes().isEmpty())
             // As a click just before the message went.
@@ -83,11 +83,11 @@ class AddFromDiscoverTest {
             runBlocking { graph.libraryOutbox.flush() }
             assertEquals(theirs, graph.stored(theirs.mediaId))
 
-            add(NOBODYS)
+            add(graph, NOBODYS)
             val count = runBlocking { graph.database.libraryDao().statuses().first() }.size
             runBlocking { graph.libraryOutbox.flush() }
             onNodeWithText("Undo").performClick()
-            await { runBlocking { graph.database.libraryDao().statuses().first() }.size == count - 1 }
+            await(graph) { runBlocking { graph.database.libraryDao().statuses().first() }.size == count - 1 }
             runBlocking { graph.libraryOutbox.flush() }
             assertEquals(SyncOutcome.Done, runBlocking { graph.syncRunner.syncNow() })
             assertEquals(count - 1, runBlocking { graph.database.libraryDao().statuses().first() }.size)
@@ -101,20 +101,20 @@ class AddFromDiscoverTest {
         openDiscover(graph)
 
         poster(WATCHED).performTouchInput { longClick() }
-        awaitText("Add to your Library")
+        awaitText(graph, "Add to your Library")
         waitForIdle()
         onNodeWithText("Planning").assertIsNotFocused()
         assertEquals(null, graph.stored(mediaId))
 
         onNodeWithText("Planning").performClick()
-        await { graph.stored(mediaId)?.status == MediaListStatus.PLANNING }
+        await(graph) { graph.stored(mediaId)?.status == MediaListStatus.PLANNING }
     }
 
     private fun ComposeUiTest.openDiscover(graph: SampleGraph) {
         setContent { App(graph) }
-        await { onAllNodesWithTag("home-screen").fetchSemanticsNodes().isNotEmpty() }
+        await(graph) { onAllNodesWithTag("home-screen").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag("app-discover").performClick()
-        await { onAllNodesWithContentDescription(WATCHED, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        await(graph) { onAllNodesWithContentDescription(WATCHED, substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Scrolls the first row to [title]. */
@@ -127,11 +127,11 @@ class AddFromDiscoverTest {
     }
 
     /** Adds [title] from its menu in the first row. */
-    private fun ComposeUiTest.add(title: String) {
+    private fun ComposeUiTest.add(graph: SampleGraph, title: String) {
         poster(title).performMouseInput { rightClick() }
-        awaitText("Add to Planning")
+        awaitText(graph, "Add to Planning")
         onNodeWithText("Add to Planning").performClick()
-        awaitText("Added $title to Planning")
+        awaitText(graph, "Added $title to Planning")
     }
 
     private fun SampleGraph.stored(mediaId: Int): LibraryEntryEntity? =
@@ -146,10 +146,8 @@ class AddFromDiscoverTest {
         return entry
     }
 
-    private fun ComposeUiTest.awaitText(text: String) =
-        await { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-
-    private fun ComposeUiTest.await(condition: () -> Boolean) = waitUntil(timeoutMillis = 10_000, condition = condition)
+    private fun ComposeUiTest.awaitText(graph: SampleGraph, text: String) =
+        await(graph) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 }
 
 private const val WATCHED = "The Last Ticket"

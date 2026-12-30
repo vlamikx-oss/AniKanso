@@ -17,6 +17,7 @@ import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.job
+import dev.vlamikx.anikanso.core.ui.media.completedMessage
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
@@ -70,6 +71,10 @@ internal fun MediaRoute(
                         replacesSameText = true,
                     ),
                 )
+
+            is MediaSideEffect.Completed -> messages.post(
+                completedMessage(sideEffect.title, sideEffect.scored) { onOpen(EditEntryKey(sideEffect.mediaId)) },
+            )
 
             MediaSideEffect.GoBack -> onBack()
 

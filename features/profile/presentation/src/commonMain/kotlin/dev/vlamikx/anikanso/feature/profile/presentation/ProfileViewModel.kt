@@ -74,6 +74,8 @@ internal class ProfileViewModel(private val session: Session, private val reposi
 
             ProfileEvent.LogInClicked -> emitSideEffect(ProfileSideEffect.OpenLogin)
 
+            is ProfileEvent.StatsClicked -> emitSideEffect(ProfileSideEffect.OpenStats(event.type))
+
             ProfileEvent.OpenOnAniListClicked ->
                 (currentState as? ProfileState.Viewer)?.viewer?.siteUrl?.let {
                     emitSideEffect(ProfileSideEffect.OpenPage(it))
