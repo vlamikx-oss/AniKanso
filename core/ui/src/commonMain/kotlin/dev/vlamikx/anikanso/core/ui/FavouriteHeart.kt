@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.ui
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -77,6 +78,7 @@ private fun HeartState.hint(): String = stringResource(
 
 /** [onClick] with a tick to feel, as every change of the Viewer's has. */
 @Composable
+@ReadOnlyComposable
 private fun withTick(onClick: () -> Unit): () -> Unit {
     val haptics = LocalHapticFeedback.current
     return {

@@ -51,7 +51,11 @@ fun PillToggle(
     val colors = MaterialTheme.colorScheme
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val ground by animateColorAsState(
-        if (checked) colors.primaryContainer else colors.surfaceContainerHighest,
+        when {
+            !enabled -> colors.onSurface.copy(alpha = DISABLED_GROUND_ALPHA)
+            checked -> colors.primaryContainer
+            else -> colors.surfaceContainerHighest
+        },
         effects,
     )
     val content by animateColorAsState(if (checked) colors.onPrimaryContainer else colors.onSurfaceVariant, effects)
@@ -64,7 +68,7 @@ fun PillToggle(
             enabled = enabled,
             shape = CircleShape,
             color = ground,
-            contentColor = if (enabled) content else content.copy(alpha = DISABLED_ALPHA),
+            contentColor = if (enabled) content else colors.onSurface.copy(alpha = DISABLED_ALPHA),
         ) {
             Row(
                 modifier = Modifier.heightIn(min = PillHeight).padding(horizontal = AniKansoTheme.spacing.medium),
@@ -85,6 +89,9 @@ fun PillToggle(
 }
 
 private val PillHeight = 36.dp
+
+/** Material's, for the container of what is disabled. */
+private const val DISABLED_GROUND_ALPHA = 0.1f
 
 @FormFactorPreviews
 @Composable

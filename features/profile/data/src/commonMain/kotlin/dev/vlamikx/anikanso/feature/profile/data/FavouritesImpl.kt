@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Clock
 
 /**
  * The hearts over the stored Favourites. AniList can only turn a Favourite over, not set it, so this compares each answer
@@ -49,7 +48,6 @@ internal class FavouritesImpl(
     private val tapped: TappedHearts,
     private val database: AppDatabase,
     private val connectivity: Connectivity,
-    private val clock: Clock,
     private val dispatchers: DispatcherProvider,
 ) : Favourites,
     ViewerWork {
@@ -90,50 +88,52 @@ internal class FavouritesImpl(
     private suspend fun flip(target: FavouriteId): Int? = database.withWriteTransaction {
         val viewerId = database.viewerDao().id()
         if (viewerId != null) {
-            val ids = database.favouriteDao().ids(target.kind)
-            tapped.tap(target, ids.indexOf(target.id).takeIf { it >= 0 })
-            storeWanted(target.kind, ids)
+            storeWanted(target.kind, tapped.tap(target, stored = database.favouriteDao().ids(target.kind)))
         }
         viewerId
     }
 
-    /** Makes AniList have what the Viewer wants of [target]. */
+    /** Makes AniList have what the Viewer wants of [target], also what they tapped since this began. */
     private suspend fun settle(target: FavouriteId, viewerId: Int): Result<Unit> {
-        repeat(MOST_REQUESTS) {
-            // The answer to an earlier tap may have settled this one, too.
-            if (isSettled(target)) return Result.success(Unit)
-            val wasThere = tapped[target]?.isOnAniList == true
-            val page = remote.toggleFavourite(target.kind, target.id, Lane.Now).getOrElse { return undo(target, it) }
-            val answeredAt = clock.now()
-            fetch.rest(viewerId, target.kind, page, Lane.Now)
-                .onSuccess { items ->
-                    tapped.learn(target, items.map { it.id }.indexOf(target.id).takeIf { it >= 0 })
-                    fetch.store(viewerId, answeredAt, target.kind, items)
-                }
-                .onFailure { failure ->
-                    // AniList did what it was asked. Only where that left the others isn't known, so they stay.
-                    log.w(failure) { "Fetching the rest of the Favourites failed." }
-                    tapped.learn(target, page.items.size.takeUnless { wasThere })
-                }
-        }
-        return if (isSettled(target)) Result.success(Unit) else undo(target, AppError.Unknown())
-    }
+        var taps = tapped[target]?.taps
+        var requests = 0
+        // The answer to an earlier tap may have settled this one, too.
+        while (!tapped.isSettled(target)) {
+            val tapsNow = tapped[target]?.taps
+            if (tapsNow != taps) requests = 0
+            taps = tapsNow
+            if (requests++ == MOST_REQUESTS) return undo(target, viewerId, AppError.Unknown())
 
-    private fun isSettled(target: FavouriteId): Boolean = tapped[target]?.run { isWanted == isOnAniList } ?: true
+            val page = remote.toggleFavourite(target.kind, target.id, Lane.Now)
+                .getOrElse { return undo(target, viewerId, it) }
+            fetch.finish(viewerId, target.kind, page, Lane.Now).onFailure {
+                // AniList did what it was asked. Only where that left the others isn't known, so they stay.
+                log.w(it) { "Fetching the rest of the Favourites failed." }
+                val isOnPage = page.items.any { favourite -> favourite.item.id == target.id }
+                tapped.learn(target, isThere = isOnPage || !tapped.isOnAniList(target))
+            }
+        }
+        return outcome(target)
+    }
 
     /** Puts [target] back as AniList has it. That is no failure to someone who wants just that by now. */
-    private suspend fun undo(target: FavouriteId, failure: Throwable): Result<Unit> = database.withWriteTransaction {
-        if (isSettled(target)) return@withWriteTransaction Result.success(Unit)
-        tapped.giveUp(target)
-        storeWanted(target.kind, database.favouriteDao().ids(target.kind))
-        Result.failure(failure)
-    }
+    private suspend fun undo(target: FavouriteId, viewerId: Int, failure: Throwable): Result<Unit> =
+        database.withWriteTransaction {
+            // Nothing of a Viewer who has logged out is stored any more.
+            if (database.viewerDao().id() != viewerId) return@withWriteTransaction Result.failure(failure)
+            if (!tapped.isSettled(target)) tapped.giveUp(target, failure)?.let { storeWanted(target.kind, it) }
+            outcome(target)
+        }
+
+    /** An earlier tap may have failed for this one, too. */
+    private fun outcome(target: FavouriteId): Result<Unit> =
+        tapped[target]?.failure?.let { Result.failure(it) } ?: Result.success(Unit)
 
     private suspend fun storeWanted(kind: FavouriteKind, ids: List<Int>) =
-        database.favouriteWriteDao().replace(kind, tapped.applyTo(kind, ids), fetchedAt = null)
+        database.favouriteWriteDao().replace(kind, ids, fetchedAt = null)
 }
 
-/** One, and another when the first turned it the wrong way. */
+/** For what the Viewer wants: one, and another when the first turned it the wrong way. */
 private const val MOST_REQUESTS = 2
 
 private val log = Logger.withTag("Favourites")

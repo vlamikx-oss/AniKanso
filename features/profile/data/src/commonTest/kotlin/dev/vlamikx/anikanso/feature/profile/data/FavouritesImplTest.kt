@@ -9,6 +9,7 @@ import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.FavouriteKind.ANIME
 import dev.vlamikx.anikanso.core.model.FavouriteKind.CHARACTER
 import dev.vlamikx.anikanso.core.model.FavouriteKind.STUDIO
+import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.profile.api.Heart
 import dev.vlamikx.anikanso.feature.profile.data.ScriptedProfileRemoteDataSource.Call
@@ -202,6 +203,81 @@ class FavouritesImplTest {
         assertEquals(listOf(1, 2, 3), stored(CHARACTER))
     }
 
+    /** The last tap is the one that says so: those before it no longer offer to try again. */
+    @Test
+    fun aFailureAfterThreeTapsIsThatOfTheLastOneToo() = runFavouritesTest {
+        fetchAll()
+        val answer = remote.enqueueLateToggle()
+
+        val toggles = List(3) { scope.async { favourites.toggle(CHARACTER, 3) }.also { scope.runCurrent() } }
+        assertEquals(listOf(1, 2, 3), stored(CHARACTER))
+        answer.complete(Result.failure(AppError.Network()))
+
+        assertIs<AppError.Network>(toggles.map { it.await() }.last().exceptionOrNull())
+        assertEquals(listOf(1, 2), stored(CHARACTER))
+        assertEquals(2, remote.calls.size)
+    }
+
+    @Test
+    fun aTapDuringTheSecondRequestIsSentAsWell() = runFavouritesTest {
+        fetchAll()
+        val answers = List(2) { remote.enqueueLateToggle() }
+        remote.enqueueToggle(page(CHARACTER, 1, 2, 3))
+
+        val first = List(2) { scope.async { favourites.toggle(CHARACTER, 3) }.also { scope.runCurrent() } }
+        answers[0].complete(page(CHARACTER, 1, 2, 3))
+        scope.runCurrent()
+        val last = scope.async { favourites.toggle(CHARACTER, 3) }
+        scope.runCurrent()
+        answers[1].complete(page(CHARACTER, 1, 2))
+
+        assertEquals(List(3) { done }, (first + last).map { it.await() })
+        assertEquals(listOf(1, 2, 3), stored(CHARACTER))
+        assertEquals(4, remote.calls.size)
+    }
+
+    @Test
+    fun twoThatFailGoBackInTheirOldOrder() = runFavouritesTest {
+        fetchAll()
+        repeat(2) { remote.enqueueToggle(Result.failure(AppError.Network())) }
+
+        val toggles = listOf(1, 2).map { scope.async { favourites.toggle(CHARACTER, it) } }
+        toggles.forEach { it.await() }
+
+        assertEquals(listOf(1, 2), stored(CHARACTER))
+    }
+
+    /** The stored ones were old, and a Sync found that out before AniList refused. */
+    @Test
+    fun aFailureGoesBackToWhatASyncFoundMeanwhile() = runFavouritesTest {
+        fetchAll()
+        val answer = remote.enqueueLateToggle()
+        val toggle = scope.async { favourites.toggle(CHARACTER, 2) }
+        scope.advanceTimeBy(1.hours)
+        assertEquals(listOf(1), stored(CHARACTER))
+
+        remote.enqueueFavourites(Result.success(favouritesOf(*AllKinds.map { it to listOf(3, 2) }.toTypedArray())))
+        step.run(firstSync)
+        assertEquals(listOf(3), stored(CHARACTER))
+        answer.complete(Result.failure(AppError.Network()))
+
+        toggle.await()
+        assertEquals(listOf(3, 2), stored(CHARACTER))
+    }
+
+    @Test
+    fun aFirstPageThatSaysTheOppositeCountsThoughALaterOneFails() = runFavouritesTest {
+        fetchAll()
+        remote.enqueueToggle(page(CHARACTER, 1, 2, more = true))
+        remote.enqueueFavourites(Result.failure(AppError.Network()))
+        remote.enqueueToggle(page(CHARACTER, 1))
+
+        assertEquals(done, favourites.toggle(CHARACTER, 2))
+
+        assertEquals(listOf(1), stored(CHARACTER))
+        assertEquals(List(2) { toggled(CHARACTER, 2) }, remote.calls.filterIsInstance<Call.Toggle>())
+    }
+
     @Test
     fun aToggleIsFinishedWithoutItsCaller() = runFavouritesTest {
         fetchAll()
@@ -235,10 +311,11 @@ class FavouritesImplTest {
     }
 
     @Test
-    fun offlineTheHeartCannotBeTapped() = runFavouritesTest {
-        connectivity.online.value = false
-
-        assertEquals(Heart(isFavourite = false, canToggle = false), favourites.heart(ANIME, 1).first())
+    fun offlineTheHeartCannotBeTapped() {
+        val offline = FakeConnectivity().apply { online.value = false }
+        runFavouritesTest(offline) {
+            assertEquals(Heart(isFavourite = false, canToggle = false), favourites.heart(ANIME, 1).first())
+        }
     }
 
     private suspend fun FavouritesTest.stored(kind: FavouriteKind) = database.favouriteDao().ids(kind)

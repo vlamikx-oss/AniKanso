@@ -543,18 +543,20 @@ class MediaViewModelTest {
         testMedia.id,
         repository,
         settings,
-        MediaLibrary(
-            session,
-            repository,
-            FakeLibraryEntryActions(),
-            FakeLibraryOutbox(),
-            AppMessages {},
-            TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+        ViewerMedia(
+            MediaLibrary(
+                session,
+                repository,
+                FakeLibraryEntryActions(),
+                FakeLibraryOutbox(),
+                AppMessages {},
+                TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+            ),
+            favourites,
+            HeartTaps({ posted += it }, TestDispatcherProvider(StandardTestDispatcher(testScheduler))) {
+                session.state.value is SessionState.Lapsed
+            },
         ),
-        favourites,
-        HeartTaps({ posted += it }, TestDispatcherProvider(StandardTestDispatcher(testScheduler))) {
-            session.state.value is SessionState.Lapsed
-        },
         testClock(),
         TestTimeZoneProvider,
     )

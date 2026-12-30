@@ -208,9 +208,11 @@ class EntryCardViewModelTest {
             testMedia.id,
             repository,
             FakeDeviceSettings(),
-            MediaLibrary(session, repository, actions, outbox, { posted += it }, dispatchers),
-            FakeFavourites(),
-            HeartTaps({ posted += it }, dispatchers, isLapsed = { false }),
+            ViewerMedia(
+                MediaLibrary(session, repository, actions, outbox, { posted += it }, dispatchers),
+                FakeFavourites(),
+                HeartTaps({ posted += it }, dispatchers, isLapsed = { false }),
+            ),
             testClock(),
             TestTimeZoneProvider,
         ).also {

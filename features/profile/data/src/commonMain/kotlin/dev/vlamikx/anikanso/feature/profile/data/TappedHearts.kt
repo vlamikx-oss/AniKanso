@@ -12,50 +12,82 @@ import kotlinx.coroutines.flow.update
 
 /**
  * The hearts that were tapped and that AniList hasn't answered yet. The stored Favourites have them as the Viewer wants
- * them, and whatever else is stored meanwhile must keep them so: a list that AniList gave before it had the tap doesn't.
+ * them. This knows what AniList has besides, so that a heart that fails goes back to that, whatever was fetched or tapped
+ * meanwhile.
  *
- * Look at them in the transaction that stores what comes of it.
+ * Change it in the transaction that stores what comes of it.
  */
 @SingleIn(AppScope::class)
 @Inject
 internal class TappedHearts {
 
-    private val hearts = MutableStateFlow(emptyMap<FavouriteId, TappedHeart>())
+    /** Only of the kinds with a heart that waits. */
+    private val kinds = MutableStateFlow(emptyMap<FavouriteKind, TappedKind>())
 
-    operator fun get(target: FavouriteId): TappedHeart? = hearts.value[target]
+    operator fun get(target: FavouriteId): TappedHeart? = kinds.value[target.kind]?.hearts?.get(target.id)
 
-    /** Turns [target] over, which is stored at [place], or not at all when that is null. */
-    fun tap(target: FavouriteId, place: Int?) = change(target) { heart ->
-        TappedHeart(
-            isWanted = place == null,
-            placeOnAniList = if (heart == null) place else heart.placeOnAniList,
-            taps = (heart?.taps ?: 0) + 1,
-        )
+    /** Whether AniList has [target], as far as anyone knows. */
+    fun isOnAniList(target: FavouriteId): Boolean = target.id in kinds.value[target.kind]?.onAniList.orEmpty()
+
+    /** Whether there is nothing to ask of AniList for [target]. */
+    fun isSettled(target: FavouriteId): Boolean = this[target]?.let { it.isWanted == isOnAniList(target) } ?: true
+
+    /** These [ids] of the [kind] as the Viewer wants them. */
+    fun asWanted(kind: FavouriteKind, ids: List<Int>): List<Int> =
+        kinds.value[kind]?.copy(onAniList = ids)?.wanted ?: ids
+
+    /** Turns [target] over, of whose kind these are [stored], and gives what is to be stored now. */
+    fun tap(target: FavouriteId, stored: List<Int>): List<Int> {
+        kinds.update { all ->
+            val kind = all[target.kind] ?: TappedKind(onAniList = stored)
+            val taps = kind.hearts[target.id]?.taps ?: 0
+            all + (target.kind to kind.with(target.id, TappedHeart(isWanted = target.id !in stored, taps = taps + 1)))
+        }
+        return asWanted(target.kind, kinds.value[target.kind]?.onAniList ?: stored)
     }
 
-    /** AniList has [target] at [place], or not at all when that is null. */
-    fun learn(target: FavouriteId, place: Int?) = change(target) { it?.copy(placeOnAniList = place) }
+    /** AniList has [ids] of the [kind]. */
+    fun learn(kind: FavouriteKind, ids: List<Int>) = change(kind) { it.copy(onAniList = ids) }
 
-    /** The Viewer gets what AniList has. */
-    fun giveUp(target: FavouriteId) = change(target) { it?.copy(isWanted = it.isOnAniList) }
+    /** AniList has [target] now, as the last one, or no longer. */
+    fun learn(target: FavouriteId, isThere: Boolean) = change(target.kind) {
+        when {
+            !isThere -> it.copy(onAniList = it.onAniList - target.id)
+            target.id in it.onAniList -> it
+            else -> it.copy(onAniList = it.onAniList + target.id)
+        }
+    }
+
+    /**
+     * The Viewer gets what AniList has of [target], for this [failure], which every tap that waits then ends with. Gives
+     * what is to be stored of its kind, or null when nobody waits for it any more.
+     */
+    fun giveUp(target: FavouriteId, failure: Throwable): List<Int>? {
+        change(target.kind) { kind ->
+            val heart = kind.hearts[target.id] ?: return@change kind
+            kind.with(target.id, heart.copy(isWanted = target.id in kind.onAniList, failure = failure))
+        }
+        return kinds.value[target.kind]?.wanted
+    }
 
     /** One tap was dealt with. After the last one the stored Favourites speak for themselves. */
-    fun release(target: FavouriteId) =
-        change(target) { heart -> heart?.copy(taps = heart.taps - 1)?.takeIf { it.taps > 0 } }
+    fun release(target: FavouriteId) = change(target.kind) { kind ->
+        val heart = kind.hearts[target.id] ?: return@change kind
+        if (heart.taps > 1) {
+            kind.with(target.id, heart.copy(taps = heart.taps - 1))
+        } else {
+            kind.copy(hearts = kind.hearts - target.id)
+        }
+    }
 
     /** Forgets all of them, once nothing waits for an answer any more. */
     fun clear() {
-        hearts.value = emptyMap()
+        kinds.value = emptyMap()
     }
 
-    /** These [ids] of the [kind] as the Viewer wants them. */
-    fun applyTo(kind: FavouriteKind, ids: List<Int>): List<Int> =
-        hearts.value.entries.filter { (target, _) -> target.kind == kind }
-            .fold(ids) { wanted, (target, heart) -> heart.applyTo(wanted, target.id) }
-
-    private fun change(target: FavouriteId, change: (TappedHeart?) -> TappedHeart?) = hearts.update { all ->
-        val heart = change(all[target])
-        if (heart == null) all - target else all + (target to heart)
+    private fun change(kind: FavouriteKind, change: (TappedKind) -> TappedKind) = kinds.update { all ->
+        val changed = all[kind]?.let(change)
+        if (changed == null || changed.hearts.isEmpty()) all - kind else all + (kind to changed)
     }
 }
 
@@ -63,17 +95,18 @@ internal class TappedHearts {
 internal data class FavouriteId(val kind: FavouriteKind, val id: Int)
 
 /**
- * Whether the Viewer wants it to be a Favourite, where it is among those that AniList has as far as anyone knows, and how
- * many taps wait to be dealt with.
+ * Whether the Viewer wants it to be a Favourite, how many taps wait to be dealt with, and why AniList didn't take the
+ * last of them, if so.
  */
-internal data class TappedHeart(val isWanted: Boolean, val placeOnAniList: Int?, val taps: Int) {
+internal data class TappedHeart(val isWanted: Boolean, val taps: Int, val failure: Throwable? = null)
 
-    val isOnAniList: Boolean get() = placeOnAniList != null
+/** What AniList has of a kind, in its order, and the [hearts] over it by their id, the one tapped first first. */
+private data class TappedKind(val onAniList: List<Int>, val hearts: Map<Int, TappedHeart> = emptyMap()) {
 
-    /** A new one goes last, and one that comes back goes where it was. */
-    fun applyTo(ids: List<Int>, id: Int): List<Int> = when {
-        !isWanted -> ids - id
-        id in ids -> ids
-        else -> ids.toMutableList().apply { add((placeOnAniList ?: size).coerceAtMost(size), id) }
-    }
+    /** A new one goes last, and one that is still on AniList is where it was. */
+    val wanted: List<Int>
+        get() = onAniList.filter { hearts[it]?.isWanted != false } +
+            hearts.filter { (id, heart) -> heart.isWanted && id !in onAniList }.keys
+
+    fun with(id: Int, heart: TappedHeart) = copy(hearts = hearts + (id to heart))
 }

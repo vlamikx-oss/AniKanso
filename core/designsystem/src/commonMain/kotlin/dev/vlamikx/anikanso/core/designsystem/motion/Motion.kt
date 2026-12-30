@@ -166,12 +166,14 @@ fun LazyGridItemScope.movingItem(motion: MotionScheme): Modifier = Modifier.anim
 @Composable
 internal fun Modifier.popping(on: Boolean): Modifier {
     val scale = remember { Animatable(1f) }
+    // Without a bounce, which the way back has.
+    val shrink = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     var last by remember { mutableStateOf(on) }
     LaunchedEffect(on) {
         if (on != last) {
             last = on
-            scale.snapTo(POPPED)
+            scale.animateTo(POPPED, shrink)
             scale.animateTo(1f, spring)
         }
     }

@@ -40,7 +40,7 @@ internal class FavouritesFetch(
         }
         for ((kind, page) in first.pages) {
             if (page.hasNextPage) {
-                laterPages(kind, page, lane) { answer, items, isAll ->
+                followingPages(kind, page, lane) { answer, items, isAll ->
                     store(started, answer.viewerId, kind, items.inOrder(), isAll)
                 }.onFailure {
                     return Result.failure(it)
@@ -54,30 +54,25 @@ internal class FavouritesFetch(
     /** For whom a run was started, and when. */
     private data class Started(val viewerId: Int, val at: Instant)
 
-    /** All the Favourites of the [kind], in their order, whose [first] page is here already. It stores nothing. */
-    suspend fun rest(
-        viewerId: Int,
-        kind: FavouriteKind,
-        first: FetchedFavourites,
-        lane: Lane,
-    ): Result<List<Favourite>> {
-        if (!first.hasNextPage) return Result.success(first.items.inOrder())
-        return laterPages(kind, first, lane) { answer, _, _ ->
-            if (answer.viewerId == viewerId) Result.success(Unit) else Result.failure(AppError.Unknown())
-        }.map { it.inOrder() }
+    /**
+     * Stores all the Favourites of the [kind], whose [first] page is here just now. Until the later ones are here too, it
+     * stores nothing.
+     */
+    suspend fun finish(viewerId: Int, kind: FavouriteKind, first: FetchedFavourites, lane: Lane): Result<Unit> {
+        val started = Started(viewerId, clock.now())
+        if (!first.hasNextPage) return store(started, viewerId, kind, first.items.inOrder(), isAll = true)
+        return followingPages(kind, first, lane) { answer, items, isAll ->
+            if (isAll) store(started, answer.viewerId, kind, items.inOrder(), isAll = true) else Result.success(Unit)
+        }
     }
 
-    /** Stores [items] as all the Favourites of the [kind], in this order, as AniList had them [at] that time. */
-    suspend fun store(viewerId: Int, at: Instant, kind: FavouriteKind, items: List<Favourite>): Result<Unit> =
-        store(Started(viewerId, at), viewerId, kind, items, isAll = true)
-
-    /** Asks for the pages after the [first] one, and gives [onPage] what there is after each. It gives the items of all. */
-    private suspend fun laterPages(
+    /** Asks for the pages after the [first] one, and gives [onPage] what there is after each. */
+    private suspend fun followingPages(
         kind: FavouriteKind,
         first: FetchedFavourites,
         lane: Lane,
         onPage: suspend (answer: ViewerFavourites, items: List<FetchedFavourite>, isAll: Boolean) -> Result<Unit>,
-    ): Result<List<FetchedFavourite>> {
+    ): Result<Unit> {
         val items = first.items.toMutableList()
         var number = 2
         do {
@@ -86,7 +81,7 @@ internal class FavouritesFetch(
             items += page.items
             onPage(answer, items, !page.hasNextPage).onFailure { return Result.failure(it) }
         } while (page.hasNextPage)
-        return Result.success(items)
+        return Result.success(Unit)
     }
 
     /**
@@ -103,13 +98,15 @@ internal class FavouritesFetch(
     ): Result<Unit> {
         val isTheirs = ownerId == started.viewerId && database.withWriteTransaction {
             val isTheirs = database.viewerDao().id() == started.viewerId
-            val ids = tapped.applyTo(kind, items.map { it.id })
+            val onAniList = items.map { it.id }
+            val ids = tapped.asWanted(kind, onAniList)
             if (isTheirs && isWanted(kind, ids.size, started.at, isAll)) {
                 database.catalogueDao().upsert(
                     media = items.mapNotNull { (it as? Favourite.Media)?.card },
                     people = items.mapNotNull { (it as? Favourite.Person)?.card },
                 )
                 database.favouriteWriteDao().replace(kind, ids, started.at.takeIf { isAll })
+                tapped.learn(kind, onAniList)
             }
             isTheirs
         }

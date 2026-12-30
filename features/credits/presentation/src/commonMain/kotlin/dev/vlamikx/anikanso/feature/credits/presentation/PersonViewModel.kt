@@ -9,20 +9,15 @@ import androidx.paging.cachedIn
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.failureOrNull
-import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
-import dev.vlamikx.anikanso.core.ui.HeartTaps
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.core.ui.paging.nothingYet
-import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.credits.domain.CreditsRepository
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
 import dev.vlamikx.anikanso.feature.credits.domain.PersonPage
 import dev.vlamikx.anikanso.feature.credits.domain.PlayedCharacter
-import dev.vlamikx.anikanso.feature.profile.api.Favourites
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
@@ -45,7 +40,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -58,9 +52,7 @@ internal class PersonViewModel(
     @Assisted startTab: PersonTab,
     private val repository: CreditsRepository,
     settings: DeviceSettings,
-    session: Session,
-    private val favourites: Favourites,
-    private val hearts: HeartTaps,
+    private val viewer: ViewerCredits,
 ) : ContractViewModel<PersonState, PersonEvent, PersonSideEffect>(
     PersonState(kind, pickedTab = startTab),
 ) {
@@ -102,11 +94,10 @@ internal class PersonViewModel(
     init {
         load(refresh = false)
         viewModelScope.launch {
-            session.state.map { it != SessionState.Guest }.distinctUntilChanged()
-                .collect { updateState { copy(canEdit = it) } }
+            viewer.isThere.collect { updateState { copy(canEdit = it) } }
         }
         viewModelScope.launch {
-            favourites.heart(kind.favouriteKind, id).collect { updateState { copy(favourite = it) } }
+            viewer.heart(kind, id).collect { updateState { copy(favourite = it) } }
         }
     }
 
@@ -124,7 +115,8 @@ internal class PersonViewModel(
 
             is PersonEvent.Unfold -> updateState { copy(unfolded = unfolded.after(event)) }
 
-            PersonEvent.HeartClicked -> toggleHeart()
+            PersonEvent.HeartClicked ->
+                viewer.tapHeart(kind, id) { emitSideEffect(PersonSideEffect.LogInToSave) }
 
             is PersonEvent.LinkClicked -> emitSideEffect(PersonSideEffect.OpenPage(event.url))
 
@@ -140,15 +132,6 @@ internal class PersonViewModel(
 
             PersonEvent.BackClicked -> emitSideEffect(PersonSideEffect.GoBack)
         }
-    }
-
-    private fun toggleHeart() {
-        val favouriteKind = kind.favouriteKind
-        hearts.tap(
-            target = favouriteKind to id,
-            toggle = { favourites.toggle(favouriteKind, id) },
-            onLapsed = { emitSideEffect(PersonSideEffect.LogInToSave) },
-        )
     }
 
     /** The page of this person on AniList's own site. */
@@ -234,13 +217,6 @@ internal class PersonViewModel(
         fun create(kind: PersonKind, id: Int, startTab: PersonTab): PersonViewModel
     }
 }
-
-private val PersonKind.favouriteKind: FavouriteKind
-    get() = when (this) {
-        PersonKind.CHARACTER -> FavouriteKind.CHARACTER
-        PersonKind.STAFF -> FavouriteKind.STAFF
-        PersonKind.STUDIO -> FavouriteKind.STUDIO
-    }
 
 private fun missing(failure: Throwable): Missing =
     if (failure is AppError.NotFound) Missing.NotFound else Missing.Failed(LoadFailure.of(failure))

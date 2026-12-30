@@ -390,11 +390,13 @@ class PersonViewModelTest {
         tab,
         repository,
         settings,
-        session,
-        favourites,
-        HeartTaps({ posted += it }, TestDispatcherProvider(StandardTestDispatcher(testScheduler))) {
-            session.state.value is SessionState.Lapsed
-        },
+        ViewerCredits(
+            session,
+            favourites,
+            HeartTaps({ posted += it }, TestDispatcherProvider(StandardTestDispatcher(testScheduler))) {
+                session.state.value is SessionState.Lapsed
+            },
+        ),
     ).also {
         show(it)
         runCurrent()

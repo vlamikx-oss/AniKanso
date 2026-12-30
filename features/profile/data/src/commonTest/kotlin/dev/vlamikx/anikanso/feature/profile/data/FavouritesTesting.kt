@@ -36,7 +36,6 @@ internal class FavouritesTest(
     val step: FavouritesSyncStep,
     val repository: FavouritesRepositoryImpl,
     val favourites: FavouritesImpl,
-    val connectivity: FakeConnectivity,
 ) {
     /** AniList answers the next request with these ids of each kind, in this order. */
     fun answer(vararg ids: Pair<FavouriteKind, List<Int>>, more: Set<FavouriteKind> = emptySet()) =
@@ -55,14 +54,16 @@ internal class FavouritesTest(
     }
 }
 
-internal fun runFavouritesTest(test: suspend FavouritesTest.() -> Unit): TestResult = runTest {
+internal fun runFavouritesTest(
+    connectivity: FakeConnectivity = FakeConnectivity(),
+    test: suspend FavouritesTest.() -> Unit,
+): TestResult = runTest {
     val clock = testClock()
     val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
     val database = inMemoryAppDatabase(dispatchers)
     val remote = ScriptedProfileRemoteDataSource(clock)
     val tapped = TappedHearts()
     val fetch = FavouritesFetch(remote, tapped, database, clock)
-    val connectivity = FakeConnectivity()
     try {
         database.viewerWriteDao().replace(testViewer)
         FavouritesTest(
@@ -71,8 +72,7 @@ internal fun runFavouritesTest(test: suspend FavouritesTest.() -> Unit): TestRes
             remote = remote,
             step = FavouritesSyncStep(fetch, database, clock),
             repository = FavouritesRepositoryImpl(fetch, database, clock, dispatchers),
-            favourites = FavouritesImpl(remote, fetch, tapped, database, connectivity, clock, dispatchers),
-            connectivity = connectivity,
+            favourites = FavouritesImpl(remote, fetch, tapped, database, connectivity, dispatchers),
         ).test()
     } finally {
         database.close()

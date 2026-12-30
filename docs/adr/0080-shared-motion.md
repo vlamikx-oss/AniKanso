@@ -1,6 +1,6 @@
 # 0080. Motion: Material's springs, a few shared animations, and what stays still
 
-Status: accepted (2026-12-26)
+Status: accepted (2026-12-26), amended 2026-12-30 (below)
 
 ## Context
 The owner wants the best possible UX, with animation where it makes sense, across the whole app. AniHyou, the client
@@ -65,3 +65,7 @@ What there is to build on:
   of Android's 700, since most changes carry no cover and a mouse is quick, but longer than a cover flies.
 - **A page scrolled down past its cover** changes the ordinary way, or the cover would drop in over the bar.
 - **Each `CoverImage` of a card can take part, but only an opened one costs anything:** the others get no modifier.
+
+## Amendment (2026-12-30): a toggle pops
+- **`popping`** joins the patterns: the icon of an `IconToggle` or a `PillToggle` shrinks and springs back when it is turned
+  on or off, such as the heart. It starts from the size it has, so a second tap in between doesn't jump.
