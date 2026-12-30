@@ -79,7 +79,6 @@
     <string name="add_notes">Notizen hinzufügen</string>
     <string name="notes_length">%1$s / %2$s</string>
     <string name="notes_length_spoken">%1$s von %2$s Zeichen</string>
-    <string name="suggested">Vorgeschlagen</string>
     <string name="remove">Entfernen</string>
     <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>
     <string name="adult_hidden_line">Schalte sie in den Einstellungen ein</string>
