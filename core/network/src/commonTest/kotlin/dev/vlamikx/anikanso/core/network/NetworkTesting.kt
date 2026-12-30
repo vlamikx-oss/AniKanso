@@ -35,33 +35,36 @@ internal class NetworkTest(
     val engine = ScriptedHttpEngine(clock)
     val throttle = AniListThrottle(clock, TestDispatcherProvider(dispatcher))
     val tokens = FakeTokenSource()
-    private val client = createApolloClient(
-        config = NetworkConfig(
-            graphQlUrl = url,
-            userAgent = "AniKanso",
-            timeout = 30.seconds,
-            maxRetries = 0,
-            retryDelay = 1.seconds,
-            logRequests = false,
-            offlineSample = offlineSample,
-        ),
-        throttle = throttle,
-        tokens = tokens,
-        reports = reports,
-        dispatcher = dispatcher,
-        engine = engine,
+    private val config = NetworkConfig(
+        graphQlUrl = url,
+        animeThemesUrl = "https://graphql.animethemes.moe",
+        userAgent = "AniKanso/0.1.0",
+        timeout = 30.seconds,
+        maxRetries = 0,
+        retryDelay = 1.seconds,
+        logRequests = false,
+        offlineSample = offlineSample,
     )
+    private val client = createApolloClient(config, throttle, tokens, reports, dispatcher, engine)
+
+    /** The real AnimeThemes.moe client, over a scripted server of its own. */
+    val animeThemesEngine = ScriptedHttpEngine(clock)
+    private val animeThemes =
+        createAnimeThemesClient(config, AnimeThemesLimiter(clock), reports, dispatcher, animeThemesEngine)
 
     /** Which requests reached the server, in order, by the label they were sent with. */
-    val sentLabels: List<String>
-        get() = engine.requests.map { Label.find(it.body)!!.groupValues[1] }
+    val sentLabels: List<String> get() = engine.labels
 
     /** When each request reached the server, counted from the start of the test. */
-    val sentAfter: List<Duration> get() = engine.requests.map { it.sentAt - TestStart }
+    val sentAfter: List<Duration> get() = engine.sentAfter
 
     /** Sends a query. The result is what a remote data source would get. */
     fun send(label: String, lane: Lane? = Lane.Now): Deferred<Result<Operation.Data>> =
         send(client.query(TestQuery(label)), lane)
+
+    /** Sends a query to AnimeThemes.moe. */
+    fun sendToAnimeThemes(label: String): Deferred<Result<Operation.Data>> =
+        send(animeThemes.query(TestQuery(label)), lane = null)
 
     /** Sends a query with [token], as a login does before anyone is logged in with it. */
     fun sendWithCandidate(token: String, label: String): Deferred<Result<Operation.Data>> =
@@ -98,5 +101,11 @@ internal class FakeTokenSource : TokenSource {
 
     override suspend fun refresh(): String? = null
 }
+
+/** Which requests reached the server, in order, by the label they were sent with. */
+internal val ScriptedHttpEngine.labels: List<String> get() = requests.map { Label.find(it.body)!!.groupValues[1] }
+
+/** When each request reached the server, counted from the start of the test. */
+internal val ScriptedHttpEngine.sentAfter: List<Duration> get() = requests.map { it.sentAt - TestStart }
 
 private val Label = Regex(""""label":"([^"]*)"""")

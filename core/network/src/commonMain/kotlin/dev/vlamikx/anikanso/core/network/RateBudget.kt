@@ -8,14 +8,13 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * How many requests may still go to AniList now (ADR-0073). It believes the smaller of two counts: the app's own sends
- * in the last minute, and what AniList last said is left, which also tells of other clients on the same budget.
+ * How many requests may still go to a server now (ADR-0073). It believes the smaller of two counts: the app's own sends
+ * in the last minute, and what the server last said is left, which also tells of other clients on the same budget.
+ * [limit] is how many the server allows a minute, until its first answer tells.
  *
  * It isn't safe to call from several threads at once. Pass the same clock's time to every function.
  */
-internal class RateBudget {
-
-    private var limit = INITIAL_LIMIT
+internal class RateBudget(private var limit: Int) {
 
     /** When each request of the last minute was sent, the oldest first. */
     private val sends = ArrayDeque<Instant>()
@@ -45,7 +44,7 @@ internal class RateBudget {
         if (remaining != null) reported = Reported(remaining, at = now)
     }
 
-    /** Drops what AniList said is left. After a 429, only the wait it asks for counts. */
+    /** Drops what the server said is left. After a 429, only the wait it asks for counts. */
     fun forgetRemaining() {
         reported = null
     }
@@ -65,15 +64,13 @@ internal class RateBudget {
         if (reported?.let { now - it.at >= Window } == true) reported = null
     }
 
-    /** AniList's own count: [remaining] requests left at [at], and what was sent after that. */
+    /** The server's own count: [remaining] requests left at [at], and what was sent after that. */
     private class Reported(val remaining: Int, var at: Instant, var sendsSince: Int = 0)
 
     private companion object {
-        /** AniList's limit today, until its first answer tells. */
-        const val INITIAL_LIMIT = 30
         const val RESERVE_DIVISOR = 3
 
-        /** AniList counts requests per minute. */
+        /** The servers count requests per minute. */
         val Window = 1.minutes
     }
 }

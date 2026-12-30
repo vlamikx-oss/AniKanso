@@ -169,7 +169,7 @@ internal enum class AgentRule(
     ),
     NET_02(
         "AF-NET-02",
-        "The Offline sample sends no request: its Apollo client refuses each one.",
+        "The Offline sample sends no request: its Apollo clients, for AniList and AnimeThemes.moe, refuse each one.",
         "bind the Feature's sample remote data source, as features/AGENTS.md shows",
         "`SampleRefusal` in `core:network`, while the Offline sample runs",
         SAMPLE_ADR,
@@ -352,10 +352,12 @@ internal enum class AgentRule(
     ),
     RELEASE_08(
         "AF-RELEASE-08",
-        "AniList's live schema accepts every AniList operation and fragment.",
+        "The live schemas of AniList and AnimeThemes.moe accept every operation and fragment for them.",
         "change the operation, or refresh the committed schema with " +
-            "./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection",
-        "`checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't",
+            "./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection " +
+            "(downloadAnimethemesApolloSchemaFromIntrospection for AnimeThemes)",
+        "`checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't, " +
+            "and `checkLiveSchemaAnimeThemes`, which only `ciWatch` runs",
         "0031-apollo-default-engines.md",
     ),
     RELEASE_09(

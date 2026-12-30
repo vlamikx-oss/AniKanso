@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.database.StoredLink
 import dev.vlamikx.anikanso.core.database.StoredStudio
 import dev.vlamikx.anikanso.core.database.StoredTag
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
+import dev.vlamikx.anikanso.core.network.AnimeThemes
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.ExternalLinkType
@@ -23,11 +24,18 @@ import dev.vlamikx.anikanso.feature.media.data.graphql.MediaRelationsQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaSectionsQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaStaffQuery
 import dev.vlamikx.anikanso.feature.media.data.graphql.MediaTopQuery
+import dev.vlamikx.anikanso.feature.media.data.graphql.animethemes.ThemeSongsQuery
 import dev.zacsweers.metro.Inject
 
-/** Asks AniList, with the operations in `src/commonMain/graphql`. */
+/**
+ * Asks AniList, with the operations in `src/commonMain/graphql`, and AnimeThemes.moe, with the one in
+ * `src/commonMain/graphql-animethemes`.
+ */
 @Inject
-internal class ApolloMediaRemoteDataSource(private val client: ApolloClient) : MediaRemoteDataSource {
+internal class ApolloMediaRemoteDataSource(
+    private val client: ApolloClient,
+    @AnimeThemes private val animeThemes: ApolloClient,
+) : MediaRemoteDataSource {
 
     override suspend fun top(mediaId: Int, lane: Lane): Result<FetchedTop> =
         client.query(MediaTopQuery(mediaId)).inLane(lane).executeForData().fold(
@@ -68,6 +76,9 @@ internal class ApolloMediaRemoteDataSource(private val client: ApolloClient) : M
     ): Result<FetchedPage<FetchedRecommendation>> =
         client.query(MediaRecommendationsQuery(mediaId, page)).inLane(lane).executeForData()
             .ofMedia({ it.Media }) { it.recommendations?.recommendationPageFields.toPage().of(it.mediaCardFields) }
+
+    override suspend fun themeSongs(mediaId: Int): Result<StoredThemeSongs> =
+        animeThemes.query(ThemeSongsQuery(mediaId)).executeForData().map { it.toThemeSongs(mediaId) }
 }
 
 /** What [read] makes of the media, or `AppError.NotFound` when AniList leaves it out. */

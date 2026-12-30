@@ -15,12 +15,15 @@ graphqlSchema {
     // The API that `src/commonMain/graphql/schema.graphqls` describes.
     // `./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection` refreshes the file from it.
     introspectionUrl = "https://graphql.anilist.co"
+    // The same for `src/commonMain/graphql-animethemes`, whose task is
+    // `downloadAnimethemesApolloSchemaFromIntrospection`.
+    animeThemes(introspectionUrl = "https://graphql.animethemes.moe")
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // `api`, because the graph bindings take `BuildInfo` and give out the two clients.
+            // `api`, because the graph bindings take `BuildInfo` and give out the clients.
             api(project(":core:common"))
             // `api`, because the card mappers give out `MediaCard` and `PersonCard`.
             api(project(":core:model"))

@@ -131,7 +131,7 @@ private fun Sections(page: MediaState.Page, top: MediaTop, scroll: ScrollState, 
         TagsCard(top.tags, page.unfolded, onEvent)
         StreamingCard(page.media.type, top.links, onEvent)
         LinksCard(top.links, onEvent)
-        LowerSections(page.lower, page.media.type, scroll, onEvent, canEdit = page.canEdit)
+        LowerSections(page.lower, page.media.type, scroll, onEvent, canEdit = page.canEdit, unfolded = page.unfolded)
     }
 }
 

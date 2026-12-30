@@ -32,6 +32,7 @@ import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
 import dev.vlamikx.anikanso.feature.media.domain.ScoreCount
 import dev.vlamikx.anikanso.feature.media.domain.SectionStart
+import dev.vlamikx.anikanso.feature.media.domain.ThemeSong
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
@@ -97,3 +98,12 @@ internal val testSections = MediaSections(
 )
 
 internal fun testPerson(kind: PersonKind, name: String) = PersonCard(kind, id = 1, PersonName(first = name))
+
+internal fun testSong(slug: String, isSpoiler: Boolean = false) = ThemeSong(
+    slug = slug,
+    title = "Song of $slug",
+    performers = listOf("Band", "Singer"),
+    episodes = "1–12",
+    isSpoiler = isSpoiler,
+    url = "https://animethemes.moe/anime/lantern/$slug",
+)

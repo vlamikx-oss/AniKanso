@@ -43,7 +43,11 @@ internal fun TagsCard(
     SectionCard(
         modifier = modifier,
         title = stringResource(Res.string.tags),
-        action = { if (tags.any { it.isSpoiler }) SpoilerToggle(unfolded.spoilerTags, onEvent) },
+        action = {
+            if (tags.any { it.isSpoiler }) {
+                SpoilerToggle(unfolded.spoilerTags, onToggle = { onEvent(MediaEvent.SpoilerTagsToggled) })
+            }
+        },
         isExpanded = unfolded.allTags,
     ) {
         Column {
@@ -69,12 +73,10 @@ internal fun TagsCard(
     }
 }
 
+/** Beside the title of a card, of which it shows or hides what gives something away. */
 @Composable
-private fun SpoilerToggle(isShown: Boolean, onEvent: (MediaEvent) -> Unit) {
-    TextButton(
-        onClick = { onEvent(MediaEvent.SpoilerTagsToggled) },
-        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-    ) {
+internal fun SpoilerToggle(isShown: Boolean, onToggle: () -> Unit) {
+    TextButton(onToggle, Modifier.pointerHoverIcon(PointerIcon.Hand)) {
         Text(stringResource(if (isShown) Res.string.hide_spoilers else Res.string.show_spoilers))
     }
 }

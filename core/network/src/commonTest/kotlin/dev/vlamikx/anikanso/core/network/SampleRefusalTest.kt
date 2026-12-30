@@ -34,6 +34,16 @@ class SampleRefusalTest {
     }
 
     @Test
+    fun theSampleRefusesARequestToAnimeThemesToo() = networkTest(offlineSample = true) {
+        assertEquals(
+            true,
+            sendToAnimeThemes("refused").refusal()
+                ?.startsWith("[AF-NET-02] the Offline sample sent TestQuery to AnimeThemes, at "),
+        )
+        assertEquals(emptyList(), animeThemesEngine.requests)
+    }
+
+    @Test
     fun aRefusalComesBeforeTheThrottle() = networkTest(offlineSample = true) {
         // More than a minute's budget: behind the throttle, the last ones would wait.
         repeat(100) { send("refused $it").refusal() }

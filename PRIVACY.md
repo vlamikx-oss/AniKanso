@@ -18,6 +18,8 @@ point); delete those folders to remove them.
 
 The app downloads the data it shows, and nothing else, from the service it displays. The still of a trailer comes from
 the site that hosts the video, YouTube or Dailymotion, when you open the page of a title that has one.
+The openings and endings of an anime come from AnimeThemes.moe, which the app asks with the number AniList gives the
+anime, when you scroll down its page.
 Like any web server, each of them sees your device's IP address when the app asks it for data. The app sends no
 identifier of you or of your device.
 

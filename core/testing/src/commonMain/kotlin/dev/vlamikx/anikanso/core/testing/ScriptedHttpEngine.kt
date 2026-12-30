@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.core.testing
 
 import com.apollographql.apollo.api.http.HttpHeader
+import com.apollographql.apollo.api.http.HttpMethod
 import com.apollographql.apollo.api.http.HttpRequest
 import com.apollographql.apollo.api.http.HttpResponse
 import com.apollographql.apollo.exception.ApolloNetworkException
@@ -37,8 +38,10 @@ class ScriptedHttpEngine(private val clock: Clock) : HttpEngine {
 
     override suspend fun execute(request: HttpRequest): HttpResponse {
         recorded += SentRequest(
+            method = request.method,
             url = request.url,
             headers = request.headers,
+            contentType = request.body?.contentType,
             body = request.body?.let { body -> Buffer().also(body::writeTo).readUtf8() }.orEmpty(),
             sentAt = clock.now(),
         )
@@ -54,8 +57,11 @@ class ScriptedHttpEngine(private val clock: Clock) : HttpEngine {
 
 /** A request that reached [ScriptedHttpEngine]. */
 class SentRequest(
+    val method: HttpMethod,
     val url: String,
     private val headers: List<HttpHeader>,
+    /** What an engine sends as `Content-Type`. */
+    val contentType: String?,
     /** The JSON that was posted. */
     val body: String,
     /** The test clock's time. */
@@ -71,12 +77,14 @@ data class ScriptedAnswer(
     val body: String = """{"data":{}}""",
     /** `Retry-After`, in whole seconds. */
     val retryAfter: Duration? = null,
-    /** `X-RateLimit-Limit`: how many requests a minute AniList allows. */
+    /** `X-RateLimit-Limit`: how many requests a minute the server allows. */
     val rateLimit: Int? = null,
     /** `X-RateLimit-Remaining`: how many are left. */
     val rateLimitRemaining: Int? = null,
     /** `X-RateLimit-Reset`: when the lockout ends, sent as Unix seconds. */
     val rateLimitReset: Instant? = null,
+    /** The number that `X-RateLimit-Reset` has instead, when it isn't in seconds. */
+    val rawRateLimitReset: Long? = null,
     /** `Date`, as HTTP writes it: `Thu, 15 Jan 2026 18:00:00 GMT`. */
     val date: String? = null,
     /** How long the server takes to answer. */
@@ -88,7 +96,7 @@ data class ScriptedAnswer(
         retryAfter?.let { HttpHeader("Retry-After", it.inWholeSeconds.toString()) },
         rateLimit?.let { HttpHeader("X-RateLimit-Limit", it.toString()) },
         rateLimitRemaining?.let { HttpHeader("X-RateLimit-Remaining", it.toString()) },
-        rateLimitReset?.let { HttpHeader("X-RateLimit-Reset", it.epochSeconds.toString()) },
+        (rawRateLimitReset ?: rateLimitReset?.epochSeconds)?.let { HttpHeader("X-RateLimit-Reset", it.toString()) },
         date?.let { HttpHeader("Date", it) },
     )
 

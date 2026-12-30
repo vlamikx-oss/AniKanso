@@ -60,7 +60,7 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaType as ApiMediaType
 class ApolloMediaRemoteDataSourceTest {
 
     private val client = ApolloClient.Builder().networkTransport(QueueTestNetworkTransport()).build()
-    private val remote = ApolloMediaRemoteDataSource(client)
+    private val remote = ApolloMediaRemoteDataSource(client, animeThemes = client)
 
     @Test
     fun givesEverythingTheTopHas() = runTest {

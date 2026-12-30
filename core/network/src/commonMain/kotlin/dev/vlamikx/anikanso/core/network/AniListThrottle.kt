@@ -7,10 +7,8 @@ import com.apollographql.apollo.api.ApolloRequest
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Operation
 import com.apollographql.apollo.api.http.HttpHeader
-import com.apollographql.apollo.exception.ApolloHttpException
 import com.apollographql.apollo.interceptor.ApolloInterceptor
 import com.apollographql.apollo.interceptor.ApolloInterceptorChain
-import com.apollographql.apollo.network.http.HttpInfo
 import dev.vlamikx.anikanso.core.common.AniListLockout
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
@@ -38,11 +36,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.datetime.format.DateTimeComponents
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
@@ -67,7 +63,7 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
 
     /** Guards every other property but the flows. */
     private val mutex = Mutex()
-    private val budget = RateBudget()
+    private val budget = RateBudget(INITIAL_LIMIT)
     private val waiting = mutableSetOf<Turn>()
     private var nextTicket = 0L
 
@@ -174,15 +170,9 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
     private suspend fun learnFrom(response: ApolloResponse<*>) {
         val headers = response.httpHeaders ?: return
         val now = clock.now()
-        headers.valueOf("Date")?.let(DateTimeComponents.Formats.RFC_1123::parseOrNull)?.let { date ->
-            serverOffset.value = date.toInstantUsingOffset() - now
-        }
+        headers.serverTime?.let { serverOffset.value = it - now }
         mutex.withLock {
-            budget.update(
-                limit = headers.valueOf("X-RateLimit-Limit")?.toIntOrNull(),
-                remaining = headers.valueOf("X-RateLimit-Remaining")?.toIntOrNull(),
-                now = now,
-            )
+            budget.update(headers.rateLimit, headers.rateLimitRemaining, now)
             when {
                 response.httpStatus == TOO_MANY_REQUESTS -> holdBothLanes(headers, now)
                 response.exception?.toAppError() is AppError.NotAnswering -> pauseLater(headers, now)
@@ -237,7 +227,7 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
     }
 
     /** When AniList's `X-RateLimit-Reset` comes, which is Unix seconds by AniList's clock. Null when it has passed. */
-    private fun List<HttpHeader>.untilReset(now: Instant): Duration? = valueOf("X-RateLimit-Reset")?.toLongOrNull()
+    private fun List<HttpHeader>.untilReset(now: Instant): Duration? = rateLimitReset
         ?.let { Instant.fromEpochSeconds(it) - (now + (offset ?: Duration.ZERO)) }
         ?.takeIf { it.isPositive() }
 
@@ -252,7 +242,8 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
     }
 
     private companion object {
-        const val TOO_MANY_REQUESTS = 429
+        /** AniList's limit today, until its first answer tells. */
+        const val INITIAL_LIMIT = 30
 
         /** How long AniList locks a client out, when its answer doesn't tell. */
         val DefaultHold = 1.minutes
@@ -263,19 +254,3 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
         val TurnOrder = compareBy<Turn>({ !it.isResend }, { it.ticket })
     }
 }
-
-/** The answer's HTTP status. Null when no answer came. */
-private val ApolloResponse<*>.httpStatus: Int?
-    get() = executionContext[HttpInfo]?.statusCode ?: (exception as? ApolloHttpException)?.statusCode
-
-/** The answer's HTTP headers, of an error status too. Null when no answer came. */
-private val ApolloResponse<*>.httpHeaders: List<HttpHeader>?
-    get() = executionContext[HttpInfo]?.headers ?: (exception as? ApolloHttpException)?.headers
-
-/** The wait AniList asks for, or null when it names none. */
-private val List<HttpHeader>.retryAfter: Duration?
-    get() = valueOf("Retry-After")?.toLongOrNull()?.seconds?.takeIf { it.isPositive() }
-
-/** The value of the header [name], in any case. HTTP/2 sends every name in lower case. */
-private fun List<HttpHeader>.valueOf(name: String): String? =
-    firstOrNull { it.name.equals(name, ignoreCase = true) }?.value

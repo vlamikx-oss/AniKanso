@@ -151,7 +151,7 @@ Every GraphQL operation has exactly one top-level field. Fragments spread at the
 
 ## AF-NET-02
 
-The Offline sample sends no request: its Apollo client refuses each one.
+The Offline sample sends no request: its Apollo clients, for AniList and AnimeThemes.moe, refuse each one.
 
 - Fix: bind the Feature's sample remote data source, as features/AGENTS.md shows.
 - Checked by: `SampleRefusal` in `core:network`, while the Offline sample runs.
@@ -335,10 +335,10 @@ A release isn't the Offline sample: `anikanso.sample.offline` isn't `true`.
 
 ## AF-RELEASE-08
 
-AniList's live schema accepts every AniList operation and fragment.
+The live schemas of AniList and AnimeThemes.moe accept every operation and fragment for them.
 
-- Fix: change the operation, or refresh the committed schema with ./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection.
-- Checked by: `checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't.
+- Fix: change the operation, or refresh the committed schema with ./gradlew :core:network:downloadServiceApolloSchemaFromIntrospection (downloadAnimethemesApolloSchemaFromIntrospection for AnimeThemes).
+- Checked by: `checkLiveSchema` in `:core:network`, which `ciRelease` and the weekly `ciWatch` run and `ciCheck` doesn't, and `checkLiveSchemaAnimeThemes`, which only `ciWatch` runs.
 - Why: [adr/0031-apollo-default-engines.md](adr/0031-apollo-default-engines.md)
 
 ## AF-RELEASE-09

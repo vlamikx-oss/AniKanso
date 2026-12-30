@@ -20,6 +20,7 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
     private val topAnswers = ArrayDeque<CompletableDeferred<Result<FetchedTop>>>()
     private val sectionsAnswers = ArrayDeque<CompletableDeferred<Result<FetchedSections>>>()
     private val pageAnswers = ArrayDeque<CompletableDeferred<Result<Any>>>()
+    private val themeSongsAnswers = ArrayDeque<CompletableDeferred<Result<StoredThemeSongs>>>()
     private val recorded = mutableListOf<Call>()
 
     /** Every call so far, the oldest first. */
@@ -49,6 +50,14 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
 
     fun enqueueLateList(): CompletableDeferred<Result<Any>> =
         CompletableDeferred<Result<Any>>().also { pageAnswers += it }
+
+    /** Queues [answer] for the next call of [themeSongs] that has none yet. */
+    fun enqueueThemeSongs(answer: Result<StoredThemeSongs>) {
+        enqueueLateThemeSongs().complete(answer)
+    }
+
+    fun enqueueLateThemeSongs(): CompletableDeferred<Result<StoredThemeSongs>> =
+        CompletableDeferred<Result<StoredThemeSongs>>().also { themeSongsAnswers += it }
 
     override suspend fun top(mediaId: Int, lane: Lane): Result<FetchedTop> {
         recorded += Call.Top(mediaId, lane, clock.now())
@@ -80,6 +89,12 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
         lane: Lane,
     ): Result<FetchedPage<FetchedRecommendation>> = answerList(Call.Recommendations(mediaId, page, lane))
 
+    override suspend fun themeSongs(mediaId: Int): Result<StoredThemeSongs> {
+        recorded += Call.ThemeSongs(mediaId, clock.now())
+        return checkNotNull(themeSongsAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+            .await()
+    }
+
     private suspend inline fun <reified T : Any> answerList(call: Call): Result<T> {
         recorded += call
         return checkNotNull(pageAnswers.removeFirstOrNull()) {
@@ -102,6 +117,8 @@ internal class ScriptedMediaRemoteDataSource(private val clock: Clock) : MediaRe
         data class Relations(val mediaId: Int, val lane: Lane) : Call
 
         data class Recommendations(val mediaId: Int, val page: Int, val lane: Lane) : Call
+
+        data class ThemeSongs(val mediaId: Int, val at: Instant) : Call
     }
 
     companion object {

@@ -23,6 +23,9 @@ class CheckLiveSchemaTest {
     @get:Rule
     val aniList = StandInAniList()
 
+    @get:Rule
+    val animeThemes = StandInAniList()
+
     @Test
     fun `passes both when every document is valid, and writes the schema into build`() {
         setUp("query Media { Media { id } }")
@@ -106,6 +109,26 @@ class CheckLiveSchemaTest {
 
         assertEquals(TaskOutcome.SKIPPED, result.task(":checkLiveSchema")?.outcome)
         assertFalse(schema.exists())
+    }
+
+    @Test
+    fun `AnimeThemes' documents are checked apart from AniList's, and never by ciRelease`() {
+        // The other API has neither field.
+        setUp("query Media { Media { id } }")
+        animeThemes.answer(200, INTROSPECTION.replace("\"Media\"", "\"Anime\""))
+        file("build.gradle.kts").appendText("\ngraphqlSchema { animeThemes(\"${animeThemes.url}\") }\n")
+        val document = file("src/commonMain/graphql-animethemes/Anime.graphql")
+
+        document.writeText("query Anime { Anime { id } }")
+        run("ciWatch").build()
+
+        document.writeText("query Anime { Anime { id gone } }")
+        assertContains(
+            run("ciWatch").buildAndFail().output,
+            "[AF-RELEASE-08] AnimeThemes.moe's live schema rejects query Anime, field Anime.gone: Can't query `gone` " +
+                "on type `Anime`, at src/commonMain/graphql-animethemes/Anime.graphql:1. Fix: change the operation",
+        )
+        assertEquals(null, run("ciRelease").build().task(":checkLiveSchemaAnimeThemes"))
     }
 
     private val schema get() = File(project.root, "build/liveSchema/schema.graphqls")

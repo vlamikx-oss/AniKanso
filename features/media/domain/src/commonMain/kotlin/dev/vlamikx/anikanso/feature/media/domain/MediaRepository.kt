@@ -29,6 +29,13 @@ interface MediaRepository {
     fun sections(mediaId: Int, voiceActors: VoiceActorLanguage, refresh: Boolean = false): Flow<Cached<MediaSections>>
 
     /**
+     * The openings and endings of the anime [mediaId], now and each time they change on the device: the openings first, each
+     * by number. A collection asks AnimeThemes.moe when they are missing or a week old, and with [refresh] in any case. A
+     * manga has none, and nobody is asked. The media has to be stored, as it is once its [page] shows.
+     */
+    fun themeSongs(mediaId: Int, refresh: Boolean = false): Flow<Cached<List<ThemeSong>>>
+
+    /**
      * The whole list [kind] of the media [mediaId], from its start: what the device has shows at once, and AniList is asked
      * for more at the end. The characters come with voice actors who speak [voiceActors]. After a refresh of the list,
      * also the one that opening it can cause, [onRefreshed] is called with null, or with why it failed.

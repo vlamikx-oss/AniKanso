@@ -1,0 +1,6 @@
+AnimeThemes.moe Terms of Service
+
+The GraphQL schema of the AnimeThemes.moe API is AnimeThemes.moe's work. It is not covered by this project's own
+license. AnimeThemes.moe's terms of service apply to it:
+
+https://animethemes.moe/about/terms-of-service

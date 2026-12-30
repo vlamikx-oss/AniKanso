@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The openings and endings of the anime that AniList knows as $id. AnimeThemes.moe can have several anime for one id, and
+# answers with others too, so each says which ids it has. The tags of a video are part of the address of its page.
+query ThemeSongs($id: Int!) {
+  filterAnimeByExternalSite(site: ANILIST, id: [$id]) {
+    siteUrl
+    resourcesV2 {
+      site
+      externalId
+    }
+    themes {
+      type
+      sequence
+      slug
+      song {
+        title {
+          romaji
+          native
+        }
+        staff {
+          role
+          as
+          artist {
+            name {
+              main
+            }
+          }
+        }
+      }
+      entries {
+        version
+        episodes
+        spoiler
+        nsfw
+        videos {
+          nodes {
+            tags
+          }
+        }
+      }
+    }
+  }
+}

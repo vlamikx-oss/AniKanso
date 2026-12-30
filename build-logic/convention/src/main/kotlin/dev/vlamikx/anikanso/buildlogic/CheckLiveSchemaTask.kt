@@ -19,6 +19,7 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.register
 import org.gradle.work.DisableCachingByDefault
 import java.io.IOException
@@ -168,42 +169,40 @@ abstract class CheckLiveSchemaTask : DefaultTask() {
 }
 
 /**
- * Registers `checkLiveSchema`, which checks every module's documents against the schema that AniList serves at
- * [endpoint], and `ciWatch`, which runs it every week. The apps' `ciRelease` runs it too, and `ciCheck` never does: a
- * change or an outage on AniList's side would fail unrelated pull requests (ADR-0031, ADR-0078).
+ * Registers the check of every module's documents for [api] against the schema that it serves at [endpoint]:
+ * `checkLiveSchema` for AniList, `checkLiveSchemaAnimeThemes` for AnimeThemes. `ciWatch` runs both every week. The apps'
+ * `ciRelease` runs AniList's too: a change at AnimeThemes costs one part of one screen (ADR-0079). `ciCheck` runs
+ * neither, because a change or an outage on their side would fail unrelated pull requests (ADR-0031, ADR-0078).
  *
  * Only `ciWatch` lets an outage pass, unless [skipLiveChecksOnOutage] is off. A release waits until AniList answers.
  */
-internal fun Project.registerCheckLiveSchema(endpoint: Provider<String>) {
-    val download = tasks.register<DownloadLiveSchemaTask>("downloadLiveSchema") {
+internal fun Project.registerCheckLiveSchema(
+    api: GraphQlApi,
+    endpoint: Provider<String>,
+): TaskProvider<CheckLiveSchemaTask> {
+    val download = tasks.register<DownloadLiveSchemaTask>("downloadLiveSchema${api.taskSuffix}") {
         group = "verification"
-        description = "Downloads AniList's live schema into build/."
-        service.set(ANILIST)
+        description = "Downloads ${api.label}'s live schema into build/."
+        service.set(api.label)
         this.endpoint.set(endpoint)
         skipOnOutage.set(runsTask(CI_WATCH) && skipLiveChecksOnOutage)
         onGitHub.set(providers.environmentVariable("GITHUB_ACTIONS").map { it == "true" }.orElse(false))
         timeoutSeconds.set(LIVE_SCHEMA_TIMEOUT_SECONDS)
-        schema.set(layout.buildDirectory.file("liveSchema/schema.graphqls"))
+        schema.set(layout.buildDirectory.file("liveSchema/schema${api.taskSuffix}.graphqls"))
     }
-    val check = tasks.register<CheckLiveSchemaTask>("checkLiveSchema") {
+    return tasks.register<CheckLiveSchemaTask>("checkLiveSchema${api.taskSuffix}") {
         group = "verification"
-        description = "Checks every AniList operation and fragment against AniList's live schema."
+        description = "Checks every ${api.label} operation and fragment against ${api.label}'s live schema."
         rootDirectory.set(isolated.rootProject.projectDirectory)
-        service.set(ANILIST)
-        documents.from(graphQlDocuments())
+        service.set(api.label)
+        documents.from(graphQlDocuments(api))
         schema.from(download.flatMap { it.schema })
-        report.set(layout.buildDirectory.file("reports/checkLiveSchema.txt"))
-    }
-    tasks.register(CI_WATCH) {
-        group = "verification"
-        description = "Runs the checks against live APIs, as CI does every week."
-        dependsOn(check)
+        report.set(layout.buildDirectory.file("reports/checkLiveSchema${api.taskSuffix}.txt"))
     }
 }
 
 /** The path of `checkLiveSchema`, for the apps' `ciRelease`. */
 internal const val LIVE_SCHEMA_CHECK_TASK = "$SCHEMA_MODULE:checkLiveSchema"
 
-private const val CI_WATCH = "ciWatch"
-private const val ANILIST = "AniList"
+internal const val CI_WATCH = "ciWatch"
 private const val LIVE_SCHEMA_TIMEOUT_SECONDS = 60

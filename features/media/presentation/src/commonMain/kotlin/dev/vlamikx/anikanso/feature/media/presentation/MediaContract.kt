@@ -15,7 +15,10 @@ import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.media.domain.ThemeSong
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -85,6 +88,9 @@ internal data class Unfolded(
     /** Whether every tag shows, and not only the first ones. Those that are spoilers go by [spoilerTags]. */
     val allTags: Boolean = false,
     val spoilerTags: Boolean = false,
+    /** The same for the openings and endings. */
+    val allThemeSongs: Boolean = false,
+    val spoilerThemeSongs: Boolean = false,
     /** The picture that takes the whole window. */
     val picture: Picture? = null,
 )
@@ -112,6 +118,8 @@ internal data class LowerContent(
     val sections: MediaSections? = null,
     /** Why those that aren't known couldn't be fetched. */
     val failure: LoadFailure? = null,
+    /** The openings and endings. Empty when there are none, and also while nobody knows. */
+    val themeSongs: ImmutableList<ThemeSong> = persistentListOf(),
 ) {
     /** Whether any of them is still to come. */
     val isLoading: Boolean get() = failure == null && !sections.isComplete
@@ -162,6 +170,10 @@ internal sealed interface MediaEvent {
 
     data object SpoilerTagsToggled : Unfold
 
+    data object AllThemeSongsToggled : Unfold
+
+    data object SpoilerThemeSongsToggled : Unfold
+
     data class PictureClicked(val picture: Picture) : Unfold
 
     data object PictureClosed : Unfold
@@ -175,7 +187,7 @@ internal sealed interface MediaEvent {
 
     data object SeasonClicked : Open
 
-    /** The trailer, a link in the synopsis or one to another site. */
+    /** The trailer, an opening or ending, a link in the synopsis or one to another site. */
     data class LinkClicked(val url: String) : Open
 
     /** A title among the relations or the Recommendations. */

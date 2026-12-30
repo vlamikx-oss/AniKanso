@@ -29,11 +29,13 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
@@ -63,6 +65,10 @@ internal class MediaViewModel(
     private var fetchingLower = false
     private var lowerFailure: Throwable? = null
     private var lower = LowerContent()
+
+    /** The openings and endings come from another server than the rest, which waits for them nowhere. */
+    private var themeSongsJob: Job? = null
+    private var fetchingThemeSongs = false
 
     init {
         load(refresh = false)
@@ -115,7 +121,9 @@ internal class MediaViewModel(
             MediaEvent.LowerSectionsNear -> lowerJob == null
             MediaEvent.LowerSectionsRetry -> !fetchingLower
         }
-        if (isNeeded) loadLower(refresh = false)
+        if (!isNeeded) return
+        loadLower(refresh = false)
+        if (!fetchingThemeSongs) loadThemeSongs(refresh = false)
     }
 
     private fun refresh() {
@@ -124,6 +132,7 @@ internal class MediaViewModel(
                 updatePage { copy(refreshing = true) }
                 if (!fetching) load(refresh = true)
                 if (!fetchingLower) loadLower(refresh = true)
+                if (!fetchingThemeSongs) loadThemeSongs(refresh = true)
             }
 
             is MediaState.Failed, MediaState.NotFound -> if (!fetching) load(refresh = false)
@@ -159,11 +168,34 @@ internal class MediaViewModel(
         }
     }
 
+    /** A failure only leaves them out, or as they were. Nothing on the page says so. */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private fun loadThemeSongs(refresh: Boolean) {
+        fetchingThemeSongs = refresh
+        // As for the others.
+        var force = refresh
+        themeSongsJob?.cancel()
+        themeSongsJob = viewModelScope.launch {
+            isShown.filter { it }
+                .flatMapLatest { repository.themeSongs(mediaId, force.also { force = false }) }
+                .collect { songs ->
+                    fetchingThemeSongs = songs.isFetching
+                    songs.failureOrNull()?.let { logger.w(it) { "Fetching the Theme songs failed." } }
+                    val known = (songs as? Cached.Content)?.value.orEmpty().toImmutableList()
+                    lower = lower.copy(themeSongs = known)
+                    updatePage { copy(lower = this@MediaViewModel.lower) }
+                }
+        }
+    }
+
     private fun showLower(sections: Cached<MediaSections>) {
         fetchingLower = sections.isFetching
         lowerFailure = sections.failureOrNull()
         val known = (sections as? Cached.Content)?.value
-        lower = LowerContent(known, lowerFailure?.takeUnless { known.isComplete }?.let(LoadFailure::of))
+        lower = lower.copy(
+            sections = known,
+            failure = lowerFailure?.takeUnless { known.isComplete }?.let(LoadFailure::of),
+        )
         updatePage { copy(lower = this@MediaViewModel.lower) }
         endRefresh()
     }
@@ -178,6 +210,8 @@ internal class MediaViewModel(
             lowerJob = null
             fetchingLower = false
             lowerFailure = null
+            themeSongsJob?.cancel()
+            fetchingThemeSongs = false
             lower = LowerContent()
         }
         updateState { page.toState(tracking, before) }
@@ -289,6 +323,8 @@ internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
     MediaEvent.InfoToggled -> copy(info = !info)
     MediaEvent.AllTagsToggled -> copy(allTags = !allTags)
     MediaEvent.SpoilerTagsToggled -> copy(spoilerTags = !spoilerTags)
+    MediaEvent.AllThemeSongsToggled -> copy(allThemeSongs = !allThemeSongs)
+    MediaEvent.SpoilerThemeSongsToggled -> copy(spoilerThemeSongs = !spoilerThemeSongs)
     is MediaEvent.PictureClicked -> copy(picture = event.picture)
     MediaEvent.PictureClosed -> copy(picture = null)
 }

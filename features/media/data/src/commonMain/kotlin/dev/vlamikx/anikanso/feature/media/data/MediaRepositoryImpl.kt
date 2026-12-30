@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.mapValue
+import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CacheTtl
 import dev.vlamikx.anikanso.core.database.CatalogueItem
@@ -19,6 +20,7 @@ import dev.vlamikx.anikanso.core.database.PagedMedia
 import dev.vlamikx.anikanso.core.database.PagedPerson
 import dev.vlamikx.anikanso.core.database.STATS_SECTION
 import dev.vlamikx.anikanso.core.database.StoredMediaSection
+import dev.vlamikx.anikanso.core.database.THEME_SONGS_SECTION
 import dev.vlamikx.anikanso.core.database.cached
 import dev.vlamikx.anikanso.core.database.keepFailureWhile
 import dev.vlamikx.anikanso.core.database.optionValues
@@ -45,6 +47,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
 import dev.vlamikx.anikanso.feature.media.domain.MediaTag
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
+import dev.vlamikx.anikanso.feature.media.domain.ThemeSong
 import dev.vlamikx.anikanso.feature.media.domain.Trailer
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -54,6 +57,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -128,6 +132,31 @@ internal class MediaRepositoryImpl(
         emitAll(
             combine(stored, options) { (lists, items), values -> items.mapValue { lists.sections(it, values) } }
                 .distinctUntilChanged(),
+        )
+    }
+
+    override fun themeSongs(mediaId: Int, refresh: Boolean): Flow<Cached<List<ThemeSong>>> = flow {
+        // Whether adult content is on is no matter here: whoever asks is on the page.
+        if (catalogue.media(mediaId, showAdult = true).first()?.type != MediaType.ANIME) {
+            emit(Cached.Content(emptyList(), refreshing = false))
+            return@flow
+        }
+        val section = StoredMediaSection(mediaId, THEME_SONGS_SECTION, StoredThemeSongs.serializer(), database)
+        emitAll(
+            cached(
+                row = section.value,
+                fetchedAt = { it.fetchedAt },
+                ttl = CacheTtl.MediaSections,
+                clock = clock,
+                force = refresh,
+                fetch = {
+                    remote.themeSongs(mediaId).fold(
+                        // A logout may have deleted the title meanwhile.
+                        onSuccess = { runSuspendCatching { section.store(it, clock.now()) } },
+                        onFailure = { Result.failure(it) },
+                    )
+                },
+            ).map { stored -> stored.mapValue { it.value.toThemeSongs() } }.distinctUntilChanged(),
         )
     }
 

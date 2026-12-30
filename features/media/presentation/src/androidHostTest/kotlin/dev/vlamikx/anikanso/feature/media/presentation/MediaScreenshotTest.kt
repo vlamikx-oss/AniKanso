@@ -97,6 +97,12 @@ class MediaScreenshotTest : ScreenshotTest() {
     fun lowerSectionsFailed() = capture("LowerSections_Failed") { LowerSectionsFailedPreview() }
 
     @Test
+    fun themeSongs() = capture("ThemeSongsCard") { ThemeSongsPreview() }
+
+    @Test
+    fun themeSongsUnfolded() = capture("ThemeSongsCard_Unfolded") { ThemeSongsUnfoldedPreview() }
+
+    @Test
     fun stats() = capture("StatsCard") { StatsPreview() }
 
     @Test
