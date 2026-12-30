@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
+import dev.vlamikx.anikanso.feature.library.domain.EntryListing
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -66,6 +68,9 @@ internal class EditEntryViewModel(
     private var typedNotes: String? = null
     private var notesPause: Job? = null
 
+    /** The entry was hidden at some time while the sheet was open, so hiding it again stays on offer. */
+    private var wasHidden = false
+
     /** The entry was removed here, so the sheet is closing and stays as it is until it is gone. */
     private var isClosing = false
 
@@ -91,6 +96,8 @@ internal class EditEntryViewModel(
                 edit { repository.pickSectionScore(mediaId, event.section, event.value) }
 
             is EditEntryEvent.EntryChanged -> edit { repository.change(mediaId, event.change) }
+
+            is EditEntryEvent.ListingChanged -> edit { repository.changeListing(mediaId, event.change) }
 
             is EditEntryEvent.NotesTyped -> typeNotes(event.notes)
 
@@ -159,7 +166,8 @@ internal class EditEntryViewModel(
 
     private suspend fun followTitle() = coroutineScope {
         launch { if (repository.title(mediaId).first() == null) load() }
-        combine(repository.title(mediaId), failure, ::toState).collect(::show)
+        val titles = repository.title(mediaId).onEach { wasHidden = wasHidden || it?.listing?.hidden == true }
+        combine(titles, failure, ::toState).collect(::show)
     }
 
     private suspend fun load() {
@@ -180,6 +188,7 @@ internal class EditEntryViewModel(
             entry = title.entry,
             score = title.score?.toState(),
             notes = title.notes,
+            listing = title.listing?.toState(wasHidden),
             today = title.today,
         )
     }
@@ -198,6 +207,9 @@ internal class EditEntryViewModel(
         fun create(mediaId: Int): EditEntryViewModel
     }
 }
+
+private fun EntryListing.toState(wasHidden: Boolean) =
+    ListingState(customLists.toImmutableList(), hidden, wasHidden, private)
 
 /** How long typing notes has to pause before they are stored. */
 private val NotesPause = 1.seconds

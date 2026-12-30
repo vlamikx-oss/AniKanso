@@ -12,8 +12,11 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Call
+import dev.vlamikx.anikanso.feature.library.domain.CustomListChoice
 import dev.vlamikx.anikanso.feature.library.domain.EntryChange
+import dev.vlamikx.anikanso.feature.library.domain.EntryListing
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
+import dev.vlamikx.anikanso.feature.library.domain.ListingChange
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.SectionScore
 import kotlinx.coroutines.flow.first
@@ -113,6 +116,49 @@ class EntryRepositoryImplTest {
     }
 
     @Test
+    fun theCustomListsArePendingAsOneSetAndHideAndPrivateEachByItself() = runStepTest {
+        database.viewerWriteDao().replace(viewer(id = 7).copy(animeCustomLists = listOf("Second", "First")))
+        fetchAll(libraryEntry(mediaId = 1, customLists = setOf("First")))
+        assertEquals(listing(isIn = setOf("First")), entries.title(1).first()?.listing)
+
+        entries.changeListing(1, ListingChange.CustomList("Second", isIn = true))
+        entries.changeListing(1, ListingChange.Hidden(true))
+        entries.changeListing(1, ListingChange.Private(true))
+
+        assertEquals(
+            listing(isIn = setOf("First", "Second")).copy(hidden = true, private = true),
+            entries.title(1).first()?.listing,
+        )
+        assertEquals(
+            mapOf(
+                PendingField.CUSTOM_LISTS to ("""["First"]""" to """["First","Second"]"""),
+                PendingField.HIDDEN_FROM_STATUS_LISTS to ("false" to "true"),
+                PendingField.PRIVATE to ("false" to "true"),
+            ),
+            pendingEdit(1),
+        )
+
+        // Another edit leaves the lists as they are.
+        entries.writeNotes(1, "Mine")
+        entries.changeListing(1, ListingChange.CustomList("First", isIn = false))
+        assertEquals(listOf("Second"), database.libraryDao().customListsOf(1).first())
+
+        // Back at what AniList has, there is nothing to send.
+        entries.changeListing(1, ListingChange.CustomList("First", isIn = true))
+        entries.changeListing(1, ListingChange.CustomList("Second", isIn = false))
+        entries.changeListing(1, ListingChange.Hidden(false))
+        entries.changeListing(1, ListingChange.Private(false))
+        assertEquals(setOf(PendingField.NOTES), pendingEdit(1).keys)
+    }
+
+    @Test
+    fun theSheetHasOnlyTheListsOfTheMediasType() = runStepTest {
+        fetchAll(libraryEntry(mediaId = 1, type = MediaType.MANGA))
+
+        assertEquals(emptyList(), entries.title(1).first()?.listing?.customLists)
+    }
+
+    @Test
     fun aRewatchThatProgressFinishesCountsButItsCountIsNotPending() = runStepTest {
         fetchAll(libraryEntry(mediaId = 1).edited { copy(status = MediaListStatus.REPEATING, rewatches = 2) })
 
@@ -136,6 +182,7 @@ class EntryRepositoryImplTest {
 
         entries.change(1, EntryChange.Progress(5))
         entries.writeNotes(1, "Mine")
+        entries.changeListing(1, ListingChange.CustomList("First", isIn = true))
 
         assertNull(entries.title(1).first()?.entry)
         assertEquals(removed, pendingEdit(1))
@@ -218,6 +265,12 @@ class EntryRepositoryImplTest {
         assertNull(entries.title(1).first()?.score)
         assertEquals(removed, pendingEdit(1))
     }
+
+    private fun listing(isIn: Set<String>) = EntryListing(
+        customLists = listOf("Second", "First").map { CustomListChoice(it, it in isIn) },
+        hidden = false,
+        private = false,
+    )
 
     private suspend fun StepTest.scoreBySection(format: ScoreFormat) = database.viewerWriteDao().replace(
         viewer(id = 7).copy(

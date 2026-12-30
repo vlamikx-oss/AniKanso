@@ -97,14 +97,30 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
         val showAdult = options.displayAdultContent
         return tabs(type, showAdult, heldTab = tab.takeIf { held != null }).flatMapLatest { tabs ->
             val selected = (tabs.firstOrNull { it.tab == tab } ?: tabs.firstOrNull())?.tab
-            val entries = if (held != null && selected == tab) {
-                library.entriesWithStatusOrOf(emptySet(), held.toSet(), showAdult).map { it.inOrderOf(held) }
+            val entries = if (held != null && selected != null && selected == tab) {
+                heldEntries(type, selected, held, showAdult)
             } else {
                 entries(type, selected, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
             }
             entries.map { it.toPage(tabs, selected, options) }
         }
     }
+
+    /**
+     * Those of the [held] media that still show in the [tab]. A changed status is no reason to go, as the row says it.
+     * Nothing on the row says that it is hidden now, or in the Custom list no more.
+     */
+    private fun heldEntries(
+        type: MediaType,
+        tab: LibraryTab,
+        held: List<Int>,
+        showAdult: Boolean,
+    ): Flow<List<LibraryEntryWithMedia>> = when (tab) {
+        is LibraryTab.Status -> library.entriesWithStatusOrOf(emptySet(), held.toSet(), showAdult)
+            .map { entries -> entries.filterNot { it.entry.hiddenFromStatusLists } }
+
+        is LibraryTab.CustomList -> library.entriesInCustomList(type, tab.name, showAdult)
+    }.map { it.inOrderOf(held) }
 
     /** Without the empty tabs, except the first and the [heldTab], whose rows still show. */
     private fun tabs(type: MediaType, showAdult: Boolean, heldTab: LibraryTab?): Flow<List<TabCount>> = combine(
@@ -125,12 +141,8 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
     }.distinctUntilChanged()
 
     /** The names of the Viewer's Custom lists of the [type], in their order. */
-    private fun customLists(type: MediaType): Flow<List<String>> = database.viewerDao().viewer().map { viewer ->
-        when (type) {
-            MediaType.ANIME -> viewer?.animeCustomLists
-            MediaType.MANGA -> viewer?.mangaCustomLists
-        }.orEmpty()
-    }.distinctUntilChanged()
+    private fun customLists(type: MediaType): Flow<List<String>> =
+        database.viewerDao().viewer().map { it?.customLists(type).orEmpty() }.distinctUntilChanged()
 
     private fun entries(type: MediaType, tab: LibraryTab?, showAdult: Boolean): Flow<List<LibraryEntryWithMedia>> =
         when (tab) {

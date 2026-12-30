@@ -24,6 +24,15 @@ class EditEntryScreenshotTest : ScreenshotTest() {
     fun manga() = capture("EditEntryScreen_Manga") { EditEntryMangaPreview() }
 
     @Test
+    fun customLists() = capture("EditEntryScreen_Lists") { EditEntryListsPreview() }
+
+    @Test
+    fun hidden() = capture("EditEntryScreen_Hidden") { EditEntryHiddenPreview() }
+
+    @Test
+    fun privateEntry() = capture("EditEntryScreen_Private") { EditEntryPrivatePreview() }
+
+    @Test
     fun onANarrowPhone() = captureFormFactors(
         name = "EditEntryScreen_Narrow",
         variants = listOf(FormFactorVariant(FormFactor.Phone, dark = false, fontScale = 1f)),

@@ -33,6 +33,9 @@ interface EntryRepository {
     /** Replaces the notes of the entry of the media [mediaId], if there is one. Blank [notes] clear them. */
     suspend fun writeNotes(mediaId: Int, notes: String)
 
+    /** Changes where the entry of the media [mediaId], if there is one, shows. */
+    suspend fun changeListing(mediaId: Int, change: ListingChange)
+
     /**
      * Scores the entry of the media [mediaId] with [shown], in the Viewer's Score format, or clears its score with null.
      * One that shows as [shown] already stays as it is, and nothing happens when there is no entry.
@@ -52,6 +55,8 @@ data class EditableTitle(
     val score: EntryScore?,
     /** Empty when it has none, or isn't in the Library. */
     val notes: String,
+    /** Null when it isn't in the Library. */
+    val listing: EntryListing?,
     val titleLanguage: TitleLanguage,
     /** Whether it is adult and the Viewer has adult content off, so nothing of it may be shown. */
     val hidden: Boolean,

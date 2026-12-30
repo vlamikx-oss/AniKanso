@@ -106,6 +106,17 @@
     <!-- How long the notes are and may be, such as "5,612 / 6,000", and how a screen reader says it. -->
     <string name="notes_length">%1$s / %2$s</string>
     <string name="notes_length_spoken">%1$s of %2$s characters</string>
+    <!-- The lists that the Viewer made on AniList, each a chip in the sheet. The title can be in any number of them. -->
+    <string name="custom_lists">Custom lists</string>
+    <!-- A chip that is on or off, and its tooltip. The title then shows in the Custom lists it is in, not under "Watching". -->
+    <string name="hide">Hide</string>
+    <string name="hide_hint">Hide from status lists</string>
+    <!-- Under it while it is on and the title is in no Custom list. -->
+    <string name="only_in_search">Shows only in search</string>
+    <!-- Another chip that is on or off, its tooltip, and the line under it while it is on. -->
+    <string name="private_entry">Private</string>
+    <string name="private_hint">Private: only you can see this entry</string>
+    <string name="only_you">Only you can see this entry</string>
     <!-- Removes the title from the Library. -->
     <string name="remove">Remove</string>
     <string name="adult_hidden">Adult content is hidden</string>

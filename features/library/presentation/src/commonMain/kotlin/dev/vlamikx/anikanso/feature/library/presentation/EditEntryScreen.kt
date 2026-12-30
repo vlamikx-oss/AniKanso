@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,14 +20,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -62,7 +59,6 @@ import dev.vlamikx.anikanso.core.designsystem.component.LabeledAction
 import dev.vlamikx.anikanso.core.designsystem.component.LoginCard
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
 import dev.vlamikx.anikanso.core.designsystem.component.StateMessage
-import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -86,7 +82,6 @@ import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.ent
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.entry_guest_title
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.entry_load_failed
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.open_settings
-import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.remove
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
@@ -190,12 +185,17 @@ private fun ColumnScope.EntryFields(
         onLeave = { onEvent(EditEntryEvent.NotesLeft(it)) },
         modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
     )
-    RemoveButton(
-        onClick = {
-            storeTypedNumber()
-            onEvent(EditEntryEvent.RemoveClicked)
-        },
-    )
+    if (state.listing != null) {
+        ListingRows(
+            state = state.listing,
+            onChange = { onEvent(EditEntryEvent.ListingChanged(it)) },
+            onRemove = {
+                storeTypedNumber()
+                onEvent(EditEntryEvent.RemoveClicked)
+            },
+            modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+        )
+    }
 }
 
 @Composable
@@ -323,22 +323,6 @@ private fun WordUnderIcon(word: String, index: Int) {
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.labelLarge,
     )
-}
-
-@Composable
-private fun ColumnScope.RemoveButton(onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier
-            .align(Alignment.End)
-            .padding(top = AniKansoTheme.spacing.medium, end = AniKansoTheme.spacing.small)
-            .pointerHoverIcon(PointerIcon.Hand),
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) {
-        Icon(AppIcons.Delete.painter(), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-        Text(stringResource(Res.string.remove))
-    }
 }
 
 /** A tile for each status, as tall as each other in a row whatever their words need. Nothing is added before a pick. */
