@@ -58,6 +58,7 @@ import dev.vlamikx.anikanso.feature.profile.domain.shownMean
 import dev.vlamikx.anikanso.feature.profile.domain.top
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_nothing
+import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_nothing_scored
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_rank
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_sort_chapters
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_sort_mean_score
@@ -94,7 +95,9 @@ internal fun StatsListTab(
     val type = open.type
     val sort = open.sort
     val rows = remember(open.overview.stats, open.list, sort) { open.overview.stats.top(open.list, sort) }
-    if (rows.isEmpty()) {
+    // With titles but no scores, only the mean score has no rows. The chips stay then: they lead back to the others.
+    val unscored = rows.isEmpty() && open.overview.stats.top(open.list, StatsSort.TITLES).isNotEmpty()
+    if (rows.isEmpty() && !unscored) {
         StatePage(AppIcons.Titles, stringResource(Res.string.stats_nothing), contentPadding)
         return
     }
@@ -109,11 +112,7 @@ internal fun StatsListTab(
                 SortChips(type, sort, onPick = { onEvent(StatsEvent.SortPicked(it)) })
             }
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(sort.heading(type)),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                ListHeading(stringResource(if (unscored) Res.string.stats_nothing_scored else sort.heading(type)))
             }
             itemsIndexed(rows, key = { _, group -> group.key.listKey }) { index, group ->
                 StatsRow(
@@ -127,6 +126,10 @@ internal fun StatsListTab(
         }
     }
 }
+
+@Composable
+private fun ListHeading(text: String) =
+    Text(text, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 
 /** Placeholders for the rows of the [list], or the time left while AniList asks the app to wait. */
 @Composable

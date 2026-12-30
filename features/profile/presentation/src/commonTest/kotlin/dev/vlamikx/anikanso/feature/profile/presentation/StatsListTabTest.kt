@@ -116,7 +116,7 @@ class StatsListTabTest {
         var state by mutableStateOf(genres)
         show { state }
         val cases = listOf(
-            Triple("Mean score", "Your top 30 by mean score", listOf("Comedy", "Drama", "Mecha")),
+            Triple("Mean score", "Your top 30 by mean score", listOf("Comedy", "Drama")),
             Triple("Time", "Your top 30 by time", listOf("Drama", "Comedy", "Mecha")),
             Triple("Titles", "Your top 30 by titles", listOf("Drama", "Comedy", "Mecha")),
         )
@@ -130,6 +130,7 @@ class StatsListTabTest {
             // By where they are: the semantics keep the order in which the rows were first there.
             val rows = names.map { onNode(hasText(it)).fetchSemanticsNode().positionInRoot.y }
             assertEquals(rows.sorted(), rows, chip)
+            assertEquals(names.size, onAllNodes(isRow).fetchSemanticsNodes().size, chip)
         }
     }
 
@@ -158,6 +159,26 @@ class StatsListTabTest {
 
         onNodeWithText("Nothing to show yet").assertIsDisplayed()
         onNodeWithText("Your top 30 by titles").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutScoresTheMeanScoreSaysSoAndKeepsTheChips() {
+        val unscored = listOf(StatsGroup("Drama", titles = 9, meanScore = 0.0, amount = 48))
+        val cases = mapOf(MediaType.ANIME to testStats.anime, MediaType.MANGA to testStats.manga)
+        for ((type, stats) in cases) {
+            for (format in ScoreFormat.entries) {
+                val overview = OverviewContent.Loaded(stats.copy(genres = unscored), format, format)
+                runComposeUiTest {
+                    show(genres.copy(type = type, overview = overview, sort = StatsSort.MEAN_SCORE))
+
+                    onNodeWithText("Nothing is scored yet").assertIsDisplayed()
+                    onNodeWithText("Your top 30 by mean score").assertDoesNotExist()
+                    onNode(isRow).assertDoesNotExist()
+                    onNodeWithText("Titles").performClick()
+                }
+                assertEquals(StatsEvent.SortPicked(StatsSort.TITLES), events.last(), "$type, $format")
+            }
+        }
     }
 
     @Test

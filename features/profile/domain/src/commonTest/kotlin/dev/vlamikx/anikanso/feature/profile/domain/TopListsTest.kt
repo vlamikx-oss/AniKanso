@@ -33,7 +33,7 @@ class TopListsTest {
         )
         val cases = mapOf(
             StatsSort.TITLES to listOf("Action", "comedy", "Drama", "Romance", "Horror"),
-            StatsSort.MEAN_SCORE to listOf("Horror", "Drama", "Action", "Romance", "comedy"),
+            StatsSort.MEAN_SCORE to listOf("Horror", "Drama", "Action", "Romance"),
             StatsSort.AMOUNT to listOf("comedy", "Horror", "Drama", "Romance", "Action"),
         )
         assertEquals(StatsSort.entries.toSet(), cases.keys)
@@ -76,6 +76,17 @@ class TopListsTest {
         val stats = NoStats.copy(genres = listOf(StatsGroup("Drama", titles = 0, meanScore = 0.0, amount = 0)))
 
         assertEquals(emptyList(), stats.top(StatsList.GENRES, StatsSort.TITLES))
+    }
+
+    @Test
+    fun aGroupWithoutAScoreHasNoPlaceByTheMeanScore() {
+        val unscored = StatsGroup("Drama", titles = 9, meanScore = 0.0, amount = 48)
+        val cases = mapOf(StatsSort.TITLES to 1, StatsSort.MEAN_SCORE to 0, StatsSort.AMOUNT to 1)
+
+        assertEquals(StatsSort.entries.toSet(), cases.keys)
+        for ((sort, count) in cases) {
+            assertEquals(count, NoStats.copy(genres = listOf(unscored)).top(StatsList.GENRES, sort).size, "$sort")
+        }
     }
 
     private fun <Key> group(key: Key) = StatsGroup(key, titles = 2, meanScore = 80.5, amount = 48)

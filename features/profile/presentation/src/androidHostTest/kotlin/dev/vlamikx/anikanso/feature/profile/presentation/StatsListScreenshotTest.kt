@@ -38,5 +38,8 @@ class StatsListScreenshotTest : ScreenshotTest() {
     fun emptyList() = captureFormFactors("StatsScreen_EmptyList") { StatsEmptyListPreview() }
 
     @Test
+    fun unscoredList() = captureFormFactors("StatsScreen_UnscoredList") { StatsUnscoredListPreview() }
+
+    @Test
     fun loadingList() = captureFormFactors("StatsScreen_LoadingList") { StatsLoadingListPreview() }
 }

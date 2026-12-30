@@ -9,7 +9,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.feature.profile.domain.StatsList
 import dev.vlamikx.anikanso.feature.profile.domain.StatsSort
 
-// The tabs beside the Overview: those of anime, those of manga, an empty one and one that is loading.
+// The tabs beside the Overview: those of anime and those of manga. StatsListStatePreviews.kt has them without rows.
 
 @FormFactorPreviews
 @Composable
@@ -42,15 +42,6 @@ internal fun StatsMangaTagsPreview() = ListPreview(MediaType.MANGA, StatsList.TA
 @FormFactorPreviews
 @Composable
 internal fun StatsMangaStaffPreview() = ListPreview(MediaType.MANGA, StatsList.STAFF, StatsSort.MEAN_SCORE)
-
-@FormFactorPreviews
-@Composable
-internal fun StatsEmptyListPreview() =
-    StatsPreview(StatsState.Viewer(MediaType.ANIME, overview = PreviewAnimeOverview, list = StatsList.STUDIOS))
-
-@FormFactorPreviews
-@Composable
-internal fun StatsLoadingListPreview() = StatsPreview(StatsState.Viewer(MediaType.ANIME, list = StatsList.STAFF))
 
 @Composable
 private fun ListPreview(type: MediaType, list: StatsList, sort: StatsSort = StatsSort.TITLES) {

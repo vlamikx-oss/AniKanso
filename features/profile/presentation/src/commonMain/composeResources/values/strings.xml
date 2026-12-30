@@ -49,6 +49,7 @@
     <string name="stats_rank">#%1$d</string>
     <!-- A list that AniList has not filled yet, although the user has titles. -->
     <string name="stats_nothing">Nothing to show yet</string>
+    <string name="stats_nothing_scored">Nothing is scored yet</string>
     <!-- The tooltips of the other totals. The standard deviation is that of the user’s scores. -->
     <string name="stats_episodes_watched">Episodes watched: %1$s</string>
     <string name="stats_volumes_read">Volumes read: %1$s</string>
