@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.database.CatalogueItem
 import dev.vlamikx.anikanso.core.database.CataloguePage
 import dev.vlamikx.anikanso.core.model.Chart
+import dev.vlamikx.anikanso.core.model.Country
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
@@ -35,7 +36,6 @@ import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.MediaTagCollectionQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StaffSearchQuery
 import dev.vlamikx.anikanso.feature.discover.data.graphql.StudioSearchQuery
-import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SeasonFormats

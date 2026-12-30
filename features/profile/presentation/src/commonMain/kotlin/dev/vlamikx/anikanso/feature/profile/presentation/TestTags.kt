@@ -20,4 +20,6 @@ internal object TestTags {
 
     /** Each Favourite in the open tab. */
     const val FAVOURITE = "profile-favourite"
+
+    const val STATS_SCREEN = "profile-stats-screen"
 }

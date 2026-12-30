@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.profile.data
 
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
 import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.MediaFormat
@@ -24,16 +25,23 @@ import dev.vlamikx.anikanso.feature.profile.domain.StatsStudio
 import dev.vlamikx.anikanso.feature.profile.domain.StatsTag
 import dev.vlamikx.anikanso.feature.profile.domain.TypeStats
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.first
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** Answers with the Stats of the sample Library and with Favourites of every kind, at once and always (ADR-0070). */
+/**
+ * Answers with the Stats of the sample Library and with Favourites of every kind, at once and always (ADR-0070). Its
+ * scores are in the Score format that the Viewer in the [database] has now.
+ */
 @Inject
-internal class SampleProfileRemoteDataSource(private val sample: SampleData) : ProfileRemoteDataSource {
+internal class SampleProfileRemoteDataSource(private val sample: SampleData, private val database: AppDatabase) :
+    ProfileRemoteDataSource {
 
-    override suspend fun stats(lane: Lane): Result<ViewerStats> = Result.success(
-        ViewerStats(sample.viewer.id, Stats(statsOf(MediaType.ANIME), statsOf(MediaType.MANGA))),
-    )
+    override suspend fun stats(lane: Lane): Result<ViewerStats> {
+        val format = database.viewerDao().viewer().first()?.scoreFormat ?: sample.viewer.scoreFormat
+        val stats = Stats(format, statsOf(MediaType.ANIME, format), statsOf(MediaType.MANGA, format))
+        return Result.success(ViewerStats(sample.viewer.id, stats))
+    }
 
     override suspend fun favourites(kinds: Set<FavouriteKind>, page: Int, lane: Lane): Result<ViewerFavourites> =
         Result.success(ViewerFavourites(sample.viewer.id, kinds.associateWith { favouritesOf(it).page(page) }))
@@ -59,7 +67,7 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData) : P
         hasNextPage = size > number * NESTED_PAGE_SIZE,
     )
 
-    private fun statsOf(type: MediaType): TypeStats {
+    private fun statsOf(type: MediaType, scoreFormat: ScoreFormat): TypeStats {
         val media = sample.media.associateBy { it.card.id }
         val library = sample.library.map { SampleTitle(it, media.getValue(it.mediaId)) }
             .filter { it.media.card.type == type }
@@ -77,7 +85,7 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData) : P
             episodesWatched = if (isAnime) parts else 0,
             chaptersRead = if (isAnime) 0 else parts,
             volumesRead = if (isAnime) 0 else parts / CHAPTERS_PER_VOLUME,
-            scores = begun.groupsBy { listOfNotNull(sample.viewer.scoreFormat.bucketOf(it.entry.scoreRaw)) },
+            scores = begun.groupsBy { listOfNotNull(scoreFormat.bucketOf(it.entry.scoreRaw)) },
             lengths = begun.groupsBy { title -> listOfNotNull(title.media.length?.let { lengthBucket(it, type) }) },
             statuses = library.groupsBy { listOf(it.entry.status) },
             formats = begun.groupsBy { listOfNotNull(it.media.card.format) },
@@ -134,23 +142,8 @@ private fun <Key> List<SampleTitle>.groupsBy(keysOf: (SampleTitle) -> List<Key>)
 private fun ScoreFormat.bucketOf(raw: Int): Int? =
     if (this == ScoreFormat.POINT_10_DECIMAL) raw.takeIf { it > 0 } else shownScore(raw)?.toInt()
 
-/** The bucket of a title this long, such as "7-16" or "101+", in AniList's words. */
-private fun lengthBucket(length: Int, type: MediaType): String {
-    val ends = if (type == MediaType.ANIME) EpisodeBuckets else ChapterBuckets
-    val index = ends.indexOfFirst { length <= it }
-    return when (index) {
-        -1 -> "${ends.last() + 1}+"
-        0 -> "${ends.first()}"
-        else -> "${ends[index - 1] + 1}-${ends[index]}"
-    }
-}
-
 /** The item of this list for [title], which is always the same one. */
 private fun <T> List<T>.of(title: SampleTitle, offset: Int = 0): T = this[(title.entry.mediaId + offset) % size]
-
-/** The longest title of each bucket but the last, which has no end. */
-private val EpisodeBuckets = listOf(1, 6, 16, 28, 55, 100)
-private val ChapterBuckets = listOf(1, 10, 25, 50, 100, 200)
 
 private val SampleTags = listOf("Found Family", "Coming of Age", "Slow Life", "Ensemble Cast", "Time Skip", "Rural")
     .mapIndexed { index, name -> StatsTag(SampleData.FIRST_ID + index, name, isAdult = false) }

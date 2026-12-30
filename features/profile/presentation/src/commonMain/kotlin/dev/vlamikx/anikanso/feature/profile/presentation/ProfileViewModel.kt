@@ -89,6 +89,8 @@ internal class ProfileViewModel(
 
             ProfileEvent.FavouritesClicked -> emitSideEffect(ProfileSideEffect.OpenFavourites)
 
+            is ProfileEvent.StatsClicked -> emitSideEffect(ProfileSideEffect.OpenStats(event.type))
+
             ProfileEvent.OpenOnAniListClicked ->
                 (currentState as? ProfileState.Viewer)?.viewer?.siteUrl?.let {
                     emitSideEffect(ProfileSideEffect.OpenPage(it))

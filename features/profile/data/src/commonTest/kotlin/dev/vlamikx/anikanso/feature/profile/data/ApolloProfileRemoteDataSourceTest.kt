@@ -16,6 +16,7 @@ import dev.vlamikx.anikanso.core.network.graphql.fragment.StaffCardFields
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaListStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
+import dev.vlamikx.anikanso.core.network.graphql.type.ScoreFormat
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerFavouritesQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerStatsQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouriteMediaFields
@@ -25,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import dev.vlamikx.anikanso.core.model.ScoreFormat as ModelScoreFormat
 
 /** What the Feature makes of AniList's answers, which Apollo's test transport gives (ADR-0078). */
 // Apollo's test transport is experimental. Every opt-in is allowed where an API needs it (ADR-0014).
@@ -50,6 +52,15 @@ class ApolloProfileRemoteDataSourceTest {
 
         assertEquals(412, manga.chaptersRead)
         assertEquals(listOf(StatsGroup(90, titles = 3, meanScore = 91.5, amount = 412)), manga.scores)
+    }
+
+    @Test
+    fun saysInWhichScoreFormatTheScoresWereCounted() = runTest {
+        val cases = mapOf(ScoreFormat.POINT_3 to ModelScoreFormat.POINT_3, null to ModelScoreFormat.POINT_10)
+        for ((format, expected) in cases) {
+            answer(ViewerStatsQuery.Statistics(anime, noManga), format)
+            assertEquals(expected, remote.stats().getOrThrow().stats.scoreFormat)
+        }
     }
 
     @Test
@@ -153,10 +164,17 @@ class ApolloProfileRemoteDataSourceTest {
         assertIs<AppError.NotFound>(remote.favourites(setOf(FavouriteKind.MANGA), page = 2).exceptionOrNull())
     }
 
-    private fun answer(statistics: ViewerStatsQuery.Statistics?) = client.enqueueTestResponse(
-        ViewerStatsQuery(),
-        ViewerStatsQuery.Data(ViewerStatsQuery.Viewer(id = 7, statistics)),
-    )
+    private fun answer(statistics: ViewerStatsQuery.Statistics?, format: ScoreFormat? = ScoreFormat.POINT_100) =
+        client.enqueueTestResponse(
+            ViewerStatsQuery(),
+            ViewerStatsQuery.Data(
+                ViewerStatsQuery.Viewer(
+                    id = 7,
+                    mediaListOptions = format?.let { ViewerStatsQuery.MediaListOptions(it) },
+                    statistics = statistics,
+                ),
+            ),
+        )
 
     /** The same as [stats] has, in AniList's shape. */
     private val anime = ViewerStatsQuery.Anime(

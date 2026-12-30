@@ -11,6 +11,7 @@ import dev.vlamikx.anikanso.core.testing.PagedList
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.showPaged
 import dev.vlamikx.anikanso.core.testing.testClock
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,7 +21,12 @@ import kotlinx.coroutines.test.runTest
 
 /** The repository on real Room and the virtual clock. */
 internal fun runCreditsTest(test: suspend CreditsTest.() -> Unit): TestResult = runTest {
-    val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+    withCredits(StandardTestDispatcher(testScheduler), test)
+}
+
+/** As [runCreditsTest], with the database on [dispatcher]. */
+internal suspend fun TestScope.withCredits(dispatcher: CoroutineDispatcher, test: suspend CreditsTest.() -> Unit) {
+    val dispatchers = TestDispatcherProvider(dispatcher)
     val database = inMemoryAppDatabase(dispatchers)
     val clock = testClock()
     val remote = ScriptedCreditsRemoteDataSource(clock)

@@ -57,10 +57,16 @@ data class VerticalBar(val label: String, val count: Int, val tooltip: String, v
  * tooltip. A screen reader reads [name] and every tooltip, and not the bars.
  *
  * The bars share the width. Where their labels need more, as with large text or many years, the chart scrolls sideways.
+ * One that [startsAtEnd] shows its last bars first then, such as the latest years, and the Tab key stops there.
  */
 @Composable
-fun VerticalBars(name: String, bars: ImmutableList<VerticalBar>, modifier: Modifier = Modifier) {
-    val focus = rememberChartFocus(bars.size)
+fun VerticalBars(
+    name: String,
+    bars: ImmutableList<VerticalBar>,
+    modifier: Modifier = Modifier,
+    startsAtEnd: Boolean = false,
+) {
+    val focus = rememberChartFocus(bars.size, startsAtEnd)
     val labelStyle = MaterialTheme.typography.labelSmall
     val highest = bars.maxOfOrNull { it.count } ?: 0
     BoxWithConstraints(
@@ -68,7 +74,7 @@ fun VerticalBars(name: String, bars: ImmutableList<VerticalBar>, modifier: Modif
     ) {
         val labelWidth = widestLabel(bars, labelStyle) + AniKansoTheme.spacing.extraSmall
         val barWidth = maxOf(labelWidth, maxWidth / maxOf(bars.size, 1))
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
+        Row(Modifier.horizontalScroll(rememberScrollState(if (startsAtEnd) Int.MAX_VALUE else 0))) {
             bars.forEachIndexed { index, bar ->
                 ChartValue(
                     tooltip = bar.tooltip,

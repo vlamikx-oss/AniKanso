@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +43,10 @@ internal fun FavouritesCard(first: ImmutableList<MediaCard>, onClick: () -> Unit
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        ClickableSurface(onClick, Modifier.fillMaxWidth().testTag(TestTags.OPEN_FAVOURITES)) {
+        ClickableSurface(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand).testTag(TestTags.OPEN_FAVOURITES),
+        ) {
             Column {
                 Row(
                     modifier = Modifier.padding(AniKansoTheme.spacing.medium),

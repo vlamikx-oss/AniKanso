@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
@@ -84,6 +85,33 @@ class ProfileScreenTest {
         show(page.copy(stats = testTotals.copy(manga = Totals(0, 0, 0.0))))
 
         onNodeWithText("No manga in your Library yet").assertExists().assertHasNoClickAction()
+    }
+
+    @Test
+    fun aCardOpensTheStatsOfItsType() = runComposeUiTest {
+        show(page)
+
+        onNodeWithText("Anime").performClick()
+        onNodeWithText("Manga").performClick()
+
+        assertEquals(
+            listOf<ProfileEvent>(
+                ProfileEvent.StatsClicked(MediaType.ANIME),
+                ProfileEvent.StatsClicked(MediaType.MANGA),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun theKeyboardOpensTheStats() = runComposeUiTest {
+        show(page)
+
+        // After the gear and the overflow.
+        repeat(3) { press(Key.Tab) }
+        press(Key.Enter)
+
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.StatsClicked(MediaType.ANIME)), events)
     }
 
     @Test

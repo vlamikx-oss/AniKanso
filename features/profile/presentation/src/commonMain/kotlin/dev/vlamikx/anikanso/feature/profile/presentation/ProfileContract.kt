@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.profile.presentation
 
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 import kotlinx.collections.immutable.ImmutableList
@@ -75,6 +76,9 @@ internal sealed interface ProfileEvent {
     data object OpenOnAniListClicked : ProfileEvent
 
     data object FavouritesClicked : ProfileEvent
+
+    /** The card of the [type]. */
+    data class StatsClicked(val type: MediaType) : ProfileEvent
 }
 
 internal sealed interface ProfileSideEffect {
@@ -90,6 +94,8 @@ internal sealed interface ProfileSideEffect {
     data object OpenLogin : ProfileSideEffect
 
     data object OpenFavourites : ProfileSideEffect
+
+    data class OpenStats(val type: MediaType) : ProfileSideEffect
 
     /** Open the Viewer's page on anilist.co in the browser. */
     data class OpenPage(val url: String) : ProfileSideEffect
