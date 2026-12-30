@@ -101,8 +101,6 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_remove
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_remove_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_replay
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_replay_fill
-import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_reviews
-import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_reviews_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_schedule
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_schedule_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_search
@@ -125,6 +123,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_sort
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_sort_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_star
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_star_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_star_half
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_star_half_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_stop_circle
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_stop_circle_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_theaters
@@ -170,8 +170,8 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     /** The Viewer's own score, and nothing else. */
     OwnScore(Res.drawable.symbol_star, Res.drawable.symbol_star_fill),
 
-    /** AniList's average, its `weightedScore`. */
-    AverageScore(Res.drawable.symbol_reviews, Res.drawable.symbol_reviews_fill),
+    /** AniList's average, its `weightedScore`. Material draws a half star the same in both styles. */
+    AverageScore(Res.drawable.symbol_star_half, Res.drawable.symbol_star_half_fill),
     MeanScore(Res.drawable.symbol_insights, Res.drawable.symbol_insights_fill),
     Popularity(Res.drawable.symbol_group, Res.drawable.symbol_group_fill),
 
