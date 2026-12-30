@@ -36,6 +36,7 @@ internal class ProfileEntryInstaller(private val messages: AppMessages) : EntryI
                 type = key.type,
                 onBack = navigator::back,
                 onLogIn = { navigator.navigate(LoginKey) },
+                onOpen = navigator::navigate,
             )
         }
     }

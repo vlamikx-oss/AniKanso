@@ -104,7 +104,7 @@ internal fun stats(animeTitles: Int, scoreFormat: ScoreFormat = ScoreFormat.POIN
         releaseYears = listOf(group(2020)),
         startYears = listOf(group(2021)),
         genres = listOf(group("Drama")),
-        tags = listOf(group(StatsTag(1, "Tag", isAdult = true))),
+        tags = listOf(group(StatsTag(1, "Tag", isAdult = false))),
         staff = listOf(group(StatsPerson(2, "Staff", image = "s"))),
         voiceActors = listOf(group(StatsPerson(3, "Voice", image = null))),
         studios = listOf(group(StatsStudio(4, "Studio"))),

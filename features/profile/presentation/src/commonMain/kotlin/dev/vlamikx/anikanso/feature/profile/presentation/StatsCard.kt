@@ -148,9 +148,13 @@ private fun CardValue(icon: AppIcons, value: String, hint: String) {
 
 /** A card as wide as there is room for. With an [onClick] all of it is one button. */
 @Composable
-internal fun CardSurface(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+internal fun CardSurface(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {

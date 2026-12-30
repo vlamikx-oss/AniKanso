@@ -3,14 +3,17 @@
 
 package dev.vlamikx.anikanso.feature.profile.presentation
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -35,14 +38,21 @@ import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.paging.FailedList
+import dev.vlamikx.anikanso.feature.profile.domain.StatsList
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.guest_line
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.guest_title
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_anime_title
+import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_genres
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_manga_title
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_no_anime
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_no_manga
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_overview
+import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_staff
+import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_studios
+import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_tags
+import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_voice_actors
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The Viewer's Stats of one type in tabs, or the login card for a Guest. */
@@ -62,7 +72,7 @@ internal fun StatsScreen(state: StatsState, onEvent: (StatsEvent) -> Unit, modif
                             )
                         }
                     }
-                    StatsTabs()
+                    StatsTabs(state.type, state.list, onPick = { onEvent(StatsEvent.TabPicked(it)) })
                 }
             }
         },
@@ -75,7 +85,7 @@ internal fun StatsScreen(state: StatsState, onEvent: (StatsEvent) -> Unit, modif
                 contentPadding = contentPadding,
             )
 
-            is StatsState.Viewer -> OverviewTab(state, onEvent, contentPadding)
+            is StatsState.Viewer -> OpenTab(state, onEvent, contentPadding)
         }
     }
 }
@@ -90,28 +100,44 @@ private fun StatsTopBar(type: MediaType, onBack: () -> Unit) {
     )
 }
 
+/** The Overview, which has no list, and then the lists of the [type]. */
 @OptIn(ExperimentalMaterial3Api::class) // The scrolling tab row.
 @Composable
-private fun StatsTabs() {
-    PrimaryScrollableTabRow(selectedTabIndex = 0, edgePadding = AniKansoTheme.spacing.medium) {
-        Tab(
-            selected = true,
-            onClick = {},
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            text = { Text(stringResource(Res.string.stats_overview), maxLines = 1) },
-        )
+private fun StatsTabs(type: MediaType, selected: StatsList?, onPick: (StatsList?) -> Unit) {
+    val tabs = listOf(null) + StatsList.of(type)
+    PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(selected), edgePadding = AniKansoTheme.spacing.medium) {
+        tabs.forEach { list ->
+            Tab(
+                selected = list == selected,
+                onClick = { onPick(list) },
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                text = { Text(stringResource(list.label), maxLines = 1) },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
-/** The totals over the charts. Pulling down or Ctrl+R fetches the Stats again. */
+/** The open tab. Pulling down or Ctrl+R fetches the Stats again. Each tab keeps where it was scrolled to. */
 @Composable
-private fun OverviewTab(state: StatsState.Viewer, onEvent: (StatsEvent) -> Unit, contentPadding: PaddingValues) {
+private fun OpenTab(state: StatsState.Viewer, onEvent: (StatsEvent) -> Unit, contentPadding: PaddingValues) {
     val refresh = { onEvent(StatsEvent.Refresh) }
     KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
+    val overviewScroll = rememberScrollState()
+    val gridStates = StatsList.entries.associateWith { rememberLazyGridState() }
     RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
-        Swapping(state.overview, Modifier.fillMaxSize()) { overview ->
-            when (overview) {
-                OverviewContent.Loading -> OverviewPage(contentPadding) { LoadingOverview() }
+        Swapping(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            contentKey = { "${it.list} ${it.overview::class.simpleName}" },
+        ) { shown ->
+            val list = shown.list
+            when (val overview = shown.overview) {
+                OverviewContent.Loading -> if (list == null) {
+                    OverviewPage(overviewScroll, contentPadding) { LoadingOverview() }
+                } else {
+                    LoadingStatsList(list, contentPadding)
+                }
 
                 is OverviewContent.Failed ->
                     FailedList(overview.failure, onRetry = { onEvent(StatsEvent.Retry) }, contentPadding)
@@ -121,14 +147,19 @@ private fun OverviewTab(state: StatsState.Viewer, onEvent: (StatsEvent) -> Unit,
                 OverviewContent.Empty -> StatePage(
                     icon = AppIcons.Titles,
                     title = stringResource(
-                        if (state.type == MediaType.ANIME) Res.string.stats_no_anime else Res.string.stats_no_manga,
+                        if (shown.type == MediaType.ANIME) Res.string.stats_no_anime else Res.string.stats_no_manga,
                     ),
                     contentPadding = contentPadding,
                 )
 
-                is OverviewContent.Loaded -> OverviewPage(contentPadding) {
-                    TotalTiles(state.type, overview.stats, overview.scoreFormat)
-                    ChartCards(state.type, overview)
+                is OverviewContent.Loaded -> if (list == null) {
+                    OverviewPage(overviewScroll, contentPadding) {
+                        TotalTiles(shown.type, overview.stats, overview.scoreFormat)
+                        ChartCards(shown.type, overview)
+                    }
+                } else {
+                    val open = OpenList(shown.type, list, shown.sort, overview)
+                    StatsListTab(open, gridStates.getValue(list), onEvent, contentPadding)
                 }
             }
         }
@@ -137,11 +168,21 @@ private fun OverviewTab(state: StatsState.Viewer, onEvent: (StatsEvent) -> Unit,
 
 /** One scrolling page of at most the maximum content width. The mouse wheel scrolls it from beside it, too. */
 @Composable
-private fun OverviewPage(contentPadding: PaddingValues, content: @Composable () -> Unit) {
-    CenteredPane(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)) {
+private fun OverviewPage(scroll: ScrollState, contentPadding: PaddingValues, content: @Composable () -> Unit) {
+    CenteredPane(Modifier.fillMaxSize().verticalScroll(scroll).padding(contentPadding)) {
         Column(
             modifier = Modifier.padding(AniKansoTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
         ) { content() }
     }
 }
+
+private val StatsList?.label: StringResource
+    get() = when (this) {
+        null -> Res.string.stats_overview
+        StatsList.GENRES -> Res.string.stats_genres
+        StatsList.TAGS -> Res.string.stats_tags
+        StatsList.STAFF -> Res.string.stats_staff
+        StatsList.VOICE_ACTORS -> Res.string.stats_voice_actors
+        StatsList.STUDIOS -> Res.string.stats_studios
+    }

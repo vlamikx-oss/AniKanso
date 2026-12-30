@@ -10,6 +10,10 @@ kotlin {
         commonMain.dependencies {
             // Who is using the app, and the login.
             implementation(project(":features:auth:api"))
+            // A tap on someone of the staff or a studio opens its page.
+            implementation(project(":features:credits:api"))
+            // A tap on a genre or a tag opens the search for it.
+            implementation(project(":features:discover:api"))
             // The gear opens the Settings.
             implementation(project(":features:settings:api"))
             // The words for scores and the "Retry" button.

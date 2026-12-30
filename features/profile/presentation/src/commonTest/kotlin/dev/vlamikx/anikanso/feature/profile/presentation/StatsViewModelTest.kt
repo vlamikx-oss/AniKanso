@@ -12,7 +12,10 @@ import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
+import dev.vlamikx.anikanso.feature.profile.domain.StatsGenre
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
+import dev.vlamikx.anikanso.feature.profile.domain.StatsList
+import dev.vlamikx.anikanso.feature.profile.domain.StatsSort
 import dev.vlamikx.anikanso.feature.profile.domain.inOverviewOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -225,6 +228,40 @@ class StatsViewModelTest {
         runCurrent()
         assertEquals(page, viewModel.state.value)
         assertEquals(listOf(false, false), repository.loads)
+    }
+
+    @Test
+    fun theTabAndTheSortStayWhileTheStatsChange() = runViewModelTest {
+        val viewModel = shownViewModel()
+
+        viewModel.onEvent(StatsEvent.TabPicked(StatsList.TAGS))
+        viewModel.onEvent(StatsEvent.SortPicked(StatsSort.AMOUNT))
+        val picked = page.copy(list = StatsList.TAGS, sort = StatsSort.AMOUNT)
+        assertEquals(picked, viewModel.state.value)
+
+        viewModel.onEvent(StatsEvent.Refresh)
+        repository.stats.emit(fresh)
+        runCurrent()
+        assertEquals(picked, viewModel.state.value)
+
+        repository.stored.value = testStats
+        session.state.value = SessionState.Lapsed(viewerId = 7)
+        runCurrent()
+        assertEquals(picked.copy(lapsed = true), viewModel.state.value)
+
+        viewModel.onEvent(StatsEvent.TabPicked(null))
+        assertEquals(picked.copy(lapsed = true, list = null), viewModel.state.value)
+    }
+
+    @Test
+    fun anItemOpensAmongTheTitlesOfTheType() = runViewModelTest {
+        val viewModel = viewModel(type = MediaType.MANGA)
+
+        viewModel.test {
+            awaitState()
+            viewModel.onEvent(StatsEvent.ItemClicked(StatsGenre("Drama")))
+            assertEquals(StatsSideEffect.OpenItem(MediaType.MANGA, StatsGenre("Drama")), awaitSideEffect())
+        }
     }
 
     @Test

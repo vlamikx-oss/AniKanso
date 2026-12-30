@@ -14,4 +14,7 @@ internal object TestTags {
     const val OPEN_SETTINGS = "profile-open-settings"
 
     const val STATS_SCREEN = "profile-stats-screen"
+
+    /** A row of a list of the Stats. */
+    const val STATS_ITEM = "profile-stats-item"
 }
