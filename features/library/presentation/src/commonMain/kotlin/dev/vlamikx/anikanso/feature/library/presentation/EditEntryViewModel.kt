@@ -195,9 +195,6 @@ internal class EditEntryViewModel(
 
     private fun EntryScore.toState() = ScoreState(format, format.shownScore(raw), sections.toImmutableList())
 
-    private fun EntryListing.toState(wasHidden: Boolean) =
-        ListingState(customLists.toImmutableList(), hidden, wasHidden, private)
-
     private fun show(state: EditEntryState) {
         if (!isClosing) updateState { state }
     }
@@ -210,6 +207,9 @@ internal class EditEntryViewModel(
         fun create(mediaId: Int): EditEntryViewModel
     }
 }
+
+private fun EntryListing.toState(wasHidden: Boolean) =
+    ListingState(customLists.toImmutableList(), hidden, wasHidden, private)
 
 /** How long typing notes has to pause before they are stored. */
 private val NotesPause = 1.seconds
