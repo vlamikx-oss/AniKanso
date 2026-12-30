@@ -12,8 +12,10 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onStart
 
 /** Gives what the test sends to [page] and to [sections], and records what the ViewModel asked for. */
@@ -26,6 +28,11 @@ internal class FakeMediaRepository : MediaRepository {
 
     override fun page(mediaId: Int, refresh: Boolean): Flow<Cached<MediaPage>> =
         page.onStart { loads += mediaId to refresh }
+
+    /** What the Library has of the title: nothing, at first. */
+    val tracking = MutableStateFlow(MediaTracking(entry = null, isFetched = true))
+
+    override fun tracking(mediaId: Int): Flow<MediaTracking> = tracking
 
     val sections = MutableSharedFlow<Cached<MediaSections>>(replay = 1)
 

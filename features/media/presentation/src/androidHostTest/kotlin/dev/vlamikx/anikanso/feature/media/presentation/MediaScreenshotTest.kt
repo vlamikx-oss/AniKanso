@@ -34,6 +34,21 @@ class MediaScreenshotTest : ScreenshotTest() {
     fun cardOnlyFailed() = capture("MediaScreen_CardOnlyFailed") { MediaCardOnlyFailedPreview() }
 
     @Test
+    fun inLibrary() = capture("MediaScreen_InLibrary") { MediaInLibraryPreview() }
+
+    @Test
+    fun notInLibrary() = capture("MediaScreen_NotInLibrary") { MediaNotInLibraryPreview() }
+
+    @Test
+    fun guest() = capture("MediaScreen_Guest") { MediaGuestPreview() }
+
+    @Test
+    fun entryCard() = capture("EntryCard") { EntryCardPreview() }
+
+    @Test
+    fun entryCardMenu() = capture("EntryCard_Menu") { EntryCardMenuPreview() }
+
+    @Test
     fun loading() = capture("MediaScreen_Loading") { MediaLoadingPreview() }
 
     @Test

@@ -116,11 +116,11 @@ private fun Facts(item: LibraryItem, now: Instant, modifier: Modifier = Modifier
 
 /** The progress as a bar. The progress in numbers says it to a screen reader, so the bar stays silent. */
 @Composable
-private fun ProgressBar(fraction: Float) {
+internal fun ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
     val shown by animateFloatAsState(fraction, MaterialTheme.motionScheme.defaultSpatialSpec())
     LinearProgressIndicator(
         progress = { shown },
-        modifier = Modifier
+        modifier = modifier
             .padding(vertical = AniKansoTheme.spacing.extraSmall)
             .fillMaxWidth()
             .height(6.dp)

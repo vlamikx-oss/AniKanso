@@ -10,6 +10,9 @@ package dev.vlamikx.anikanso.feature.media.presentation
 internal object TestTags {
     const val SCREEN = "media-screen"
 
+    /** The card with the Library entry, or with how to add one. */
+    const val ENTRY = "media-entry"
+
     /** The cover of the page, once there is one. */
     const val COVER = "media-cover"
 

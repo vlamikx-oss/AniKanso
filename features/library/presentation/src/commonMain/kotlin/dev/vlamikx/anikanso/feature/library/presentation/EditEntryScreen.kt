@@ -66,6 +66,7 @@ import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.core.model.StatusOrder
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
@@ -75,7 +76,6 @@ import dev.vlamikx.anikanso.core.ui.media.formatAndLength
 import dev.vlamikx.anikanso.core.ui.media.icon
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.reason
-import dev.vlamikx.anikanso.feature.library.domain.StatusOrder
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.add_to_library
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.adult_hidden

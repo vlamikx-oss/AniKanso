@@ -18,6 +18,10 @@
     <string name="mean_score">Mean score: %1$s</string>
     <string name="popularity">Popularity: %1$s</string>
     <string name="favourites">Favourites: %1$s</string>
+    <!-- The card of a title for someone who isn’t logged in: a button. -->
+    <string name="log_in_to_track">Log in to track this</string>
+    <!-- For a screen reader and as a hint: the arrow beside “Add to Planning”, which opens the other statuses. -->
+    <string name="add_with_other_status">Add with another status</string>
     <!-- What a tap on a blurred cover or banner does, for a screen reader. -->
     <string name="show_cover">Show cover</string>
     <string name="show_banner">Show banner</string>

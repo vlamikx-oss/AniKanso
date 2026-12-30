@@ -5,11 +5,13 @@ package dev.vlamikx.anikanso.feature.media.presentation
 
 import androidx.compose.runtime.Immutable
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
@@ -54,7 +56,21 @@ internal sealed interface MediaState {
         val lower: LowerContent = LowerContent(),
         /** Whether titles have an entry to edit. A Guest has no Library. */
         val canEdit: Boolean = false,
+        /** The title in the Library. Null while the Library was never fetched, as nobody knows then whether it is in it. */
+        val entry: EntryContent? = null,
     ) : MediaState
+}
+
+/** What the page shows of the title in the Library. */
+@Immutable
+internal sealed interface EntryContent {
+
+    /** Nobody is logged in, so there is no Library. */
+    data object Guest : EntryContent
+
+    data object NotInLibrary : EntryContent
+
+    data class InLibrary(val item: LibraryItem) : EntryContent
 }
 
 /** What someone opened on the page, for this visit. */
@@ -174,16 +190,28 @@ internal sealed interface MediaEvent {
     /** Open the whole list of what a card shows the start of. */
     data class SeeAllClicked(val kind: MediaListKind) : Open
 
-    data object BackClicked : MediaEvent
+    /** Changes the title in the Library. */
+    sealed interface Track : MediaEvent
+
+    /** One more episode or chapter. */
+    data object PlusOneClicked : Track
+
+    /** Add the title to the Library with this [status]. */
+    data class AddClicked(val status: MediaListStatus) : Track
+
+    /** Leads away, whether there is a page or not. */
+    sealed interface Leave : MediaEvent
+
+    data object BackClicked : Leave
 
     data object OpenOnAniListClicked : MediaEvent
 
     /** Share the link, or copy it where nothing can be shared. */
     data object ShareClicked : MediaEvent
 
-    data object LogInClicked : MediaEvent
+    data object LogInClicked : Leave
 
-    data object SettingsClicked : MediaEvent
+    data object SettingsClicked : Leave
 }
 
 internal sealed interface MediaSideEffect {
@@ -198,6 +226,9 @@ internal sealed interface MediaSideEffect {
     data object GoneFromAniList : MediaSideEffect
 
     data object GoBack : MediaSideEffect
+
+    /** A +1 completed the entry of [title]. One that isn't [scored] can be now. */
+    data class Completed(val mediaId: Int, val title: String, val scored: Boolean) : MediaSideEffect
 
     /** Open a page on the web outside the app. */
     data class OpenPage(val url: String) : MediaSideEffect
