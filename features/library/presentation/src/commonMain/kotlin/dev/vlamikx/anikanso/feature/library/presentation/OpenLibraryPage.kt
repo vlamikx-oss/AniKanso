@@ -121,7 +121,8 @@ internal class OpenLibraryPage(
 
     /**
      * The first of the [pages] that [isReady], and then the same rows as [held] gives them: they follow their entries, and
-     * keep their places. So nothing moves away from under a finger.
+     * keep their places, unless one was hidden or taken out of the open Custom list. So nothing else moves away from
+     * under a finger.
      *
      * An entry whose removal was undone after the rows were read isn't among them, so they are read anew then.
      */

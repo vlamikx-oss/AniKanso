@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
 import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
+import dev.vlamikx.anikanso.feature.library.domain.ListingChange
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
 import dev.vlamikx.anikanso.feature.library.domain.picked
 import dev.vlamikx.anikanso.feature.library.domain.withSection
@@ -37,8 +38,9 @@ internal class EntryRepositoryImpl(
     override fun title(mediaId: Int): Flow<EditableTitle?> = combine(
         database.catalogueDao().media(mediaId, showAdult = true),
         database.libraryDao().entriesWithStatusOrOf(emptySet(), setOf(mediaId), showAdult = true),
+        database.libraryDao().customListsOf(mediaId),
         database.viewerDao().viewer(),
-    ) { media, entries, viewer ->
+    ) { media, entries, customLists, viewer ->
         media?.let {
             val entry = entries.singleOrNull()?.entry
             val options = viewer?.optionValues() ?: ViewerOptionValues.Guest
@@ -47,6 +49,7 @@ internal class EntryRepositoryImpl(
                 entry = entry?.toTracked(),
                 score = viewer?.let { entry?.toScore(viewer) },
                 notes = entry?.notes.orEmpty(),
+                listing = entry?.toListing(viewer?.customLists(it.type).orEmpty(), customLists.toSet()),
                 titleLanguage = options.titleLanguage,
                 hidden = it.isAdult && !options.displayAdultContent,
                 today = edits.rules.today(),
@@ -68,6 +71,8 @@ internal class EntryRepositoryImpl(
     }
 
     override suspend fun writeNotes(mediaId: Int, notes: String) = edits.editNotes(mediaId, notes)
+
+    override suspend fun changeListing(mediaId: Int, change: ListingChange) = edits.editListing(mediaId, change)
 
     override suspend fun pickScore(mediaId: Int, shown: Double?) = edits.editScore(mediaId) { it.picked(shown) }
 

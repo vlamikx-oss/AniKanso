@@ -21,6 +21,7 @@ import kotlin.time.Instant
  */
 @Dao
 interface LibraryDao :
+    LibraryEntryQueries,
     LibrarySearchQueries,
     LibraryStatsQueries,
     LibraryStatusQueries {

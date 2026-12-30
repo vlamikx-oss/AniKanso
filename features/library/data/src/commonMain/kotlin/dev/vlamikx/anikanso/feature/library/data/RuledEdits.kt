@@ -10,8 +10,12 @@ import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
+import dev.vlamikx.anikanso.core.model.MediaType
+import dev.vlamikx.anikanso.feature.library.domain.CustomListChoice
+import dev.vlamikx.anikanso.feature.library.domain.EntryListing
 import dev.vlamikx.anikanso.feature.library.domain.EntryRules
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
+import dev.vlamikx.anikanso.feature.library.domain.ListingChange
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.library.domain.sectionScores
@@ -60,10 +64,27 @@ internal class RuledEdits(
         if (trimmed != entry.notes.orEmpty().trim()) save(entry.copy(notes = trimmed.ifEmpty { null }))
     }
 
-    private suspend fun save(entry: LibraryEntryEntity) {
-        val lists = database.libraryEditWriteDao().customLists(entry.mediaId).toSet()
-        pendingEdits.save(EditableEntry(entry, lists))
+    /** Changes where the media [mediaId]'s entry, if there is one, shows. The set of its Custom lists is saved whole. */
+    suspend fun editListing(mediaId: Int, change: ListingChange) = database.withWriteTransaction {
+        val entry = database.libraryEditWriteDao().entry(mediaId)?.entry ?: return@withWriteTransaction
+        val before = EditableEntry(entry, customLists(mediaId))
+        val after = when (change) {
+            is ListingChange.CustomList -> before.copy(
+                customLists = if (change.isIn) before.customLists + change.name else before.customLists - change.name,
+            )
+
+            is ListingChange.Hidden -> before.copy(entry = entry.copy(hiddenFromStatusLists = change.hidden))
+
+            is ListingChange.Private -> before.copy(entry = entry.copy(private = change.private))
+        }
+        if (after != before) pendingEdits.save(after)
     }
+
+    private suspend fun save(entry: LibraryEntryEntity) =
+        pendingEdits.save(EditableEntry(entry, customLists(entry.mediaId)))
+
+    private suspend fun customLists(mediaId: Int): Set<String> =
+        database.libraryEditWriteDao().customLists(mediaId).toSet()
 }
 
 internal fun LibraryEntryEntity.toTracked() = TrackedEntry(
@@ -98,6 +119,19 @@ internal fun LibraryEntryEntity.toScore(viewer: ViewerEntity) = EntryScore(
         emptyList()
     },
 )
+
+/** Where the entry shows, which is [isIn] some of the Viewer's [customLists]. */
+internal fun LibraryEntryEntity.toListing(customLists: List<String>, isIn: Set<String>) = EntryListing(
+    customLists = customLists.map { CustomListChoice(it, it in isIn) },
+    hidden = hiddenFromStatusLists,
+    private = private,
+)
+
+/** The names of the Viewer's Custom lists of the [type], in their order. */
+internal fun ViewerEntity.customLists(type: MediaType): List<String> = when (type) {
+    MediaType.ANIME -> animeCustomLists
+    MediaType.MANGA -> mangaCustomLists
+}
 
 /** A date with any part known is set. */
 private fun partialDate(year: Int?, month: Int?, day: Int?): PartialDate? =

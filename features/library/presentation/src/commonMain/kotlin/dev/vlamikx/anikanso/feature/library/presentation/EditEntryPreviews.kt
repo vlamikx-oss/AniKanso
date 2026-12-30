@@ -35,6 +35,7 @@ internal val PreviewEntry = EditEntryState.Title(
     ),
     score = ScoreState(ScoreFormat.POINT_10_DECIMAL, shown = 8.5),
     notes = "",
+    listing = ListingState(),
     today = LocalDate.parse("2026-01-16"),
 )
 
@@ -93,7 +94,7 @@ internal fun EditEntryMangaPreview() = EditEntryPreview(
 
 @FormFactorPreviews
 @Composable
-internal fun EditEntryAddPreview() = EditEntryPreview(PreviewEntry.copy(entry = null, score = null))
+internal fun EditEntryAddPreview() = EditEntryPreview(PreviewEntry.copy(entry = null, score = null, listing = null))
 
 @FormFactorPreviews
 @Composable

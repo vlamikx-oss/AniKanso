@@ -18,8 +18,9 @@ interface LibraryRepository {
      * changes. Null until the Library has been fetched once.
      *
      * The rows are ordered by [sort]. With [held], the media of the rows as they were read before, the [tab] keeps those
-     * rows and their order instead: one that left the tab stays, one that joined it is left out, and one that is no
-     * longer in the Library goes. The tab stays too, even once it is empty.
+     * rows and their order instead: one whose status is another now stays, and one that joined the tab is left out. One
+     * that was hidden from a status tab, taken out of a Custom list or removed from the Library goes. The tab stays too,
+     * even once it is empty.
      */
     fun page(
         type: MediaType,

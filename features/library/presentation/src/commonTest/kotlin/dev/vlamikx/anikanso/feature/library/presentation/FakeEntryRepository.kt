@@ -10,9 +10,11 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
 import dev.vlamikx.anikanso.feature.library.domain.EntryChange
+import dev.vlamikx.anikanso.feature.library.domain.EntryListing
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
 import dev.vlamikx.anikanso.feature.library.domain.EntryRules
 import dev.vlamikx.anikanso.feature.library.domain.EntryScore
+import dev.vlamikx.anikanso.feature.library.domain.ListingChange
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.library.domain.picked
@@ -75,6 +77,20 @@ internal class FakeEntryRepository(title: EditableTitle? = editableTitle()) : En
         title.update { it?.copy(notes = notes.trim()) }
     }
 
+    override suspend fun changeListing(mediaId: Int, change: ListingChange) {
+        yield()
+        title.update { title -> title?.copy(listing = title.listing?.changed(change)) }
+    }
+
+    private fun EntryListing.changed(change: ListingChange) = when (change) {
+        is ListingChange.CustomList ->
+            copy(customLists = customLists.map { if (it.name == change.name) it.copy(isIn = change.isIn) else it })
+
+        is ListingChange.Hidden -> copy(hidden = change.hidden)
+
+        is ListingChange.Private -> copy(private = change.private)
+    }
+
     override suspend fun pickScore(mediaId: Int, shown: Double?) = score { it.picked(shown) }
 
     override suspend fun pickSectionScore(mediaId: Int, section: String, value: Double) =
@@ -90,6 +106,7 @@ internal fun editableTitle(status: MediaListStatus? = MediaListStatus.CURRENT, h
     entry = status?.let { TrackedEntry.New.copy(status = it) },
     score = status?.let { EntryScore(raw = 73, ScoreFormat.POINT_10) },
     notes = "",
+    listing = status?.let { EntryListing(customLists = emptyList(), hidden = false, private = false) },
     titleLanguage = TitleLanguage.ROMAJI,
     hidden = hidden,
     today = LocalDate(2026, 1, 16),
