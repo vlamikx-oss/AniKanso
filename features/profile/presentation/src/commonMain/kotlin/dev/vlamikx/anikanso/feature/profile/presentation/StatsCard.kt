@@ -18,6 +18,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,78 +27,80 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
 import dev.vlamikx.anikanso.core.designsystem.component.Hint
 import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
 import dev.vlamikx.anikanso.core.designsystem.component.WrappingRow
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
-import dev.vlamikx.anikanso.core.resources.generated.resources.score_decimal
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.media.smileyOf
-import dev.vlamikx.anikanso.feature.profile.domain.Decimal
 import dev.vlamikx.anikanso.feature.profile.domain.daysOf
-import dev.vlamikx.anikanso.feature.profile.domain.groupedCount
 import dev.vlamikx.anikanso.feature.profile.domain.shownMean
-import dev.vlamikx.anikanso.feature.profile.domain.toDecimal
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.Res
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.number_group_separator
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_anime
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_chapters_read
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_days_watched
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_manga
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_mean_score
-import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_mean_score_stars
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_no_anime
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_no_manga
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.stats_titles
 import org.jetbrains.compose.resources.stringResource
-import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 
-/** The anime of the Library: the titles, the days watched and the mean score. */
+/** The anime of the Library: the titles, the days watched and the mean score. A click opens their Stats. */
 @Composable
-internal fun AnimeCard(totals: Totals, scoreFormat: ScoreFormat) {
+internal fun AnimeCard(totals: Totals, scoreFormat: ScoreFormat, onClick: () -> Unit) {
     TotalsCard(
-        title = stringResource(Res.string.stats_anime),
-        emptyLine = stringResource(Res.string.stats_no_anime),
+        type = MediaType.ANIME,
         totals = totals,
         scoreFormat = scoreFormat,
+        onClick = onClick,
     ) {
         val days = decimalText(daysOf(totals.amount))
         CardValue(AppIcons.TimeWatched, days, stringResource(Res.string.stats_days_watched, days))
     }
 }
 
-/** The manga of the Library: the titles, the chapters read and the mean score. */
+/** The manga of the Library: the titles, the chapters read and the mean score. A click opens their Stats. */
 @Composable
-internal fun MangaCard(totals: Totals, scoreFormat: ScoreFormat) {
+internal fun MangaCard(totals: Totals, scoreFormat: ScoreFormat, onClick: () -> Unit) {
     TotalsCard(
-        title = stringResource(Res.string.stats_manga),
-        emptyLine = stringResource(Res.string.stats_no_manga),
+        type = MediaType.MANGA,
         totals = totals,
         scoreFormat = scoreFormat,
+        onClick = onClick,
     ) {
         val chapters = countText(totals.amount)
         CardValue(AppIcons.Chapters, chapters, stringResource(Res.string.stats_chapters_read, chapters))
     }
 }
 
-/** The card of one type, or its [emptyLine] when the Library has nothing of it. [amount] is the value in the middle. */
+/**
+ * The card of one [type]. When the Library has nothing of it, the card says so and opens nothing. [amount] is the value
+ * in the middle.
+ */
 @Composable
 private fun TotalsCard(
-    title: String,
-    emptyLine: String,
+    type: MediaType,
     totals: Totals,
     scoreFormat: ScoreFormat,
+    onClick: () -> Unit,
     amount: @Composable () -> Unit,
 ) {
-    CardSurface {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    val anime = type == MediaType.ANIME
+    CardSurface(onClick = onClick.takeIf { totals.titles > 0 }) {
+        Text(
+            text = stringResource(if (anime) Res.string.stats_anime else Res.string.stats_manga),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
         if (totals.titles == 0) {
             Text(
-                text = emptyLine,
+                text = stringResource(if (anime) Res.string.stats_no_anime else Res.string.stats_no_manga),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -114,29 +118,16 @@ private fun TotalsCard(
 /** The mean of the Viewer's scores as they [show][shown] in their [format]: a number, or the smiley. */
 @Composable
 private fun MeanScore(shown: Double, format: ScoreFormat) {
-    when (format) {
-        ScoreFormat.POINT_3 -> SmileyMean(shown.toInt())
-
-        ScoreFormat.POINT_5 -> {
-            val stars = shown.toInt()
-            CardValue(AppIcons.MeanScore, "$stars", stringResource(Res.string.stats_mean_score_stars, stars))
-        }
-
-        ScoreFormat.POINT_10_DECIMAL -> MeanNumber(decimalText(shown.toDecimal()))
-
-        ScoreFormat.POINT_100, ScoreFormat.POINT_10 -> MeanNumber(shown.toInt().toString())
+    if (format == ScoreFormat.POINT_3) {
+        SmileyMean(shown.toInt())
+    } else {
+        CardValue(AppIcons.MeanScore, meanNumber(shown, format), meanInWords(shown, format))
     }
 }
 
 @Composable
-private fun MeanNumber(value: String) {
-    CardValue(AppIcons.MeanScore, value, stringResource(Res.string.stats_mean_score, value))
-}
-
-@Composable
 private fun SmileyMean(smiley: Int) {
-    val (icon, name) = smileyOf(smiley)
-    Hint(stringResource(Res.string.stats_mean_score, stringResource(name))) {
+    Hint(meanInWords(smiley.toDouble(), ScoreFormat.POINT_3)) {
         val size = Modifier.size(with(LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp() })
         Row(horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall)) {
             Icon(
@@ -145,7 +136,7 @@ private fun SmileyMean(smiley: Int) {
                 modifier = size,
                 tint = MaterialTheme.colorScheme.primary,
             )
-            Icon(icon.painter(), contentDescription = null, modifier = size)
+            Icon(smileyOf(smiley).first.painter(), contentDescription = null, modifier = size)
         }
     }
 }
@@ -155,18 +146,30 @@ private fun CardValue(icon: AppIcons, value: String, hint: String) {
     IconValue(icon, value, hint, filled = true, textStyle = MaterialTheme.typography.titleLarge)
 }
 
+/** A card as wide as there is room for. With an [onClick] all of it is one button. */
 @Composable
-private fun CardSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun CardSurface(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(
-            modifier = Modifier.padding(AniKansoTheme.spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
-        ) { content() }
+        if (onClick == null) {
+            CardContent(content = content)
+        } else {
+            ClickableSurface(onClick, Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+                CardContent(Modifier.fillMaxWidth(), content)
+            }
+        }
     }
+}
+
+@Composable
+private fun CardContent(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier = modifier.padding(AniKansoTheme.spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
+    ) { content() }
 }
 
 /** Placeholders for both cards, or the time left while AniList asks the app to wait. */
@@ -201,13 +204,6 @@ internal fun LoadingStatsCards() {
         }
     }
 }
-
-@Composable
-private fun decimalText(number: Decimal): String =
-    stringResource(SharedRes.string.score_decimal, number.whole, number.tenth)
-
-@Composable
-private fun countText(count: Int): String = groupedCount(count, stringResource(Res.string.number_group_separator))
 
 /** How many values a card has. */
 private const val VALUES = 3

@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageAction
@@ -29,6 +30,7 @@ internal fun ProfileRoute(
     messages: AppMessages,
     onOpenSettings: () -> Unit,
     onLogIn: () -> Unit,
+    onOpenStats: (MediaType) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = metroViewModel(),
 ) {
@@ -56,6 +58,8 @@ internal fun ProfileRoute(
             ProfileSideEffect.OpenSettings -> onOpenSettings()
 
             ProfileSideEffect.OpenLogin -> onLogIn()
+
+            is ProfileSideEffect.OpenStats -> onOpenStats(sideEffect.type)
 
             is ProfileSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
         }

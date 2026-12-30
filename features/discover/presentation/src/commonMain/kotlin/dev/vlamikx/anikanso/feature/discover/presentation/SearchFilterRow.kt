@@ -36,6 +36,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.filterValue
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
+import dev.vlamikx.anikanso.core.model.Country
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaStatus
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -45,17 +46,12 @@ import dev.vlamikx.anikanso.core.ui.LoadFailureMessage
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.core.ui.media.label
-import dev.vlamikx.anikanso.feature.discover.domain.Country
 import dev.vlamikx.anikanso.feature.discover.domain.LibraryFilter
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
 import dev.vlamikx.anikanso.feature.discover.domain.SearchSort
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.any
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_china
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_japan
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_south_korea
-import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.country_taiwan
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_country
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_format
 import dev.vlamikx.anikanso.feature.discover.presentation.generated.resources.filter_genres_and_tags
@@ -145,12 +141,12 @@ private fun CountryFilter(picked: Country?, onPick: (Country?) -> Unit) {
         filter = FilterLabel(
             AppIcons.Country,
             stringResource(Res.string.filter_country),
-            picked?.let { stringResource(it.word) },
+            picked?.let { stringResource(it.label) },
         ),
         options = Countries,
         selected = picked,
         onSelect = onPick,
-        label = { stringResource(it?.word ?: Res.string.any) },
+        label = { stringResource(it?.label ?: Res.string.any) },
     )
 }
 
@@ -269,14 +265,6 @@ private val SearchSort.word: StringResource
         SearchSort.TRENDING -> Res.string.sort_trending
         SearchSort.NEWEST -> Res.string.sort_newest
         SearchSort.TITLE -> Res.string.sort_title
-    }
-
-private val Country.word: StringResource
-    get() = when (this) {
-        Country.JAPAN -> Res.string.country_japan
-        Country.SOUTH_KOREA -> Res.string.country_south_korea
-        Country.CHINA -> Res.string.country_china
-        Country.TAIWAN -> Res.string.country_taiwan
     }
 
 private val LibraryFilter.word: StringResource

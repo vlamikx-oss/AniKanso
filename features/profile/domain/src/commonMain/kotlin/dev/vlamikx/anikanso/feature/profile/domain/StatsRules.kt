@@ -19,6 +19,16 @@ fun ScoreFormat.shownMean(meanScore: Double): Double? = shownScore(meanScore.rou
 fun ScoreFormat.scoreOfBucket(key: Int): Double =
     if (this == ScoreFormat.POINT_10_DECIMAL) key / TENTHS.toDouble() else key.toDouble()
 
+/**
+ * AniList's standard deviation, which is out of 100, on the scale that the mean beside it shows on. The smileys have no
+ * scale to read it on, so theirs is out of 10.
+ */
+fun ScoreFormat.shownDeviation(standardDeviation: Double): Decimal = when (this) {
+    ScoreFormat.POINT_100 -> standardDeviation
+    ScoreFormat.POINT_10_DECIMAL, ScoreFormat.POINT_10, ScoreFormat.POINT_3 -> standardDeviation / RAW_PER_POINT
+    ScoreFormat.POINT_5 -> standardDeviation / RAW_PER_STAR
+}.toDecimal()
+
 /** A number to one decimal, such as 49.4. */
 data class Decimal(val whole: Int, val tenth: Int)
 
@@ -46,6 +56,8 @@ fun groupedCount(count: Int, separator: String): String =
     count.toString().reversed().chunked(DIGITS_PER_GROUP).joinToString(separator.reversed()).reversed()
 
 private const val TENTHS = 10
+private const val RAW_PER_POINT = 10
+private const val RAW_PER_STAR = 20
 private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 private const val DIGITS_PER_GROUP = 3

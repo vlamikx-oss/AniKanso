@@ -24,4 +24,46 @@
     <!-- AniList ended the user’s login, and refreshing needs it. The button next to it says "Log in". -->
     <string name="log_in_to_refresh">Log in again to refresh this</string>
     <string name="log_in">Log in</string>
+    <!-- The titles of the screen that a card opens. -->
+    <string name="stats_anime_title">Anime stats</string>
+    <string name="stats_manga_title">Manga stats</string>
+    <!-- The first tab of that screen: the totals and the charts. -->
+    <string name="stats_overview">Overview</string>
+    <!-- The tooltips of the other totals. The standard deviation is that of the user’s scores. -->
+    <string name="stats_episodes_watched">Episodes watched: %1$s</string>
+    <string name="stats_volumes_read">Volumes read: %1$s</string>
+    <string name="stats_standard_deviation">Standard deviation: %1$s</string>
+    <string name="stats_deviation">± %1$s</string>
+    <!-- What each chart splits the titles by. The length is in episodes or chapters, and the watch or read year is when the user started. -->
+    <string name="stats_score">Score</string>
+    <string name="stats_length">Length</string>
+    <string name="stats_status">Status</string>
+    <string name="stats_format">Format</string>
+    <string name="stats_country">Country</string>
+    <string name="stats_release_year">Release year</string>
+    <string name="stats_watch_year">Watch year</string>
+    <string name="stats_read_year">Read year</string>
+    <!-- The tooltip of a part of a chart: what it is of and its figures, such as "8.5: 4 titles · 3d 4h · Mean score: 8.5". -->
+    <string name="stats_group">%1$s: %2$s</string>
+    <plurals name="stats_title_count">
+        <item quantity="one">%1$s title</item>
+        <item quantity="other">%1$s titles</item>
+    </plurals>
+    <plurals name="stats_chapter_count">
+        <item quantity="one">%1$s chapter</item>
+        <item quantity="other">%1$s chapters</item>
+    </plurals>
+    <plurals name="stats_star_count">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+    <!-- How long the titles of a bar are: "1", or a range such as "7–16" or "101+". The quantity is that of its last number. -->
+    <plurals name="stats_length_episodes">
+        <item quantity="one">%1$s episode</item>
+        <item quantity="other">%1$s episodes</item>
+    </plurals>
+    <plurals name="stats_length_chapters">
+        <item quantity="one">%1$s chapter</item>
+        <item quantity="other">%1$s chapters</item>
+    </plurals>
 </resources>

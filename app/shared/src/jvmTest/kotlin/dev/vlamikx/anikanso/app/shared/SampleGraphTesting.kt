@@ -62,6 +62,7 @@ import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -82,10 +83,14 @@ internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSa
  * time pass while the [graph] works, so a slow query or frame doesn't fail it. Compose's `waitUntil` goes by real time,
  * which one frame can use up: the first draws the whole app in a JVM that has just started. The limit of Compose's test
  * as a whole, a minute, is still real time.
+ *
+ * As much real time has to pass too. A ViewModel waits by that, as the search does until someone stops typing, and a
+ * fast computer draws those frames in a second.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.await(graph: SampleGraph, condition: () -> Boolean) {
-    val startedAt = mainClock.currentTime
+    val clockAtStart = mainClock.currentTime
+    val startedAt = TimeSource.Monotonic.markNow()
     var lastIdle = TimeSource.Monotonic.markNow()
     while (true) {
         // Asked before the condition: work that ends in between may be what the test waits for.
@@ -95,7 +100,8 @@ internal fun ComposeUiTest.await(graph: SampleGraph, condition: () -> Boolean) {
             if (lastIdle.elapsedNow() > STUCK_AFTER) throw AssertionError("The graph works without end.")
             Thread.sleep(1)
         } else {
-            if (mainClock.currentTime - startedAt > AWAIT_LIMIT.inWholeMilliseconds) {
+            val passed = (mainClock.currentTime - clockAtStart).milliseconds
+            if (passed > AWAIT_LIMIT && startedAt.elapsedNow() > AWAIT_LIMIT) {
                 throw AssertionError("The app has nothing left to do, and what the test waits for hasn't come.")
             }
             mainClock.advanceTimeByFrame()
@@ -126,7 +132,13 @@ private inline fun withSampleGraph(block: (SampleGraph) -> Unit) {
             ),
             dispatchers,
         )
-        AutoCloseable { graph.stopAndClose() }.use { block(graph) }
+        AutoCloseable { graph.stopAndClose() }.use {
+            // A workaround: opens the database before any screen can. Room creates the tables as it opens it. If the
+            // query that does so is cancelled just then, as when a screen is left at once, Room drops the connection,
+            // and a database in memory stays without tables.
+            runBlocking { graph.database.useWriterConnection { } }
+            block(graph)
+        }
     }
 }
 
@@ -264,7 +276,7 @@ internal suspend fun SampleGraph.studiosOfTheFirstTitle(): List<MediaStudio> = m
     .mapNotNull { page -> ((page as? Cached.Content)?.value as? MediaPage.Shown)?.top }
     .first().let { it.studios + it.producers }
 
-/** Of the test's clock. More than an animation takes, or a message without a button. */
+/** Of the test's clock, and of real time. More than an animation takes, or a message without a button. */
 private val AWAIT_LIMIT = 10.seconds
 
 /** Only for work that hangs. */

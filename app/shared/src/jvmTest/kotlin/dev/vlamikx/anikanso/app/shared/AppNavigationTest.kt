@@ -99,81 +99,81 @@ class AppNavigationTest {
     @Test
     fun `the app opens on Home, and Settings stays open on Profile until back closes it`() = runSampleUiTest { graph ->
         setContent { App(graph) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
 
         onNodeWithTag("app-profile").performClick()
-        awaitScreen("profile-screen")
+        awaitScreen(graph, "profile-screen")
         onNodeWithContentDescription("Settings").performClick()
-        awaitScreen("settings-screen")
+        awaitScreen(graph, "settings-screen")
 
         onNodeWithTag("app-library").performClick()
-        awaitScreen("library-screen")
+        awaitScreen(graph, "library-screen")
         onNodeWithTag("app-profile").performClick()
-        awaitScreen("settings-screen")
+        awaitScreen(graph, "settings-screen")
 
         goBack()
-        awaitScreen("profile-screen")
+        awaitScreen(graph, "profile-screen")
         goBack()
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
     }
 
     @Test
     fun `Ctrl and comma opens Settings within Profile, once, from any destination`() = runSampleUiTest { graph ->
         setContent { App(graph) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
 
         openSettings()
-        awaitScreen("settings-screen")
+        awaitScreen(graph, "settings-screen")
         openSettings()
 
         goBack()
-        awaitScreen("profile-screen")
+        awaitScreen(graph, "profile-screen")
         goBack()
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
     }
 
     /** With the list the build wrote. The Android smoke test follows the same way, by the same tags. */
     @Test
     fun `the gear and Licences lead to the libraries of this build`() = runSampleUiTest { graph ->
         setContent { App(graph) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
 
         onNodeWithTag("app-profile").performClick()
-        awaitScreen("profile-screen")
+        awaitScreen(graph, "profile-screen")
         onNodeWithTag("profile-open-settings").performClick()
-        awaitScreen("settings-screen")
+        awaitScreen(graph, "settings-screen")
         onNodeWithTag("settings-open-licences").performScrollTo().performClick()
-        awaitScreen("settings-licences-screen")
+        awaitScreen(graph, "settings-licences-screen")
 
-        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("AniKanso").fetchSemanticsNodes().isNotEmpty() }
+        await(graph) { onAllNodesWithText("AniKanso").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(
             "settings-licences-list",
         ).performScrollToNode(hasText("coil-compose"))
 
         goBack()
-        awaitScreen("settings-screen")
+        awaitScreen(graph, "settings-screen")
     }
 
     /** The desktop has no wallpaper colours, so its default is vermilion. */
     @Test
     fun `a pick in Settings re-themes the whole app at once`() = runSampleUiTest { graph ->
         setContent { App(graph) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         openSettings()
-        awaitScreen("settings-screen")
+        awaitScreen(graph, "settings-screen")
 
         // The first theme, System default, is dark on a computer whose own theme is.
         onNodeWithText("Light").performScrollTo().performClick()
-        awaitBackground(schemeOf(ColorSource.Vermilion, dark = false).surface)
+        awaitBackground(graph, schemeOf(ColorSource.Vermilion, dark = false).surface)
 
         onNodeWithContentDescription("Teal").performScrollTo().performClick()
-        awaitBackground(schemeOf(ColorSource.Teal, dark = false).surface)
+        awaitBackground(graph, schemeOf(ColorSource.Teal, dark = false).surface)
 
         onNodeWithText("Dark").performScrollTo().performClick()
-        awaitBackground(schemeOf(ColorSource.Teal, dark = true).surface)
+        awaitBackground(graph, schemeOf(ColorSource.Teal, dark = true).surface)
 
         onNodeWithText("Pure black").performScrollTo().performClick()
-        awaitBackground(Color.Black)
+        awaitBackground(graph, Color.Black)
     }
 
     @Test
@@ -181,32 +181,32 @@ class AppNavigationTest {
         // Settings has an account once the Viewer is in the database.
         runBlocking { graph.syncRunner.syncNow() }
         setContent { App(graph) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         onNodeWithTag("app-discover").performClick()
-        awaitScreen("discover-screen")
+        awaitScreen(graph, "discover-screen")
         onNodeWithTag("discover-open-search").performClick()
-        awaitScreen("discover-search-screen")
+        awaitScreen(graph, "discover-search-screen")
         openSettings()
-        awaitScreen("settings-screen")
-        awaitText("Log out")
+        awaitScreen(graph, "settings-screen")
+        awaitText(graph, "Log out")
 
         onNodeWithText("Log out").performScrollTo().performClick()
-        awaitText("Log out?")
+        awaitText(graph, "Log out?")
         onNodeWithText("Cancel").performClick()
-        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Log out?").fetchSemanticsNodes().isEmpty() }
+        await(graph) { onAllNodesWithText("Log out?").fetchSemanticsNodes().isEmpty() }
         assertIs<SessionState.LoggedIn>(graph.session.state.value)
 
         onNodeWithText("Log out").performScrollTo().performClick()
-        awaitText("Log out?")
+        awaitText(graph, "Log out?")
         // The row behind the dialog says the same.
         onAllNodesWithText("Log out").onLast().performClick()
 
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         onNodeWithTag("home-guest-card").assertExists()
         onNodeWithTag("app-discover").performClick()
-        awaitScreen("discover-screen")
+        awaitScreen(graph, "discover-screen")
         onNodeWithTag("app-profile").performClick()
-        awaitScreen("profile-screen")
+        awaitScreen(graph, "profile-screen")
     }
 
     @Test
@@ -217,32 +217,32 @@ class AppNavigationTest {
             setContent {
                 registry?.let { CompositionLocalProvider(LocalSaveableStateRegistry provides it) { App(graph) } }
             }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             openSettings()
-            awaitScreen("settings-screen")
+            awaitScreen(graph, "settings-screen")
 
             val saved = runOnIdle { registry?.performSave().also { registry = null } }
             waitForIdle()
             runBlocking { graph.loginRepository.logOut() }
             runOnIdle { registry = SaveableStateRegistry(saved) { true } }
 
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             onNodeWithTag("app-profile").performClick()
-            awaitScreen("profile-screen")
+            awaitScreen(graph, "profile-screen")
         }
 
     @Test
     fun `a login in the Offline sample returns at once to where it was opened`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         runBlocking { graph.loginRepository.logOut() }
-        waitUntil(timeoutMillis = 10_000) {
+        await(graph) {
             onAllNodesWithTag("home-guest-card").fetchSemanticsNodes().isNotEmpty()
         }
 
         onNodeWithTag("app-library").performClick()
-        awaitScreen("library-screen")
+        awaitScreen(graph, "library-screen")
 
         // Frame by frame, to see the login before it closes.
         mainClock.autoAdvance = false
@@ -254,7 +254,7 @@ class AppNavigationTest {
         assertTrue(opened)
         mainClock.autoAdvance = true
 
-        awaitScreen("library-screen")
+        awaitScreen(graph, "library-screen")
         assertIs<SessionState.LoggedIn>(graph.session.state.value)
     }
 
@@ -262,25 +262,25 @@ class AppNavigationTest {
     fun `the field on Discover opens the search, which finds titles and people as someone types`() =
         runSampleUiTest { graph ->
             setContent { App(graph) }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             onNodeWithTag("app-discover").performClick()
-            awaitScreen("discover-screen")
+            awaitScreen(graph, "discover-screen")
 
             onNodeWithTag("discover-open-search").performClick()
-            awaitScreen("discover-search-screen")
+            awaitScreen(graph, "discover-search-screen")
             onNodeWithTag("discover-search-field").assertIsFocused().performTextInput("last tick")
             // Not by its title: the language of that depends on whether the Viewer has been loaded yet.
-            waitUntil(timeoutMillis = 10_000) {
+            await(graph) {
                 onAllNodesWithTag("discover-search-result").fetchSemanticsNodes().size == 1
             }
             onNodeWithTag("discover-search-field").performTextReplacement("paper")
             onNodeWithText("Studios").performClick()
-            waitUntil(timeoutMillis = 10_000) {
+            await(graph) {
                 onAllNodesWithText("Studio Paperlantern").fetchSemanticsNodes().isNotEmpty()
             }
 
             goBack()
-            awaitScreen("discover-screen")
+            awaitScreen(graph, "discover-screen")
         }
 
     @Test
@@ -295,101 +295,101 @@ class AppNavigationTest {
                 }
                 App(graph)
             }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             onNodeWithTag("app-library").performClick()
-            awaitScreen("library-screen")
+            awaitScreen(graph, "library-screen")
             // Nothing else fetches the Library here.
             onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
             onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
             onNodeWithTag("library-search-field").assertIsFocused().performTextInput("zzz")
-            waitUntil(timeoutMillis = 10_000) {
+            await(graph) {
                 onAllNodesWithText("No anime matches ‘zzz’").fetchSemanticsNodes().isNotEmpty()
             }
 
             // As the desktop's window does on Escape, and Android on back.
             runOnIdle { escape.backCompleted() }
-            waitUntil(timeoutMillis = 10_000) {
+            await(graph) {
                 onAllNodesWithTag("library-search-field").fetchSemanticsNodes().isEmpty()
             }
-            awaitScreen("library-screen")
+            awaitScreen(graph, "library-screen")
             runOnIdle { escape.backCompleted() }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
         }
 
     @Test
     fun `See all on a Season opens it, and back leaves it however many Seasons were stepped through`() =
         runSampleUiTest { graph ->
             setContent { App(graph) }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             onNodeWithTag("app-discover").performClick()
-            awaitScreen("discover-screen")
+            awaitScreen(graph, "discover-screen")
 
             // The second row is this season's.
             onAllNodesWithText("See all")[1].performClick()
-            awaitScreen("discover-seasonal-screen")
-            awaitTitles()
+            awaitScreen(graph, "discover-seasonal-screen")
+            awaitTitles(graph)
             repeat(2) { onNodeWithContentDescription("Next season").performClick() }
-            waitUntil(timeoutMillis = 10_000) {
+            await(graph) {
                 onAllNodesWithText("No anime for", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithContentDescription("Previous season").performClick()
-            awaitTitles()
+            awaitTitles(graph)
 
             goBack()
-            awaitScreen("discover-screen")
+            awaitScreen(graph, "discover-screen")
         }
 
     @Test
     fun `a poster on Discover opens its details, and back returns to the row`() = runSampleUiTest { graph ->
         setContent { App(graph) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         onNodeWithTag("app-discover").performClick()
-        awaitScreen("discover-screen")
-        waitUntil(timeoutMillis = 10_000) {
+        awaitScreen(graph, "discover-screen")
+        await(graph) {
             onAllNodesWithTag("discover-chart-card").fetchSemanticsNodes().isNotEmpty()
         }
 
         onAllNodesWithTag("discover-chart-card").onFirst().performClick()
-        awaitScreen("media-screen")
-        waitUntil(timeoutMillis = 10_000) {
+        awaitScreen(graph, "media-screen")
+        await(graph) {
             onAllNodesWithContentDescription("Popularity", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
 
         goBack()
-        awaitScreen("discover-screen")
+        awaitScreen(graph, "discover-screen")
     }
 
     @Test
     fun `a page shows who speaks its characters in the language of the Settings, and its relations open`() =
         runSampleUiTest { graph ->
             setContent { App(graph) }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             onNodeWithTag("app-discover").performClick()
-            awaitScreen("discover-screen")
-            waitUntil(timeoutMillis = 10_000) {
+            awaitScreen(graph, "discover-screen")
+            await(graph) {
                 onAllNodesWithTag("discover-chart-card").fetchSemanticsNodes().isNotEmpty()
             }
             onAllNodesWithTag("discover-chart-card").onFirst().performClick()
-            awaitScreen("media-screen")
-            awaitText("Characters")
-            waitUntil(timeoutMillis = 10_000) { voices().isNotEmpty() }
+            awaitScreen(graph, "media-screen")
+            awaitText(graph, "Characters")
+            await(graph) { voices().isNotEmpty() }
             val japanese = voices()
 
             openSettings()
-            awaitScreen("settings-screen")
+            awaitScreen(graph, "settings-screen")
             onNodeWithText("Voice actor language").performScrollTo().performClick()
             onNodeWithText("English").performClick()
             // The page is still open there.
             onNodeWithTag("app-discover").performClick()
-            awaitScreen("media-screen")
-            waitUntil(timeoutMillis = 10_000) { voices().let { it.isNotEmpty() && it != japanese } }
+            awaitScreen(graph, "media-screen")
+            await(graph) { voices().let { it.isNotEmpty() && it != japanese } }
             val source = onNodeWithContentDescription("Source, ", substring = true)
             source.requestFocus()
             waitForIdle()
             source.performClick()
             // The source of an anime is a manga, whose characters nobody speaks.
-            waitUntil(timeoutMillis = 10_000) {
+            await(graph) {
                 onAllNodesWithTag("media-character").fetchSemanticsNodes().isNotEmpty() && voices().isEmpty()
             }
             onNodeWithContentDescription("Adaptation, ", substring = true).assertExists()
@@ -400,71 +400,71 @@ class AppNavigationTest {
         runSampleUiTest { graph ->
             val links = Channel<NavKey>(Channel.BUFFERED)
             setContent { App(graph, newLinks = links.receiveAsFlow()) }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             links.trySend(MediaKey(SampleAnime.first))
-            awaitScreen("media-screen")
+            awaitScreen(graph, "media-screen")
             // The lists are fetched as they come near.
-            waitUntil(timeoutMillis = 10_000) {
+            await(graph) {
                 onAllNodesWithContentDescription("Official Site · Japanese").fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithContentDescription("Official Site · Japanese").performScrollTo()
 
             for (list in listOf("Characters", "Staff", "Relations", "Recommendations")) {
-                waitUntil(timeoutMillis = 10_000) {
+                await(graph) {
                     onAllNodesWithContentDescription("See all: $list").fetchSemanticsNodes().isNotEmpty()
                 }
                 onNodeWithContentDescription("See all: $list").performScrollTo().performClick()
-                awaitScreen("media-list-screen")
-                waitUntil(timeoutMillis = 10_000) {
+                awaitScreen(graph, "media-list-screen")
+                await(graph) {
                     onAllNodesWithTag("media-list-item").fetchSemanticsNodes().isNotEmpty()
                 }
                 if (list != "Recommendations") {
                     goBack()
-                    awaitScreen("media-screen")
+                    awaitScreen(graph, "media-screen")
                 }
             }
 
             onAllNodesWithTag("media-list-item").onFirst().performClick()
-            awaitScreen("media-screen")
+            awaitScreen(graph, "media-screen")
             goBack()
-            awaitScreen("media-list-screen")
+            awaitScreen(graph, "media-list-screen")
         }
 
     @Test
     fun `a character opens from a page and from its list, and their titles open`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         links.trySend(MediaKey(SampleAnime.first))
-        awaitScreen("media-screen")
+        awaitScreen(graph, "media-screen")
         // The characters are fetched as they come near.
-        waitUntil(timeoutMillis = 10_000) {
+        await(graph) {
             onAllNodesWithContentDescription("Official Site · Japanese").fetchSemanticsNodes().isNotEmpty()
         }
         onNodeWithContentDescription("Official Site · Japanese").performScrollTo()
-        awaitTag("media-character")
+        awaitTag(graph, "media-character")
         val character = onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("media-character"))).onFirst()
         character.requestFocus()
         waitForIdle()
         character.performClick()
 
-        awaitScreen("credits-character-screen")
-        awaitTag("credits-info")
+        awaitScreen(graph, "credits-character-screen")
+        awaitTag(graph, "credits-info")
         onNodeWithTag("credits-media-tab").performClick()
-        awaitTag("credits-media-item")
+        awaitTag(graph, "credits-media-item")
         openFirst("credits-media-item")
-        awaitScreen("media-screen")
+        awaitScreen(graph, "media-screen")
         goBack()
         // The tab is still open.
-        awaitScreen("credits-character-screen")
-        awaitTag("credits-media-item")
+        awaitScreen(graph, "credits-character-screen")
+        awaitTag(graph, "credits-media-item")
         goBack()
 
-        awaitScreen("media-screen")
+        awaitScreen(graph, "media-screen")
         onNodeWithContentDescription("See all: Characters").performScrollTo().performClick()
-        awaitTag("media-list-item")
+        awaitTag(graph, "media-list-item")
         openFirst("media-list-item")
-        awaitScreen("credits-character-screen")
+        awaitScreen(graph, "credits-character-screen")
     }
 
     /** Any other link opens in the browser. */
@@ -478,19 +478,19 @@ class AppNavigationTest {
                     App(graph, newLinks = links.receiveAsFlow())
                 }
             }
-            awaitScreen("home-screen")
+            awaitScreen(graph, "home-screen")
             links.trySend(MediaKey(SampleAnime.first + 1))
-            awaitScreen("media-screen")
-            openLink(to = "https://anilist.co/character/")
+            awaitScreen(graph, "media-screen")
+            openLink(graph, to = "https://anilist.co/character/")
 
-            awaitScreen("credits-character-screen")
-            openLink(to = "https://anilist.co/anime/")
-            awaitScreen("media-screen")
+            awaitScreen(graph, "credits-character-screen")
+            openLink(graph, to = "https://anilist.co/anime/")
+            awaitScreen(graph, "media-screen")
             goBack()
 
-            awaitScreen("credits-character-screen")
-            openLink(to = "https://example.com/")
-            waitUntil(timeoutMillis = 10_000) { browser.opened.isNotEmpty() }
+            awaitScreen(graph, "credits-character-screen")
+            openLink(graph, to = "https://example.com/")
+            await(graph) { browser.opened.isNotEmpty() }
             assertTrue(browser.opened.single().startsWith("https://example.com/"))
         }
 
@@ -498,28 +498,49 @@ class AppNavigationTest {
     fun `a voice actor opens from a character, and their characters and titles open`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         links.trySend(MediaCharactersKey(SampleAnime.first))
-        awaitTag("media-list-item")
+        awaitTag(graph, "media-list-item")
         openFirst("media-list-item")
-        awaitScreen("credits-character-screen")
+        awaitScreen(graph, "credits-character-screen")
         onNodeWithTag("credits-media-tab").performClick()
-        awaitTag("credits-media-item")
+        awaitTag(graph, "credits-media-item")
 
         onAllNodesWithContentDescription("Voiced by", substring = true).onFirst().performClick()
-        awaitScreen("credits-staff-screen")
-        awaitTag("credits-characters-tab")
+        awaitScreen(graph, "credits-staff-screen")
+        awaitTag(graph, "credits-characters-tab")
         onNodeWithTag("credits-characters-tab").performClick()
-        awaitTag("credits-character-item")
+        awaitTag(graph, "credits-character-item")
         openFirst("credits-character-item")
-        awaitScreen("credits-character-screen")
+        awaitScreen(graph, "credits-character-screen")
         goBack()
 
-        awaitScreen("credits-staff-screen")
+        awaitScreen(graph, "credits-staff-screen")
         onNodeWithTag("credits-media-tab").performClick()
-        awaitTag("credits-media-item")
+        awaitTag(graph, "credits-media-item")
         openFirst("credits-media-item")
-        awaitScreen("media-screen")
+        awaitScreen(graph, "media-screen")
+    }
+
+    @Test
+    fun `a card on Profile opens the Stats of its type, and back returns to it`() = runSampleUiTest { graph ->
+        runBlocking { graph.syncRunner.syncNow() }
+        setContent { App(graph) }
+        awaitScreen(graph, "home-screen")
+        onNodeWithTag("app-profile").performClick()
+        awaitScreen(graph, "profile-screen")
+
+        for ((card, title) in listOf("Anime" to "Anime stats", "Manga" to "Manga stats")) {
+            awaitText(graph, card)
+            onNodeWithText(card).performClick()
+            awaitScreen(graph, "profile-stats-screen")
+            onNodeWithText(title).assertIsDisplayed()
+            await(graph) {
+                onAllNodesWithContentDescription("Score: ", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            goBack()
+            awaitScreen(graph, "profile-screen")
+        }
     }
 
     @Test
@@ -527,18 +548,18 @@ class AppNavigationTest {
         val name = runBlocking { graph.studiosOfTheFirstTitle().first().name }
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         links.trySend(MediaKey(SampleAnime.first))
-        awaitScreen("media-screen")
-        awaitText(name)
+        awaitScreen(graph, "media-screen")
+        awaitText(graph, name)
 
         onNodeWithText(name).performScrollTo().performClick()
-        awaitScreen("credits-studio-screen")
-        awaitTag("credits-media-item")
+        awaitScreen(graph, "credits-studio-screen")
+        awaitTag(graph, "credits-media-item")
         openFirst("credits-media-item")
-        awaitScreen("media-screen")
+        awaitScreen(graph, "media-screen")
         goBack()
-        awaitScreen("credits-studio-screen")
+        awaitScreen(graph, "credits-studio-screen")
     }
 
     @Test
@@ -548,27 +569,27 @@ class AppNavigationTest {
         val first = library.sections().values.first().first()
         val title = first.media.title.shownIn(library.titleLanguage)
         setContent { App(graph) }
-        awaitScreen("home-screen")
-        awaitText(title)
+        awaitScreen(graph, "home-screen")
+        awaitText(graph, title)
 
         onNodeWithText(title).performClick()
-        awaitScreen("media-screen")
+        awaitScreen(graph, "media-screen")
         goBack()
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
 
         onNodeWithText(title).performTouchInput { longClick() }
-        awaitSheet(open = true)
+        awaitSheet(graph, open = true)
         onNodeWithTag("home-screen").assertExists()
     }
 
     @Test
     fun `a message stays over every destination, and its button closes it`() = runSampleUiTest { graph ->
         setContent { App(graph) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         var retries = 0
 
         graph.appMessages.post(syncFailedMessage(LoadFailure.Offline) { retries++ })
-        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().size == 1 }
+        await(graph) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().size == 1 }
         // It would time out while the screens change.
         mainClock.autoAdvance = false
         onNodeWithTag("app-library").performClick()
@@ -578,7 +599,7 @@ class AppNavigationTest {
         onNodeWithText("Retry").performClick()
         mainClock.autoAdvance = true
 
-        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().isEmpty() }
+        await(graph) { onAllNodesWithText(SYNC_FAILED).fetchSemanticsNodes().isEmpty() }
         assertEquals(1, retries)
     }
 
@@ -586,18 +607,18 @@ class AppNavigationTest {
     fun `a link to a genre opens the search with it, and one to a tag with that`() = runSampleUiTest { graph ->
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { App(graph, newLinks = links.receiveAsFlow()) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
 
         links.trySend(GenreSearchKey(MediaType.MANGA, "Slice of Life"))
-        awaitScreen("discover-search-screen")
+        awaitScreen(graph, "discover-search-screen")
         onNodeWithTag("discover-search-field").assertIsNotFocused()
         onNodeWithContentDescription("Genres & tags: Slice of Life").assertExists()
-        waitUntil(timeoutMillis = 10_000) {
+        await(graph) {
             onAllNodesWithTag("discover-search-result").fetchSemanticsNodes().isNotEmpty()
         }
 
         links.trySend(TagSearchKey(MediaType.ANIME, "Food"))
-        waitUntil(timeoutMillis = 10_000) {
+        await(graph) {
             onAllNodesWithContentDescription("Genres & tags: Food").fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -608,29 +629,29 @@ class AppNavigationTest {
         val row = runBlocking { graph.libraryRepository.page(MediaType.ANIME, tab = null).first() }!!.rows.first()
         val links = Channel<NavKey>(Channel.BUFFERED)
         setContent { AppWithEscape(graph, links) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         onNodeWithTag("app-library").performClick()
-        awaitScreen("library-screen")
+        awaitScreen(graph, "library-screen")
         fun status() = runBlocking { graph.database.libraryEditWriteDao().entry(row.media.id)?.entry?.status }
 
         links.trySend(EditEntryKey(row.media.id))
-        awaitSheet(open = true)
+        awaitSheet(graph, open = true)
         onNodeWithTag("library-screen").assertExists()
         onNodeWithContentDescription("Paused").performClick()
-        waitUntil(timeoutMillis = 10_000) { status() == MediaListStatus.PAUSED }
+        await(graph) { status() == MediaListStatus.PAUSED }
 
         pressEscape()
-        awaitSheet(open = false)
-        awaitScreen("library-screen")
+        awaitSheet(graph, open = false)
+        awaitScreen(graph, "library-screen")
 
         links.trySend(EditEntryKey(row.media.id))
-        awaitSheet(open = true)
+        awaitSheet(graph, open = true)
         onNodeWithText("Remove").performClick()
-        awaitSheet(open = false)
-        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
+        awaitSheet(graph, open = false)
+        await(graph) { onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
         assertNull(status())
         onNodeWithText("Undo").performClick()
-        waitUntil(timeoutMillis = 10_000) { status() == MediaListStatus.PAUSED }
+        await(graph) { status() == MediaListStatus.PAUSED }
     }
 
     /** The app draws each screen in the window's new size while the sheet is open, and back still works after it. */
@@ -641,22 +662,22 @@ class AppNavigationTest {
         val links = Channel<NavKey>(Channel.BUFFERED)
         var size by mutableStateOf(DpSize(1000.dp, 700.dp))
         setContent { AppWithEscape(graph, links, Modifier.requiredSize(size)) }
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
         onNodeWithTag("app-library").performClick()
-        awaitScreen("library-screen")
+        awaitScreen(graph, "library-screen")
 
         for (next in listOf(DpSize(400.dp, 700.dp), DpSize(1000.dp, 700.dp))) {
             links.trySend(EditEntryKey(row.media.id))
-            awaitSheet(open = true)
+            awaitSheet(graph, open = true)
             size = next
             waitForIdle()
             pressEscape()
-            awaitSheet(open = false)
-            awaitScreen("library-screen")
+            awaitSheet(graph, open = false)
+            awaitScreen(graph, "library-screen")
             onNodeWithTag("library-screen").assertIsDisplayed()
         }
         goBack()
-        awaitScreen("home-screen")
+        awaitScreen(graph, "home-screen")
     }
 
     /** The app, with [escape] as its window's Escape key, which the desktop turns into back. */
@@ -672,32 +693,32 @@ class AppNavigationTest {
 
     private fun ComposeUiTest.pressEscape() = runOnIdle { escape.backCompleted() }
 
-    private fun ComposeUiTest.awaitSheet(open: Boolean) = waitUntil(timeoutMillis = 10_000) {
+    private fun ComposeUiTest.awaitSheet(graph: SampleGraph, open: Boolean) = await(graph) {
         onAllNodesWithTag("library-edit-entry").fetchSemanticsNodes().isNotEmpty() == open
     }
 
     private fun schemeOf(source: ColorSource, dark: Boolean) = seedColorScheme(checkNotNull(source.seed), dark)
 
     /** Waits until the settings page's bottom end corner, where nothing is drawn, has [color]. */
-    private fun ComposeUiTest.awaitBackground(color: Color) = waitUntil(timeoutMillis = 10_000) {
+    private fun ComposeUiTest.awaitBackground(graph: SampleGraph, color: Color) = await(graph) {
         val image = onNodeWithTag("settings-screen").captureToImage()
         image.toPixelMap()[image.width - 1, image.height - 1].toArgb() == color.toArgb()
     }
 
-    private fun ComposeUiTest.awaitTitles() = waitUntil(timeoutMillis = 10_000) {
+    private fun ComposeUiTest.awaitTitles(graph: SampleGraph) = await(graph) {
         onAllNodesWithTag("discover-chart-title").fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun ComposeUiTest.awaitTag(tag: String) = waitUntil(timeoutMillis = 10_000) {
+    private fun ComposeUiTest.awaitTag(graph: SampleGraph, tag: String) = await(graph) {
         onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
+    private fun ComposeUiTest.awaitText(graph: SampleGraph, text: String) = await(graph) {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
     /** Clicks the first link whose address starts with [to], with the mouse. */
-    private fun ComposeUiTest.openLink(to: String) {
+    private fun ComposeUiTest.openLink(graph: SampleGraph, to: String) {
         fun AnnotatedString.link() = getLinkAnnotations(0, length).find { link ->
             (link.item as? LinkAnnotation.Url)?.url.orEmpty().startsWith(to)
         }
@@ -705,7 +726,7 @@ class AppNavigationTest {
         val text = SemanticsMatcher("has a link to $to") { node ->
             node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.link() != null }
         }
-        waitUntil(timeoutMillis = 10_000) { onAllNodes(text).fetchSemanticsNodes().isNotEmpty() }
+        await(graph) { onAllNodes(text).fetchSemanticsNodes().isNotEmpty() }
         val node = onNode(text).performScrollTo()
         val layouts = mutableListOf<TextLayoutResult>()
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(layouts)) }
@@ -733,7 +754,7 @@ class AppNavigationTest {
     }
 
     /** Waits until [tag] is the only screen: the one before it is gone once the change has been animated. */
-    private fun ComposeUiTest.awaitScreen(tag: String) = waitUntil(timeoutMillis = 10_000) {
+    private fun ComposeUiTest.awaitScreen(graph: SampleGraph, tag: String) = await(graph) {
         val shown = ScreenTags.filter { onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }
         shown == listOf(tag)
     }
@@ -764,6 +785,7 @@ private val ScreenTags = listOf(
     "discover-search-screen",
     "discover-seasonal-screen",
     "profile-screen",
+    "profile-stats-screen",
     "settings-screen",
     "settings-licences-screen",
     "login-screen",

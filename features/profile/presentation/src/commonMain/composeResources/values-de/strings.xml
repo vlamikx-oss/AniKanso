@@ -18,4 +18,40 @@
     <string name="number_group_separator">.</string>
     <string name="log_in_to_refresh">Melde dich zum Aktualisieren neu an</string>
     <string name="log_in">Anmelden</string>
+    <string name="stats_anime_title">Anime-Statistiken</string>
+    <string name="stats_manga_title">Manga-Statistiken</string>
+    <string name="stats_overview">Übersicht</string>
+    <string name="stats_episodes_watched">Folgen geschaut: %1$s</string>
+    <string name="stats_volumes_read">Bände gelesen: %1$s</string>
+    <string name="stats_standard_deviation">Standardabweichung: %1$s</string>
+    <string name="stats_deviation">± %1$s</string>
+    <string name="stats_score">Wertung</string>
+    <string name="stats_length">Länge</string>
+    <string name="stats_status">Status</string>
+    <string name="stats_format">Format</string>
+    <string name="stats_country">Land</string>
+    <string name="stats_release_year">Erscheinungsjahr</string>
+    <string name="stats_watch_year">Jahr des Schauens</string>
+    <string name="stats_read_year">Jahr des Lesens</string>
+    <string name="stats_group">%1$s: %2$s</string>
+    <plurals name="stats_title_count">
+        <item quantity="one">%1$s Titel</item>
+        <item quantity="other">%1$s Titel</item>
+    </plurals>
+    <plurals name="stats_chapter_count">
+        <item quantity="one">%1$s Kapitel</item>
+        <item quantity="other">%1$s Kapitel</item>
+    </plurals>
+    <plurals name="stats_star_count">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
+    <plurals name="stats_length_episodes">
+        <item quantity="one">%1$s Folge</item>
+        <item quantity="other">%1$s Folgen</item>
+    </plurals>
+    <plurals name="stats_length_chapters">
+        <item quantity="one">%1$s Kapitel</item>
+        <item quantity="other">%1$s Kapitel</item>
+    </plurals>
 </resources>
