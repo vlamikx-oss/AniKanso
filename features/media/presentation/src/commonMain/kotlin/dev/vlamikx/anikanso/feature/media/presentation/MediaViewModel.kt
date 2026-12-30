@@ -100,10 +100,6 @@ internal class MediaViewModel(
 
             is MediaEvent.Track -> track(event)
 
-            MediaEvent.HeartClicked -> shownType.value?.let { type ->
-                viewer.tapHeart(type, mediaId) { emitSideEffect(MediaSideEffect.LogInToSave) }
-            }
-
             is MediaEvent.Open -> withPage { opened(event) }
 
             MediaEvent.OpenOnAniListClicked -> withPage { MediaSideEffect.OpenPage(media.aniListUrl()) }
@@ -118,6 +114,9 @@ internal class MediaViewModel(
         val page = currentState as? MediaState.Page ?: return
         val title = page.media.title.shownIn(page.titleLanguage)
         when (event) {
+            MediaEvent.HeartClicked ->
+                viewer.tapHeart(page.media.type, mediaId) { emitSideEffect(MediaSideEffect.LogInToSave) }
+
             is MediaEvent.AddClicked -> viewer.library.add(page.media, title, event.status)
 
             MediaEvent.PlusOneClicked -> viewModelScope.launch {

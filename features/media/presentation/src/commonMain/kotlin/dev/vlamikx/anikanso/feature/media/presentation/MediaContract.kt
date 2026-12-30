@@ -202,17 +202,17 @@ internal sealed interface MediaEvent {
     /** Open the whole list of what a card shows the start of. */
     data class SeeAllClicked(val kind: MediaListKind) : Open
 
-    /** Changes the title in the Library. */
+    /** Changes what the Viewer has of the title. */
     sealed interface Track : MediaEvent
 
     /** One more episode or chapter. */
     data object PlusOneClicked : Track
 
+    /** Make the title a Favourite, or no longer one. */
+    data object HeartClicked : Track
+
     /** Add the title to the Library with this [status]. */
     data class AddClicked(val status: MediaListStatus) : Track
-
-    /** Make the title a Favourite, or no longer one. */
-    data object HeartClicked : MediaEvent
 
     /** Leads away, whether there is a page or not. */
     sealed interface Leave : MediaEvent
