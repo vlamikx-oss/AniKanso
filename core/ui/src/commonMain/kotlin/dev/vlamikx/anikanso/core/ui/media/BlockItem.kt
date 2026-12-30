@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverDeparture
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -55,7 +56,8 @@ fun BlockItem(
     longPress: ContextMenuItem? = null,
 ) {
     val compact = layout == ListLayout.Compact
-    ClickableSurface(onClick, modifier, contextMenu = contextMenu, longPress = longPress) {
+    val departure = rememberCoverDeparture(item.media.id)
+    ClickableSurface(departure.opening(onClick), modifier, contextMenu = contextMenu, longPress = longPress) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -64,7 +66,7 @@ fun BlockItem(
             horizontalArrangement = Arrangement.spacedBy(ItemGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MediaCover(item.media, Modifier.size(if (compact) CompactCoverSize else BlockCoverSize))
+            MediaCover(item.media, Modifier.size(if (compact) CompactCoverSize else BlockCoverSize), departure.flight)
             Facts(item, now, titleLines = if (compact) 1 else 2, Modifier.weight(1f))
             if (item.isInProgress) {
                 PlusOne(item) { label, text ->
@@ -98,7 +100,7 @@ private fun Facts(item: LibraryItem, now: Instant, titleLines: Int, modifier: Mo
             horizontalArrangement = Arrangement.spacedBy(ItemGap),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Progress(item, counting = true)
+            Progress(item)
             Countdown(item, now)
             Marks(item)
         }

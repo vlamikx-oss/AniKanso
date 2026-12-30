@@ -50,3 +50,18 @@ What there is to build on:
   sinks as it goes down. It is for such a count only, not for numbers that refresh by themselves.
 - **`movingItem(fadesIn = false)`** is for rows that share a ground, such as the blocks of Home. A row that fades in lets
   the page show through its block. Without the fade the rows below uncover it as they slide away.
+
+## Amendment (2026-12-28): a cover flies into the page of its title
+- **`CoverFlight`** joins the patterns. The cover of a card that someone opens flies into the page of the title, and Back
+  flies it back. It is Compose's shared element transition, with a `CoverFlightLayout` around `NavDisplay`, and
+  Navigation 3 runs it along with the change of the screen.
+- **Only the opened cover flies.** A title can be in two rows of a screen, and two shared elements with one key don't
+  work. So a card gets a key of its own when it is opened, and hands it to the page. A page that a link opened has none,
+  and changes the ordinary way.
+- **The picture is scaled on its way,** never measured anew, so no size in between is loaded. The page shows the card's
+  picture until its own, larger one is there.
+- **Every screen fades into the next on the desktop as well.** `NavDisplay` fades on Android, but changes at once on the
+  desktop, which leaves a cover no screen to fly from. The app now fades there for 350 ms: half
+  of Android's 700, since most changes carry no cover and a mouse is quick, but longer than a cover flies.
+- **A page scrolled down past its cover** changes the ordinary way, or the cover would drop in over the bar.
+- **Each `CoverImage` of a card can take part, but only an opened one costs anything:** the others get no modifier.

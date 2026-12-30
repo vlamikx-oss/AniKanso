@@ -37,6 +37,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.PictureViewer
 import dev.vlamikx.anikanso.core.designsystem.component.StatusBarTint
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverArrival
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.ui.PageTitle
@@ -77,7 +78,7 @@ internal fun MediaHero(
             verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
-                Cover(page, blurred, onClick = { onPicture(Picture.Cover) })
+                Cover(page, bar, blurred, onClick = { onPicture(Picture.Cover) })
                 if (!titleBelow) {
                     TitleAndFacts(
                         page,
@@ -121,7 +122,7 @@ private fun Banner(page: MediaState.Page, isBlurred: Boolean, onClick: () -> Uni
 }
 
 @Composable
-private fun Cover(page: MediaState.Page, isBlurred: Boolean, onClick: () -> Unit) {
+private fun Cover(page: MediaState.Page, bar: UnderBar, isBlurred: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(AniKansoTheme.sizes.coverCorner)
     val cover = page.media.cover()
     val button = if (cover.exists) {
@@ -129,12 +130,15 @@ private fun Cover(page: MediaState.Page, isBlurred: Boolean, onClick: () -> Unit
     } else {
         Modifier
     }
+    // Once the page has scrolled the cover away, it would come back over the bar out of nowhere.
+    val flight = rememberCoverArrival(page.media.id).takeUnless { bar.showsTitle }
     CoverImage(
         image = cover,
         contentDescription = null,
         modifier = Modifier.testTag(TestTags.COVER).size(CoverWidth, CoverHeight).clip(shape).then(button),
         shape = shape,
         revealed = page.revealed,
+        flight = flight,
     )
 }
 

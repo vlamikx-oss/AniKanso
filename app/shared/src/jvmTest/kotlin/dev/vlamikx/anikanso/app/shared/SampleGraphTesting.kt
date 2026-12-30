@@ -56,12 +56,16 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** Runs [test] with the app's own dependency graph on the Offline sample, and closes it after that. */
 internal fun runSampleTest(test: suspend TestScope.(SampleGraph) -> Unit): TestResult = runTest {
@@ -72,6 +76,38 @@ internal fun runSampleTest(test: suspend TestScope.(SampleGraph) -> Unit): TestR
 @OptIn(ExperimentalTestApi::class)
 internal fun runSampleUiTest(test: ComposeUiTest.(SampleGraph) -> Unit) = withSampleGraph { graph ->
     runComposeUiTest { test(graph) }
+}
+
+/**
+ * Draws the app frame by frame until [condition] holds, or fails after [AWAIT_LIMIT] of the test's clock. It lets no
+ * time pass while the [graph] works, so a slow query or frame doesn't fail it. Compose's `waitUntil` goes by real time,
+ * which one frame can use up: the first draws the whole app in a JVM that has just started. The limit of Compose's test
+ * as a whole, a minute, is still real time.
+ *
+ * As much real time has to pass too. A ViewModel waits by that, as the search does until someone stops typing, and a
+ * fast computer draws those frames in a second.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.await(graph: SampleGraph, condition: () -> Boolean) {
+    val clockAtStart = mainClock.currentTime
+    val startedAt = TimeSource.Monotonic.markNow()
+    var lastIdle = TimeSource.Monotonic.markNow()
+    while (true) {
+        // Asked before the condition: work that ends in between may be what the test waits for.
+        val isWorking = graph.dispatchers.isWorking
+        if (condition()) return
+        if (isWorking) {
+            if (lastIdle.elapsedNow() > STUCK_AFTER) throw AssertionError("The graph works without end.")
+            Thread.sleep(1)
+        } else {
+            val passed = (mainClock.currentTime - clockAtStart).milliseconds
+            if (passed > AWAIT_LIMIT && startedAt.elapsedNow() > AWAIT_LIMIT) {
+                throw AssertionError("The app has nothing left to do, and what the test waits for hasn't come.")
+            }
+            mainClock.advanceTimeByFrame()
+            lastIdle = TimeSource.Monotonic.markNow()
+        }
+    }
 }
 
 @OptIn(ExperimentalPathApi::class, ExperimentalCoroutinesApi::class)
@@ -96,7 +132,13 @@ private inline fun withSampleGraph(block: (SampleGraph) -> Unit) {
             ),
             dispatchers,
         )
-        AutoCloseable { graph.stopAndClose() }.use { block(graph) }
+        AutoCloseable { graph.stopAndClose() }.use {
+            // A workaround: opens the database before any screen can. Room creates the tables as it opens it. If the
+            // query that does so is cancelled just then, as when a screen is left at once, Room drops the connection,
+            // and a database in memory stays without tables.
+            runBlocking { graph.database.useWriterConnection { } }
+            block(graph)
+        }
     }
 }
 
@@ -120,11 +162,17 @@ internal fun SampleGraph.stopAndClose(limit: Duration = 10.seconds) = runBlockin
 }
 
 /**
- * The real dispatchers, which keep the jobs that run on them. The app's own scopes live as long as its process, and
- * Compose's test ends without clearing its ViewModels, so both would go on reading the database after a test.
+ * The real dispatchers, which keep the jobs that run on them, and tell [await] whether they have work.
+ *
+ * The app's own scopes live as long as its process, and Compose's test ends without clearing its ViewModels, so
+ * both would go on reading the database after a test.
  */
 internal class RecordingDispatchers : DispatcherProvider {
     private val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
+    private val dispatched = AtomicInteger()
+
+    /** Whether anything runs on these or waits for a thread. What waits for a time or an event doesn't count. */
+    val isWorking: Boolean get() = dispatched.get() > 0
 
     override val main: CoroutineDispatcher = Recording(Dispatchers.Main.immediate)
     override val default: CoroutineDispatcher = Recording(DefaultDispatcherProvider.default)
@@ -147,7 +195,16 @@ internal class RecordingDispatchers : DispatcherProvider {
             return real.isDispatchNeeded(context)
         }
 
-        override fun dispatch(context: CoroutineContext, block: Runnable) = real.dispatch(context, block)
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatched.incrementAndGet()
+            real.dispatch(context) {
+                try {
+                    block.run()
+                } finally {
+                    dispatched.decrementAndGet()
+                }
+            }
+        }
     }
 }
 
@@ -218,3 +275,9 @@ internal suspend fun SampleGraph.sections(mediaId: Int, voiceActors: VoiceActorL
 internal suspend fun SampleGraph.studiosOfTheFirstTitle(): List<MediaStudio> = mediaRepository.page(SampleAnime.first)
     .mapNotNull { page -> ((page as? Cached.Content)?.value as? MediaPage.Shown)?.top }
     .first().let { it.studios + it.producers }
+
+/** Of the test's clock, and of real time. More than an animation takes, or a message without a button. */
+private val AWAIT_LIMIT = 10.seconds
+
+/** Only for work that hangs. */
+private val STUCK_AFTER = 1.minutes

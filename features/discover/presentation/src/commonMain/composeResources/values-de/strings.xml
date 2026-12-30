@@ -35,10 +35,6 @@
     <string name="sort_start_date">Startdatum</string>
     <string name="sort_title">Titel A–Z</string>
     <string name="any">Alle</string>
-    <string name="country_japan">Japan</string>
-    <string name="country_south_korea">Südkorea</string>
-    <string name="country_china">China</string>
-    <string name="country_taiwan">Taiwan</string>
     <string name="filter_library">In meiner Bibliothek</string>
     <string name="library_only">Nur meine Titel</string>
     <string name="library_hide">Meine Titel ausblenden</string>
@@ -52,6 +48,4 @@
     <string name="ok">OK</string>
     <string name="no_anime_for_season">Keine Anime für %1$s</string>
     <string name="no_anime_for_season_line">Vielleicht gibt es welche in den ausgeschalteten Formaten.</string>
-    <string name="add_to_planning">Zu „Geplant“ hinzufügen</string>
-    <string name="added_to_planning">%1$s zu „Geplant“ hinzugefügt</string>
 </resources>

@@ -105,7 +105,7 @@ class MotionTest {
     @Test
     fun aCountRisesAsItGoesUpAndSinksAsItGoesDown() = runComposeUiTest {
         var count by mutableIntStateOf(7)
-        setContent { AniKansoTheme { Counting(count) { Text("$it") } } }
+        setContent { AniKansoTheme { Counting(count) { "$it" } } }
         val top = onNodeWithText("7").getUnclippedBoundsInRoot().top
 
         mainClock.autoAdvance = false

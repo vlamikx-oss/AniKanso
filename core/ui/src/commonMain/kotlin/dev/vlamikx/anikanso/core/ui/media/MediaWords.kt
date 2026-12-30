@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.core.ui.media
 import androidx.compose.runtime.Composable
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.model.CharacterRole
+import dev.vlamikx.anikanso.core.model.Country
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -20,6 +21,10 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.chapter_count
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_days
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_hours
 import dev.vlamikx.anikanso.core.resources.generated.resources.countdown_minutes
+import dev.vlamikx.anikanso.core.resources.generated.resources.country_china
+import dev.vlamikx.anikanso.core.resources.generated.resources.country_japan
+import dev.vlamikx.anikanso.core.resources.generated.resources.country_south_korea
+import dev.vlamikx.anikanso.core.resources.generated.resources.country_taiwan
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_completed
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_dropped
 import dev.vlamikx.anikanso.core.resources.generated.resources.entry_status_paused
@@ -182,4 +187,13 @@ val CharacterRole.label: StringResource
         CharacterRole.MAIN -> Res.string.role_main
         CharacterRole.SUPPORTING -> Res.string.role_supporting
         CharacterRole.BACKGROUND -> Res.string.role_background
+    }
+
+/** Where a title comes from. */
+val Country.label: StringResource
+    get() = when (this) {
+        Country.JAPAN -> Res.string.country_japan
+        Country.SOUTH_KOREA -> Res.string.country_south_korea
+        Country.CHINA -> Res.string.country_china
+        Country.TAIWAN -> Res.string.country_taiwan
     }

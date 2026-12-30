@@ -91,6 +91,18 @@ appId: dev.vlamikx.anikanso
       id: media-characters
     centerElement: true
     timeout: 90000
+# On a small screen the covers can show with the names still below. Let them load first, or the scroll passes them by.
+- extendedWaitUntil:
+    visible:
+      id: media-character
+      index: 0
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: media-character
+      containsDescendants:
+        - text: Spike Spiegel
+    timeout: 90000
 - extendedWaitUntil:
     visible:
       id: media-character

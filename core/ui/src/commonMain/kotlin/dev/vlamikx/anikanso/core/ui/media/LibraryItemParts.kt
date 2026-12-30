@@ -23,6 +23,7 @@ import dev.vlamikx.anikanso.core.designsystem.component.IconValue
 import dev.vlamikx.anikanso.core.designsystem.component.StoredImage
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.motion.Counting
+import dev.vlamikx.anikanso.core.designsystem.motion.CoverFlight
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -49,11 +50,12 @@ import kotlin.time.Instant
 
 /** The cover of [media], blurred by the rules of [CoverImage]. The title beside it names it, so it stays silent. */
 @Composable
-fun MediaCover(media: MediaCard, modifier: Modifier = Modifier) {
+fun MediaCover(media: MediaCard, modifier: Modifier = Modifier, flight: CoverFlight? = null) {
     CoverImage(
         image = media.cover(),
         contentDescription = null,
         modifier = modifier,
+        flight = flight,
     )
 }
 
@@ -80,11 +82,11 @@ internal fun HintedIcon(icon: AppIcons, hint: String, tint: Color, modifier: Mod
 }
 
 /**
- * The episodes or chapters done, such as "9 / 12", or "34" while no total is known. Where it is [counting], the number
+ * The episodes or chapters done, such as "9 / 12", or "34" while no total is known. The number
  * moves as it changes.
  */
 @Composable
-internal fun Progress(item: LibraryItem, counting: Boolean = false) {
+internal fun Progress(item: LibraryItem) {
     val total = item.media.progressTotal
     val progress = item.progress
     val isAnime = item.media.type == MediaType.ANIME
@@ -101,13 +103,10 @@ internal fun Progress(item: LibraryItem, counting: Boolean = false) {
             )
         },
     ) {
-        if (counting) Counting(progress) { ProgressText(it, total) } else ProgressText(progress, total)
+        Counting(progress) {
+            if (total == null) "$it" else stringResource(Res.string.progress_of_total, it, total)
+        }
     }
-}
-
-@Composable
-private fun ProgressText(progress: Int, total: Int?) {
-    Text(if (total == null) "$progress" else stringResource(Res.string.progress_of_total, progress, total))
 }
 
 /** How long until the next episode airs, unless it's unknown or has just aired. */

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
 
 /** Each value of a chart in a tooltip, for a mouse, a finger and the keyboard, and all of them for a screen reader. */
@@ -81,6 +82,24 @@ class ChartsTest {
         press(Key.Tab)
         waitUntilExactlyOneExists(hasText("Watching: 3 people, 75%"))
         waitUntilDoesNotExist(hasText("7: 2 people"))
+    }
+
+    @Test
+    fun aChartThatIsTooWideCanStartAtItsLastBars() = runComposeUiTest {
+        val years = (1990..2026).map { VerticalBar("$it", 1, "$it: 1 title") }.toImmutableList()
+        setContent {
+            AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                Column(Modifier.width(300.dp)) { VerticalBars("Years", years, startsAtEnd = true) }
+            }
+        }
+
+        onNodeWithContentDescription("Years: ", substring = true)
+            .performTouchInput { click(Offset(width - 5f, height / 2f)) }
+        waitUntilExactlyOneExists(hasText("2026: 1 title"))
+
+        press(Key.Tab)
+        press(Key.DirectionLeft)
+        waitUntilExactlyOneExists(hasText("2025: 1 title"))
     }
 
     private fun ComposeUiTest.press(key: Key) = onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(key) }

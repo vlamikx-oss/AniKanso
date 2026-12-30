@@ -14,6 +14,8 @@
     <string name="mean_score">Mittlere Wertung: %1$s</string>
     <string name="popularity">Beliebtheit: %1$s</string>
     <string name="favourites">Favoriten: %1$s</string>
+    <string name="log_in_to_track">Zum Verfolgen anmelden</string>
+    <string name="add_with_other_status">Mit anderem Status hinzufügen</string>
     <string name="show_cover">Cover zeigen</string>
     <string name="show_banner">Banner zeigen</string>
     <string name="view_cover">Cover ansehen</string>

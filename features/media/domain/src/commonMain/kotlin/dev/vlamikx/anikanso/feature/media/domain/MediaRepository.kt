@@ -18,6 +18,9 @@ interface MediaRepository {
      */
     fun page(mediaId: Int, refresh: Boolean = false): Flow<Cached<MediaPage>>
 
+    /** What the Library has of the media [mediaId], now and each time it changes. A Guest has nothing in it. */
+    fun tracking(mediaId: Int): Flow<MediaTracking>
+
     /**
      * What the page of the media [mediaId] shows further down, with voice actors who speak [voiceActors], now and each
      * time it changes on the device. A collection asks AniList for all of it, in one request, when any of it is missing or a

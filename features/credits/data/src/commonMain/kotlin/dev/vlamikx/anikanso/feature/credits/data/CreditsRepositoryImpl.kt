@@ -73,12 +73,13 @@ internal class CreditsRepositoryImpl(
                     FetchedPageParts(fetched.info, lists, listOf(fetched.card))
                 }
             }
+            val card = database.catalogueDao().person(kind, id).map { it?.toCard() }
             val hasCharacters = characters?.let { database.mayHaveItems(it) } ?: flowOf(false)
-            combine(page, hasCharacters, ::Pair)
+            // Asked after each reading of the page: readings at once may show a page before its name or its characters.
+            page.flatMapLatest { read -> combine(card, hasCharacters) { person, has -> Triple(read, person, has) } }
         }
-        val card = database.catalogueDao().person(kind, id).map { it?.toCard() }
         emitAll(
-            combine(card, stored, database.viewerDao().optionValues()) { person, (page, hasCharacters), options ->
+            combine(stored, database.viewerDao().optionValues()) { (page, person, hasCharacters), options ->
                 PersonPage(
                     person = person,
                     info = page.value?.toInfo(),

@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.profile.data
 
 import dev.vlamikx.anikanso.core.model.MediaFormat
 import dev.vlamikx.anikanso.core.model.MediaListStatus
+import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerStatsQuery
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
@@ -19,7 +20,9 @@ import dev.vlamikx.anikanso.feature.profile.domain.TypeStats
 internal fun ViewerStatsQuery.Viewer.toViewerStats(): ViewerStats? {
     val anime = statistics?.anime ?: return null
     val manga = statistics.manga ?: return null
-    return ViewerStats(id, Stats(anime.toTypeStats(), manga.toTypeStats()))
+    // AniList's own default, as for the Viewer's row.
+    val scoreFormat = enumOrNull<ScoreFormat>(mediaListOptions?.scoreFormat) ?: ScoreFormat.POINT_10
+    return ViewerStats(id, Stats(scoreFormat, anime.toTypeStats(), manga.toTypeStats()))
 }
 
 private fun ViewerStatsQuery.Anime.toTypeStats() = TypeStats(

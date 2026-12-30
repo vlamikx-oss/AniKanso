@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverDeparture
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.model.shownIn
@@ -42,13 +43,14 @@ fun CompactItem(
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     longPress: ContextMenuItem? = null,
 ) {
-    ClickableSurface(onClick, modifier, contextMenu = contextMenu, longPress = longPress) {
+    val departure = rememberCoverDeparture(item.media.id)
+    ClickableSurface(departure.opening(onClick), modifier, contextMenu = contextMenu, longPress = longPress) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ItemGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MediaCover(item.media, Modifier.size(CompactCoverSize))
+            MediaCover(item.media, Modifier.size(CompactCoverSize), departure.flight)
             Column(Modifier.weight(1f)) {
                 Text(
                     text = item.media.title.shownIn(item.titleLanguage),

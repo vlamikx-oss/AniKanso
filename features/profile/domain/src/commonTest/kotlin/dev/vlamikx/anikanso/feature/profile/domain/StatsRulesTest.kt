@@ -42,6 +42,19 @@ class StatsRulesTest {
     }
 
     @Test
+    fun aStandardDeviationIsOnTheScaleOfTheMean() {
+        val cases = mapOf(
+            ScoreFormat.POINT_100 to Decimal(14, 7),
+            ScoreFormat.POINT_10_DECIMAL to Decimal(1, 5),
+            ScoreFormat.POINT_10 to Decimal(1, 5),
+            ScoreFormat.POINT_5 to Decimal(0, 7),
+            ScoreFormat.POINT_3 to Decimal(1, 5),
+        )
+        assertEquals(ScoreFormat.entries.toSet(), cases.keys)
+        for ((format, expected) in cases) assertEquals(expected, format.shownDeviation(14.7), "$format")
+    }
+
+    @Test
     fun aStandardDeviationHasOneDecimal() {
         val cases =
             listOf(0.0 to Decimal(0, 0), 12.4 to Decimal(12, 4), 12.35 to Decimal(12, 4), 9.96 to Decimal(10, 0))

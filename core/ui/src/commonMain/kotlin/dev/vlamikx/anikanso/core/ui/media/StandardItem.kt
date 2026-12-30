@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.core.ui.media
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.ClickableSurface
 import dev.vlamikx.anikanso.core.designsystem.component.ContextMenuItem
+import dev.vlamikx.anikanso.core.designsystem.motion.rememberCoverDeparture
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
@@ -54,14 +57,15 @@ fun StandardItem(
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     longPress: ContextMenuItem? = null,
 ) {
+    val departure = rememberCoverDeparture(item.media.id)
     ItemCard(modifier) {
-        ClickableSurface(onClick, contextMenu = contextMenu, longPress = longPress) {
+        ClickableSurface(departure.opening(onClick), contextMenu = contextMenu, longPress = longPress) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(ItemGap),
                 horizontalArrangement = Arrangement.spacedBy(ItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MediaCover(item.media, Modifier.size(StandardCoverSize))
+                MediaCover(item.media, Modifier.size(StandardCoverSize), departure.flight)
                 Facts(item, now, Modifier.weight(1f))
                 if (onPlusOne != null && item.isInProgress) {
                     PlusOne(item) { label, text ->
@@ -112,10 +116,11 @@ private fun Facts(item: LibraryItem, now: Instant, modifier: Modifier = Modifier
 
 /** The progress as a bar. The progress in numbers says it to a screen reader, so the bar stays silent. */
 @Composable
-private fun ProgressBar(fraction: Float) {
+internal fun ProgressBar(fraction: Float, modifier: Modifier = Modifier) {
+    val shown by animateFloatAsState(fraction, MaterialTheme.motionScheme.defaultSpatialSpec())
     LinearProgressIndicator(
-        progress = { fraction },
-        modifier = Modifier
+        progress = { shown },
+        modifier = modifier
             .padding(vertical = AniKansoTheme.spacing.extraSmall)
             .fillMaxWidth()
             .height(6.dp)

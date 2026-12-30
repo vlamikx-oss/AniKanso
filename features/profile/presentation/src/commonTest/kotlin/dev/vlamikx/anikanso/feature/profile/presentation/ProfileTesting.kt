@@ -7,6 +7,7 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 import dev.vlamikx.anikanso.feature.profile.domain.TypeStats
+import dev.vlamikx.anikanso.feature.profile.domain.inOverviewOrder
 
 internal val testViewer = ProfileViewer(
     name = "Viewer",
@@ -19,6 +20,7 @@ internal val testViewer = ProfileViewer(
 
 /** Stats of 23 anime and 10 manga, whose totals are [testTotals]. */
 internal val testStats = Stats(
+    scoreFormat = testViewer.scoreFormat,
     anime = typeStats(titles = 23, meanScore = 80.2, minutesWatched = 71_136),
     manga = typeStats(titles = 10, meanScore = 90.0, chaptersRead = 2_395),
 )
@@ -26,6 +28,13 @@ internal val testStats = Stats(
 internal val testTotals = StatsContent.Loaded(
     anime = Totals(titles = 23, amount = 71_136, meanScore = 80.2),
     manga = Totals(titles = 10, amount = 2_395, meanScore = 90.0),
+)
+
+/** The Overview of the anime of [testStats]. */
+internal val testOverview = OverviewContent.Loaded(
+    stats = testStats.anime.inOverviewOrder(),
+    bucketFormat = testStats.scoreFormat,
+    scoreFormat = testViewer.scoreFormat,
 )
 
 private fun typeStats(titles: Int, meanScore: Double, minutesWatched: Int = 0, chaptersRead: Int = 0) = TypeStats(
