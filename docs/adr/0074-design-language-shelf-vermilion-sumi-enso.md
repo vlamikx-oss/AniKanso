@@ -199,3 +199,10 @@ Media details shows charts as well, so they are `core:designsystem`'s and not Pr
   colour. A segment keeps its colour when another is empty.
 - **Values** show in a tooltip on hover, a tap or focus. A chart is one Tab stop, and the arrow keys go through it. A
   screen reader hears one description with every value.
+
+## Amendment (2026-12-30): the average score is a thumb up
+
+AniList's average score is `thumb_up` everywhere it shows, in place of `reviews`: a star in a speech bubble was too
+detailed at the size of a poster's badge, and close to the star of the Viewer's own score. ★ still appears only in the
+score display. A plain star was turned down because it means the Viewer's own score, and a half star because it looks
+like the full one when it is small. The hint and the screen reader's label stay "Average score: 85%".

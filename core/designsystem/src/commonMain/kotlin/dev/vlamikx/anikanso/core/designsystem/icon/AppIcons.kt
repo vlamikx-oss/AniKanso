@@ -101,8 +101,6 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_remove
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_remove_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_replay
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_replay_fill
-import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_reviews
-import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_reviews_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_schedule
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_schedule_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_search
@@ -129,6 +127,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_stop_ci
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_stop_circle_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_theaters
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_theaters_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_thumb_up
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_thumb_up_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_timelapse
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_timelapse_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_video_library
@@ -171,7 +171,7 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     OwnScore(Res.drawable.symbol_star, Res.drawable.symbol_star_fill),
 
     /** AniList's average, its `weightedScore`. */
-    AverageScore(Res.drawable.symbol_reviews, Res.drawable.symbol_reviews_fill),
+    AverageScore(Res.drawable.symbol_thumb_up, Res.drawable.symbol_thumb_up_fill),
     MeanScore(Res.drawable.symbol_insights, Res.drawable.symbol_insights_fill),
     Popularity(Res.drawable.symbol_group, Res.drawable.symbol_group_fill),
 
