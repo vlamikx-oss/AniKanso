@@ -9,6 +9,7 @@ import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
@@ -80,6 +81,19 @@ class SampleSyncTest {
 
         assertEquals(HomeSection.entries, sections.keys.toList())
         assertTrue(sections.values.sumOf { it.size } > 10)
+    }
+
+    @Test
+    fun `the sample Viewer has Favourites of every kind after a Sync`() = runSampleTest { graph ->
+        graph.syncRunner.syncNow()
+
+        for (kind in FavouriteKind.entries) {
+            val page = assertNotNull(graph.favouritesRepository.stored(kind).first(), "$kind")
+            assertTrue(page.isComplete && page.items.size > 1, "$kind")
+        }
+        // More than AniList gives at once.
+        assertTrue(assertNotNull(graph.favouritesRepository.stored(FavouriteKind.ANIME).first()).items.size > 25)
+        assertEquals(5, graph.favouritesRepository.firstAnime(count = 5).first().size)
     }
 
     @Test

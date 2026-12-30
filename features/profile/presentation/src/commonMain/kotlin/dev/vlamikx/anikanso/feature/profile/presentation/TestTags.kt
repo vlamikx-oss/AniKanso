@@ -13,5 +13,13 @@ internal object TestTags {
     /** The gear. */
     const val OPEN_SETTINGS = "profile-open-settings"
 
+    /** The row that opens the Favourites. */
+    const val OPEN_FAVOURITES = "profile-open-favourites"
+
+    const val FAVOURITES_SCREEN = "profile-favourites-screen"
+
+    /** Each Favourite in the open tab. */
+    const val FAVOURITE = "profile-favourite"
+
     const val STATS_SCREEN = "profile-stats-screen"
 }

@@ -206,3 +206,9 @@ AniList's average score is `thumb_up` everywhere it shows, in place of `reviews`
 detailed at the size of a poster's badge, and close to the star of the Viewer's own score. ★ still appears only in the
 score display. A plain star was turned down because it means the Viewer's own score, and a half star because it looks
 like the full one when it is small. The hint and the screen reader's label stay "Average score: 85%".
+
+## Amendment (2026-12-30): the sheet that adds a title suggests no status
+This replaces the suggestion of 2026-12-26. The Viewer picks a status with a click anyway, and a filled Planning looked
+like one that was picked already. For a title that isn't in the Library, every status now looks the same, none has the
+keyboard focus when the sheet opens, and Enter adds nothing until a status has the focus. "Add to Planning" in the menus
+and on the details page stays: it says what it does.
