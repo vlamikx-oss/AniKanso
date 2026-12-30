@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.profile.data
 
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.feature.profile.domain.Stats
 
 /**
@@ -17,6 +18,12 @@ internal interface ProfileRemoteDataSource {
 
     /** The Stats of the Viewer the token belongs to. A failure is an `AppError`. */
     suspend fun stats(lane: Lane = Lane.Now): Result<ViewerStats>
+
+    /**
+     * The [page] of the Favourites of each of these [kinds], in one request, 25 of a kind at most. The Viewer is the one
+     * the token belongs to. A failure is an `AppError`.
+     */
+    suspend fun favourites(kinds: Set<FavouriteKind>, page: Int, lane: Lane = Lane.Now): Result<ViewerFavourites>
 }
 
 /** The [stats] of the Viewer [viewerId]. */

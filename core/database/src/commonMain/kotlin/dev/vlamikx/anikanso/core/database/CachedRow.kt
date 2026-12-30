@@ -83,5 +83,8 @@ fun <T : Any> Flow<Cached<T>>.keepFailureWhile(isIncomplete: (T) -> Boolean): Fl
     }
 }
 
-/** A row from the future is stale: the device's clock was ahead when it was fetched, and it could stay for years. */
-internal fun isFresh(fetchedAt: Instant, ttl: Duration, now: Instant): Boolean = now - fetchedAt in Duration.ZERO..<ttl
+/**
+ * Whether what was fetched at [fetchedAt] is younger than its [ttl]. A row from the future is stale: the device's clock
+ * was ahead when it was fetched, and it could stay for years.
+ */
+fun isFresh(fetchedAt: Instant, ttl: Duration, now: Instant): Boolean = now - fetchedAt in Duration.ZERO..<ttl
