@@ -200,6 +200,14 @@ Media details shows charts as well, so they are `core:designsystem`'s and not Pr
 - **Values** show in a tooltip on hover, a tap or focus. A chart is one Tab stop, and the arrow keys go through it. A
   screen reader hears one description with every value.
 
+## Amendment (2026-12-30): the average score is a half star
+
+AniList's average score is `star_half` everywhere it shows, in place of `reviews`: a star in a speech bubble was too
+detailed at the size of a poster's badge. The full star still means the Viewer's own score, and ★ appears only in the
+score display. The two are related on purpose: the average always has a percent sign, and the hint and the screen
+reader's label stay "Average score: 85%". A plain star was turned down because it is the Viewer's own score, and a thumb
+up because the owner liked the half star more.
+
 ## Amendment (2026-12-30): the sheet that adds a title suggests no status
 This replaces the suggestion of 2026-12-26. The Viewer picks a status with a click anyway, and a filled Planning looked
 like one that was picked already. For a title that isn't in the Library, every status now looks the same, none has the
