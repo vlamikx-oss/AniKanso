@@ -64,11 +64,14 @@ internal data class ScoreState(
 internal data class ListingState(
     /** The Viewer's Custom lists for this type of media. Empty for a Viewer who has none. */
     val customLists: ImmutableList<CustomListChoice> = persistentListOf(),
-    /** Whether the sheet offers to hide it, which makes little sense without a Custom list. */
-    val canHide: Boolean = customLists.isNotEmpty(),
     val hidden: Boolean = false,
+    /** It was hidden at some time while the sheet was open. */
+    val wasHidden: Boolean = hidden,
     val private: Boolean = false,
 ) {
+    /** Whether the sheet offers to hide it, which makes little sense without a Custom list. */
+    val canHide: Boolean get() = customLists.isNotEmpty() || wasHidden
+
     /** Hidden, and in no Custom list that would show it. */
     val onlyInSearch: Boolean get() = hidden && customLists.none { it.isIn }
 }

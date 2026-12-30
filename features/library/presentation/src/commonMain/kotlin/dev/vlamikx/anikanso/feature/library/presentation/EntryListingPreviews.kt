@@ -28,7 +28,7 @@ internal fun EditEntryListsPreview() = EditEntryPreview(
 @FormFactorPreviews
 @Composable
 internal fun EditEntryHiddenPreview() =
-    EditEntryPreview(PreviewEntry.copy(listing = ListingState(canHide = true, hidden = true)))
+    EditEntryPreview(PreviewEntry.copy(listing = ListingState(hidden = true)))
 
 @FormFactorPreviews
 @Composable

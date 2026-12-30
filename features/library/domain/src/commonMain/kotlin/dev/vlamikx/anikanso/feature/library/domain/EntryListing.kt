@@ -7,7 +7,7 @@ package dev.vlamikx.anikanso.feature.library.domain
 data class EntryListing(
     /** Every Custom list that the Viewer has for this type of media, in their order. */
     val customLists: List<CustomListChoice>,
-    /** Whether it is left out of the status tabs, so that only its Custom lists and the search show it. */
+    /** Whether it is left out of the status tabs, so that in the Library only its Custom lists and the search show it. */
     val hidden: Boolean,
     /** Whether nobody but the Viewer sees it on AniList. */
     val private: Boolean,

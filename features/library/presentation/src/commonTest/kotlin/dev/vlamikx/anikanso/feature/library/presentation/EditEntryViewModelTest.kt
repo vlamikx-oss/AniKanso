@@ -155,20 +155,20 @@ class EditEntryViewModelTest {
 
     @Test
     fun hidingIsOfferedWithAListOrOnceHiddenAndThenUntilTheSheetCloses() = runViewModelTest {
-        assertEquals(ListingState(canHide = false), openViewModel().title.listing)
+        assertEquals(ListingState(), openViewModel().title.listing)
 
         val hidden = EntryListing(emptyList(), hidden = true, private = false)
         repository = FakeEntryRepository(editableTitle().copy(listing = hidden))
         val viewModel = openViewModel()
-        assertEquals(ListingState(canHide = true, hidden = true), viewModel.title.listing)
+        assertEquals(ListingState(hidden = true), viewModel.title.listing)
         assertEquals(true, viewModel.title.listing?.onlyInSearch)
 
         // A slip can be taken back.
         viewModel.onEvent(EditEntryEvent.ListingChanged(ListingChange.Hidden(false)))
         runCurrent()
-        assertEquals(ListingState(canHide = true, hidden = false), viewModel.title.listing)
+        assertEquals(ListingState(wasHidden = true), viewModel.title.listing)
 
-        assertEquals(ListingState(canHide = false), openViewModel().title.listing)
+        assertEquals(ListingState(), openViewModel().title.listing)
     }
 
     @Test

@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -165,7 +166,8 @@ internal class EditEntryViewModel(
 
     private suspend fun followTitle() = coroutineScope {
         launch { if (repository.title(mediaId).first() == null) load() }
-        combine(repository.title(mediaId), failure, ::toState).collect(::show)
+        val titles = repository.title(mediaId).onEach { wasHidden = wasHidden || it?.listing?.hidden == true }
+        combine(titles, failure, ::toState).collect(::show)
     }
 
     private suspend fun load() {
@@ -186,15 +188,15 @@ internal class EditEntryViewModel(
             entry = title.entry,
             score = title.score?.toState(),
             notes = title.notes,
-            listing = title.listing?.let {
-                wasHidden = wasHidden || it.hidden
-                it.toState(wasHidden)
-            },
+            listing = title.listing?.toState(wasHidden),
             today = title.today,
         )
     }
 
     private fun EntryScore.toState() = ScoreState(format, format.shownScore(raw), sections.toImmutableList())
+
+    private fun EntryListing.toState(wasHidden: Boolean) =
+        ListingState(customLists.toImmutableList(), hidden, wasHidden, private)
 
     private fun show(state: EditEntryState) {
         if (!isClosing) updateState { state }
@@ -208,14 +210,6 @@ internal class EditEntryViewModel(
         fun create(mediaId: Int): EditEntryViewModel
     }
 }
-
-/** With [wasHidden], hiding it is on offer without a Custom list too. */
-private fun EntryListing.toState(wasHidden: Boolean) = ListingState(
-    customLists = customLists.toImmutableList(),
-    canHide = customLists.isNotEmpty() || wasHidden,
-    hidden = hidden,
-    private = private,
-)
 
 /** How long typing notes has to pause before they are stored. */
 private val NotesPause = 1.seconds
