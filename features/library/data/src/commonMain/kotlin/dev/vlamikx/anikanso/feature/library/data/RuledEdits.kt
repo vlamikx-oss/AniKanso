@@ -53,6 +53,13 @@ internal class RuledEdits(
         save(entry.copy(scoreRaw = after.raw, advancedScores = sections ?: entry.advancedScores))
     }
 
+    /** Replaces the notes of the media [mediaId]'s entry, if there is one, without the space around them. */
+    suspend fun editNotes(mediaId: Int, notes: String) = database.withWriteTransaction {
+        val entry = database.libraryEditWriteDao().entry(mediaId)?.entry ?: return@withWriteTransaction
+        val trimmed = notes.trim()
+        if (trimmed != entry.notes.orEmpty().trim()) save(entry.copy(notes = trimmed.ifEmpty { null }))
+    }
+
     private suspend fun save(entry: LibraryEntryEntity) {
         val lists = database.libraryEditWriteDao().customLists(entry.mediaId).toSet()
         pendingEdits.save(EditableEntry(entry, lists))

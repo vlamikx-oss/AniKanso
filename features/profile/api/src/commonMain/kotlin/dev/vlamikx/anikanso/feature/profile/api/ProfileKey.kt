@@ -23,6 +23,11 @@ import kotlinx.serialization.modules.polymorphic
 @SerialName("profile")
 data object ProfileKey : NavKey
 
+/** The Viewer's Favourites, in tabs. Deep link: `/favourites`. */
+@Serializable
+@SerialName("favourites")
+data object FavouritesKey : NavKey
+
 /**
  * The Stats of the Viewer's anime or manga. Deep link: `/stats/{type}`, with the name of the type, such as
  * `/stats/ANIME`.
@@ -40,6 +45,7 @@ object ProfileNavKeySerializers {
     fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(ProfileKey::class, ProfileKey.serializer())
+            subclass(FavouritesKey::class, FavouritesKey.serializer())
             subclass(StatsKey::class, StatsKey.serializer())
         }
     }

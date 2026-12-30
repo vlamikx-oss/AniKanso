@@ -54,6 +54,31 @@
         <item quantity="one">%1$d Stern</item>
         <item quantity="other">%1$d Sterne</item>
     </plurals>
+    <string name="episodes_watched">Gesehene Folgen</string>
+    <string name="chapters_read">Gelesene Kapitel</string>
+    <string name="volumes_read">Gelesene Bände</string>
+    <string name="rewatches">Erneut angesehen</string>
+    <string name="rereads">Erneut gelesen</string>
+    <string name="volume_number">Band %1$d</string>
+    <string name="volume_of_total">Band %1$d von %2$d</string>
+    <plurals name="rewatched_times">
+        <item quantity="one">%1$d Mal erneut angesehen</item>
+        <item quantity="other">%1$d Mal erneut angesehen</item>
+    </plurals>
+    <plurals name="reread_times">
+        <item quantity="one">%1$d Mal erneut gelesen</item>
+        <item quantity="other">%1$d Mal erneut gelesen</item>
+    </plurals>
+    <string name="started_on">Begonnen: %1$s</string>
+    <string name="completed_on">Abgeschlossen: %1$s</string>
+    <string name="not_started">Nicht begonnen</string>
+    <string name="not_completed">Nicht abgeschlossen</string>
+    <string name="clear_started">Startdatum löschen</string>
+    <string name="clear_completed">Abschlussdatum löschen</string>
+    <string name="notes">Notizen</string>
+    <string name="add_notes">Notizen hinzufügen</string>
+    <string name="notes_length">%1$s / %2$s</string>
+    <string name="notes_length_spoken">%1$s von %2$s Zeichen</string>
     <string name="suggested">Vorgeschlagen</string>
     <string name="remove">Entfernen</string>
     <string name="adult_hidden">Inhalte für Erwachsene sind ausgeblendet</string>

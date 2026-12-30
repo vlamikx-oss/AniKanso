@@ -33,16 +33,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -76,6 +80,8 @@ import dev.vlamikx.anikanso.core.ui.media.formatAndLength
 import dev.vlamikx.anikanso.core.ui.media.icon
 import dev.vlamikx.anikanso.core.ui.media.label
 import dev.vlamikx.anikanso.core.ui.reason
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange
+import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.add_to_library
 import dev.vlamikx.anikanso.feature.library.presentation.generated.resources.adult_hidden
@@ -132,24 +138,69 @@ internal fun EditEntryScreen(state: EditEntryState, onEvent: (EditEntryEvent) ->
 
             is EditEntryState.Title -> {
                 Header(state)
-                if (state.status == null) {
+                if (state.entry == null) {
                     AddToLibrary(state.media.type, onPick = { onEvent(EditEntryEvent.AddPicked(it)) })
                 } else {
-                    HorizontalDivider(Modifier.padding(top = AniKansoTheme.spacing.medium))
-                    StatusRow(state.media.type, state.status, onPick = { onEvent(EditEntryEvent.StatusPicked(it)) })
-                    if (state.score != null) {
-                        ScoreRow(
-                            state = state.score,
-                            onPick = { onEvent(EditEntryEvent.ScorePicked(it)) },
-                            onPickSection = { name, value -> onEvent(EditEntryEvent.SectionScorePicked(name, value)) },
-                            modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
-                        )
-                    }
-                    RemoveButton(onClick = { onEvent(EditEntryEvent.RemoveClicked) })
+                    EntryFields(state, state.entry, onEvent)
                 }
             }
         }
     }
+}
+
+/** The [entry] of the title, one row a field. */
+@Composable
+private fun ColumnScope.EntryFields(
+    state: EditEntryState.Title,
+    entry: TrackedEntry,
+    onEvent: (EditEntryEvent) -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    var isInNumbers by remember { mutableStateOf(false) }
+
+    // A tap leaves the focus where it is, and a number that is still being typed would be stored after what was tapped.
+    fun storeTypedNumber() {
+        if (isInNumbers) focus.clearFocus()
+    }
+    HorizontalDivider(Modifier.padding(top = AniKansoTheme.spacing.medium))
+    StatusRow(
+        type = state.media.type,
+        selected = entry.status,
+        onPick = {
+            storeTypedNumber()
+            onEvent(EditEntryEvent.StatusPicked(it))
+        },
+    )
+    val onChange: (EntryChange) -> Unit = { onEvent(EditEntryEvent.EntryChanged(it)) }
+    Column(Modifier.onFocusChanged { isInNumbers = it.hasFocus }) {
+        CountRows(state.media, entry, onChange, Modifier.padding(top = AniKansoTheme.spacing.small))
+        if (state.score != null) {
+            ScoreRow(
+                state = state.score,
+                onPick = { onEvent(EditEntryEvent.ScorePicked(it)) },
+                onPickSection = { name, value -> onEvent(EditEntryEvent.SectionScorePicked(name, value)) },
+                modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+            )
+        }
+    }
+    DateRow(
+        entry = entry,
+        today = state.today,
+        onChange = onChange,
+        modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+    )
+    NotesRow(
+        notes = state.notes,
+        onType = { onEvent(EditEntryEvent.NotesTyped(it)) },
+        onLeave = { onEvent(EditEntryEvent.NotesLeft(it)) },
+        modifier = Modifier.padding(top = AniKansoTheme.spacing.medium),
+    )
+    RemoveButton(
+        onClick = {
+            storeTypedNumber()
+            onEvent(EditEntryEvent.RemoveClicked)
+        },
+    )
 }
 
 @Composable

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,7 +54,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 @Composable
 internal fun ScoreControl(
     format: ScoreFormat,
-    picks: ScorePicks,
+    picks: NumberPicks,
     name: String,
     onPick: (Double) -> Unit,
     brief: Boolean = false,
@@ -72,7 +71,7 @@ internal fun ScoreControl(
 
 /** − and + by a whole point around the number, whose tenths can be typed. The [picks] are in tenths. */
 @Composable
-private fun TenPointsWithTenths(picks: ScorePicks, name: String, brief: Boolean, onPick: (Int) -> Unit) {
+private fun TenPointsWithTenths(picks: NumberPicks, name: String, brief: Boolean, onPick: (Int) -> Unit) {
     val separator = decimalSeparator()
     val score = picks.shown
     val text = rememberNumberText(picks, score.tenthsAsText(separator))
@@ -90,15 +89,12 @@ private fun TenPointsWithTenths(picks: ScorePicks, name: String, brief: Boolean,
     @Composable
     fun Step(icon: AppIcons, hint: String, by: Int) {
         val from = typed() ?: 0
-        ControlHint(hint) { label ->
-            FilledTonalIconButton(
-                onClick = { pick(((typed() ?: 0) + by).coerceIn(0, MAX_SCORE)) },
-                modifier = label.pointerHoverIcon(PointerIcon.Hand),
-                enabled = if (by < 0) from > 0 else from < MAX_SCORE,
-            ) {
-                Icon(icon.painter(), contentDescription = null)
-            }
-        }
+        StepButton(
+            icon = icon,
+            hint = hint,
+            enabled = if (by < 0) from > 0 else from < MAX_SCORE,
+            onClick = { pick(((typed() ?: 0) + by).coerceIn(0, MAX_SCORE)) },
+        )
     }
     // With large text, the last part moves to a second line.
     FlowRow(

@@ -34,6 +34,8 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
         CustomListMembershipEntity::class,
         LibrarySyncEntity::class,
         PendingEditEntity::class,
+        FavouriteEntity::class,
+        FavouriteSyncEntity::class,
     ],
     version = SCHEMA_VERSION,
 )
@@ -41,7 +43,9 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 // A DAO may return a Paging `PagingSource`.
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
 @ConstructedBy(AppDatabaseConstructor::class)
-abstract class AppDatabase : RoomDatabase() {
+abstract class AppDatabase :
+    RoomDatabase(),
+    FavouriteDaos {
     abstract fun catalogueDao(): CatalogueDao
 
     abstract fun pagedListDao(): PagedListDao

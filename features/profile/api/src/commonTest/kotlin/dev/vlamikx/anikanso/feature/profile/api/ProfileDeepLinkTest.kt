@@ -15,12 +15,14 @@ class ProfileDeepLinkTest {
     @Test
     fun theKeysEncodeToTheirPublishedPaths() {
         assertEquals("/profile", codec.encode(ProfileKey))
+        assertEquals("/favourites", codec.encode(FavouritesKey))
         assertEquals("/stats/ANIME", codec.encode(StatsKey(MediaType.ANIME)))
     }
 
     @Test
     fun thePathsDecodeToTheKeys() {
         assertEquals(ProfileKey, codec.decode("/profile"))
+        assertEquals(FavouritesKey, codec.decode("/favourites"))
         assertEquals(StatsKey(MediaType.MANGA), codec.decode("/stats/MANGA"))
     }
 }

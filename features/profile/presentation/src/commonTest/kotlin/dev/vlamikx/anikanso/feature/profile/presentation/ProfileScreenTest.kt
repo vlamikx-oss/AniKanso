@@ -3,11 +3,14 @@
 
 package dev.vlamikx.anikanso.feature.profile.presentation
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -18,17 +21,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -116,6 +123,22 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun theFavouritesRowIsThereWithAndWithoutCovers() = runComposeUiTest {
+        show(page)
+        onNodeWithText("Favourites").performScrollTo().performClick()
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.FavouritesClicked), events)
+    }
+
+    @Test
+    fun theCoversOfTheFavouritesBelongToTheRow() = runComposeUiTest {
+        show(page.copy(favourites = PreviewFavouriteAnime.toImmutableList()))
+        val row = onNodeWithTag("profile-open-favourites").performScrollTo()
+        assertTrue(row.getUnclippedBoundsInRoot().height > 104.dp)
+        row.performTouchInput { click(bottomCenter - Offset(0f, 40f)) }
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.FavouritesClicked), events)
+    }
+
+    @Test
     fun theOverflowIsLeftOutWithoutAPageToOpen() = runComposeUiTest {
         show(page.copy(viewer = testViewer.copy(siteUrl = null)))
 
@@ -138,6 +161,8 @@ class ProfileScreenTest {
         press(Key.Enter)
         press(Key.Tab)
         press(Key.Enter)
+        press(Key.Tab)
+        press(Key.Enter)
         onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
         assertEquals(
@@ -146,6 +171,7 @@ class ProfileScreenTest {
                 ProfileEvent.OpenOnAniListClicked,
                 ProfileEvent.LogInClicked,
                 ProfileEvent.Retry,
+                ProfileEvent.FavouritesClicked,
                 ProfileEvent.Refresh,
             ),
             events,

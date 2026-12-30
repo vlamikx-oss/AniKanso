@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.useReaderConnection
+import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
@@ -85,6 +86,7 @@ class SessionDataDaoTest {
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
         libraryEditWriteDao().upsertPending(listOf(testPendingEdit))
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
+        favouriteWriteDao().replace(FavouriteKind.ANIME, listOf(fullMedia.id, adultMedia.id), fetchedAt = TestStart)
         snapshotDao().upsert(
             SnapshotEntity("genres-tags", json = "{}", fetchedAt = TestStart, lastOpenedAt = TestStart),
         )
@@ -114,6 +116,8 @@ private val Wiped = PagedLists + setOf(
     "custom_list_membership",
     "library_sync",
     "pending_edit",
+    "favourite",
+    "favourite_sync",
 )
 
 /** The Catalogue's tables. Logout deletes only the adult media in them, and the Viewer's Stats. */

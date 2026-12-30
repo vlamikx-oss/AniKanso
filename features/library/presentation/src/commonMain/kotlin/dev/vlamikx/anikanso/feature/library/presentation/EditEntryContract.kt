@@ -9,9 +9,12 @@ import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.SectionScore
+import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.LocalDate
 
 /** What the sheet of one title shows. */
 @Immutable
@@ -29,12 +32,16 @@ internal sealed interface EditEntryState {
     /** The title is adult, and the Viewer has those off. */
     data object AdultHidden : EditEntryState
 
-    /** The title and its entry. The [status] and the [score] are null while it isn't in the Library. */
+    /** The title and its [entry]. That and the [score] are null while it isn't in the Library. */
     data class Title(
         val media: MediaCard,
         val titleLanguage: TitleLanguage,
-        val status: MediaListStatus?,
+        val entry: TrackedEntry?,
         val score: ScoreState?,
+        /** Empty when there are none. */
+        val notes: String,
+        /** The day that a date is picked from while none is set. */
+        val today: LocalDate,
     ) : EditEntryState
 }
 
@@ -62,6 +69,15 @@ internal sealed interface EditEntryEvent {
 
     /** Scores one [section] of the entry, or clears that with 0. */
     data class SectionScorePicked(val section: String, val value: Double) : EditEntryEvent
+
+    /** Sets something else of the entry. */
+    data class EntryChanged(val change: EntryChange) : EditEntryEvent
+
+    /** The notes are being typed. They are stored once that pauses. */
+    data class NotesTyped(val notes: String) : EditEntryEvent
+
+    /** The field of the notes is gone, and these are the last ones in it. */
+    data class NotesLeft(val notes: String) : EditEntryEvent
 
     data object RemoveClicked : EditEntryEvent
 

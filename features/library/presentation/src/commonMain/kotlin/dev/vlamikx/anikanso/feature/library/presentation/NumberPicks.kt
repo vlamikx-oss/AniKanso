@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,12 +19,12 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The score a control shows: the stored one, or what was picked since. Picks can come faster than they are stored, and
- * then an older one that arrives must not take the control back. It counts in whole numbers, which are tenths where
- * the Score format has those. Null is no score.
+ * The number a control shows, a score or a count: the stored one, or what was picked since. Picks can come faster than
+ * they are stored, and then an older one that arrives must not take the control back. It counts in whole numbers, which
+ * are tenths where the Score format has those. Null is no score, or a count of 0.
  */
 @Stable
-internal class ScorePicks(stored: Int?, private val perPoint: Int) {
+internal class NumberPicks(stored: Int?, private val perPoint: Int) {
 
     var shown by mutableStateOf(stored)
         private set
@@ -35,7 +36,7 @@ internal class ScorePicks(stored: Int?, private val perPoint: Int) {
     /** Those that haven't been seen stored yet, in order. */
     private val waiting = mutableListOf<Int?>()
 
-    /** Shows [value], where 0 is no score. When that is another score than before, [onPick] gets it in points. */
+    /** Shows [value], where 0 is the same as null. When that is another number than before, [onPick] gets it in points. */
     fun pick(value: Int, onPick: (Double) -> Unit) {
         val picked = value.takeIf { it > 0 }
         if (picked == shown) return
@@ -44,7 +45,7 @@ internal class ScorePicks(stored: Int?, private val perPoint: Int) {
         onPick(value / perPoint.toDouble())
     }
 
-    /** The score is [stored] now: a pick from here, or a change from elsewhere, which shows at once. */
+    /** The number is [stored] now: a pick from here, or a change from elsewhere, which shows at once. */
     fun onStored(stored: Int?) {
         val index = waiting.indexOf(stored)
         // Not every pick is seen: when two are stored at once, only the later one is.
@@ -52,7 +53,7 @@ internal class ScorePicks(stored: Int?, private val perPoint: Int) {
         if (waiting.isEmpty()) settle(stored)
     }
 
-    /** Waits for no pick any more: one that was stored unseen, or failed to be, must not hide a later score. */
+    /** Waits for no pick any more: one that was stored unseen, or failed to be, must not hide a later number. */
     fun settle(stored: Int?) {
         waiting.clear()
         if (stored != shown) show(stored, isPicked = false)
@@ -66,13 +67,18 @@ internal class ScorePicks(stored: Int?, private val perPoint: Int) {
 
 /** The picks for a score that is stored as [stored], in points of the [format]. */
 @Composable
-internal fun rememberScorePicks(format: ScoreFormat, stored: Double?): ScorePicks {
+internal fun rememberScorePicks(format: ScoreFormat, stored: Double?): NumberPicks {
     val perPoint = if (format == ScoreFormat.POINT_10_DECIMAL) TENTHS else 1
-    val score = stored?.let { (it * perPoint).roundToInt() }
-    val picks = remember(format) { ScorePicks(score, perPoint) }
-    SideEffect(score) { picks.onStored(score) }
+    return key(format) { rememberNumberPicks(stored?.let { (it * perPoint).roundToInt() }, perPoint) }
+}
 
-    val latest by rememberUpdatedState(score)
+/** The picks for a [stored] number, with this many [perPoint]. */
+@Composable
+internal fun rememberNumberPicks(stored: Int?, perPoint: Int = 1): NumberPicks {
+    val picks = remember(perPoint) { NumberPicks(stored, perPoint) }
+    SideEffect(stored) { picks.onStored(stored) }
+
+    val latest by rememberUpdatedState(stored)
     LaunchedEffect(picks, picks.shown) {
         delay(LongestSave)
         picks.settle(latest)

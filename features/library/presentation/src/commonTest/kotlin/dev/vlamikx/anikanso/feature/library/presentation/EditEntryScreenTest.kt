@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,15 +25,22 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -46,6 +54,10 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange
+import dev.vlamikx.anikanso.feature.library.domain.PartialDate
+import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -54,33 +66,61 @@ import kotlin.test.assertEquals
 class EditEntryScreenTest {
 
     private val events = mutableListOf<EditEntryEvent>()
-    private var closed = 0
+    private var closed by mutableIntStateOf(0)
     private val escape = DirectNavigationEventInput()
 
+    private val someDay = PartialDate(2019, 3, null)
     private val watching = EditEntryState.Title(
         media = libraryRow(id = 1, MediaListStatus.CURRENT).media,
         titleLanguage = TitleLanguage.ROMAJI,
-        status = MediaListStatus.CURRENT,
+        entry = TrackedEntry.New.copy(status = MediaListStatus.CURRENT, progress = 3, startedOn = someDay),
         score = ScoreState(ScoreFormat.POINT_100, shown = 73.0),
+        notes = "",
+        today = LocalDate(2026, 1, 16),
     )
 
     @Test
-    fun theKeyboardAlonePicksAStatusScoresRemovesAndCloses() = runComposeUiTest {
+    fun theKeyboardAloneEditsEveryFieldRemovesAndCloses() = runComposeUiTest {
         show(watching)
         onNodeWithText("Title 1").assertIsDisplayed()
         onNodeWithText("TV\u00A0· 12 episodes").assertIsDisplayed()
         onNodeWithContentDescription("Watching").assertIsSelected()
         onNodeWithContentDescription("Completed").assertIsNotSelected()
 
-        // Past the handle and the statuses before it.
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.Enter))
-        // Past the other statuses and the typed score to the slider, then past the ×.
-        press(listOf(Key.Tab, Key.Tab, Key.Tab, Key.Tab, Key.DirectionRight))
-        press(listOf(Key.Tab, Key.Tab, Key.Enter))
+        // In this order, so that each is ahead of the one before it.
+        tabTo("Completed")
+        press(listOf(Key.Enter))
+        tabTo("Episodes watched")
+        type("7")
+        press(listOf(Key.Enter))
+        tabTo("Episodes watched: +1")
+        press(listOf(Key.Enter))
+        tabTo("Rewatches")
+        type("2")
+        tabTo("Rewatches: +1")
+        tabTo("Score", hasSetTextAction().not())
+        press(listOf(Key.DirectionRight))
+        tabTo("Clear start date")
+        press(listOf(Key.Enter))
+        tabTo("Not completed")
+        press(listOf(Key.Enter))
+        onNodeWithText("Cancel").assertIsDisplayed()
+        tabTo("OK")
+        press(listOf(Key.Enter))
+        tabTo("Notes")
+        type("go")
+        tabTo("Remove")
+        press(listOf(Key.Enter))
         assertEquals(
             listOf(
                 EditEntryEvent.StatusPicked(MediaListStatus.COMPLETED),
+                EditEntryEvent.EntryChanged(EntryChange.Progress(7)),
+                EditEntryEvent.EntryChanged(EntryChange.Progress(8)),
+                EditEntryEvent.EntryChanged(EntryChange.Rewatches(2)),
                 EditEntryEvent.ScorePicked(74.0),
+                EditEntryEvent.EntryChanged(EntryChange.Started(null)),
+                EditEntryEvent.EntryChanged(EntryChange.Completed(PartialDate(2026, 1, 16))),
+                EditEntryEvent.NotesTyped("go"),
                 EditEntryEvent.RemoveClicked,
             ),
             events,
@@ -89,11 +129,36 @@ class EditEntryScreenTest {
         pressEscape()
         waitForIdle()
         assertEquals(1, closed)
+        assertEquals(EditEntryEvent.NotesLeft("go"), events.last())
+    }
+
+    @Test
+    fun aTapStoresTheNumberThatIsStillBeingTypedFirst() = runComposeUiTest {
+        show(watching)
+        val progress = onNode(hasContentDescription("Episodes watched") and hasSetTextAction())
+        progress.requestFocus()
+        progress.performTextInput("5")
+        onNodeWithContentDescription("Completed").performTouchInput { click() }
+        waitForIdle()
+        progress.requestFocus()
+        progress.performTextInput("6")
+        onNodeWithText("Remove").performTouchInput { click() }
+        waitForIdle()
+
+        assertEquals(
+            listOf(
+                EditEntryEvent.EntryChanged(EntryChange.Progress(5)),
+                EditEntryEvent.StatusPicked(MediaListStatus.COMPLETED),
+                EditEntryEvent.EntryChanged(EntryChange.Progress(6)),
+                EditEntryEvent.RemoveClicked,
+            ),
+            events,
+        )
     }
 
     @Test
     fun aTitleOutsideTheLibraryOffersTheStatusesOfItsType() = runComposeUiTest {
-        show(watching.copy(media = watching.media.copy(type = MediaType.MANGA), status = null, score = null))
+        show(watching.copy(media = watching.media.copy(type = MediaType.MANGA), entry = null, score = null))
         onNodeWithText("Add to your Library").assertIsDisplayed()
         onNodeWithText("Remove").assertDoesNotExist()
         for (word in listOf("Reading", "Rereading", "Planning", "Completed", "Paused", "Dropped")) {
@@ -103,7 +168,7 @@ class EditEntryScreenTest {
 
     @Test
     fun planningIsSuggestedAndEnterPicksIt() = runComposeUiTest {
-        show(watching.copy(status = null))
+        show(watching.copy(entry = null))
         val suggested = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Suggested")
         onNode(suggested).assert(hasText("Planning")).assertIsFocused()
         onNode(suggested).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
@@ -145,7 +210,7 @@ class EditEntryScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
                 AniKansoTheme(colorSource = ColorSource.Vermilion) {
                     Box(Modifier.requiredWidth(width)) {
-                        EditEntryScreen(watching.copy(status = status), onEvent = {})
+                        EditEntryScreen(watching.copy(entry = watching.entry?.copy(status = status)), onEvent = {})
                     }
                 }
             }
@@ -170,6 +235,23 @@ class EditEntryScreenTest {
     /** The sheet's own window. A tooltip that shows is one too. */
     private fun ComposeUiTest.sheetRoot() = onNode(isRoot() and hasAnyDescendant(hasTestTag(TestTags.EDIT_ENTRY)))
 
+    /** A key press types nothing in a test. */
+    private fun ComposeUiTest.type(text: String) {
+        onNode(isFocused() and hasSetTextAction()).performTextInput(text)
+        waitForIdle()
+    }
+
+    /** Goes on with Tab to the control that is called [name], and fails when that is not ahead. */
+    private fun ComposeUiTest.tabTo(name: String, matcher: SemanticsMatcher = isFocused()) {
+        val focused = isFocused() and matcher and
+            (hasContentDescription(name) or hasText(name) or hasAnyDescendant(hasText(name)))
+        repeat(MOST_TABS) {
+            press(listOf(Key.Tab))
+            if (onAllNodes(focused).fetchSemanticsNodes().isNotEmpty()) return
+        }
+        error("Tab doesn't get to $name.")
+    }
+
     private fun ComposeUiTest.press(keys: List<Key>) = keys.forEach { key ->
         sheetRoot().performKeyInput { pressKey(key) }
         waitForIdle()
@@ -183,10 +265,14 @@ class EditEntryScreenTest {
                 onDispose { dispatcher?.removeInput(escape) }
             }
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
-                ModalSheet(onDismiss = { closed++ }) { EditEntryScreen(state, onEvent = { events += it }) }
+                if (closed == 0) {
+                    ModalSheet(onDismiss = { closed++ }) { EditEntryScreen(state, onEvent = { events += it }) }
+                }
             }
         }
         waitForIdle()
         onNodeWithTag(TestTags.EDIT_ENTRY).assertIsDisplayed()
     }
 }
+
+private const val MOST_TABS = 60

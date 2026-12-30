@@ -4,9 +4,12 @@
 package dev.vlamikx.anikanso.feature.profile.presentation
 
 import androidx.compose.runtime.Immutable
+import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileViewer
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /** What Profile shows, which depends on who is using the app. */
 @Immutable
@@ -21,6 +24,8 @@ internal sealed interface ProfileState {
         /** Null until the first Sync has stored them. */
         val viewer: ProfileViewer? = null,
         val stats: StatsContent = StatsContent.Loading,
+        /** The first favourite anime on the device, for the row that opens the Favourites. */
+        val favourites: ImmutableList<MediaCard> = persistentListOf(),
         /** While someone waits for newer Stats. */
         val refreshing: Boolean = false,
     ) : ProfileState
@@ -70,6 +75,8 @@ internal sealed interface ProfileEvent {
 
     data object OpenOnAniListClicked : ProfileEvent
 
+    data object FavouritesClicked : ProfileEvent
+
     /** The card of the [type]. */
     data class StatsClicked(val type: MediaType) : ProfileEvent
 }
@@ -85,6 +92,8 @@ internal sealed interface ProfileSideEffect {
     data object OpenSettings : ProfileSideEffect
 
     data object OpenLogin : ProfileSideEffect
+
+    data object OpenFavourites : ProfileSideEffect
 
     data class OpenStats(val type: MediaType) : ProfileSideEffect
 

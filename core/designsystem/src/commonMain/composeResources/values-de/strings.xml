@@ -39,4 +39,6 @@
     <string name="picture_not_shared">Bild konnte nicht geteilt werden</string>
     <string name="picture_not_loaded">Bild konnte nicht geladen werden</string>
     <string name="close">Schließen</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
 </resources>

@@ -76,6 +76,36 @@
         <item quantity="one">%1$d star</item>
         <item quantity="other">%1$d stars</item>
     </plurals>
+    <!-- The rows of the sheet that count, each the name of a number that can be changed. -->
+    <string name="episodes_watched">Episodes watched</string>
+    <string name="chapters_read">Chapters read</string>
+    <string name="volumes_read">Volumes read</string>
+    <string name="rewatches">Rewatches</string>
+    <string name="rereads">Rereads</string>
+    <!-- The tooltips of the volumes and of the rewatches or rereads. The volumes in all may be unknown. -->
+    <string name="volume_number">Volume %1$d</string>
+    <string name="volume_of_total">Volume %1$d of %2$d</string>
+    <plurals name="rewatched_times">
+        <item quantity="one">Rewatched %1$d time</item>
+        <item quantity="other">Rewatched %1$d times</item>
+    </plurals>
+    <plurals name="reread_times">
+        <item quantity="one">Reread %1$d time</item>
+        <item quantity="other">Reread %1$d times</item>
+    </plurals>
+    <!-- The days the title was started and completed, on two buttons that pick another day. The argument is a date. -->
+    <string name="started_on">Started: %1$s</string>
+    <string name="completed_on">Completed: %1$s</string>
+    <string name="not_started">Not started</string>
+    <string name="not_completed">Not completed</string>
+    <string name="clear_started">Clear start date</string>
+    <string name="clear_completed">Clear completion date</string>
+    <!-- The Viewer’s own text about the title. The second shows while there is none. -->
+    <string name="notes">Notes</string>
+    <string name="add_notes">Add notes</string>
+    <!-- How long the notes are and may be, such as "5,612 / 6,000", and how a screen reader says it. -->
+    <string name="notes_length">%1$s / %2$s</string>
+    <string name="notes_length_spoken">%1$s of %2$s characters</string>
     <!-- What a screen reader says of the status that the sheet suggests to add a title with. -->
     <string name="suggested">Suggested</string>
     <!-- Removes the title from the Library. -->

@@ -59,4 +59,7 @@
     <string name="picture_not_shared">Couldn’t share the picture</string>
     <string name="picture_not_loaded">Couldn’t load the picture</string>
     <string name="close">Close</string>
+    <!-- The buttons of a dialog that picks a day. -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
 </resources>

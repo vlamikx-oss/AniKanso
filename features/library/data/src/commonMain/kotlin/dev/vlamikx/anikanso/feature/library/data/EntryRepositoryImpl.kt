@@ -10,6 +10,7 @@ import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
 import dev.vlamikx.anikanso.feature.library.domain.EditableTitle
+import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.EntryRepository
 import dev.vlamikx.anikanso.feature.library.domain.StatusPick
 import dev.vlamikx.anikanso.feature.library.domain.picked
@@ -45,8 +46,10 @@ internal class EntryRepositoryImpl(
                 media = it.toCard(),
                 entry = entry?.toTracked(),
                 score = viewer?.let { entry?.toScore(viewer) },
+                notes = entry?.notes.orEmpty(),
                 titleLanguage = options.titleLanguage,
                 hidden = it.isAdult && !options.displayAdultContent,
+                today = edits.rules.today(),
             )
         }
     }.distinctUntilChanged().flowOn(dispatchers.default)
@@ -59,6 +62,12 @@ internal class EntryRepositoryImpl(
         edits.edit(mediaId) { entry, media -> edits.rules.pick(entry, media, status, last).also { pick = it }.after }
         return pick
     }
+
+    override suspend fun change(mediaId: Int, change: EntryChange) {
+        edits.edit(mediaId) { entry, media -> edits.rules.change(entry, media, change) }
+    }
+
+    override suspend fun writeNotes(mediaId: Int, notes: String) = edits.editNotes(mediaId, notes)
 
     override suspend fun pickScore(mediaId: Int, shown: Double?) = edits.editScore(mediaId) { it.picked(shown) }
 
