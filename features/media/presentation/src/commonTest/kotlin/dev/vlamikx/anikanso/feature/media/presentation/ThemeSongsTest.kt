@@ -66,6 +66,17 @@ class ThemeSongsTest {
     }
 
     @Test
+    fun theTitlesStartBelowEachOtherHoweverLongANumberIs() = runComposeUiTest {
+        show(testSong("OP1"), testSong("ED1-TV"), testSong("ED1-EN4Kids"))
+
+        val starts = listOf("OP1", "ED1-TV", "ED1-EN4Kids").map {
+            onNodeWithText("Song of $it", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+        }
+
+        assertEquals(1, starts.distinct().size, "$starts")
+    }
+
+    @Test
     fun whatNobodyKnowsIsLeftOut() = runComposeUiTest {
         show(
             testSong("OP1").copy(episodes = "13", performers = emptyList()),

@@ -11,17 +11,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.ExpandButton
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -53,6 +59,7 @@ internal fun ThemeSongsCard(
 ) {
     val wanted = songs.filter { !it.isSpoiler || unfolded.spoilerThemeSongs }
     val shown = (if (unfolded.allThemeSongs) wanted else wanted.take(SONGS_AT_FIRST)).toSet()
+    val slugWidth = widestSlug(songs)
     SectionCard(
         modifier = modifier,
         title = stringResource(Res.string.theme_songs),
@@ -69,7 +76,7 @@ internal fun ThemeSongsCard(
         Column {
             songs.forEach { song ->
                 Appearing(visible = song in shown) {
-                    ThemeSongRow(song, onClick = { onEvent(MediaEvent.LinkClicked(song.url)) })
+                    ThemeSongRow(song, slugWidth, onClick = { onEvent(MediaEvent.LinkClicked(song.url)) })
                 }
             }
             Appearing(visible = wanted.size > SONGS_AT_FIRST) {
@@ -92,7 +99,7 @@ internal fun ThemeSongsCard(
 
 /** Such as "OP1", and beside it "Tank!" over "The Seatbelts · eps 1–25". A screen reader hears it as one. */
 @Composable
-private fun ThemeSongRow(song: ThemeSong, onClick: () -> Unit) {
+private fun ThemeSongRow(song: ThemeSong, slugWidth: Dp, onClick: () -> Unit) {
     val margin = AniKansoTheme.spacing.medium
     val colors = MaterialTheme.colorScheme
     val details = listOfNotNull(
@@ -117,9 +124,9 @@ private fun ThemeSongRow(song: ThemeSong, onClick: () -> Unit) {
     ) {
         Text(
             song.slug,
-            modifier = Modifier.widthIn(min = SlugWidth),
+            modifier = Modifier.width(slugWidth),
             color = if (song.isSpoiler) colors.tertiary else colors.primary,
-            style = MaterialTheme.typography.labelLarge,
+            style = slugStyle,
         )
         Column(Modifier.weight(1f)) {
             song.title?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
@@ -136,6 +143,25 @@ private fun ThemeSongRow(song: ThemeSong, onClick: () -> Unit) {
     }
 }
 
+private val slugStyle: TextStyle
+    @Composable @ReadOnlyComposable
+    get() = MaterialTheme.typography.labelLarge
+
+/**
+ * What the widest number of [songs] takes, so that the titles start below each other and stay there as the list unfolds.
+ * One that is wider than [MaxSlugWidth], such as "OP1-EN4Kids" in a large font, wraps and leaves room for the title.
+ */
+@Composable
+private fun widestSlug(songs: List<ThemeSong>): Dp {
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val density = LocalDensity.current
+    val style = slugStyle
+    return remember(songs, measurer, density, style) {
+        val widest = songs.maxOfOrNull { measurer.measure(it.slug, style).size.width } ?: 0
+        with(density) { widest.toDp() }.coerceIn(MinSlugWidth, MaxSlugWidth)
+    }
+}
+
 /** Such as "ep 13" and "eps 1–12, 14". */
 @Composable
 private fun episodesText(episodes: String): String = stringResource(
@@ -143,8 +169,8 @@ private fun episodesText(episodes: String): String = stringResource(
     episodes,
 )
 
-/** Enough for "OP12", so that the titles start below each other. */
-private val SlugWidth = 40.dp
+private val MinSlugWidth = 40.dp
+private val MaxSlugWidth = 120.dp
 
 private val LinkIconSize = 18.dp
 

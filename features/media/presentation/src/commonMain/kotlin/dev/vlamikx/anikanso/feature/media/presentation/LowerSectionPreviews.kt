@@ -200,7 +200,7 @@ internal val PreviewSections = MediaSections(
     nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
 )
 
-/** A long one, one that nobody knows the performers of, one without episodes, as of a movie, and a spoiler. */
+/** A long title and a long number, a song without performers, one without episodes, as of a movie, and a spoiler. */
 private val PreviewThemeSongs = listOf(
     previewSong("OP1", "Lantern Parade", "1–12", "The Tidewalkers"),
     previewSong("OP2", "Comet Mail", "13–25"),
@@ -211,11 +211,11 @@ private val PreviewThemeSongs = listOf(
         "Kohaku Minase",
         "Orochi",
     ),
+    previewSong("ED1-TV", "After the Rain", "12", "Kohaku Minase"),
     previewSong("ED2", "Salt & Starlight", "12", "Postbox Orchestra", isSpoiler = true),
     previewSong("ED3", "Harbour of Paper Boats", "13", "Aoi Tomoshibi"),
     previewSong("ED4", "Tadaima no Uta", null),
     previewSong("ED5", null, "26–"),
-    previewSong("ED1-EN", "After the Rain", "1–11", "Kohaku Minase"),
 )
 
 private fun previewSong(
