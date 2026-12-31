@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -89,19 +88,15 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
         chain: ApolloInterceptorChain,
     ): Flow<ApolloResponse<D>> = flow {
         val turn = Turn(request.requestLane.lane)
-        do {
-            awaitTurn(turn)
-            var isLockedOut = false
-            emitAll(
-                chain.proceed(request).transformWhile { response ->
-                    learnFrom(response)
-                    isLockedOut = response.httpStatus == TOO_MANY_REQUESTS
-                    if (!isLockedOut) emit(response)
-                    !isLockedOut
-                },
-            )
-            turn.isResend = true
-        } while (isLockedOut)
+        val answers = chain.proceedUntilLetIn(
+            request = request,
+            awaitTurn = { isResend ->
+                turn.isResend = isResend
+                awaitTurn(turn)
+            },
+            learnFrom = ::learnFrom,
+        )
+        emitAll(answers)
     }
 
     /** Returns once the request may go, with its cost spent. A cancellation while it waits spends nothing. */

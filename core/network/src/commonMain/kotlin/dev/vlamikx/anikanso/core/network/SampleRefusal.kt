@@ -13,9 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /**
- * Refuses every request to [server] with `[AF-NET-02]`. The Offline sample puts it first on each client, so a Feature that
- * forgets its sample binding fails instead of calling AniList or AnimeThemes.moe (ADR-0070). The refusal is logged too, because a screen shows it
- * as any other failure.
+ * Refuses every request to [server] with `[AF-NET-02]`. The Offline sample puts it first on each client, so a Feature
+ * that forgets its sample binding fails instead of calling AniList or AnimeThemes.moe (ADR-0070). The refusal is logged
+ * too, because a screen shows it as any other failure.
  */
 internal class SampleRefusal(private val server: String) : ApolloInterceptor {
 

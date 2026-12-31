@@ -43,12 +43,12 @@ import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
 import dev.vlamikx.anikanso.feature.media.domain.ScoreCount
 import dev.vlamikx.anikanso.feature.media.domain.SectionStart
 import dev.vlamikx.anikanso.feature.media.domain.ThemeSong
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @FormFactorPreviews
 @Composable
 internal fun LowerSectionsPreview() {
-    LowerPreview(LowerContent(PreviewSections, themeSongs = PreviewThemeSongs.take(3).toImmutableList()))
+    LowerPreview(LowerContent(PreviewSections, themeSongs = persistentListOf(PreviewThemeSongs.first())))
 }
 
 @FormFactorPreviews

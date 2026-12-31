@@ -14,10 +14,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,9 +26,9 @@ import kotlin.time.Instant
 
 /**
  * Keeps the app inside AnimeThemes.moe's rate limit (ADR-0079). It counts as [AniListThrottle] does, with a budget of
- * its own and without lanes: the first request in is the first one out. One that is answered with a 429 waits as long
- * as the answer asks and is sent again, so its caller sees a slow answer instead of an error. Any other failure is the
- * caller's.
+ * its own and without lanes: requests go in the order they came. One that is answered with a 429 waits as long as the
+ * answer asks and goes to the end of the line, so its caller sees a slow answer instead of an error. Any other failure is
+ * the caller's.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -53,20 +50,7 @@ class AnimeThemesLimiter(private val clock: Clock) : ApolloInterceptor {
     override fun <D : Operation.Data> intercept(
         request: ApolloRequest<D>,
         chain: ApolloInterceptorChain,
-    ): Flow<ApolloResponse<D>> = flow {
-        do {
-            awaitTurn()
-            var isLockedOut = false
-            emitAll(
-                chain.proceed(request).transformWhile { response ->
-                    learnFrom(response)
-                    isLockedOut = response.httpStatus == TOO_MANY_REQUESTS
-                    if (!isLockedOut) emit(response)
-                    !isLockedOut
-                },
-            )
-        } while (isLockedOut)
-    }
+    ): Flow<ApolloResponse<D>> = chain.proceedUntilLetIn(request, { awaitTurn() }, ::learnFrom)
 
     /** Returns once a request may go, with its cost spent. A cancellation while it waits spends nothing. */
     private suspend fun awaitTurn() = line.withLock {

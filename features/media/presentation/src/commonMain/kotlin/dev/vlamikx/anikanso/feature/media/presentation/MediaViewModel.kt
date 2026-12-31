@@ -35,7 +35,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
@@ -66,9 +65,16 @@ internal class MediaViewModel(
     private var lowerFailure: Throwable? = null
     private var lower = LowerContent()
 
-    /** The openings and endings come from another server than the rest, which waits for them nowhere. */
-    private var themeSongsJob: Job? = null
-    private var fetchingThemeSongs = false
+    private val themeSongs = ThemeSongsLoader(
+        scope = viewModelScope,
+        isShown = isShown,
+        logger = logger,
+        songs = { refresh -> repository.themeSongs(mediaId, refresh) },
+        show = { songs ->
+            lower = lower.copy(themeSongs = songs.toImmutableList())
+            updatePage { copy(lower = this@MediaViewModel.lower) }
+        },
+    )
 
     init {
         load(refresh = false)
@@ -123,7 +129,7 @@ internal class MediaViewModel(
         }
         if (!isNeeded) return
         loadLower(refresh = false)
-        if (!fetchingThemeSongs) loadThemeSongs(refresh = false)
+        themeSongs.load(refresh = false)
     }
 
     private fun refresh() {
@@ -132,7 +138,7 @@ internal class MediaViewModel(
                 updatePage { copy(refreshing = true) }
                 if (!fetching) load(refresh = true)
                 if (!fetchingLower) loadLower(refresh = true)
-                if (!fetchingThemeSongs) loadThemeSongs(refresh = true)
+                themeSongs.load(refresh = true)
             }
 
             is MediaState.Failed, MediaState.NotFound -> if (!fetching) load(refresh = false)
@@ -168,26 +174,6 @@ internal class MediaViewModel(
         }
     }
 
-    /** A failure only leaves them out, or as they were. Nothing on the page says so. */
-    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
-    private fun loadThemeSongs(refresh: Boolean) {
-        fetchingThemeSongs = refresh
-        // As for the others.
-        var force = refresh
-        themeSongsJob?.cancel()
-        themeSongsJob = viewModelScope.launch {
-            isShown.filter { it }
-                .flatMapLatest { repository.themeSongs(mediaId, force.also { force = false }) }
-                .collect { songs ->
-                    fetchingThemeSongs = songs.isFetching
-                    songs.failureOrNull()?.let { logger.w(it) { "Fetching the Theme songs failed." } }
-                    val known = (songs as? Cached.Content)?.value.orEmpty().toImmutableList()
-                    lower = lower.copy(themeSongs = known)
-                    updatePage { copy(lower = this@MediaViewModel.lower) }
-                }
-        }
-    }
-
     private fun showLower(sections: Cached<MediaSections>) {
         fetchingLower = sections.isFetching
         lowerFailure = sections.failureOrNull()
@@ -210,8 +196,7 @@ internal class MediaViewModel(
             lowerJob = null
             fetchingLower = false
             lowerFailure = null
-            themeSongsJob?.cancel()
-            fetchingThemeSongs = false
+            themeSongs.stop()
             lower = LowerContent()
         }
         updateState { page.toState(tracking, before) }
@@ -282,7 +267,7 @@ internal class MediaViewModel(
     }
 }
 
-private val Cached<*>.isFetching: Boolean
+internal val Cached<*>.isFetching: Boolean
     get() = this is Cached.Loading || (this is Cached.Content && refreshing)
 
 /** Null while nobody knows: adding it could replace the entry that AniList has. */

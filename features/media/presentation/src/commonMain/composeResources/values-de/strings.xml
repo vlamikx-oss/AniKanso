@@ -87,8 +87,8 @@
     <string name="open_theme_song">Auf AnimeThemes.moe öffnen</string>
     <string name="show_all_theme_songs">Alle Openings und Endings zeigen</string>
     <string name="show_fewer_theme_songs">Weniger Openings und Endings zeigen</string>
-    <string name="theme_song_episode">Folge %1$s</string>
-    <string name="theme_song_episodes">Folgen %1$s</string>
+    <string name="theme_song_episode">Folge\u00A0%1$s</string>
+    <string name="theme_song_episodes">Folgen\u00A0%1$s</string>
     <string name="recommendations">Empfehlungen</string>
     <string name="stats">Statistiken</string>
     <string name="ranking_rated_all_time">#%1$d Bestbewertet aller Zeiten</string>

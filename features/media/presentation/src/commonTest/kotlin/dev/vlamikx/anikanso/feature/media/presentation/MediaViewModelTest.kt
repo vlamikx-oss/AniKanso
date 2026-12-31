@@ -536,6 +536,23 @@ class MediaViewModelTest {
     }
 
     @Test
+    fun aRefreshThatACoveredPageCutsShortStillAsksOnReturn() = runViewModelTest {
+        val viewModel = near(sections)
+        repository.themeSongs.emit(Cached.Content(songs, refreshing = false))
+        runCurrent()
+        viewModel.onEvent(MediaEvent.Refresh)
+        repository.themeSongs.emit(Cached.Content(songs, refreshing = true))
+        runCurrent()
+
+        screen?.cancel()
+        runCurrent()
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+
+        assertEquals(listOf(false, true, true), repository.themeSongLoads)
+    }
+
+    @Test
     fun aThemeSongOpensInTheBrowserAndTheirPartsUnfold() = runViewModelTest {
         val viewModel = near(sections)
 

@@ -49,10 +49,20 @@ class ThemeSongsTest {
         // One element for a screen reader.
         onNode(
             hasClickAction() and hasText("OP1") and hasText("Song of OP1") and
-                hasText("Band, Singer\u00A0· eps 1–12"),
+                hasText("Band, Singer\u00A0· eps\u00A01–12"),
         ).performScrollTo().performClick()
 
         assertEquals(MediaEvent.LinkClicked(song.url), events.last())
+    }
+
+    @Test
+    fun theyFollowTheRelationsBeforeTheStats() = runComposeUiTest {
+        show(testSong("OP1"))
+
+        val tops = listOf("Relations", "Openings and endings", "Stats")
+            .map { onNode(hasText(it) and isHeading()).fetchSemanticsNode().positionInRoot.y }
+
+        assertEquals(tops.sorted(), tops)
     }
 
     @Test
@@ -64,7 +74,14 @@ class ThemeSongsTest {
             testSong("ED2").copy(title = null, episodes = null, performers = emptyList()),
         )
 
-        for (text in listOf("ep 13", "Band\u00A0· eps 2–", "Band, Singer", "ED2")) onNodeWithText(text).assertExists()
+        for (text in listOf(
+            "ep\u00A013",
+            "Band\u00A0· eps\u00A02–",
+            "Band, Singer",
+            "ED2",
+        )) {
+            onNodeWithText(text).assertExists()
+        }
     }
 
     @Test
