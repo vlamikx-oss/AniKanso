@@ -81,23 +81,49 @@ internal fun createApolloClient(
     reports: ConnectionReports,
     dispatcher: CoroutineDispatcher,
     engine: HttpEngine = DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds),
-): ApolloClient {
+): ApolloClient = apolloClientBuilder(config.graphQlUrl, server = "AniList", config, dispatcher, engine)
+    // `FailureInterceptor` reads and closes the bodies.
+    .httpExposeErrorBody(true)
+    // The order matters (ADR-0073): a duplicate never waits for the throttle, and a request that waited there gets
+    // the token of the moment it is sent.
+    .addInterceptor(InFlightQueries(CoroutineScope(SupervisorJob() + dispatcher)))
+    .addInterceptor(throttle)
+    .addInterceptor(TokenInterceptor(tokens))
+    .addInterceptor(ConnectionReporter(reports))
+    .addInterceptor(FailureInterceptor)
+    .build()
+
+/**
+ * The AnimeThemes.moe client, set up from the same [config] (ADR-0079). Every request passes [limiter], and how it went is
+ * told to [reports]. AniList's throttle and the token have no part in it. A test gives it virtual time and scripts the
+ * server as for the other one.
+ */
+internal fun createAnimeThemesClient(
+    config: NetworkConfig,
+    limiter: AnimeThemesLimiter,
+    reports: ConnectionReports,
+    dispatcher: CoroutineDispatcher,
+    engine: HttpEngine = DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds),
+): ApolloClient = apolloClientBuilder(config.animeThemesUrl, server = "AnimeThemes", config, dispatcher, engine)
+    .addInterceptor(limiter)
+    .addInterceptor(ConnectionReporter(reports))
+    .build()
+
+/** What both clients have in common. [server] is the name of what answers at [url]. */
+private fun apolloClientBuilder(
+    url: String,
+    server: String,
+    config: NetworkConfig,
+    dispatcher: CoroutineDispatcher,
+    engine: HttpEngine,
+): ApolloClient.Builder {
     val builder = ApolloClient.Builder()
         // Not `serverUrl`, which leaves the request's own URL empty: the token interceptor has to know where it goes.
-        .url(config.graphQlUrl)
-        // `FailureInterceptor` reads and closes the bodies.
-        .httpExposeErrorBody(true)
+        .url(url)
         .httpEngine(engine)
         .dispatcher(dispatcher)
-        // First, so that a refused request never waits for the throttle.
-        .apply { if (config.offlineSample) addInterceptor(SampleRefusal) }
-        // The order matters (ADR-0073): a duplicate never waits for the throttle, and a request that waited there gets
-        // the token of the moment it is sent.
-        .addInterceptor(InFlightQueries(CoroutineScope(SupervisorJob() + dispatcher)))
-        .addInterceptor(throttle)
-        .addInterceptor(TokenInterceptor(tokens))
-        .addInterceptor(ConnectionReporter(reports))
-        .addInterceptor(FailureInterceptor)
+        // First, so that a refused request never waits for its turn.
+        .apply { if (config.offlineSample) addInterceptor(SampleRefusal(server)) }
         .addHttpHeader("User-Agent", config.userAgent)
     if (config.logRequests) {
         builder.addHttpInterceptor(
@@ -108,7 +134,7 @@ internal fun createApolloClient(
             },
         )
     }
-    return builder.build()
+    return builder
 }
 
 internal val networkLog = Logger.withTag("Network")

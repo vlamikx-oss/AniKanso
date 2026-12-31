@@ -38,7 +38,8 @@ class LiveSchemaTest {
                 "[AF-RELEASE-08] AniList's live schema rejects query Media, field Media.title.native: Can't query " +
                     "`native` on type `Title`, at features/media/data/src/commonMain/graphql/Media.graphql:3. " +
                     "Fix: change the operation, or refresh the committed schema with ./gradlew " +
-                    ":core:network:downloadServiceApolloSchemaFromIntrospection. " +
+                    ":core:network:downloadServiceApolloSchemaFromIntrospection " +
+                    "(downloadAnimethemesApolloSchemaFromIntrospection for AnimeThemes). " +
                     "Why: docs/adr/0031-apollo-default-engines.md",
             ),
             violations,

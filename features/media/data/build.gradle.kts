@@ -3,6 +3,7 @@
 
 plugins {
     id("anikanso.feature.data")
-    // The Feature's GraphQL operations, in src/commonMain/graphql.
-    id("anikanso.apollo")
+    // The Feature's GraphQL operations: AniList's in src/commonMain/graphql, and AnimeThemes.moe's in
+    // src/commonMain/graphql-animethemes.
+    id("anikanso.apollo.animethemes")
 }

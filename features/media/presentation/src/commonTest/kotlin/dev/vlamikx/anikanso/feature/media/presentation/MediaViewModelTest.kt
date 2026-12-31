@@ -34,6 +34,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.profile.testing.FakeFavourites
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -447,11 +448,128 @@ class MediaViewModelTest {
         repository.page.emit(Cached.Content(MediaPage.Hidden, refreshing = false))
         runCurrent()
         assertEquals(0, repository.sections.subscriptionCount.value)
+        assertEquals(0, repository.themeSongs.subscriptionCount.value)
 
         repository.page.emit(fresh)
         viewModel.onEvent(MediaEvent.LowerSectionsNear)
         runCurrent()
         assertEquals(2, repository.sectionLoads.size)
+    }
+
+    private val songs = persistentListOf(testSong("OP1"), testSong("ED1"))
+
+    @Test
+    fun theThemeSongsAreAskedForWithTheLowerSectionsAndShowOnceTheyAreKnown() = runViewModelTest {
+        val viewModel = openedWith(fresh)
+        assertEquals(emptyList(), repository.themeSongLoads)
+
+        viewModel.onEvent(MediaEvent.LowerSectionsNear)
+        repository.themeSongs.emit(Cached.Loading)
+        runCurrent()
+        assertEquals(listOf(false), repository.themeSongLoads)
+        assertEquals(LowerContent(), viewModel.shownPage().lower)
+
+        repository.themeSongs.emit(Cached.Content(songs, refreshing = false))
+        runCurrent()
+        assertEquals(LowerContent(themeSongs = songs), viewModel.shownPage().lower)
+        // What AniList sends doesn't take them away.
+        repository.sections.emit(sections)
+        runCurrent()
+        assertEquals(LowerContent(testSections, themeSongs = songs), viewModel.shownPage().lower)
+    }
+
+    @Test
+    fun aTitleWithoutThemeSongsShowsNone() = runViewModelTest {
+        val viewModel = near(sections)
+
+        repository.themeSongs.emit(Cached.Content(emptyList(), refreshing = false))
+        runCurrent()
+
+        assertEquals(LowerContent(testSections), viewModel.shownPage().lower)
+    }
+
+    @Test
+    fun aFailureOfTheThemeSongsHidesOnlyThem() = runViewModelTest {
+        val viewModel = near(sections)
+
+        viewModel.sideEffects.test {
+            repository.themeSongs.emit(Cached.Failed(AppError.Network()))
+            runCurrent()
+
+            assertEquals(LowerContent(testSections), viewModel.shownPage().lower)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun aRefreshAsksForTheThemeSongsTooAndDoesNotWaitForThem() = runViewModelTest {
+        val viewModel = near(sections)
+        repository.themeSongs.emit(Cached.Content(songs, refreshing = false))
+        runCurrent()
+
+        viewModel.sideEffects.test {
+            viewModel.onEvent(MediaEvent.Refresh)
+            repository.themeSongs.emit(Cached.Content(songs, refreshing = true))
+            repository.page.emit(fresh)
+            repository.sections.emit(sections)
+            runCurrent()
+            assertEquals(listOf(false, true), repository.themeSongLoads)
+            assertEquals(false, viewModel.shownPage().refreshing)
+
+            // The one that runs is enough.
+            viewModel.onEvent(MediaEvent.Refresh)
+            runCurrent()
+            assertEquals(2, repository.themeSongLoads.size)
+
+            // It keeps what is stored, and nobody is told.
+            repository.themeSongs.emit(Cached.Content(songs, refreshing = false, failure = AppError.NotAnswering()))
+            runCurrent()
+            assertEquals(songs, viewModel.shownPage().lower.themeSongs)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun aCoveredPageAsksForNoThemeSongsAndTriesAgainWhenItIsBack() = runViewModelTest {
+        val viewModel = near(sections)
+        repository.themeSongs.emit(Cached.Failed(AppError.Network()))
+        screen?.cancel()
+        runCurrent()
+        assertEquals(1, repository.themeSongLoads.size)
+
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+
+        assertEquals(listOf(false, false), repository.themeSongLoads)
+    }
+
+    @Test
+    fun aRefreshThatACoveredPageCutsShortStillAsksOnReturn() = runViewModelTest {
+        val viewModel = near(sections)
+        repository.themeSongs.emit(Cached.Content(songs, refreshing = false))
+        runCurrent()
+        viewModel.onEvent(MediaEvent.Refresh)
+        repository.themeSongs.emit(Cached.Content(songs, refreshing = true))
+        runCurrent()
+
+        screen?.cancel()
+        runCurrent()
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+
+        assertEquals(listOf(false, true, true), repository.themeSongLoads)
+    }
+
+    @Test
+    fun aThemeSongOpensInTheBrowserAndTheirPartsUnfold() = runViewModelTest {
+        val viewModel = near(sections)
+
+        viewModel.onEvent(MediaEvent.AllThemeSongsToggled)
+        viewModel.onEvent(MediaEvent.SpoilerThemeSongsToggled)
+        assertEquals(Unfolded(allThemeSongs = true, spoilerThemeSongs = true), viewModel.shownPage().unfolded)
+
+        viewModel.onEvent(MediaEvent.LinkClicked(songs.first().url))
+        assertEquals(MediaSideEffect.OpenPage(songs.first().url), viewModel.sideEffects.first())
     }
 
     /** Its kind is the title's type: the ids of the kinds overlap. */

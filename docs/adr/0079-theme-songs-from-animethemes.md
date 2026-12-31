@@ -57,3 +57,10 @@ Researched on 2026-12-20 from each service's own docs and live calls:
 - **A second schema** to refresh by hand, and a second rate limit to respect.
 - **If AnimeThemes goes away or changes its terms,** only the "Openings and endings" part goes, with this client.
 - **Out of scope still:** the music streaming sheet and playback.
+
+## Amendment (2026-12-30): where the API is, and the address of a page
+
+- **The API moved.** `rs.animethemes.moe/graphql` answers 308 to `graphql.animethemes.moe`, which the app asks directly.
+- **A page's name has the version, and only the tags that exist.** It is the slug, `v2` and up for a later version, and
+  the video's tags after a dash if it has some: `OP1-BD`, `OP1v2`, `OP2`. Many videos have no tags, and a name that ends
+  in a dash answers 404.

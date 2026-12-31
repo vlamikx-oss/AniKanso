@@ -7,7 +7,7 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
- * A stretch of time in which requests wait, because AniList asked for it or isn't answering.
+ * A stretch of time in which requests wait, because the server asked for it or isn't answering.
  *
  * It isn't safe to call from several threads at once. Pass the same clock's time to every function.
  */

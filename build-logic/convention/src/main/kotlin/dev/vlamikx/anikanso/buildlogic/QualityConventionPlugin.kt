@@ -52,7 +52,7 @@ class QualityConventionPlugin : Plugin<Project> {
             group = "verification"
             description = "Checks that every GraphQL operation has exactly one top-level field."
             rootDirectory.set(layout.projectDirectory)
-            documents.from(graphQlDocuments())
+            documents.from(GraphQlApi.entries.map { graphQlDocuments(it) })
             report.set(layout.buildDirectory.file("reports/checkGraphQlOperations.txt"))
         }
         ciCheck(checkGraphQlOperations)
@@ -82,6 +82,6 @@ internal fun Project.moduleMainFiles(path: String): FileTree =
         exclude("**/build/**", ".*/**", "build-logic/**")
     }
 
-/** Every module's GraphQL operations and fragments. Apollo reads both extensions. */
-internal fun Project.graphQlDocuments(): FileTree =
-    moduleMainFiles("graphql/**/*.graphql") + moduleMainFiles("graphql/**/*.gql")
+/** Every module's GraphQL operations and fragments for [api]. Apollo reads both extensions. */
+internal fun Project.graphQlDocuments(api: GraphQlApi): FileTree =
+    moduleMainFiles("${api.folder}/**/*.graphql") + moduleMainFiles("${api.folder}/**/*.gql")

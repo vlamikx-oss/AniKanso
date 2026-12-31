@@ -106,6 +106,15 @@
     <string name="characters">Characters</string>
     <string name="staff">Staff</string>
     <string name="relations">Relations</string>
+    <!-- The card with the openings and endings of an anime. A tap on one opens its page on AnimeThemes.moe, a name. -->
+    <string name="theme_songs">Openings and endings</string>
+    <string name="open_theme_song">Open on AnimeThemes.moe</string>
+    <!-- What the arrow below the first ones does, for a screen reader and as its hint. -->
+    <string name="show_all_theme_songs">Show all openings and endings</string>
+    <string name="show_fewer_theme_songs">Show fewer openings and endings</string>
+    <!-- The episodes an opening plays in: a single one, such as "ep 13", or several, such as "eps 1–12, 14". -->
+    <string name="theme_song_episode">ep\u00A0%1$s</string>
+    <string name="theme_song_episodes">eps\u00A0%1$s</string>
     <!-- Titles that AniList's users recommend to who liked this one. -->
     <string name="recommendations">Recommendations</string>
     <!-- The card with the places a title has among others, and how AniList's users keep and score it. -->

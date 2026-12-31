@@ -50,6 +50,8 @@ internal class SampleMediaRemoteDataSource(private val sample: SampleData) : Med
         lane: Lane,
     ): Result<FetchedPage<FetchedRecommendation>> = of(mediaId) { sample.recommendationsOf(it).page(page).of(it) }
 
+    override suspend fun themeSongs(mediaId: Int): Result<StoredThemeSongs> = of(mediaId, ::themeSongsOf)
+
     private inline fun <T> of(mediaId: Int, read: (SampleMedia) -> T): Result<T> {
         val media = sample.media.find { it.card.id == mediaId } ?: return Result.failure(AppError.NotFound())
         return Result.success(read(media))

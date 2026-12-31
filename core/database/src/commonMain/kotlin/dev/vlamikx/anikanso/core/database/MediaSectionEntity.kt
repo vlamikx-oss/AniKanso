@@ -26,3 +26,6 @@ data class MediaSectionEntity(
 
 /** How AniList ranks a title, and how its users' statuses and scores of it spread. */
 const val STATS_SECTION = "stats"
+
+/** The openings and endings of an anime, from AnimeThemes.moe. */
+const val THEME_SONGS_SECTION = "theme_songs"

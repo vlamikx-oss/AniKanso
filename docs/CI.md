@@ -62,7 +62,8 @@ the very steps a release depends on (ADR-0060).
 **watch:** `smoke.yml` on `main`, and `./gradlew ciWatch`, the checks against live APIs that no pull request runs
 (ADR-0031, ADR-0078). It runs `checkLiveSchema`, which downloads AniList's schema into `core/network/build/liveSchema/`
 and fails with `[AF-RELEASE-08]` for each operation the schema rejects. While AniList isn't answering, it passes with a
-warning. `ciRelease` runs the same check and fails then, so the release waits.
+warning. `ciRelease` runs the same check and fails then, so the release waits. `checkLiveSchemaAnimeThemes` does the
+same for AnimeThemes.moe (ADR-0079), and only here: a release never waits for it.
 
 - **A failed `watch` run emails the owner.** GitHub mails whoever last changed the workflow's `cron` line, when
   their notification settings (Settings → Notifications → Actions) send email for failed workflows. A run started by
@@ -177,7 +178,8 @@ scripts/ci/check-agent-context.sh         # the AGENTS.md files; --no-gradle ski
 ./gradlew ciSmoke                         # with an emulator running; asks the probe first
 scripts/ci/probe-anilist.sh; echo $?      # 0: AniList answers, 75: it doesn't, so a live test would be skipped
 SKIP_ON_OUTAGE=false scripts/ci/probe-anilist.sh   # as before a release: 1 when AniList isn't answering
-./gradlew ciWatch                         # asks AniList for its live schema; warns in an outage
+./gradlew ciWatch                         # asks AniList and AnimeThemes.moe for their live schemas; warns in an outage
+./gradlew :core:network:checkLiveSchemaAnimeThemes   # only AnimeThemes.moe's
 scripts/ci/selftest-rules.sh              # about five minutes
 scripts/ci/check-scaffolder.sh            # a generated Feature, then ciCheck on it
 ```

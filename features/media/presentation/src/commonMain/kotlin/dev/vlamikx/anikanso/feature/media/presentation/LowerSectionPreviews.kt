@@ -42,11 +42,13 @@ import dev.vlamikx.anikanso.feature.media.domain.RankingPeriod
 import dev.vlamikx.anikanso.feature.media.domain.RelatedMedia
 import dev.vlamikx.anikanso.feature.media.domain.ScoreCount
 import dev.vlamikx.anikanso.feature.media.domain.SectionStart
+import dev.vlamikx.anikanso.feature.media.domain.ThemeSong
+import kotlinx.collections.immutable.persistentListOf
 
 @FormFactorPreviews
 @Composable
 internal fun LowerSectionsPreview() {
-    LowerPreview(LowerContent(PreviewSections))
+    LowerPreview(LowerContent(PreviewSections, themeSongs = persistentListOf(PreviewThemeSongs.first())))
 }
 
 @FormFactorPreviews
@@ -60,6 +62,21 @@ internal fun LowerSectionsLoadingPreview() {
 @Composable
 internal fun LowerSectionsFailedPreview() {
     LowerPreview(LowerContent(PreviewSections.copy(characters = null), LoadFailure.Offline))
+}
+
+/** The first openings and endings, with the spoiler hidden. */
+@FormFactorPreviews
+@Composable
+internal fun ThemeSongsPreview() {
+    CardPreview { ThemeSongsCard(PreviewThemeSongs, Unfolded(), onEvent = {}) }
+}
+
+/** All of them, with the spoiler shown. */
+@FormFactorPreviews
+@Composable
+internal fun ThemeSongsUnfoldedPreview() {
+    val unfolded = Unfolded(allThemeSongs = true, spoilerThemeSongs = true)
+    CardPreview { ThemeSongsCard(PreviewThemeSongs, unfolded, onEvent = {}) }
 }
 
 /** Scores out of 100, stars and smileys, and the words for a manga. */
@@ -182,6 +199,32 @@ internal val PreviewSections = MediaSections(
     titleLanguage = TitleLanguage.ENGLISH,
     nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
 )
+
+/** A long title and a long number, a song without performers, one without episodes, as of a movie, and a spoiler. */
+private val PreviewThemeSongs = listOf(
+    previewSong("OP1", "Lantern Parade", "1–12", "The Tidewalkers"),
+    previewSong("OP2", "Comet Mail", "13–25"),
+    previewSong(
+        "ED1",
+        "Ame no Ato de, Mou Ichido Dake Kimi no Namae wo Yobu",
+        "1–11, 14–25",
+        "Kohaku Minase",
+        "Orochi",
+    ),
+    previewSong("ED1-TV", "After the Rain", "12", "Kohaku Minase"),
+    previewSong("ED2", "Salt & Starlight", "12", "Postbox Orchestra", isSpoiler = true),
+    previewSong("ED3", "Harbour of Paper Boats", "13", "Aoi Tomoshibi"),
+    previewSong("ED4", "Tadaima no Uta", null),
+    previewSong("ED5", null, "26–"),
+)
+
+private fun previewSong(
+    slug: String,
+    title: String?,
+    episodes: String?,
+    vararg performers: String,
+    isSpoiler: Boolean = false,
+) = ThemeSong(slug, title, performers.toList(), episodes, isSpoiler, PREVIEW_URL)
 
 private val PreviewStars = listOf(ScoreCount(2.0, 940), ScoreCount(4.0, 4_120), ScoreCount(5.0, 3_800))
 

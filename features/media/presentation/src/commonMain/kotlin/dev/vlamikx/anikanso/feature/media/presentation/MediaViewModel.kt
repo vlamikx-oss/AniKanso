@@ -30,6 +30,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -65,6 +66,17 @@ internal class MediaViewModel(
     private var fetchingLower = false
     private var lowerFailure: Throwable? = null
     private var lower = LowerContent()
+
+    private val themeSongs = ThemeSongsLoader(
+        scope = viewModelScope,
+        isShown = isShown,
+        logger = logger,
+        songs = { refresh -> repository.themeSongs(mediaId, refresh) },
+        show = { songs ->
+            lower = lower.copy(themeSongs = songs.toImmutableList())
+            updatePage { copy(lower = this@MediaViewModel.lower) }
+        },
+    )
 
     /** Whether it is an anime or a manga, once the page has told. The heart depends on it. */
     private val shownType = MutableStateFlow<MediaType?>(null)
@@ -133,7 +145,9 @@ internal class MediaViewModel(
             MediaEvent.LowerSectionsNear -> lowerJob == null
             MediaEvent.LowerSectionsRetry -> !fetchingLower
         }
-        if (isNeeded) loadLower(refresh = false)
+        if (!isNeeded) return
+        loadLower(refresh = false)
+        themeSongs.load(refresh = false)
     }
 
     private fun refresh() {
@@ -142,6 +156,7 @@ internal class MediaViewModel(
                 updatePage { copy(refreshing = true) }
                 if (!fetching) load(refresh = true)
                 if (!fetchingLower) loadLower(refresh = true)
+                themeSongs.load(refresh = true)
             }
 
             is MediaState.Failed, MediaState.NotFound -> if (!fetching) load(refresh = false)
@@ -181,7 +196,10 @@ internal class MediaViewModel(
         fetchingLower = sections.isFetching
         lowerFailure = sections.failureOrNull()
         val known = (sections as? Cached.Content)?.value
-        lower = LowerContent(known, lowerFailure?.takeUnless { known.isComplete }?.let(LoadFailure::of))
+        lower = lower.copy(
+            sections = known,
+            failure = lowerFailure?.takeUnless { known.isComplete }?.let(LoadFailure::of),
+        )
         updatePage { copy(lower = this@MediaViewModel.lower) }
         endRefresh()
     }
@@ -196,6 +214,7 @@ internal class MediaViewModel(
             lowerJob = null
             fetchingLower = false
             lowerFailure = null
+            themeSongs.stop()
             lower = LowerContent()
         }
         updateState { page.toState(tracking, before) }
@@ -268,7 +287,7 @@ internal class MediaViewModel(
     }
 }
 
-private val Cached<*>.isFetching: Boolean
+internal val Cached<*>.isFetching: Boolean
     get() = this is Cached.Loading || (this is Cached.Content && refreshing)
 
 /** Null while nobody knows: adding it could replace the entry that AniList has. */
@@ -309,6 +328,8 @@ internal fun Unfolded.after(event: MediaEvent.Unfold): Unfolded = when (event) {
     MediaEvent.InfoToggled -> copy(info = !info)
     MediaEvent.AllTagsToggled -> copy(allTags = !allTags)
     MediaEvent.SpoilerTagsToggled -> copy(spoilerTags = !spoilerTags)
+    MediaEvent.AllThemeSongsToggled -> copy(allThemeSongs = !allThemeSongs)
+    MediaEvent.SpoilerThemeSongsToggled -> copy(spoilerThemeSongs = !spoilerThemeSongs)
     is MediaEvent.PictureClicked -> copy(picture = event.picture)
     MediaEvent.PictureClosed -> copy(picture = null)
 }

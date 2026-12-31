@@ -1,0 +1,4395 @@
+"""
+Represents a production with at least one opening or ending sequence.
+
+For example, Bakemonogatari is an anime production with five opening sequences and one ending sequence.
+"""
+type Anime {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The primary title of the anime
+  """
+  title: AnimeTitle!
+
+  """
+  The format of the anime
+  """
+  format: AnimeFormat
+
+  """
+  The localized string value of the format field
+  """
+  formatLocalized: String
+
+  """
+  The premiere season of the anime
+  """
+  season: AnimeSeason
+
+  """
+  The localized string value of the season field
+  """
+  seasonLocalized: String
+
+  """
+  The URL slug & route key of the resource
+  """
+  slug: String!
+
+  """
+  The brief summary of the anime
+  """
+  synopsis: String
+
+  """
+  The premiere season year of the anime
+  """
+  year: Int
+
+  """
+  Notes visible only to moderators
+  """
+  modNotes: String
+
+  """
+  The URL for the anime page on the website
+  """
+  siteUrl: String!
+
+  synonyms: [Synonym!]!
+
+  themes: [Theme!]!
+
+  images: ImageableConnection! @deprecated(reason: "Use imagesV2 instead")
+
+  imagesV2: [Image!]!
+
+  resources: ResourceableConnection! @deprecated(reason: "Use resourcesV2 instead")
+
+  resourcesV2: [ExternalResource!]!
+
+  series: AnimeSeriesConnection!
+
+  studios: AnimeStudioConnection!
+}
+
+type AnimeConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [AnimeEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Anime!]!
+}
+
+"""
+An edge in a connection.
+"""
+type AnimeEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Anime!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input AnimeFilterInput {
+  titleLike: String
+
+  season: AnimeSeason
+
+  year: Int
+
+  format: AnimeFormat
+}
+
+enum AnimeFormat {
+  TV
+
+  TV_SHORT
+
+  OVA
+
+  MOVIE
+
+  SPECIAL
+
+  ONA
+}
+
+type AnimePagination {
+  """
+  The data for the current page.
+  """
+  data: [Anime!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+enum AnimeSeason {
+  WINTER
+
+  SPRING
+
+  SUMMER
+
+  FALL
+}
+
+type AnimeSeries {
+  id: Int!
+
+  anime: Anime!
+
+  series: Series!
+}
+
+type AnimeSeriesConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [AnimeSeriesEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Series!]!
+}
+
+"""
+An edge in a connection.
+"""
+type AnimeSeriesEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Series!
+
+  id: Int!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+enum AnimeSort {
+  ID
+
+  ID_DESC
+
+  TITLE_ROMAJI
+
+  TITLE_ROMAJI_DESC
+
+  TITLE_ENGLISH
+
+  TITLE_ENGLISH_DESC
+
+  TITLE_NATIVE
+
+  TITLE_NATIVE_DESC
+
+  YEAR
+
+  YEAR_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+type AnimeStudio {
+  id: Int!
+
+  anime: Anime!
+
+  studio: Studio!
+}
+
+type AnimeStudioConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [AnimeStudioEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Studio!]!
+}
+
+"""
+An edge in a connection.
+"""
+type AnimeStudioEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Studio!
+
+  id: Int!
+
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+type AnimeTitle {
+  romaji: String!
+
+  english: String
+
+  native: String
+}
+
+input AnimeTitleInput {
+  romaji: String
+
+  english: String
+
+  native: String
+}
+
+"""
+The anime year response type, grouped by season
+"""
+type AnimeYear {
+  """
+  The year of the AnimeYear type
+  """
+  year: Int!
+
+  """
+  The available seasons of the year and its anime
+  """
+  season(season: AnimeSeason): [AnimeYearSeason!]!
+}
+
+"""
+The anime year season type.
+"""
+type AnimeYearSeason {
+  """
+  The season of the anime year.
+  """
+  season: AnimeSeason!
+
+  """
+  The formatted string value of the season field.
+  """
+  seasonLocalized: String!
+
+  anime(pagination: PaginationInput, filter: AnimeFilterInput, sort: [AnimeSort!]): AnimeConnection!
+}
+
+"""
+Represents a site-wide message to be broadcasted on the homepage.
+"""
+type Announcement {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The announcement text
+  """
+  content: String!
+}
+
+"""
+Represents a musical performer of anime sequences.
+
+For example, Chiwa Saitou is the musical performer of the Bakemonogatari OP1 theme, among many others.
+"""
+type Artist {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The primary title of the artist
+  """
+  name: ArtistName!
+
+  """
+  The URL slug & route key of the resource
+  """
+  slug: String!
+
+  """
+  The brief information of the resource
+  """
+  information: String
+
+  """
+  The URL for the artist page on the website
+  """
+  siteUrl: String!
+
+  synonyms: [Synonym!]!
+
+  members: ArtistMemberConnection!
+
+  groups: ArtistMemberConnection!
+
+  songStaff: [SongStaff!]!
+
+  memberSongStaff: [SongStaff!]!
+
+  themeStaff: [ThemeStaff!]!
+
+  images: ImageableConnection! @deprecated(reason: "Use imagesV2 instead")
+
+  imagesV2: [Image!]!
+
+  resources: ResourceableConnection! @deprecated(reason: "Use resourcesV2 instead")
+
+  resourcesV2: [ExternalResource!]!
+}
+
+type ArtistConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [ArtistEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Artist!]!
+}
+
+"""
+An edge in a connection.
+"""
+type ArtistEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Artist!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input ArtistFilterInput {
+  nameMainLike: String
+}
+
+type ArtistMember {
+  id: Int!
+
+  alias: String
+
+  as: String
+
+  notes: String
+
+  relevance: Int!
+
+  artist: Artist!
+
+  member: Artist!
+}
+
+type ArtistMemberConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [ArtistMemberEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Artist!]!
+}
+
+"""
+An edge in a connection.
+"""
+type ArtistMemberEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Artist!
+
+  id: Int!
+
+  """
+  Used to distinguish member by alias
+  """
+  alias: String
+
+  """
+  Used to distinguish member by character
+  """
+  as: String
+
+  """
+  Used to extra annotation, like member role
+  """
+  notes: String
+
+  """
+  Used to determine the relevance order of members in group
+  """
+  relevance: Int!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+type ArtistName {
+  """
+  The stylized name of the artist
+  """
+  main: String!
+
+  """
+  The native name of the artist
+  """
+  native: String
+}
+
+input ArtistNameInput {
+  main: String
+
+  native: String
+}
+
+type ArtistPagination {
+  """
+  The data for the current page.
+  """
+  data: [Artist!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+enum ArtistSort {
+  ID
+
+  ID_DESC
+
+  NAME_MAIN
+
+  NAME_MAIN_DESC
+
+  NAME_NATIVE
+
+  NAME_NATIVE_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+"""
+Represents the audio track of a video.
+
+For example, the audio Bakemonogatari-OP1.ogg represents the audio track of the Bakemonogatari-OP1.webm video.
+"""
+type Audio {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The basename of the file in storage
+  """
+  basename: String!
+
+  """
+  The filename of the file in storage
+  """
+  filename: String!
+
+  """
+  The URL to stream the file from storage
+  """
+  link: String!
+
+  """
+  The media type of the file in storage
+  """
+  mimetype: String!
+
+  """
+  The path of the file in storage
+  """
+  path: String!
+
+  """
+  The size of the file in storage in Bytes
+  """
+  size: Int!
+}
+
+input BackfillAudioInput {
+  videoId: Int!
+
+  deriveSourceVideo: Boolean!
+
+  overwriteAudio: Boolean!
+
+  replaceRelatedAudio: Boolean!
+}
+
+"""
+The `Boolean` scalar type represents `true` or `false`.
+"""
+scalar Boolean
+
+input CreatePlaylistInput {
+  name: String!
+
+  visibility: PlaylistVisibility!
+
+  description: String
+}
+
+input CreatePlaylistTrackInput {
+  entryId: Int!
+
+  videoId: Int!
+
+  position: Int
+}
+
+"""
+Represents the current featured theme on the homepage of the site.
+"""
+type CurrentFeaturedTheme {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The start date of the resource
+  """
+  startAt(format: String! = "%Y-%m-%d %H:%M:%S"): String
+
+  """
+  The end date of the resource
+  """
+  endAt(format: String! = "%Y-%m-%d %H:%M:%S"): String
+
+  entry: Entry!
+
+  video: Video!
+
+  user: User
+}
+
+scalar DateTime
+
+type DraftAnime {
+  id: Int!
+
+  title: DraftAnimeTitle!
+
+  format: AnimeFormat
+
+  formatLocalized: String
+
+  season: AnimeSeason
+
+  seasonLocalized: String
+
+  slug: String
+
+  synopsis: String
+
+  year: Int
+}
+
+type DraftAnimeTitle {
+  romaji: String
+
+  english: String
+
+  native: String
+}
+
+type DraftArtist {
+  id: Int!
+
+  name: DraftArtistName!
+
+  slug: String
+
+  information: String
+}
+
+type DraftArtistName {
+  main: String
+
+  native: String
+}
+
+type DraftEntry {
+  id: Int!
+
+  episodes: String
+
+  notes: String
+
+  nsfw: Boolean
+
+  spoiler: Boolean
+
+  version: Int
+}
+
+type DraftExternalResource {
+  id: Int!
+
+  externalId: Int
+
+  link: String
+
+  site: ResourceSite
+
+  as: String
+}
+
+type DraftImage {
+  id: Int!
+
+  facet: ImageFacet
+
+  mimetype: String
+
+  link: String
+
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+}
+
+type DraftSeries {
+  id: Int!
+
+  title: DraftSeriesTitle!
+
+  slug: String
+}
+
+type DraftSeriesTitle {
+  romaji: String
+}
+
+type DraftSong {
+  id: Int!
+
+  title: SongTitle!
+}
+
+type DraftStudio {
+  id: Int!
+
+  name: String
+
+  slug: String
+}
+
+type DraftSynonym {
+  id: Int!
+
+  language: String
+
+  text: String
+}
+
+type DraftTheme {
+  id: Int!
+
+  sequence: Int
+
+  slug: String
+
+  type: ThemeType
+}
+
+type DraftThemeGroup {
+  id: Int!
+
+  name: String
+
+  slug: String
+}
+
+"""
+Represents a version of a theme.
+
+For example, the ED theme of the Bakemonogatari anime has three theme entries to represent three versions.
+"""
+type Entry {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The episodes that the theme is used for
+  """
+  episodes: String
+
+  """
+  The number of favorites recorded for the resource
+  """
+  favoritesCount: Int!
+
+  """
+  Any additional information for this sequence
+  """
+  notes: String
+
+  """
+  Is not safe for work content included?
+  """
+  nsfw: Boolean!
+
+  """
+  Is content included that may spoil the viewer?
+  """
+  spoiler: Boolean!
+
+  """
+  The number of tracks belonging to the resource
+  """
+  tracksCount: Int!
+
+  """
+  The version number of the theme
+  """
+  version: Int!
+
+  theme: Theme!
+
+  resources: [ExternalResource!]!
+
+  videos: EntryVideoConnection!
+}
+
+type EntryConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [EntryEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Entry!]!
+}
+
+"""
+An edge in a connection.
+"""
+type EntryEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Entry!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input EntryFilterInput {
+  spoiler: Boolean
+}
+
+type EntryVideoConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [EntryVideoEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Video!]!
+}
+
+"""
+An edge in a connection.
+"""
+type EntryVideoEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Video!
+
+  id: Int!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input EntryVideoInput {
+  entryId: Int
+
+  videoId: Int
+}
+
+"""
+Represents a site with supplementary information for another resource such as an anime or artist.
+
+For example, the Bakemonogatari anime has MyAnimeList, AniList and AniDB resources.
+"""
+type ExternalResource {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The primary key of the resource in the external site
+  """
+  externalId: Int
+
+  """
+  The URL of the external site
+  """
+  link: String!
+
+  """
+  The external site that the resource belongs to
+  """
+  site: ResourceSite!
+
+  """
+  The localized string value of the site field
+  """
+  siteLocalized: String!
+
+  """
+  Used to distinguish resources that map to the same resourceable
+  """
+  as: String
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+}
+
+"""
+Represents a favorite of a user.
+"""
+type Favorite {
+  id: Int!
+
+  position: Int!
+
+  entry: Entry
+
+  favoriteable: Favoriteable!
+
+  user: User!
+}
+
+type FavoriteConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [FavoriteEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Favorite!]!
+}
+
+"""
+An edge in a connection.
+"""
+type FavoriteEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Favorite!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+enum FavoriteSort {
+  ID
+
+  ID_DESC
+
+  POSITION
+
+  POSITION_DESC
+
+  RANDOM
+}
+
+union Favoriteable = Entry
+
+input FavoriteableType @oneOf {
+  entry: Int
+}
+
+"""
+Represents a featured theme on the homepage of the site.
+"""
+type FeaturedTheme {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The start date of the resource
+  """
+  startAt(format: String! = "%Y-%m-%d %H:%M:%S"): String
+
+  """
+  The end date of the resource
+  """
+  endAt(format: String! = "%Y-%m-%d %H:%M:%S"): String
+
+  entry: Entry
+
+  video: Video
+
+  user: User
+}
+
+"""
+The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+"""
+scalar Float
+
+type GroupPagination {
+  """
+  The data for the current page.
+  """
+  data: [ThemeGroup!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+scalar ID
+
+"""
+Represents a visual component for another resource such as an anime or artist.
+
+For example, the Bakemonogatari anime has two images to represent small and large cover images.
+"""
+type Image {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The component that the resource is intended for
+  """
+  facet: ImageFacet!
+
+  """
+  The localized string value of the facet field
+  """
+  facetLocalized: String!
+
+  """
+  The path of the file in storage
+  """
+  path: String!
+
+  """
+  Used to sort the images scoped by their entity
+  """
+  depth: Int!
+
+  """
+  The URL of the file, signed when the disk isn't public
+  """
+  link: String!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+}
+
+type ImageConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [ImageEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Image!]!
+}
+
+"""
+An edge in a connection.
+"""
+type ImageEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Image!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+enum ImageFacet {
+  SMALL_COVER
+
+  LARGE_COVER
+
+  GRILL
+
+  DOCUMENT
+
+  AVATAR
+
+  BANNER
+}
+
+input ImageFilterInput {
+  facet: ImageFacet
+}
+
+enum ImageSort {
+  ID
+
+  ID_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+type ImageableConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [ImageableEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Image!]!
+}
+
+"""
+An edge in a connection.
+"""
+type ImageableEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Image!
+
+  """
+  Used to sort the images
+  """
+  depth: Int!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input ImageableType @oneOf {
+  anime: Int
+
+  artist: Int
+
+  studio: Int
+}
+
+"""
+The `Int` scalar type represents non-fractional whole numeric values.
+"""
+scalar Int
+
+"""
+Represents an Themes account.
+"""
+type Me {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The username of the resource
+  """
+  name: String!
+
+  """
+  The email of the user
+  """
+  email: String!
+
+  """
+  The date the user verified their email
+  """
+  emailVerifiedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The playlists of the authenticated user.
+  """
+  playlists(pagination: PaginationInput, sort: [PlaylistSort!]): PlaylistConnection!
+
+  """
+  The roles of the authenticated user.
+  """
+  roles: [Role!]!
+
+  """
+  The watch history of the authenticated user.
+  """
+  watchHistory(pagination: PaginationInput, sort: [WatchHistorySort!]): WatchHistoryConnection!
+
+  """
+  The favorites of the authenticated user.
+  """
+  favorites(filter: UserFavoritesFilterInput, sort: [FavoriteSort!]): [Favorite!]!
+
+  """
+  The ratings of the authenticated user.
+  """
+  ratings(sort: [RatingSort!]): [Rating!]!
+
+  """
+  The submissions of the authenticated user.
+  """
+  submissions(pagination: PaginationInput, type: SubmissionType, sort: [SubmissionSort!]): SubmissionConnection!
+}
+
+input MoveAudioInput {
+  path: String!
+}
+
+input MoveScriptInput {
+  path: String!
+}
+
+input MoveVideoInput {
+  path: String!
+}
+
+type Mutation {
+  saveAnnouncement(id: Int, input: SaveAnnouncementInput!): Announcement!
+
+  deleteAnnouncement(id: Int!): Boolean!
+
+  saveFeaturedTheme(id: Int, input: SaveFeaturedThemeInput!): FeaturedTheme!
+
+  deleteFeaturedTheme(id: Int!): Boolean!
+
+  saveAnime(id: Int, input: SaveAnimeInput!): SavedContent!
+
+  deleteAnime(id: Int!): Boolean!
+
+  saveAnimeSeries(id: Int, input: SaveAnimeSeriesInput!): SavedContent!
+
+  deleteAnimeSeries(id: Int!): Boolean!
+
+  saveAnimeStudio(id: Int, input: SaveAnimeStudioInput!): SavedContent!
+
+  deleteAnimeStudio(id: Int!): Boolean!
+
+  saveArtist(id: Int, input: SaveArtistInput!): SavedContent!
+
+  deleteArtist(id: Int!): Boolean!
+
+  saveArtistMember(id: Int, input: SaveArtistMemberInput!): SavedContent!
+
+  deleteArtistMember(id: Int!): Boolean!
+
+  uploadAudio(input: UploadAudioInput!, file: Upload!): SavedContent!
+
+  moveAudio(id: Int!, input: MoveAudioInput!): SavedContent!
+
+  backfillAudio(input: BackfillAudioInput!): Boolean!
+
+  deleteAudio(id: Int!): Boolean!
+
+  saveEntry(id: Int, input: SaveEntryInput!): SavedContent!
+
+  deleteEntry(id: Int!): Boolean!
+
+  saveEntryVideo(id: Int, input: EntryVideoInput!): Boolean!
+
+  deleteEntryVideo(id: Int!): Boolean!
+
+  uploadImage(input: UploadImageInput!, file: Upload!): SavedContent!
+
+  publishImageSubmission(input: PublishImageSubmissionInput!): SavedContent!
+
+  reorderImages(input: ReorderImagesInput!): Boolean!
+
+  deleteImage(id: Int!): Boolean!
+
+  saveResource(id: Int, input: SaveResourceInput!): SavedContent!
+
+  deleteResource(id: Int!): Boolean!
+
+  saveSeries(id: Int, input: SaveSeriesInput!): SavedContent!
+
+  deleteSeries(id: Int!): Boolean!
+
+  saveSong(id: Int, input: SaveSongInput!): SavedContent!
+
+  deleteSong(id: Int!): Boolean!
+
+  saveSongStaff(id: Int, input: SaveSongStaffInput!): SavedContent!
+
+  deleteSongStaff(id: Int!): Boolean!
+
+  saveStudio(id: Int, input: SaveStudioInput!): SavedContent!
+
+  deleteStudio(id: Int!): Boolean!
+
+  deleteSubmissionChange(id: Int!): Boolean!
+
+  reviewSubmissionChange(id: Int!, status: SubmissionChangeStatus!): Boolean!
+
+  saveSynonym(id: Int, input: SaveSynonymInput!): SavedContent!
+
+  deleteSynonym(id: Int!): Boolean!
+
+  saveTheme(id: Int, input: SaveThemeInput!): SavedContent!
+
+  deleteTheme(id: Int!): Boolean!
+
+  saveThemeGroup(id: Int, input: SaveThemeGroupInput!): SavedContent!
+
+  deleteThemeGroup(id: Int!): Boolean!
+
+  saveThemeStaff(id: Int, input: SaveThemeStaffInput!): SavedContent!
+
+  deleteThemeStaff(id: Int!): Boolean!
+
+  uploadVideo(input: UploadVideoInput!, file: Upload!): SavedContent!
+
+  updateVideo(id: Int!, input: UpdateVideoInput!): SavedContent!
+
+  moveVideo(id: Int!, input: MoveVideoInput!): SavedContent!
+
+  deleteVideo(id: Int!): Boolean!
+
+  uploadScript(input: UploadScriptInput!, file: Upload!): SavedContent!
+
+  moveScript(id: Int!, input: MoveScriptInput!): SavedContent!
+
+  deleteScript(id: Int!): Boolean!
+
+  savePage(id: Int, input: SavePageInput!): Page!
+
+  deletePage(id: Int!): Boolean!
+
+  createPlaylist(input: CreatePlaylistInput!): Playlist!
+
+  updatePlaylist(id: String!, input: UpdatePlaylistInput!): Playlist!
+
+  deletePlaylist(id: String!): Boolean!
+
+  createPlaylistTrack(playlist: String!, input: CreatePlaylistTrackInput!): PlaylistTrack!
+
+  updatePlaylistTrack(id: String!, playlist: String!, input: UpdatePlaylistTrackInput!): PlaylistTrack!
+
+  deletePlaylistTrack(id: String!, playlist: String!): Boolean!
+
+  toggleFavorite(favorite: FavoriteableType!): Favorite
+
+  updateFavorite(id: Int!, input: UpdateFavoriteInput!): Favorite!
+
+  """
+  Mark a video as watched for the authenticated user.
+  """
+  watch(entryId: Int!, videoId: Int!): WatchHistory!
+
+  """
+  Clear the watch history for the authenticated user.
+  """
+  clearWatchHistory: Boolean!
+}
+
+type OffsetPageInfo {
+  """
+  The total number of items.
+  """
+  total: Int!
+
+  """
+  The offset of the current page.
+  """
+  offset: Int!
+
+  """
+  The number of items per page.
+  """
+  first: Int!
+
+  """
+  When paginating backwards, are there more items? Note: Paginating backwards is not supported.
+  """
+  hasPreviousPage: Boolean!
+
+  """
+  When paginating forwards, are there more items?
+  """
+  hasNextPage: Boolean!
+}
+
+"""
+Represents a static markdown page used for guides and other documentation.
+
+For example, the 'encoding/audio_normalization' page represents the documentation for audio normalization.
+"""
+type Page {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The primary title of the page
+  """
+  name: String!
+
+  """
+  The URL slug & route key of the resource
+  """
+  slug: String!
+
+  """
+  The body content of the resource
+  """
+  body: String!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  previous: Page
+
+  next: Page
+}
+
+type PageConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [PageEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Page!]!
+}
+
+"""
+An edge in a connection.
+"""
+type PageEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Page!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input PageFilterInput {
+  nameLike: String
+}
+
+"""
+Information about pagination in a connection
+"""
+type PageInfo {
+  """
+  When paginating backwards, are there more items?
+  """
+  hasPreviousPage: Boolean!
+
+  """
+  When paginating forwards, are there more items?
+  """
+  hasNextPage: Boolean!
+
+  """
+  When paginating backwards, the cursor to continue.
+  """
+  startCursor: String
+
+  """
+  When paginating forwards, the cursor to continue.
+  """
+  endCursor: String
+}
+
+enum PageSort {
+  ID
+
+  ID_DESC
+
+  NAME
+
+  NAME_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+input PaginationInput {
+  after: String
+
+  before: String
+
+  first: Int
+
+  last: Int
+}
+
+type Permissions {
+  canRevalidatePages: Boolean!
+
+  canCreatePlaylist: PermissionsResult!
+
+  canCreateSubmission: PermissionsResult!
+
+  canDeleteContent: Boolean!
+
+  isModerator: Boolean!
+}
+
+type PermissionsResult {
+  """
+  Whether the permission check was successful.
+  """
+  allow: Boolean!
+
+  """
+  The reason for the permission check failure, if any.
+  """
+  reason: String
+}
+
+"""
+Represents a list of ordered tracks intended for continuous playback.
+
+For example, a "/r/anime's Best OPs and EDs of 2022" playlist may contain a collection of tracks allowing the continuous playback of Best OP and ED nominations for the /r/anime Awards.
+"""
+type Playlist {
+  """
+  The primary key of the resource
+  """
+  id: String!
+
+  """
+  The title of the playlist
+  """
+  name: String!
+
+  """
+  The description of the playlist
+  """
+  description: String
+
+  """
+  The state of who can see the playlist
+  """
+  visibility: PlaylistVisibility!
+
+  """
+  The localized string value of the visibility field
+  """
+  visibilityLocalized: String!
+
+  """
+  The URL for the playlist page on the website
+  """
+  siteUrl: String!
+
+  tracksCount: Int!
+
+  tracksExists: Boolean!
+
+  user: User!
+
+  tracks(pagination: PaginationInput, filter: PlaylistTracksFilterInput, sort: [PlaylistTrackSort!]): PlaylistTrackConnection!
+
+  permissions: PlaylistPermissions!
+}
+
+type PlaylistConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [PlaylistEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Playlist!]!
+}
+
+"""
+An edge in a connection.
+"""
+type PlaylistEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Playlist!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input PlaylistFilterInput {
+  nameLike: String
+
+  tracksExist: Boolean
+}
+
+type PlaylistPagination {
+  """
+  The data for the current page.
+  """
+  data: [Playlist!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+type PlaylistPermissions {
+  canUpdate: Boolean!
+
+  canDelete: Boolean!
+
+  canReorderTracks: Boolean!
+}
+
+enum PlaylistSort {
+  ID
+
+  ID_DESC
+
+  NAME
+
+  NAME_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+"""
+Represents an entry in a playlist.
+
+For example, a "/r/anime's Best OPs and EDs of 2022" playlist may contain a track for the ParipiKoumei-OP1.webm video.
+"""
+type PlaylistTrack {
+  """
+  The primary key of the resource
+  """
+  id: String!
+
+  """
+  The position of the playlist track within the playlist
+  """
+  position: Int!
+
+  playlist: Playlist!
+
+  entry: Entry!
+
+  video: Video!
+}
+
+type PlaylistTrackConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [PlaylistTrackEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [PlaylistTrack!]!
+}
+
+"""
+An edge in a connection.
+"""
+type PlaylistTrackEdge {
+  """
+  The item at the end of the edge
+  """
+  node: PlaylistTrack!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+enum PlaylistTrackSort {
+  POSITION
+
+  POSITION_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+input PlaylistTracksFilterInput {
+  entryId: Int
+
+  videoId: Int
+}
+
+enum PlaylistVisibility {
+  PUBLIC
+
+  PRIVATE
+
+  UNLISTED
+}
+
+input PublishImageSubmissionInput {
+  imageSubmissionId: Int!
+
+  entity: ImageableType!
+}
+
+type Query {
+  me: Me
+
+  permissions: Permissions!
+
+  search(search: String!, first: Int! = 10, page: Int! = 1): Search!
+
+  currentAnnouncements: [Announcement!]!
+
+  currentFeaturedTheme: CurrentFeaturedTheme
+
+  user(name: String!): User
+
+  users(pagination: PaginationInput, filter: UserFilterInput): UserConnection!
+
+  page(slug: String!): Page
+
+  pageConnection(pagination: PaginationInput, filter: PageFilterInput): PageConnection!
+
+  blogPages(pagination: PaginationInput, sort: [PageSort!]): PageConnection!
+
+  playlist(id: String!): Playlist
+
+  playlistConnection(pagination: PaginationInput, filter: PlaylistFilterInput, sort: [PlaylistSort!]): PlaylistConnection!
+
+  anime(slug: String!): Anime
+
+  animeConnection(pagination: PaginationInput, filter: AnimeFilterInput, sort: [AnimeSort!]): AnimeConnection!
+
+  """
+  Filter anime by its external id on given site
+  """
+  filterAnimeByExternalSite(site: ResourceSite!, id: [Int!], link: String): [Anime!]!
+
+  """
+  Returns a list of years grouped by its seasons.
+  """
+  animeyears(year: [Int!]): [AnimeYear!]!
+
+  themeShuffle(first: Int! = 15, input: ThemeShuffleInput): [Theme!]!
+
+  themeConnection(pagination: PaginationInput, filter: ThemeFilterInput, sort: [ThemeSort!]): ThemeConnection!
+
+  entry(id: Int!): Entry
+
+  mostPopularEntries(pagination: PaginationInput, filter: EntryFilterInput): EntryConnection!
+
+  artist(slug: String!): Artist
+
+  artistConnection(pagination: PaginationInput, filter: ArtistFilterInput, sort: [ArtistSort!]): ArtistConnection!
+
+  imageConnection(pagination: PaginationInput, filter: ImageFilterInput, sort: [ImageSort!]): ImageConnection!
+
+  series(slug: String!): Series
+
+  seriesConnection(pagination: PaginationInput, filter: SeriesFilterInput, sort: [SeriesSort!]): SeriesConnection!
+
+  studio(slug: String!): Studio
+
+  studioConnection(pagination: PaginationInput, filter: StudioFilterInput, sort: [StudioSort!]): StudioConnection!
+
+  video(id: Int!): Video
+
+  videoConnection(pagination: PaginationInput, filter: VideoFilterInput, sort: [VideoSort!]): VideoConnection!
+
+  submission(id: Int!): Submission
+
+  submissions(pagination: PaginationInput, filter: SubmissionFilterInput, sort: [SubmissionSort!]): SubmissionConnection!
+}
+
+"""
+Represents the rating of the authenticated user.
+"""
+type Rating {
+  """
+  The score of the rating.
+  """
+  score: Float!
+
+  entry: Entry!
+}
+
+enum RatingSort {
+  SCORE
+
+  SCORE_DESC
+
+  RANDOM
+}
+
+input ReorderImagesInput {
+  entity: ImageableType!
+
+  imageIds: [Int!]!
+}
+
+enum ResourceSite {
+  OFFICIAL_SITE
+
+  X
+
+  ANIDB
+
+  ANILIST
+
+  ANIME_PLANET @deprecated(reason: "No longer actively maintained")
+
+  ANN @deprecated(reason: "No longer actively maintained")
+
+  KITSU @deprecated(reason: "No longer actively maintained")
+
+  MAL
+
+  WIKI @deprecated(reason: "No longer actively maintained")
+
+  SPOTIFY
+
+  YOUTUBE_MUSIC
+
+  YOUTUBE
+
+  APPLE_MUSIC
+
+  AMAZON_MUSIC
+
+  CRUNCHYROLL
+
+  HIDIVE
+
+  NETFLIX
+
+  DISNEY_PLUS
+
+  HULU
+
+  AMAZON_PRIME_VIDEO
+
+  LIVECHART
+}
+
+type ResourceableConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [ResourceableEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [ExternalResource!]!
+}
+
+"""
+An edge in a connection.
+"""
+type ResourceableEdge {
+  """
+  The item at the end of the edge
+  """
+  node: ExternalResource!
+
+  """
+  Used to distinguish resources that map to the same resourceable
+  """
+  as: String
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input ResourceableType @oneOf {
+  anime: Int
+
+  artist: Int
+
+  entry: Int
+
+  song: Int
+
+  studio: Int
+}
+
+"""
+Represents an assignable label for users that provides a configured group of permissions.
+"""
+type Role {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The label of the resource
+  """
+  name: String!
+
+  """
+  The hex representation of the color used to distinguish the resource
+  """
+  color: String
+
+  """
+  Is the role assigned on account verification?
+  """
+  default: Boolean!
+
+  """
+  The weight assigned to the resource, where higher values correspond to higher priority
+  """
+  priority: Int!
+}
+
+input SaveAnimeInput {
+  title: AnimeTitleInput
+
+  slug: String
+
+  season: AnimeSeason
+
+  year: Int
+
+  format: AnimeFormat
+
+  synopsis: String
+
+  modNotes: String
+
+  submissionSources: String
+
+  submissionId: Int
+
+  review: SubmissionReviewInput
+
+  moderatorNotes: String
+
+  moderatorId: Int
+
+  status: SubmissionStatus
+}
+
+input SaveAnimeSeriesInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  animeId: Int
+
+  seriesId: Int
+
+  seriesSubmissionId: Int
+}
+
+input SaveAnimeStudioInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  animeId: Int
+
+  studioId: Int
+
+  studioSubmissionId: Int
+}
+
+input SaveAnnouncementInput {
+  content: String
+
+  startAt: DateTime
+
+  endAt: DateTime
+}
+
+input SaveArtistInput {
+  name: ArtistNameInput
+
+  slug: String
+
+  information: String
+
+  submissionSources: String
+
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  moderatorNotes: String
+
+  moderatorId: Int
+
+  status: SubmissionStatus
+}
+
+input SaveArtistMemberInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  artistId: Int
+
+  artistSubmissionId: Int
+
+  memberId: Int
+
+  memberSubmissionId: Int
+
+  alias: String
+
+  as: String
+
+  notes: String
+
+  relevance: Int
+}
+
+input SaveEntryInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  themeId: Int
+
+  themeSubmissionId: Int
+
+  episodes: String
+
+  notes: String
+
+  nsfw: Boolean
+
+  spoiler: Boolean
+
+  version: Int
+}
+
+input SaveFeaturedThemeInput {
+  startAt: DateTime
+
+  endAt: DateTime
+
+  entryId: Int
+
+  videoId: Int
+
+  userId: Int
+}
+
+input SavePageInput {
+  name: String
+
+  slug: String
+
+  body: String
+
+  previousId: Int
+
+  nextId: Int
+}
+
+input SaveResourceInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  entity: ResourceableType
+
+  submissionEntity: ResourceableType
+
+  externalId: Int
+
+  link: String
+
+  site: ResourceSite
+
+  as: String
+}
+
+input SaveSeriesInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  title: SeriesTitleInput
+
+  slug: String
+}
+
+input SaveSongInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  title: SongTitleInput
+}
+
+input SaveSongStaffInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  songId: Int
+
+  songSubmissionId: Int
+
+  artistId: Int
+
+  artistSubmissionId: Int
+
+  memberId: Int
+
+  memberSubmissionId: Int
+
+  role: String
+
+  alias: String
+
+  as: String
+
+  memberAlias: String
+
+  memberAs: String
+
+  relevance: Int
+}
+
+input SaveStudioInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  name: String
+
+  slug: String
+}
+
+input SaveSynonymInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  entity: SynonymableType
+
+  submissionEntity: SynonymableType
+
+  text: String
+
+  language: String
+}
+
+input SaveThemeGroupInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  name: String
+
+  slug: String
+}
+
+input SaveThemeInput {
+  animeId: Int
+
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  type: ThemeType
+
+  sequence: Int
+
+  slug: String
+
+  groupId: Int
+
+  groupSubmissionId: Int
+
+  songId: Int
+
+  songSubmissionId: Int
+}
+
+input SaveThemeStaffInput {
+  submissionId: Int
+
+  changeId: Int
+
+  review: SubmissionReviewInput
+
+  themeId: Int
+
+  themeSubmissionId: Int
+
+  artistId: Int
+
+  artistSubmissionId: Int
+
+  role: String
+
+  alias: String
+
+  relevance: Int
+}
+
+type SavedContent {
+  id: Int!
+}
+
+"""
+Returns a listing of resources that match a given search term.
+"""
+type Search {
+  """
+  The anime results of the search.
+  """
+  anime(filter: SearchAnimeFilterInput, sort: [SearchAnimeSort!]): AnimePagination!
+
+  """
+  The artists results of the search.
+  """
+  artists(filter: SearchArtistFilterInput, sort: [SearchArtistSort!]): ArtistPagination!
+
+  """
+  The themes results of the search.
+  """
+  themes(filter: SearchThemeFilterInput, sort: [SearchThemeSort!]): ThemePagination!
+
+  """
+  The playlists results of the search.
+  """
+  playlists(sort: [SearchPlaylistSort!]): PlaylistPagination!
+
+  """
+  The series results of the search.
+  """
+  series(filter: SearchSeriesFilterInput, sort: [SearchSeriesSort!]): SeriesPagination!
+
+  """
+  The songs results of the search.
+  """
+  songs: SongPagination!
+
+  """
+  The studios results of the search.
+  """
+  studios(filter: SearchStudioFilterInput, sort: [SearchStudioSort!]): StudioPagination!
+
+  """
+  The videos results of the search.
+  """
+  videos: VideoPagination!
+
+  """
+  The group results of the search.
+  """
+  groups: GroupPagination!
+}
+
+input SearchAnimeFilterInput {
+  titleRomajiPrefix: String
+
+  season: AnimeSeason
+
+  year: Int
+
+  format: AnimeFormat
+}
+
+enum SearchAnimeSort {
+  TITLE_ROMAJI
+
+  TITLE_ROMAJI_DESC
+
+  YEAR
+
+  YEAR_DESC
+
+  SEASON
+
+  SEASON_DESC
+
+  CREATED_AT_DESC
+}
+
+input SearchArtistFilterInput {
+  nameMainPrefix: String
+}
+
+enum SearchArtistSort {
+  NAME_MAIN
+
+  NAME_MAIN_DESC
+
+  CREATED_AT_DESC
+}
+
+enum SearchPlaylistSort {
+  NAME
+
+  NAME_DESC
+
+  CREATED_AT_DESC
+}
+
+input SearchSeriesFilterInput {
+  titleRomajiPrefix: String
+}
+
+enum SearchSeriesSort {
+  TITLE_ROMAJI
+
+  TITLE_ROMAJI_DESC
+
+  CREATED_AT_DESC
+}
+
+input SearchStudioFilterInput {
+  namePrefix: String
+}
+
+enum SearchStudioSort {
+  NAME
+
+  NAME_DESC
+
+  CREATED_AT_DESC
+}
+
+input SearchThemeFilterInput {
+  songTitleRomajiPrefix: String
+
+  type: ThemeType
+}
+
+enum SearchThemeSort {
+  SONG_TITLE_ROMAJI
+
+  SONG_TITLE_ROMAJI_DESC
+
+  ANIME_YEAR
+
+  ANIME_YEAR_DESC
+
+  ANIME_SEASON
+
+  ANIME_SEASON_DESC
+
+  CREATED_AT_DESC
+}
+
+"""
+Represents a collection of related anime.
+
+For example, the Monogatari series is the collection of the Bakemonogatari anime and its related productions.
+"""
+type Series {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The primary title of the series
+  """
+  title: SeriesTitle!
+
+  """
+  The URL slug & route key of the resource
+  """
+  slug: String!
+
+  """
+  The URL for the series page on the website
+  """
+  siteUrl: String!
+
+  anime: SeriesAnimeConnection!
+}
+
+type SeriesAnimeConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [SeriesAnimeEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Anime!]!
+}
+
+"""
+An edge in a connection.
+"""
+type SeriesAnimeEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Anime!
+
+  id: Int!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+type SeriesConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [SeriesEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Series!]!
+}
+
+"""
+An edge in a connection.
+"""
+type SeriesEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Series!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input SeriesFilterInput {
+  titleRomajiLike: String
+}
+
+type SeriesPagination {
+  """
+  The data for the current page.
+  """
+  data: [Series!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+enum SeriesSort {
+  ID
+
+  ID_DESC
+
+  TITLE_ROMAJI
+
+  TITLE_ROMAJI_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+type SeriesTitle {
+  romaji: String!
+}
+
+input SeriesTitleInput {
+  romaji: String
+}
+
+"""
+Represents the composition that accompanies an Theme.
+
+For example, Staple Stable is the song for the Bakemonogatari OP1 Theme.
+"""
+type Song {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The title of the composition
+  """
+  title: SongTitle!
+
+  themes: [Theme!]!
+
+  staff: [SongStaff!]!
+
+  resources: ResourceableConnection! @deprecated(reason: "Use resourcesV2 instead")
+
+  resourcesV2: [ExternalResource!]!
+}
+
+type SongPagination {
+  """
+  The data for the current page.
+  """
+  data: [Song!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+"""
+Represents the link between a song and an artist or group.
+"""
+type SongStaff {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The alias the artist is using for this staff
+  """
+  alias: String
+
+  """
+  The character the artist is performing as
+  """
+  as: String
+
+  """
+  The alias the member is using for this staff
+  """
+  memberAlias: String
+
+  """
+  The character the member is performing as
+  """
+  memberAs: String
+
+  """
+  Used to determine the relevance order of artists in staffs
+  """
+  relevance: Int!
+
+  """
+  The role the artist is performing
+  """
+  role: String!
+
+  artist: Artist!
+
+  member: Artist
+
+  song: Song!
+}
+
+type SongTitle {
+  """
+  The romaji title of the composition
+  """
+  romaji: String
+
+  """
+  The native title of the composition
+  """
+  native: String
+}
+
+input SongTitleInput {
+  romaji: String
+
+  native: String
+}
+
+"""
+The `String` scalar type represents textual data, represented as UTF-8
+character sequences. The String type is most often used by GraphQL to
+represent free-form human-readable text.
+"""
+scalar String
+
+"""
+Represents a company that produces anime.
+
+For example, Shaft is the studio that produced the anime Bakemonogatari.
+"""
+type Studio {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The primary title of the Studio
+  """
+  name: String!
+
+  """
+  The URL slug & route key of the resource
+  """
+  slug: String!
+
+  """
+  The URL for the studio page on the website
+  """
+  siteUrl: String!
+
+  anime: StudioAnimeConnection!
+
+  images: ImageableConnection! @deprecated(reason: "Use imagesV2 instead")
+
+  imagesV2: [Image!]!
+
+  resources: ResourceableConnection! @deprecated(reason: "Use resourcesV2 instead")
+
+  resourcesV2: [ExternalResource!]!
+}
+
+type StudioAnimeConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [StudioAnimeEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Anime!]!
+}
+
+"""
+An edge in a connection.
+"""
+type StudioAnimeEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Anime!
+
+  id: Int!
+
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+type StudioConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [StudioEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Studio!]!
+}
+
+"""
+An edge in a connection.
+"""
+type StudioEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Studio!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input StudioFilterInput {
+  nameLike: String
+}
+
+type StudioPagination {
+  """
+  The data for the current page.
+  """
+  data: [Studio!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+enum StudioSort {
+  ID
+
+  ID_DESC
+
+  NAME
+
+  NAME_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+type Submission {
+  id: Int!
+
+  """
+  The sources to support the submission
+  """
+  sources: String!
+
+  """
+  The notes from who handled the submission
+  """
+  moderatorNotes: String
+
+  """
+  The current status of the submission
+  """
+  status: SubmissionStatus!
+
+  """
+  The general fields the submitter changed or cleared
+  """
+  changedFields: [String!]!
+
+  """
+  What the submission targets
+  """
+  type: SubmissionType!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the submission was fully handled
+  """
+  finishedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String
+
+  """
+  Who made the submission
+  """
+  submitter: User
+
+  """
+  Who handled the submission
+  """
+  moderator: User
+
+  """
+  The anime who is pending a submission
+  """
+  anime: Anime
+
+  """
+  The artist who is pending a submission
+  """
+  artist: Artist
+
+  synonyms: [SubmissionChange!]!
+
+  resources: [SubmissionChange!]!
+
+  themes: [SubmissionChange!]!
+
+  entries: [SubmissionChange!]!
+
+  songStaffs: [SubmissionChange!]!
+
+  animeSeries: [SubmissionChange!]!
+
+  artistMembers: [SubmissionChange!]!
+
+  themeStaffs: [SubmissionChange!]!
+
+  images: [SubmissionChange!]!
+
+  animeStudios: [SubmissionChange!]!
+
+  songs: [SubmissionChange!]!
+
+  artists: [SubmissionChange!]!
+
+  """
+  The change to the anime or artist of the submission
+  """
+  rootChange: SubmissionChange
+
+  groups: [SubmissionChange!]!
+
+  series: [SubmissionChange!]!
+
+  studios: [SubmissionChange!]!
+}
+
+"""
+A change requested by the submission
+"""
+type SubmissionChange {
+  id: Int!
+
+  """
+  The review status of the change
+  """
+  status: SubmissionChangeStatus!
+
+  """
+  The change this one belongs to
+  """
+  parentId: Int
+
+  """
+  The change of the requested song
+  """
+  songChange: SubmissionChange
+
+  """
+  The change of the requested group
+  """
+  groupChange: SubmissionChange
+
+  """
+  The change of the requested artist
+  """
+  artistChange: SubmissionChange
+
+  """
+  The change of the requested member
+  """
+  memberChange: SubmissionChange
+
+  """
+  The change of the requested series
+  """
+  seriesChange: SubmissionChange
+
+  """
+  The change of the requested studio
+  """
+  studioChange: SubmissionChange
+
+  """
+  The anime of the change
+  """
+  anime: Anime
+
+  """
+  The requested anime
+  """
+  animeSubmission: DraftAnime
+
+  """
+  The anime series pivot pending an update
+  """
+  animeSeries: AnimeSeries
+
+  """
+  The anime studio pivot pending an update
+  """
+  animeStudio: AnimeStudio
+
+  """
+  The theme pending an update
+  """
+  theme: Theme
+
+  """
+  The entry pending an update
+  """
+  entry: Entry
+
+  """
+  The resource pending an update
+  """
+  resource: ExternalResource
+
+  """
+  The synonym pending an update
+  """
+  synonym: Synonym
+
+  """
+  The artist member pending an update
+  """
+  artistMember: ArtistMember
+
+  """
+  The theme staff pending an update
+  """
+  themeStaff: ThemeStaff
+
+  """
+  The image pending an update
+  """
+  image: Image
+
+  """
+  The song staff pending an update
+  """
+  songStaff: SongStaff
+
+  """
+  Updated pivot field for song-staff or artist-member
+  """
+  alias: String
+
+  """
+  Updated pivot field for song-staff or artist-member
+  """
+  as: String
+
+  """
+  Updated pivot field for song-staff
+  """
+  memberAlias: String
+
+  """
+  Updated pivot field for song-staff
+  """
+  memberAs: String
+
+  """
+  Updated pivot field for artist-member
+  """
+  notes: String
+
+  """
+  Updated pivot field for song-staff
+  """
+  role: String
+
+  """
+  Updated pivot field for song-staff or artist-member
+  """
+  relevance: Int
+
+  """
+  The requested changes to the existing theme or a new theme
+  """
+  themeSubmission: DraftTheme
+
+  """
+  The requested changes to the existing entry or a new entry
+  """
+  entrySubmission: DraftEntry
+
+  """
+  The requested changes to the existing resource or a new resource
+  """
+  resourceSubmission: DraftExternalResource
+
+  """
+  The requested changes to the existing synonym or a new synonym
+  """
+  synonymSubmission: DraftSynonym
+
+  """
+  The requested image
+  """
+  imageSubmission: DraftImage
+
+  """
+  The song of the change, or the existing song to be associated
+  """
+  song: Song
+
+  """
+  The requested song
+  """
+  songSubmission: DraftSong
+
+  """
+  The group of the change, or the existing group to be associated
+  """
+  group: ThemeGroup
+
+  """
+  The requested group
+  """
+  groupSubmission: DraftThemeGroup
+
+  """
+  The artist of the change, or the existing artist to be associated
+  """
+  artist: Artist
+
+  """
+  The requested artist
+  """
+  artistSubmission: DraftArtist
+
+  """
+  The existing member to be associated
+  """
+  member: Artist
+
+  """
+  The requested member
+  """
+  memberSubmission: DraftArtist
+
+  """
+  The series of the change, or the existing series to be associated
+  """
+  series: Series
+
+  """
+  The requested series
+  """
+  seriesSubmission: DraftSeries
+
+  """
+  The studio of the change, or the existing studio to be associated
+  """
+  studio: Studio
+
+  """
+  The requested studio
+  """
+  studioSubmission: DraftStudio
+}
+
+enum SubmissionChangeStatus {
+  PENDING
+
+  REJECTED
+
+  PARTIALLY_ACCEPTED
+
+  ACCEPTED
+}
+
+type SubmissionConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [SubmissionConnectionEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Submission!]!
+}
+
+"""
+An edge in a connection.
+"""
+type SubmissionConnectionEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Submission!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input SubmissionFilterInput {
+  titleLike: String
+
+  type: SubmissionType
+
+  status: SubmissionStatus
+
+  animeId: Int
+
+  artistId: Int
+
+  moderatorId: Int
+}
+
+input SubmissionReviewInput {
+  id: Int!
+
+  edited: Boolean!
+}
+
+enum SubmissionSort {
+  ID
+
+  ID_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  RANDOM
+}
+
+enum SubmissionStatus {
+  PENDING
+
+  REJECTED
+
+  PARTIALLY_ACCEPTED
+
+  ACCEPTED
+
+  LOCKED
+}
+
+enum SubmissionType {
+  ANIME
+
+  ARTIST
+}
+
+"""
+Represents an alternate title or common abbreviation for an entity.
+
+For example, the anime Bakemonogatari has the synonym "Monstory".
+"""
+type Synonym {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The language of the synonym. It may be used for short synonyms
+  """
+  language: String
+
+  """
+  The alternate title or common abbreviations
+  """
+  text: String!
+}
+
+input SynonymableType @oneOf {
+  anime: Int
+
+  artist: Int
+}
+
+"""
+Represents an OP or ED sequence for an anime.
+
+For example, the anime Bakemonogatari has five OP themes and one ED theme.
+"""
+type Theme {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The numeric ordering of the theme
+  """
+  sequence: Int
+
+  """
+  The slug that represents the theme.
+  """
+  slug: String!
+
+  """
+  The type of the sequence
+  """
+  type: ThemeType!
+
+  """
+  The localized string value of the type field
+  """
+  typeLocalized: String!
+
+  anime: Anime!
+
+  entries: [Entry!]!
+
+  song: Song
+
+  group: ThemeGroup
+
+  staff: [ThemeStaff!]!
+}
+
+type ThemeConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [ThemeEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Theme!]!
+}
+
+"""
+An edge in a connection.
+"""
+type ThemeEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Theme!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input ThemeFilterInput {
+  idIn: [Int!]
+
+  type: ThemeType
+}
+
+"""
+Represents the group that accompanies a Theme.
+For example, English Version is the group for english dubbed Theme.For example, Staple Stable is the song for the Bakemonogatari OP1 Theme.
+"""
+type ThemeGroup {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The name of the group
+  """
+  name: String!
+
+  """
+  The slug of the group
+  """
+  slug: String!
+}
+
+type ThemePagination {
+  """
+  The data for the current page.
+  """
+  data: [Theme!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+input ThemeShuffleInput {
+  type: [ThemeType!]
+
+  format: AnimeFormat
+
+  yearGte: Int
+
+  yearLte: Int
+
+  spoiler: Boolean
+}
+
+enum ThemeSort {
+  ID
+
+  ID_DESC
+
+  SEQUENCE
+
+  SEQUENCE_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+"""
+Represents the link between a theme and an artist.
+"""
+type ThemeStaff {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The alias the artist is using for this staff
+  """
+  alias: String
+
+  """
+  Used to determine the relevance order of artists in staffs
+  """
+  relevance: Int!
+
+  """
+  The role the artist is performing
+  """
+  role: String!
+
+  artist: Artist!
+
+  theme: Theme!
+}
+
+enum ThemeType {
+  """
+  Opening
+  """
+  OP
+
+  """
+  Ending
+  """
+  ED
+
+  """
+  Insert Song
+  """
+  IN
+}
+
+input UpdateFavoriteInput {
+  position: Int
+}
+
+input UpdatePlaylistInput {
+  name: String
+
+  visibility: PlaylistVisibility
+
+  description: String
+}
+
+input UpdatePlaylistTrackInput {
+  entryId: Int
+
+  videoId: Int
+
+  position: Int
+}
+
+input UpdateVideoInput {
+  nc: Boolean
+
+  subbed: Boolean
+
+  lyrics: Boolean
+
+  uncen: Boolean
+
+  overlap: VideoOverlap
+
+  source: VideoSource
+}
+
+"""
+A multipart file upload
+"""
+scalar Upload
+
+input UploadAudioInput {
+  videoId: Int!
+}
+
+input UploadImageInput {
+  submissionId: Int
+
+  entity: ImageableType
+
+  submissionEntity: ImageableType
+}
+
+input UploadScriptInput {
+  videoId: Int!
+}
+
+input UploadVideoInput {
+  entryId: Int
+
+  nc: Boolean
+
+  subbed: Boolean
+
+  lyrics: Boolean
+
+  uncen: Boolean
+
+  overlap: VideoOverlap
+
+  source: VideoSource
+
+  backfillAudio: Boolean
+
+  deriveSourceVideo: Boolean
+
+  overwriteAudio: Boolean
+
+  replaceRelatedAudio: Boolean
+}
+
+"""
+Represents an Themes account.
+"""
+type User {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The username of the resource
+  """
+  name: String!
+
+  """
+  What the authenticated user may do with this user's lists
+  """
+  permissions: UserPermissions
+
+  """
+  The playlists of the user
+  """
+  playlists(pagination: PaginationInput, sort: [PlaylistSort!]): PlaylistConnection!
+
+  """
+  The favorites of the user
+  """
+  favorites(pagination: PaginationInput, sort: [FavoriteSort!]): FavoriteConnection!
+
+  """
+  The number of favorites of the user
+  """
+  favoritesCount: Int!
+
+  """
+  The submissions of the user
+  """
+  submissions(pagination: PaginationInput, type: SubmissionType, sort: [SubmissionSort!]): SubmissionConnection!
+}
+
+type UserConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [UserEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [User!]!
+}
+
+"""
+An edge in a connection.
+"""
+type UserEdge {
+  """
+  The item at the end of the edge
+  """
+  node: User!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input UserFavoritesFilterInput {
+  entryId: Int
+}
+
+input UserFilterInput {
+  isModerator: Boolean
+}
+
+type UserPermissions {
+  canUpdateFavorites: Boolean!
+
+  canDeleteFavorites: Boolean!
+}
+
+"""
+Represents a WebM of a theme.
+
+For example, the video Bakemonogatari-OP1.webm represents the WebM of the Bakemonogatari OP1 theme.
+"""
+type Video {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The basename of the file in storage
+  """
+  basename: String!
+
+  """
+  The filename of the file in storage
+  """
+  filename: String!
+
+  """
+  The URL to stream the file from storage
+  """
+  link: String!
+
+  """
+  Does the video include subtitles of song lyrics?
+  """
+  lyrics: Boolean!
+
+  """
+  The media type of the file in storage
+  """
+  mimetype: String!
+
+  """
+  Is the video creditless?
+  """
+  nc: Boolean!
+
+  """
+  The degree to which the sequence and episode content overlap
+  """
+  overlap: VideoOverlap!
+
+  """
+  The formatted string value of the overlap field
+  """
+  overlapLocalized: String!
+
+  """
+  The path of the file in storage
+  """
+  path: String!
+
+  """
+  The frame height of the file in storage
+  """
+  resolution: Int
+
+  """
+  The size of the file in storage in Bytes
+  """
+  size: Int
+
+  """
+  Where did this video come from?
+  """
+  source: VideoSource
+
+  """
+  The formatted string value of the source field
+  """
+  sourceLocalized: String
+
+  """
+  Does the video include subtitles of dialogue?
+  """
+  subbed: Boolean!
+
+  """
+  The attributes used to distinguish the file within the context of a theme
+  """
+  tags: String!
+
+  """
+  Is the video an uncensored version of a censored sequence?
+  """
+  uncen: Boolean!
+
+  entries: VideoEntryConnection!
+
+  audio: Audio
+
+  videoscript: VideoScript
+
+  tracks: [PlaylistTrack!]!
+}
+
+type VideoConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [VideoEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Video!]!
+}
+
+"""
+An edge in a connection.
+"""
+type VideoEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Video!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+type VideoEntryConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [VideoEntryEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [Entry!]!
+}
+
+"""
+An edge in a connection.
+"""
+type VideoEntryEdge {
+  """
+  The item at the end of the edge
+  """
+  node: Entry!
+
+  id: Int!
+
+  """
+  The date that the resource was created
+  """
+  createdAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  The date that the resource was updated
+  """
+  updatedAt(format: String! = "%Y-%m-%d %H:%M:%S"): String!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+input VideoFilterInput {
+  nc: Boolean
+}
+
+enum VideoOverlap {
+  NONE
+
+  TRANS
+
+  OVER
+}
+
+type VideoPagination {
+  """
+  The data for the current page.
+  """
+  data: [Video!]!
+
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: OffsetPageInfo!
+}
+
+"""
+Represents an encoding script used to produce a video.
+
+For example, the 2009/Summer/Bakemonogatari-OP1.txt video script represents the encoding script of the Bakemonogatari-OP1.webm video.
+"""
+type VideoScript {
+  """
+  The primary key of the resource
+  """
+  id: Int!
+
+  """
+  The path of the file in storage
+  """
+  path: String!
+
+  """
+  The URL to stream the file from storage
+  """
+  link: String!
+}
+
+enum VideoSort {
+  ID
+
+  ID_DESC
+
+  CREATED_AT
+
+  CREATED_AT_DESC
+
+  UPDATED_AT
+
+  UPDATED_AT_DESC
+
+  RANDOM
+}
+
+enum VideoSource {
+  WEB
+
+  RAW
+
+  BD
+
+  DVD
+
+  VHS
+
+  LD
+}
+
+type WatchHistory {
+  entry: Entry!
+
+  video: Video!
+}
+
+type WatchHistoryConnection {
+  """
+  Information to aid in pagination.
+  """
+  pageInfo: PageInfo!
+
+  """
+  A list of edges.
+  """
+  edges: [WatchHistoryEdge!]!
+
+  """
+  A list of nodes.
+  """
+  nodes: [WatchHistory!]!
+}
+
+"""
+An edge in a connection.
+"""
+type WatchHistoryEdge {
+  """
+  The item at the end of the edge
+  """
+  node: WatchHistory!
+
+  """
+  A cursor for use in pagination
+  """
+  cursor: String!
+}
+
+enum WatchHistorySort {
+  ID
+
+  ID_DESC
+
+  RANDOM
+}
+
+"""
+A Directive provides a way to describe alternate runtime execution and type
+validation behavior in a GraphQL document.
+
+In some cases, you need to provide options to alter GraphQL's execution
+behavior in ways field arguments will not suffice, such as conditionally
+including or skipping a field. Directives provide this by describing
+additional information to the executor.
+"""
+type __Directive {
+  name: String!
+
+  description: String
+
+  locations: [__DirectiveLocation!]!
+
+  args(includeDeprecated: Boolean! = false): [__InputValue!]!
+
+  isRepeatable: Boolean!
+}
+
+"""
+A Directive can be adjacent to many parts of the GraphQL language, a
+__DirectiveLocation describes one such possible adjacencies.
+"""
+enum __DirectiveLocation {
+  """
+  Location adjacent to a query operation.
+  """
+  QUERY
+
+  """
+  Location adjacent to a mutation operation.
+  """
+  MUTATION
+
+  """
+  Location adjacent to a subscription operation.
+  """
+  SUBSCRIPTION
+
+  """
+  Location adjacent to a field.
+  """
+  FIELD
+
+  """
+  Location adjacent to a fragment definition.
+  """
+  FRAGMENT_DEFINITION
+
+  """
+  Location adjacent to a fragment spread.
+  """
+  FRAGMENT_SPREAD
+
+  """
+  Location adjacent to an inline fragment.
+  """
+  INLINE_FRAGMENT
+
+  """
+  Location adjacent to a variable definition.
+  """
+  VARIABLE_DEFINITION
+
+  """
+  Location adjacent to a schema definition.
+  """
+  SCHEMA
+
+  """
+  Location adjacent to a scalar definition.
+  """
+  SCALAR
+
+  """
+  Location adjacent to an object type definition.
+  """
+  OBJECT
+
+  """
+  Location adjacent to a field definition.
+  """
+  FIELD_DEFINITION
+
+  """
+  Location adjacent to an argument definition.
+  """
+  ARGUMENT_DEFINITION
+
+  """
+  Location adjacent to an interface definition.
+  """
+  INTERFACE
+
+  """
+  Location adjacent to a union definition.
+  """
+  UNION
+
+  """
+  Location adjacent to an enum definition.
+  """
+  ENUM
+
+  """
+  Location adjacent to an enum value definition.
+  """
+  ENUM_VALUE
+
+  """
+  Location adjacent to an input object type definition.
+  """
+  INPUT_OBJECT
+
+  """
+  Location adjacent to an input object field definition.
+  """
+  INPUT_FIELD_DEFINITION
+}
+
+"""
+One possible value for a given Enum. Enum values are unique values, not a
+placeholder for a string or numeric value. However an Enum value is returned
+in a JSON response as a string.
+"""
+type __EnumValue {
+  name: String!
+
+  description: String
+
+  isDeprecated: Boolean!
+
+  deprecationReason: String
+}
+
+"""
+Object and Interface types are described by a list of Fields, each of which
+has a name, potentially a list of arguments, and a return type.
+"""
+type __Field {
+  name: String!
+
+  description: String
+
+  args(includeDeprecated: Boolean! = false): [__InputValue!]!
+
+  type: __Type!
+
+  isDeprecated: Boolean!
+
+  deprecationReason: String
+}
+
+"""
+Arguments provided to Fields or Directives and the input fields of an
+InputObject are represented as Input Values which describe their type and
+optionally a default value.
+"""
+type __InputValue {
+  name: String!
+
+  description: String
+
+  type: __Type!
+
+  defaultValue: String
+
+  isDeprecated: Boolean!
+
+  deprecationReason: String
+}
+
+"""
+A GraphQL Schema defines the capabilities of a GraphQL server. It exposes
+all available types and directives on the server, as well as the entry
+points for query, mutation, and subscription operations.
+"""
+type __Schema {
+  """
+  description of __Schema for newer graphiql introspection schema
+  requirements
+  """
+  description: String!
+
+  """
+  A list of all types supported by this server.
+  """
+  types: [__Type!]!
+
+  """
+  The type that query operations will be rooted at.
+  """
+  queryType: __Type!
+
+  """
+  If this server supports mutation, the type that mutation operations will
+  be rooted at.
+  """
+  mutationType: __Type
+
+  """
+  If this server support subscription, the type that subscription
+  operations will be rooted at.
+  """
+  subscriptionType: __Type
+
+  """
+  A list of all directives supported by this server.
+  """
+  directives: [__Directive!]!
+}
+
+"""
+The fundamental unit of any GraphQL Schema is the type. There are many kinds
+of types in GraphQL as represented by the `__TypeKind` enum.
+
+Depending on the kind of a type, certain fields describe information about
+that type. Scalar types provide no information beyond a name and
+description, while Enum types provide their values. Object and Interface
+types provide the fields they describe. Abstract types, Union and Interface,
+provide the Object types possible at runtime. List and NonNull types compose
+other types.
+"""
+type __Type {
+  kind: __TypeKind!
+
+  name: String
+
+  description: String
+
+  fields(includeDeprecated: Boolean! = false): [__Field!]
+
+  interfaces: [__Type!]
+
+  possibleTypes: [__Type!]
+
+  enumValues(includeDeprecated: Boolean! = false): [__EnumValue!]
+
+  inputFields(includeDeprecated: Boolean! = false): [__InputValue!]
+
+  ofType: __Type
+
+  specifiedByURL: String
+
+  isOneOf: Boolean
+}
+
+"""
+An enum describing what kind of type a given `__Type` is.
+"""
+enum __TypeKind {
+  """
+  Indicates this type is a scalar.
+  """
+  SCALAR
+
+  """
+  Indicates this type is an object. `fields` and `interfaces` are valid
+  fields.
+  """
+  OBJECT
+
+  """
+  Indicates this type is an interface. `fields` and `possibleTypes` are
+  valid fields.
+  """
+  INTERFACE
+
+  """
+  Indicates this type is a union. `possibleTypes` is a valid field.
+  """
+  UNION
+
+  """
+  Indicates this type is an enum. `enumValues` is a valid field.
+  """
+  ENUM
+
+  """
+  Indicates this type is an input object. `inputFields` is a valid field.
+  """
+  INPUT_OBJECT
+
+  """
+  Indicates this type is a list. `ofType` is a valid field.
+  """
+  LIST
+
+  """
+  Indicates this type is a non-null. `ofType` is a valid field.
+  """
+  NON_NULL
+}
+
+"""
+Marks an element of a GraphQL schema as no longer supported.
+"""
+directive @deprecated("A reason for why it is deprecated, formatted using Markdown syntax" reason: String = "No longer supported") on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | ENUM_VALUE
+
+"""
+Directs the executor to include this field or fragment only when the `if` argument is true.
+"""
+directive @include("Included when true." if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"""
+Indicates that an Input Object is a OneOf Input Object (and thus requires exactly one of its field be provided)
+"""
+directive @oneOf on INPUT_OBJECT
+
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
+"""
+directive @skip("Skipped when true." if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+"""
+Provides a scalar specification URL for specifying the behavior of custom scalar types.
+"""
+directive @specifiedBy("URL that specifies the behavior of this scalar." url: String!) on SCALAR
+
+"""
+A GraphQL Schema defines the capabilities of a GraphQL server. It exposes all available types and directives on the server, as well as the entry points for query, mutation, and subscription operations.
+"""
+schema {
+  query: Query
+  mutation: Mutation
+}
+

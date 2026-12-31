@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
+import dev.vlamikx.anikanso.feature.media.domain.ThemeSong
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,14 @@ internal class FakeMediaRepository : MediaRepository {
         voiceActors: VoiceActorLanguage,
         refresh: Boolean,
     ): Flow<Cached<MediaSections>> = sections.onStart { sectionLoads += voiceActors to refresh }
+
+    val themeSongs = MutableSharedFlow<Cached<List<ThemeSong>>>(replay = 1)
+
+    /** One for each time [themeSongs] was collected: whether that was a refresh. */
+    val themeSongLoads = mutableListOf<Boolean>()
+
+    override fun themeSongs(mediaId: Int, refresh: Boolean): Flow<Cached<List<ThemeSong>>> =
+        themeSongs.onStart { themeSongLoads += refresh }
 
     /** The items that each whole list gives. */
     val lists = mutableMapOf<MediaListKind, Flow<PagingData<MediaListItem>>>()

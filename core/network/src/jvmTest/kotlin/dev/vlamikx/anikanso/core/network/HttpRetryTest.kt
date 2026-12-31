@@ -26,6 +26,7 @@ class HttpRetryTest {
 
     private val config = NetworkConfig(
         graphQlUrl = "https://example.com/graphql",
+        animeThemesUrl = "https://example.com/themes",
         userAgent = "AniKanso",
         timeout = 30.seconds,
         maxRetries = 2,

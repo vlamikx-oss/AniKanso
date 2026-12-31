@@ -16,11 +16,12 @@ import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 
 /**
- * What the media Feature asks AniList for. [ApolloMediaRemoteDataSource] asks it,
+ * What the media Feature asks AniList for, and AnimeThemes.moe for the Theme songs. [ApolloMediaRemoteDataSource] asks it,
  * [SampleMediaRemoteDataSource] answers in the Offline sample, and [BoundMediaRemoteDataSource] picks one
  * of them.
  *
- * Every method takes the lane of its request, because only the caller knows whether someone waits for the answer.
+ * Every method that asks AniList takes the lane of its request, because only the caller knows whether someone waits for
+ * the answer.
  */
 internal interface MediaRemoteDataSource {
 
@@ -51,6 +52,12 @@ internal interface MediaRemoteDataSource {
         page: Int,
         lane: Lane = Lane.Now,
     ): Result<FetchedPage<FetchedRecommendation>>
+
+    /**
+     * The openings and endings of the anime that AniList knows as [mediaId], from AnimeThemes.moe. None when it doesn't
+     * know the anime. A failure is an `AppError`.
+     */
+    suspend fun themeSongs(mediaId: Int): Result<StoredThemeSongs>
 }
 
 /** The top of a media's page: its [card], and the rest that `media_detail` keeps. Null is what AniList doesn't know. */

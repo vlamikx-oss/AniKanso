@@ -75,6 +75,7 @@ internal fun LowerSections(
     onEvent: (MediaEvent) -> Unit,
     modifier: Modifier = Modifier,
     canEdit: Boolean = false,
+    unfolded: Unfolded = Unfolded(),
 ) {
     var isNear by remember { mutableStateOf(false) }
     Column(
@@ -97,6 +98,7 @@ internal fun LowerSections(
         CharactersCard(content.sections, type, cards)
         StaffCard(content.sections, cards)
         RelationsCard(content.sections, cards)
+        Appearing(content.themeSongs.ifEmpty { null }) { ThemeSongsCard(it, unfolded, onEvent) }
         StatsCard(content.sections?.stats, type, cards.showsPlaceholders)
         RecommendationsCard(content.sections, cards)
     }

@@ -16,8 +16,8 @@ import io.ktor.client.HttpClient
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Gives the dependency graph one Ktor client and one Apollo client, both set up from one [NetworkConfig], and what
- * the throttle of the Apollo client knows: the [ServerClock] and the [AniListLockout].
+ * Gives the dependency graph one Ktor client and one Apollo client for each server, all set up from one [NetworkConfig],
+ * and what the throttle of the AniList client knows: the [ServerClock] and the [AniListLockout].
  */
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -25,9 +25,10 @@ object NetworkBindings {
 
     @Provides
     fun provideNetworkConfig(buildInfo: BuildInfo): NetworkConfig = NetworkConfig(
-        // The same endpoint is in this module's build file, which downloads the schema from it.
+        // The same endpoints are in this module's build file, which downloads the schemas from them.
         graphQlUrl = "https://graphql.anilist.co",
-        userAgent = "AniKanso",
+        animeThemesUrl = "https://graphql.animethemes.moe",
+        userAgent = "AniKanso/${buildInfo.versionName}",
         timeout = 30.seconds,
         maxRetries = 2,
         retryDelay = 1.seconds,
@@ -48,6 +49,16 @@ object NetworkBindings {
         reports: ConnectionReports,
         dispatchers: DispatcherProvider,
     ): ApolloClient = createApolloClient(config, throttle, tokens, reports, dispatchers.io)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    @AnimeThemes
+    fun provideAnimeThemesClient(
+        config: NetworkConfig,
+        limiter: AnimeThemesLimiter,
+        reports: ConnectionReports,
+        dispatchers: DispatcherProvider,
+    ): ApolloClient = createAnimeThemesClient(config, limiter, reports, dispatchers.io)
 
     @Provides
     fun provideServerClock(throttle: AniListThrottle): ServerClock = throttle
