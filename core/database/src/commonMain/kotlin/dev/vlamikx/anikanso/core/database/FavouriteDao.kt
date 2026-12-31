@@ -45,6 +45,14 @@ interface FavouriteDao {
     @Query("SELECT * FROM favourite_sync")
     suspend fun syncs(): List<FavouriteSyncEntity>
 
+    /** Whether the [id] is one of the [kind], now and each time that changes. */
+    @Query("SELECT EXISTS(SELECT 1 FROM favourite WHERE kind = :kind AND id = :id)")
+    fun isFavourite(kind: FavouriteKind, id: Int): Flow<Boolean>
+
+    /** All those of the [kind] in their order, adult media too. */
+    @Query("SELECT id FROM favourite WHERE kind = :kind ORDER BY position")
+    suspend fun ids(kind: FavouriteKind): List<Int>
+
     /** How many there are of the [kind], adult media too. */
     @Query("SELECT COUNT(*) FROM favourite WHERE kind = :kind")
     suspend fun count(kind: FavouriteKind): Int
@@ -56,7 +64,8 @@ abstract class FavouriteWriteDao {
 
     /**
      * Stores the [ids] as the Favourites of the [kind], in this order and in place of the ones it had. They are all of
-     * them, as of [fetchedAt], or only the first ones when that is null.
+     * them, as of [fetchedAt]. When that is null, they are the first ones, or the Viewer changed the ones it had, and it
+     * stays as it was when all were fetched.
      */
     @Transaction
     open suspend fun replace(kind: FavouriteKind, ids: List<Int>, fetchedAt: Instant?) {

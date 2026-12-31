@@ -88,6 +88,11 @@
     <string name="sync_failed">Synchronisieren fehlgeschlagen</string>
     <string name="sync_failed_offline">Synchronisieren fehlgeschlagen. Du bist offline</string>
     <string name="sync_failed_not_answering">Synchronisieren fehlgeschlagen. AniList antwortet nicht</string>
+    <string name="favourite">Favorit</string>
+    <string name="favourite_offline">Favorit. Du bist offline</string>
+    <string name="favourite_blocked">Kann kein Favorit sein</string>
+    <string name="favourite_failed">Deine Favoriten konnten nicht aktualisiert werden</string>
+    <string name="log_in_to_save">Melde dich zum Speichern neu an</string>
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>
     <string name="edit_entry">Eintrag bearbeiten</string>

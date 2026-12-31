@@ -6,6 +6,7 @@ package dev.vlamikx.anikanso.feature.media.presentation
 import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
+import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.MediaSeason
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
@@ -20,7 +21,10 @@ import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.test
 import dev.vlamikx.anikanso.core.testing.testClock
+import dev.vlamikx.anikanso.core.ui.AppMessage
 import dev.vlamikx.anikanso.core.ui.AppMessages
+import dev.vlamikx.anikanso.core.ui.HeartState
+import dev.vlamikx.anikanso.core.ui.HeartTaps
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryEntryActions
@@ -28,6 +32,7 @@ import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
+import dev.vlamikx.anikanso.feature.profile.testing.FakeFavourites
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +53,9 @@ class MediaViewModelTest {
     private val session = FakeSession()
     private val settings = FakeDeviceSettings()
     private val repository = FakeMediaRepository()
+    private val favourites = FakeFavourites().apply { hasViewer.value = false }
+
+    private val posted = mutableListOf<AppMessage>()
 
     /** Collects the state while the page of [openedWith] is on screen. */
     private var screen: Job? = null
@@ -446,6 +454,80 @@ class MediaViewModelTest {
         assertEquals(2, repository.sectionLoads.size)
     }
 
+    /** Its kind is the title's type: the ids of the kinds overlap. */
+    @Test
+    fun theHeartIsThereForAViewerAloneAndSaysWhetherTheTitleIsAFavourite() = runViewModelTest {
+        val viewModel = openedWith(fresh)
+        assertEquals(null, viewModel.shownPage().heart)
+
+        favourites.hasViewer.value = true
+        favourites.all.value = setOf(FavouriteKind.MANGA to testMedia.id)
+        runCurrent()
+        assertEquals(HeartState(isFavourite = false), viewModel.shownPage().heart)
+
+        favourites.all.value = setOf(FavouriteKind.ANIME to testMedia.id)
+        runCurrent()
+        assertEquals(HeartState(isFavourite = true), viewModel.shownPage().heart)
+    }
+
+    @Test
+    fun theHeartIsDisabledOfflineAndWhenAniListBlocksIt() = runViewModelTest {
+        favourites.hasViewer.value = true
+        val viewModel = openedWith(fresh)
+
+        favourites.online.value = false
+        runCurrent()
+        assertEquals(HeartState(isFavourite = false, isOnline = false), viewModel.shownPage().heart)
+
+        favourites.online.value = true
+        repository.page.emit(
+            Cached.Content(shown.copy(top = testTop.copy(isFavouriteBlocked = true)), refreshing = false),
+        )
+        runCurrent()
+        assertEquals(HeartState(isFavourite = false, isBlocked = true), viewModel.shownPage().heart)
+    }
+
+    @Test
+    fun aTapOnTheHeartTogglesTheTitle() = runViewModelTest {
+        favourites.hasViewer.value = true
+        val viewModel = openedWith(fresh)
+
+        viewModel.onEvent(MediaEvent.HeartClicked)
+        runCurrent()
+
+        assertEquals(listOf(FavouriteKind.ANIME to testMedia.id), favourites.toggled)
+        assertEquals(true, viewModel.shownPage().heart?.isFavourite)
+        assertEquals(emptyList(), posted)
+    }
+
+    @Test
+    fun aHeartThatFailedCanBeRetried() = runViewModelTest {
+        favourites.hasViewer.value = true
+        val viewModel = openedWith(fresh)
+        favourites.failure = FakeFavourites.Refused
+        viewModel.onEvent(MediaEvent.HeartClicked)
+        runCurrent()
+        assertEquals(false, viewModel.shownPage().heart?.isFavourite)
+
+        favourites.failure = null
+        checkNotNull(posted.single().action).run()
+        runCurrent()
+
+        assertEquals(true, viewModel.shownPage().heart?.isFavourite)
+    }
+
+    @Test
+    fun aLapsedSessionAsksForTheLoginInstead() = runViewModelTest {
+        favourites.hasViewer.value = true
+        val viewModel = openedWith(fresh)
+        session.state.value = SessionState.Lapsed(viewerId = 7)
+
+        viewModel.onEvent(MediaEvent.HeartClicked)
+
+        assertEquals(MediaSideEffect.LogInToSave, viewModel.sideEffects.first())
+        assertEquals(emptyList(), favourites.toggled)
+    }
+
     /** The page once someone is near the lower sections, of which the device has [stored]. */
     private suspend fun TestScope.near(stored: Cached<MediaSections>): MediaViewModel {
         val viewModel = openedWith(fresh)
@@ -461,13 +543,19 @@ class MediaViewModelTest {
         testMedia.id,
         repository,
         settings,
-        MediaLibrary(
-            session,
-            repository,
-            FakeLibraryEntryActions(),
-            FakeLibraryOutbox(),
-            AppMessages {},
-            TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+        ViewerMedia(
+            MediaLibrary(
+                session,
+                repository,
+                FakeLibraryEntryActions(),
+                FakeLibraryOutbox(),
+                AppMessages {},
+                TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+            ),
+            favourites,
+            HeartTaps({ posted += it }, TestDispatcherProvider(StandardTestDispatcher(testScheduler))) {
+                session.state.value is SessionState.Lapsed
+            },
         ),
         testClock(),
         TestTimeZoneProvider,

@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.runViewModelTest
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.core.ui.AppMessage
+import dev.vlamikx.anikanso.core.ui.HeartTaps
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
@@ -30,6 +31,7 @@ import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
 import dev.vlamikx.anikanso.feature.media.domain.MediaEntry
 import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
+import dev.vlamikx.anikanso.feature.profile.testing.FakeFavourites
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -206,7 +208,11 @@ class EntryCardViewModelTest {
             testMedia.id,
             repository,
             FakeDeviceSettings(),
-            MediaLibrary(session, repository, actions, outbox, { posted += it }, dispatchers),
+            ViewerMedia(
+                MediaLibrary(session, repository, actions, outbox, { posted += it }, dispatchers),
+                FakeFavourites(),
+                HeartTaps({ posted += it }, dispatchers, isLapsed = { false }),
+            ),
             testClock(),
             TestTimeZoneProvider,
         ).also {

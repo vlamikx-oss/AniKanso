@@ -20,26 +20,28 @@ import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia.Part
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import kotlinx.collections.immutable.persistentSetOf
 
 @FormFactorPreviews
 @Composable
 internal fun CharacterInfoPreview() {
-    CharacterPreview(PreviewPage)
+    CharacterPreview(PreviewPage.copy(favourite = Heart(isFavourite = true, canToggle = true)))
 }
 
 /** Dark is black here. */
 @FormFactorPreviews
 @Composable
 internal fun CharacterInfoPureBlackPreview() {
-    CharacterPreview(PreviewPage, pureBlack = true)
+    CharacterPreview(PreviewPage.copy(favourite = Heart(isFavourite = false, canToggle = true)), pureBlack = true)
 }
 
-/** With every spoiler shown. */
+/** With every spoiler shown, and the heart disabled, as it is offline. */
 @FormFactorPreviews
 @Composable
 internal fun CharacterRevealedPreview() {
-    CharacterPreview(PreviewPage.copy(unfolded = Unfolded(spoilerNames = true, spoilers = persistentSetOf(0))))
+    val unfolded = Unfolded(spoilerNames = true, spoilers = persistentSetOf(0))
+    CharacterPreview(PreviewPage.copy(unfolded = unfolded, favourite = Heart(isFavourite = true, canToggle = false)))
 }
 
 /** Someone of whom AniList knows the name alone. */

@@ -118,6 +118,14 @@
     <string name="sync_failed">Couldn’t sync</string>
     <string name="sync_failed_offline">Couldn’t sync. You’re offline</string>
     <string name="sync_failed_not_answering">Couldn’t sync. AniList isn’t answering</string>
+    <!-- The heart on a page: whether what it shows is one of the user's favourites. A screen reader adds "on" or "off". -->
+    <string name="favourite">Favourite</string>
+    <string name="favourite_offline">Favourite. You’re offline</string>
+    <!-- In place of "Favourite" for the few that AniList lets nobody add. -->
+    <string name="favourite_blocked">Can’t be a favourite</string>
+    <string name="favourite_failed">Couldn’t update your favourites</string>
+    <!-- AniList no longer accepts the login, so what the user did wasn't saved. Beside it is "Log in". -->
+    <string name="log_in_to_save">Log in again to save this</string>
     <!-- The switch between the anime and the manga of a screen. -->
     <string name="type_anime">Anime</string>
     <string name="type_manga">Manga</string>

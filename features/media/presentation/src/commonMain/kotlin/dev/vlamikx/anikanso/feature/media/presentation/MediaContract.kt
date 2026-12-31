@@ -10,11 +10,13 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.ui.HeartState
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.media.LibraryItem
 import dev.vlamikx.anikanso.feature.media.domain.MediaListKind
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.datetime.TimeZone
@@ -58,7 +60,17 @@ internal sealed interface MediaState {
         val canEdit: Boolean = false,
         /** The title in the Library. Null while the Library was never fetched, as nobody knows then whether it is in it. */
         val entry: EntryContent? = null,
-    ) : MediaState
+        /** The title among the Viewer's Favourites. Null for a Guest, who has none. */
+        val favourite: Heart? = null,
+    ) : MediaState {
+
+        /** The heart in the bar. Until the top of the page is there, nobody knows of a title that can't be a Favourite. */
+        val heart: HeartState?
+            get() = favourite?.let {
+                val isBlocked = (top as? TopContent.Loaded)?.top?.isFavouriteBlocked == true
+                HeartState(it.isFavourite, isOnline = it.canToggle, isBlocked = isBlocked)
+            }
+    }
 }
 
 /** What the page shows of the title in the Library. */
@@ -190,11 +202,14 @@ internal sealed interface MediaEvent {
     /** Open the whole list of what a card shows the start of. */
     data class SeeAllClicked(val kind: MediaListKind) : Open
 
-    /** Changes the title in the Library. */
+    /** Changes what the Viewer has of the title. */
     sealed interface Track : MediaEvent
 
     /** One more episode or chapter. */
     data object PlusOneClicked : Track
+
+    /** Make the title a Favourite, or no longer one. */
+    data object HeartClicked : Track
 
     /** Add the title to the Library with this [status]. */
     data class AddClicked(val status: MediaListStatus) : Track
@@ -226,6 +241,9 @@ internal sealed interface MediaSideEffect {
     data object GoneFromAniList : MediaSideEffect
 
     data object GoBack : MediaSideEffect
+
+    /** AniList no longer accepts the login, so the heart that was tapped couldn't be saved. */
+    data object LogInToSave : MediaSideEffect
 
     /** A +1 completed the entry of [title]. One that isn't [scored] can be now. */
     data class Completed(val mediaId: Int, val title: String, val scored: Boolean) : MediaSideEffect

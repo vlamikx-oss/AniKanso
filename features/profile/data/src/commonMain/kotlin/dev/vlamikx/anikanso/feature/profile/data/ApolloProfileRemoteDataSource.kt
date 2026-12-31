@@ -4,12 +4,14 @@
 package dev.vlamikx.anikanso.feature.profile.data
 
 import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.network.asViewer
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.inLane
+import dev.vlamikx.anikanso.feature.profile.data.graphql.ToggleFavouriteMutation
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerFavouritesQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerStatsQuery
 import dev.zacsweers.metro.Inject
@@ -38,7 +40,37 @@ internal class ApolloProfileRemoteDataSource(private val client: ApolloClient) :
         )
         return client.query(query).inLane(lane).asViewer().executeForData().fold(
             onSuccess = { data ->
-                data.Viewer?.toViewerFavourites()?.let { Result.success(it) } ?: Result.failure(AppError.NotFound())
+                val viewer = data.Viewer
+                val pages = viewer?.favourites?.favouritePages?.toPages()
+                if (pages == null) {
+                    Result.failure(AppError.NotFound())
+                } else {
+                    Result.success(ViewerFavourites(viewer.id, pages))
+                }
+            },
+            onFailure = { Result.failure(it) },
+        )
+    }
+
+    override suspend fun toggleFavourite(kind: FavouriteKind, id: Int, lane: Lane): Result<FetchedFavourites> {
+        fun idOf(asked: FavouriteKind) = if (kind == asked) Optional.present(id) else Optional.absent()
+        val mutation = ToggleFavouriteMutation(
+            animeId = idOf(FavouriteKind.ANIME),
+            mangaId = idOf(FavouriteKind.MANGA),
+            characterId = idOf(FavouriteKind.CHARACTER),
+            staffId = idOf(FavouriteKind.STAFF),
+            studioId = idOf(FavouriteKind.STUDIO),
+            page = 1,
+            anime = kind == FavouriteKind.ANIME,
+            manga = kind == FavouriteKind.MANGA,
+            characters = kind == FavouriteKind.CHARACTER,
+            staff = kind == FavouriteKind.STAFF,
+            studios = kind == FavouriteKind.STUDIO,
+        )
+        return client.mutation(mutation).inLane(lane).asViewer().executeForData().fold(
+            onSuccess = { data ->
+                data.ToggleFavourite?.favouritePages?.toPages()?.get(kind)?.let { Result.success(it) }
+                    ?: Result.failure(AppError.NotFound())
             },
             onFailure = { Result.failure(it) },
         )

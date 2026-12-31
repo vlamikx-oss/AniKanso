@@ -38,6 +38,8 @@ data class PersonInfo(
     val spoilerNames: List<String> = emptyList(),
     /** How many people have it among their Favourites. */
     val favourites: Int? = null,
+    /** Whether AniList lets nobody make it a Favourite. Never of a studio. */
+    val isFavouriteBlocked: Boolean = false,
     val birthday: PersonDate? = null,
     /** In AniList's words, such as "17-19". */
     val age: String? = null,

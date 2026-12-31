@@ -88,6 +88,24 @@ class ProfileViewModelTest {
         assertEquals(listOf(false, true), repository.loads)
     }
 
+    /** A Favourite added on AniList's site would show only days later otherwise. */
+    @Test
+    fun aRefreshFetchesTheFavouritesTooAndSaysNothingWhenThatFails() = runViewModelTest {
+        favourites.refreshResult = Result.failure(AppError.Network())
+        val viewModel = shownViewModel()
+        assertEquals(0, favourites.refreshes)
+
+        viewModel.test {
+            awaitState()
+            viewModel.onEvent(ProfileEvent.Refresh)
+            repository.stats.emit(fresh.copy(refreshing = true))
+            awaitState()
+            repository.stats.emit(fresh)
+            assertEquals(page, awaitState())
+        }
+        assertEquals(1, favourites.refreshes)
+    }
+
     @Test
     fun aRefreshThatFailsKeepsTheStatsAndSaysWhy() = runViewModelTest {
         val viewModel = shownViewModel()

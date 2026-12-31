@@ -78,7 +78,7 @@ private fun DetailsPage(
     OpenedPicture(page, onClose = { onEvent(MediaEvent.PictureClosed) })
     ScreenScaffold(modifier = modifier, topBar = {}) { contentPadding ->
         Box(Modifier.fillMaxSize()) {
-            BannerBar(page.media.title.shownIn(page.titleLanguage), bar, onEvent, canShare)
+            BannerBar(page.media.title.shownIn(page.titleLanguage), bar, onEvent, canShare, page.heart)
             RefreshBox(
                 refreshing = page.refreshing,
                 onRefresh = { onEvent(MediaEvent.Refresh) },

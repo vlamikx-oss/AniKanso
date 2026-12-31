@@ -7,8 +7,8 @@ import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.network.toMediaCard
 import dev.vlamikx.anikanso.core.network.toPersonCard
-import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerFavouritesQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouriteMediaFields
+import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouritePages
 import dev.vlamikx.anikanso.feature.profile.domain.Favourite
 
 /** One page of the Favourites of the Viewer [viewerId], for each kind that was asked for and that AniList gave. */
@@ -19,25 +19,22 @@ internal data class FetchedFavourites(val items: List<FetchedFavourite>, val has
 /** A Favourite and AniList's number for its place. Several can have the same one, and there are gaps. */
 internal data class FetchedFavourite(val item: Favourite, val order: Int?)
 
-/** The pages, or null when AniList leaves out the Favourites as a whole. */
-internal fun ViewerFavouritesQuery.Viewer.toViewerFavourites(): ViewerFavourites? = favourites?.run {
-    val pages = mapOf(
-        FavouriteKind.ANIME to anime?.favouriteMediaFields?.toPage(),
-        FavouriteKind.MANGA to manga?.favouriteMediaFields?.toPage(),
-        FavouriteKind.CHARACTER to characters?.run {
-            page(edges, pageInfo?.hasNextPage) {
-                person(it.node?.characterCardFields?.toPersonCard(), it.favouriteOrder)
-            }
-        },
-        FavouriteKind.STAFF to staff?.run {
-            page(edges, pageInfo?.hasNextPage) { person(it.node?.staffCardFields?.toPersonCard(), it.favouriteOrder) }
-        },
-        FavouriteKind.STUDIO to studios?.run {
-            page(edges, pageInfo?.hasNextPage) { person(it.node?.studioCardFields?.toPersonCard(), it.favouriteOrder) }
-        },
-    )
-    ViewerFavourites(id, pages.mapNotNull { (kind, page) -> page?.let { kind to it } }.toMap())
-}
+/** The page of each kind that AniList gives. */
+internal fun FavouritePages.toPages(): Map<FavouriteKind, FetchedFavourites> = mapOf(
+    FavouriteKind.ANIME to anime?.favouriteMediaFields?.toPage(),
+    FavouriteKind.MANGA to manga?.favouriteMediaFields?.toPage(),
+    FavouriteKind.CHARACTER to characters?.run {
+        page(edges, pageInfo?.hasNextPage) {
+            person(it.node?.characterCardFields?.toPersonCard(), it.favouriteOrder)
+        }
+    },
+    FavouriteKind.STAFF to staff?.run {
+        page(edges, pageInfo?.hasNextPage) { person(it.node?.staffCardFields?.toPersonCard(), it.favouriteOrder) }
+    },
+    FavouriteKind.STUDIO to studios?.run {
+        page(edges, pageInfo?.hasNextPage) { person(it.node?.studioCardFields?.toPersonCard(), it.favouriteOrder) }
+    },
+).mapNotNull { (kind, page) -> page?.let { kind to it } }.toMap()
 
 private fun FavouriteMediaFields.toPage() = page(edges, pageInfo?.hasNextPage) { edge ->
     edge.node?.mediaCardFields?.toMediaCard()?.let { FetchedFavourite(Favourite.Media(it), edge.favouriteOrder) }

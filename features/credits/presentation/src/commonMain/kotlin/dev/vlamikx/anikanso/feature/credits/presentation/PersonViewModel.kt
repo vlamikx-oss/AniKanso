@@ -10,12 +10,10 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.failureOrNull
 import dev.vlamikx.anikanso.core.model.PersonKind
-import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.mvi.ContractViewModel
 import dev.vlamikx.anikanso.core.ui.paging.nothingYet
-import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.credits.domain.CreditsRepository
 import dev.vlamikx.anikanso.feature.credits.domain.PersonMedia
 import dev.vlamikx.anikanso.feature.credits.domain.PersonPage
@@ -42,7 +40,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,7 +52,7 @@ internal class PersonViewModel(
     @Assisted startTab: PersonTab,
     private val repository: CreditsRepository,
     settings: DeviceSettings,
-    session: Session,
+    private val viewer: ViewerCredits,
 ) : ContractViewModel<PersonState, PersonEvent, PersonSideEffect>(
     PersonState(kind, pickedTab = startTab),
 ) {
@@ -97,8 +94,10 @@ internal class PersonViewModel(
     init {
         load(refresh = false)
         viewModelScope.launch {
-            session.state.map { it != SessionState.Guest }.distinctUntilChanged()
-                .collect { updateState { copy(canEdit = it) } }
+            viewer.isThere.collect { updateState { copy(canEdit = it) } }
+        }
+        viewModelScope.launch {
+            viewer.heart(kind, id).collect { updateState { copy(favourite = it) } }
         }
     }
 
@@ -115,6 +114,9 @@ internal class PersonViewModel(
             }
 
             is PersonEvent.Unfold -> updateState { copy(unfolded = unfolded.after(event)) }
+
+            PersonEvent.HeartClicked ->
+                viewer.tapHeart(kind, id) { emitSideEffect(PersonSideEffect.LogInToSave) }
 
             is PersonEvent.LinkClicked -> emitSideEffect(PersonSideEffect.OpenPage(event.url))
 

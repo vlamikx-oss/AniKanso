@@ -261,6 +261,7 @@ private fun MediaDetailEntity.toTop(type: MediaType, showAdult: Boolean) = Media
     meanScore = meanScore,
     popularity = popularity,
     favourites = favourites,
+    isFavouriteBlocked = isFavouriteBlocked,
     description = description,
     trailer = trailer(),
     startDate = partialDate(startYear, startMonth, startDay),
