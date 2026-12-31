@@ -113,6 +113,21 @@ class HintTest {
     }
 
     @Test
+    fun aPillSaysItsValueInItsHintAndWhetherItIsOn() = runComposeUiTest {
+        setContent {
+            Themed {
+                var checked by remember { mutableStateOf(false) }
+                PillToggle(AppIcons.Favourite, "23k", checked, onCheckedChange = {
+                    checked = it
+                }, hint = "Favourite, 23k")
+            }
+        }
+
+        assertEquals(listOf("Favourite, 23k | "), spokenNodes())
+        onNodeWithContentDescription("Favourite, 23k").assertIsOff().performClick().assertIsOn()
+    }
+
+    @Test
     fun aLongPressOnAValueInARowShowsItsHintAndNotTheMenu() = runComposeUiTest {
         val picked = mutableListOf<String>()
         setContent { RowWithHints(onPick = { picked += it }) }

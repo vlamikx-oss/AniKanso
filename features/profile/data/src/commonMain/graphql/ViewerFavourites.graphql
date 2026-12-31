@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: The AniKanso contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# One page of the Viewer's Favourites of the kinds that are asked for. AniList gives 25 at most. The id tells whose they
-# are.
+# One page of the Viewer's Favourites of the kinds that are asked for. The id tells whose they are.
 query ViewerFavourites(
   $page: Int!
   $anime: Boolean!
@@ -14,57 +13,7 @@ query ViewerFavourites(
   Viewer {
     id
     favourites {
-      anime(page: $page, perPage: 25) @include(if: $anime) {
-        ...FavouriteMediaFields
-      }
-      manga(page: $page, perPage: 25) @include(if: $manga) {
-        ...FavouriteMediaFields
-      }
-      characters(page: $page, perPage: 25) @include(if: $characters) {
-        pageInfo {
-          hasNextPage
-        }
-        edges {
-          favouriteOrder
-          node {
-            ...CharacterCardFields
-          }
-        }
-      }
-      staff(page: $page, perPage: 25) @include(if: $staff) {
-        pageInfo {
-          hasNextPage
-        }
-        edges {
-          favouriteOrder
-          node {
-            ...StaffCardFields
-          }
-        }
-      }
-      studios(page: $page, perPage: 25) @include(if: $studios) {
-        pageInfo {
-          hasNextPage
-        }
-        edges {
-          favouriteOrder
-          node {
-            ...StudioCardFields
-          }
-        }
-      }
-    }
-  }
-}
-
-fragment FavouriteMediaFields on MediaConnection {
-  pageInfo {
-    hasNextPage
-  }
-  edges {
-    favouriteOrder
-    node {
-      ...MediaCardFields
+      ...FavouritePages
     }
   }
 }

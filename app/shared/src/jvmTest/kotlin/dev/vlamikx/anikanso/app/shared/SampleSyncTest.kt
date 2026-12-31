@@ -97,6 +97,22 @@ class SampleSyncTest {
     }
 
     @Test
+    fun `a heart tapped in the sample reaches it and stays through the next fetch`() = runSampleTest { graph ->
+        graph.syncRunner.syncNow()
+        for (kind in FavouriteKind.entries) {
+            val first = assertNotNull(graph.favouritesRepository.stored(kind).first()).items.first()
+
+            assertEquals(Result.success(Unit), graph.favourites.toggle(kind, first.id))
+            graph.favouritesRepository.refreshAll().getOrThrow()
+            assertEquals(false, graph.favourites.heart(kind, first.id).first()?.isFavourite, "$kind")
+
+            assertEquals(Result.success(Unit), graph.favourites.toggle(kind, first.id))
+            graph.favouritesRepository.refreshAll().getOrThrow()
+            assertEquals(first, graph.favouritesRepository.stored(kind).first()?.items?.last(), "$kind")
+        }
+    }
+
+    @Test
     fun `an episode logged in the sample reaches it and stays through the next Sync`() = runSampleTest { graph ->
         graph.syncRunner.syncNow()
         val row = assertNotNull(graph.libraryRepository.page(MediaType.ANIME, tab = null).first()).rows

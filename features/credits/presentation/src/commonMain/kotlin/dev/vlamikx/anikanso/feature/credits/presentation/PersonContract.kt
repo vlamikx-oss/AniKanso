@@ -8,8 +8,10 @@ import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import dev.vlamikx.anikanso.core.ui.HeartState
 import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -41,7 +43,15 @@ internal data class PersonState(
     val unfolded: Unfolded = Unfolded(),
     /** Whether titles have an entry to edit. A Guest has no Library. */
     val canEdit: Boolean = false,
+    /** The person among the Viewer's Favourites. Null for a Guest, who has none. */
+    val favourite: Heart? = null,
 ) {
+    /** The heart in the header. Until the Info is there, nobody knows of someone who can't be a Favourite. */
+    val heart: HeartState?
+        get() = favourite?.let {
+            HeartState(it.isFavourite, isOnline = it.canToggle, isBlocked = info?.isFavouriteBlocked == true)
+        }
+
     /** The tabs there are. A studio has none: its page is the titles. */
     val tabs: ImmutableList<PersonTab>
         get() = when (kind) {
@@ -106,6 +116,9 @@ internal sealed interface PersonEvent {
 
     data object PortraitClosed : Unfold
 
+    /** Make the person a Favourite, or no longer one. */
+    data object HeartClicked : PersonEvent
+
     /** A link in the description. */
     data class LinkClicked(val url: String) : PersonEvent
 
@@ -145,4 +158,7 @@ internal sealed interface PersonSideEffect {
     data class OpenEditEntry(val mediaId: Int) : PersonSideEffect
 
     data object GoBack : PersonSideEffect
+
+    /** AniList no longer accepts the login, so the heart that was tapped couldn't be saved. */
+    data object LogInToSave : PersonSideEffect
 }

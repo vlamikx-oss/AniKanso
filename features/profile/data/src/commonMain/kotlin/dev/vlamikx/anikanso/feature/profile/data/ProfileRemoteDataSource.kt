@@ -24,6 +24,12 @@ internal interface ProfileRemoteDataSource {
      * the token belongs to. A failure is an `AppError`.
      */
     suspend fun favourites(kinds: Set<FavouriteKind>, page: Int, lane: Lane = Lane.Now): Result<ViewerFavourites>
+
+    /**
+     * Makes the [id] one of the Viewer's Favourites of the [kind], or no longer one, whichever it isn't now. Gives the first
+     * page of that kind as it is afterwards. A failure is an `AppError`.
+     */
+    suspend fun toggleFavourite(kind: FavouriteKind, id: Int, lane: Lane = Lane.Now): Result<FetchedFavourites>
 }
 
 /** The [stats] of the Viewer [viewerId]. */

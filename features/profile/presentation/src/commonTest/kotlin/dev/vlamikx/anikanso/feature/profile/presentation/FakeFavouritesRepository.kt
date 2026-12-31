@@ -33,5 +33,15 @@ internal class FakeFavouritesRepository : FavouritesRepository {
 
     override fun stored(kind: FavouriteKind): Flow<FavouritesPage?> = stored
 
+    /** How often all of them were asked for again, and how that ends. */
+    var refreshes = 0
+        private set
+    var refreshResult: Result<Unit> = Result.success(Unit)
+
+    override suspend fun refreshAll(): Result<Unit> {
+        refreshes++
+        return refreshResult
+    }
+
     override fun firstAnime(count: Int): Flow<List<MediaCard>> = anime.map { it.take(count) }
 }

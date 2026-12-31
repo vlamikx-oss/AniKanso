@@ -17,6 +17,7 @@ import kotlin.time.Instant
 @Inject
 internal class FavouritesFetch(
     private val remote: ProfileRemoteDataSource,
+    private val tapped: TappedHearts,
     private val database: AppDatabase,
     private val clock: Clock,
 ) {
@@ -30,16 +31,18 @@ internal class FavouritesFetch(
      * It ends at the first failure, which is an `AppError`. The kinds that were stored before it stay so.
      */
     suspend fun run(viewerId: Int, kinds: Set<FavouriteKind>, lane: Lane): Result<Unit> {
-        val started = Started(viewerId, clock.now(), lane)
+        val started = Started(viewerId, clock.now())
         val first = remote.favourites(kinds, page = 1, lane).getOrElse { return Result.failure(it) }
         for ((kind, page) in first.pages) {
-            store(started, first, kind, page.items, isAll = !page.hasNextPage).onFailure {
+            store(started, first.viewerId, kind, page.items.inOrder(), isAll = !page.hasNextPage).onFailure {
                 return Result.failure(it)
             }
         }
         for ((kind, page) in first.pages) {
             if (page.hasNextPage) {
-                fetchRest(started, kind, page.items).onFailure {
+                followingPages(kind, page, lane) { answer, items, isAll ->
+                    store(started, answer.viewerId, kind, items.inOrder(), isAll)
+                }.onFailure {
                     return Result.failure(it)
                 }
             }
@@ -48,47 +51,62 @@ internal class FavouritesFetch(
         return if (first.pages.keys.containsAll(kinds)) Result.success(Unit) else Result.failure(AppError.NotFound())
     }
 
-    /** For whom a run was started, when, and in which [lane]. */
-    private data class Started(val viewerId: Int, val at: Instant, val lane: Lane)
+    /** For whom a run was started, and when. */
+    private data class Started(val viewerId: Int, val at: Instant)
 
-    private suspend fun fetchRest(
-        started: Started,
+    /**
+     * Stores all the Favourites of the [kind], whose [first] page is here just now. Until the later ones are here too, it
+     * stores nothing.
+     */
+    suspend fun finish(viewerId: Int, kind: FavouriteKind, first: FetchedFavourites, lane: Lane): Result<Unit> {
+        val started = Started(viewerId, clock.now())
+        if (!first.hasNextPage) return store(started, viewerId, kind, first.items.inOrder(), isAll = true)
+        return followingPages(kind, first, lane) { answer, items, isAll ->
+            if (isAll) store(started, answer.viewerId, kind, items.inOrder(), isAll = true) else Result.success(Unit)
+        }
+    }
+
+    /** Asks for the pages after the [first] one, and gives [onPage] what there is after each. */
+    private suspend fun followingPages(
         kind: FavouriteKind,
-        firstItems: List<FetchedFavourite>,
+        first: FetchedFavourites,
+        lane: Lane,
+        onPage: suspend (answer: ViewerFavourites, items: List<FetchedFavourite>, isAll: Boolean) -> Result<Unit>,
     ): Result<Unit> {
-        val items = firstItems.toMutableList()
+        val items = first.items.toMutableList()
         var number = 2
         do {
-            val answer = remote.favourites(setOf(kind), number++, started.lane).getOrElse { return Result.failure(it) }
+            val answer = remote.favourites(setOf(kind), number++, lane).getOrElse { return Result.failure(it) }
             val page = answer.pages[kind] ?: return Result.failure(AppError.NotFound())
             items += page.items
-            store(started, answer, kind, items, isAll = !page.hasNextPage).onFailure {
-                return Result.failure(it)
-            }
+            onPage(answer, items, !page.hasNextPage).onFailure { return Result.failure(it) }
         } while (page.hasNextPage)
         return Result.success(Unit)
     }
 
     /**
-     * Stores the [fetched] ones of the [kind], which are of the Viewer that [answer] says. It stores nothing once the
-     * Viewer's data was wiped, or is someone else's: they logged out while AniList was answering.
+     * Stores the [items] of the [kind], which are of the Viewer [ownerId], but keeps the hearts that were tapped and that
+     * AniList hasn't answered yet as the Viewer wants them. It stores nothing once the Viewer's data was wiped, or is
+     * someone else's: they logged out while AniList was answering.
      */
     private suspend fun store(
         started: Started,
-        answer: ViewerFavourites,
+        ownerId: Int,
         kind: FavouriteKind,
-        fetched: List<FetchedFavourite>,
+        items: List<Favourite>,
         isAll: Boolean,
     ): Result<Unit> {
-        val items = fetched.inOrder()
-        val isTheirs = answer.viewerId == started.viewerId && database.withWriteTransaction {
+        val isTheirs = ownerId == started.viewerId && database.withWriteTransaction {
             val isTheirs = database.viewerDao().id() == started.viewerId
-            if (isTheirs && isWanted(kind, items.size, started.at, isAll)) {
+            val onAniList = items.map { it.id }
+            val ids = tapped.asWanted(kind, onAniList)
+            if (isTheirs && isWanted(kind, ids.size, started.at, isAll)) {
                 database.catalogueDao().upsert(
                     media = items.mapNotNull { (it as? Favourite.Media)?.card },
                     people = items.mapNotNull { (it as? Favourite.Person)?.card },
                 )
-                database.favouriteWriteDao().replace(kind, items.map { it.id }, started.at.takeIf { isAll })
+                database.favouriteWriteDao().replace(kind, ids, started.at.takeIf { isAll })
+                tapped.learn(kind, onAniList)
             }
             isTheirs
         }

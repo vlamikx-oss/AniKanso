@@ -20,6 +20,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaTop
 import dev.vlamikx.anikanso.feature.media.domain.MediaTracking
+import dev.vlamikx.anikanso.feature.profile.api.Heart
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
@@ -33,6 +34,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -46,7 +48,7 @@ internal class MediaViewModel(
     @Assisted private val mediaId: Int,
     private val repository: MediaRepository,
     private val settings: DeviceSettings,
-    private val library: MediaLibrary,
+    private val viewer: ViewerMedia,
     private val clock: Clock,
     private val timeZone: TimeZoneProvider,
 ) : ContractViewModel<MediaState, MediaEvent, MediaSideEffect>(MediaState.Opening) {
@@ -76,8 +78,21 @@ internal class MediaViewModel(
         },
     )
 
+    /** Whether it is an anime or a manga, once the page has told. The heart depends on it. */
+    private val shownType = MutableStateFlow<MediaType?>(null)
+    private var favourite: Heart? = null
+
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
+    private val hearts = shownType.filterNotNull().flatMapLatest { viewer.heart(it, mediaId) }
+
     init {
         load(refresh = false)
+        viewModelScope.launch {
+            hearts.collect {
+                favourite = it
+                updatePage { copy(favourite = it) }
+            }
+        }
     }
 
     override fun processEvent(event: MediaEvent) {
@@ -111,10 +126,13 @@ internal class MediaViewModel(
         val page = currentState as? MediaState.Page ?: return
         val title = page.media.title.shownIn(page.titleLanguage)
         when (event) {
-            is MediaEvent.AddClicked -> library.add(page.media, title, event.status)
+            MediaEvent.HeartClicked ->
+                viewer.tapHeart(page.media.type, mediaId) { emitSideEffect(MediaSideEffect.LogInToSave) }
+
+            is MediaEvent.AddClicked -> viewer.library.add(page.media, title, event.status)
 
             MediaEvent.PlusOneClicked -> viewModelScope.launch {
-                val result = library.plusOne(mediaId)
+                val result = viewer.library.plusOne(mediaId)
                 if (result is IncrementResult.Completed) {
                     emitSideEffect(MediaSideEffect.Completed(mediaId, title, result.scored))
                 }
@@ -153,7 +171,7 @@ internal class MediaViewModel(
         fetching = refresh
         pageJob?.cancel()
         pageJob = viewModelScope.launch {
-            combine(repository.page(mediaId, refresh), library.tracking(mediaId), ::Pair)
+            combine(repository.page(mediaId, refresh), viewer.library.tracking(mediaId), ::Pair)
                 .collect { (page, tracking) -> show(page, tracking) }
         }
     }
@@ -200,6 +218,7 @@ internal class MediaViewModel(
             lower = LowerContent()
         }
         updateState { page.toState(tracking, before) }
+        (currentState as? MediaState.Page)?.let { shownType.value = it.media.type }
         endRefresh()
     }
 
@@ -246,6 +265,7 @@ internal class MediaViewModel(
                     lower = lower,
                     canEdit = tracking != null,
                     entry = if (tracking == null) EntryContent.Guest else tracking.contentOf(page),
+                    favourite = favourite,
                 )
             }
         }

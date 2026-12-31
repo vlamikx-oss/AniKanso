@@ -45,8 +45,11 @@ import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.nameIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.spoiler
+import dev.vlamikx.anikanso.core.ui.HeartPill
+import dev.vlamikx.anikanso.core.ui.HeartState
 import dev.vlamikx.anikanso.core.ui.PageTitle
 import dev.vlamikx.anikanso.core.ui.TonalChip
+import dev.vlamikx.anikanso.core.ui.compactCount
 import dev.vlamikx.anikanso.core.ui.media.portrait
 import dev.vlamikx.anikanso.core.ui.onBottom
 import dev.vlamikx.anikanso.feature.credits.domain.PersonInfo
@@ -70,7 +73,7 @@ internal fun PersonHeader(
     Swapping(state, modifier, contentKey = { if (it.person == null) "loading" else "person" }) { shown ->
         val person = shown.person
         if (shown.kind == PersonKind.STUDIO) {
-            StudioCard(person, shown.info?.favourites, onEvent, onNameBottom)
+            StudioCard(person, shown.info?.favourites, shown.heart, onEvent, onNameBottom)
         } else if (person == null) {
             // The tab below says that something is loading.
             HeaderLayout(
@@ -157,7 +160,7 @@ private fun ColumnScope.Names(
     }
     // The card may have been there before the rest.
     Appearing(visible = state.info != null) {
-        state.info?.let { OfInfo(it, showsSpoilers = state.unfolded.spoilerNames, onEvent) }
+        state.info?.let { OfInfo(it, state.heart, showsSpoilers = state.unfolded.spoilerNames, onEvent) }
     }
 }
 
@@ -169,7 +172,7 @@ private fun PersonCard.otherName(language: StaffNameLanguage?): String? {
 }
 
 @Composable
-private fun OfInfo(info: PersonInfo, showsSpoilers: Boolean, onEvent: (PersonEvent) -> Unit) {
+private fun OfInfo(info: PersonInfo, heart: HeartState?, showsSpoilers: Boolean, onEvent: (PersonEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.extraSmall)) {
         if (info.alternativeNames.isNotEmpty()) OtherNames(info.alternativeNames)
         if (info.spoilerNames.isNotEmpty()) {
@@ -185,7 +188,18 @@ private fun OfInfo(info: PersonInfo, showsSpoilers: Boolean, onEvent: (PersonEve
                 }
             }
         }
-        info.favourites?.let { Favourites(it, Modifier.padding(top = AniKansoTheme.spacing.extraSmall)) }
+        val belowNames = Modifier.padding(top = AniKansoTheme.spacing.extraSmall)
+        if (heart != null) {
+            HeartPill(
+                heart = heart,
+                count = info.favourites?.let { compactCount(it) },
+                countInWords = info.favourites?.let { favouriteCount(it) },
+                onClick = { onEvent(PersonEvent.HeartClicked) },
+                modifier = belowNames,
+            )
+        } else {
+            info.favourites?.let { Favourites(it, belowNames) }
+        }
     }
 }
 

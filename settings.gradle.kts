@@ -98,6 +98,7 @@ include(":features:profile:api")
 include(":features:profile:domain")
 include(":features:profile:data")
 include(":features:profile:presentation")
+include(":features:profile:testing")
 
 include(":features:library:api")
 include(":features:library:domain")

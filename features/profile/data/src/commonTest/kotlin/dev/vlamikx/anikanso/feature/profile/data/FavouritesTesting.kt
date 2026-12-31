@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
+import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.profile.data.ScriptedProfileRemoteDataSource.Call
@@ -34,6 +35,7 @@ internal class FavouritesTest(
     val remote: ScriptedProfileRemoteDataSource,
     val step: FavouritesSyncStep,
     val repository: FavouritesRepositoryImpl,
+    val favourites: FavouritesImpl,
 ) {
     /** AniList answers the next request with these ids of each kind, in this order. */
     fun answer(vararg ids: Pair<FavouriteKind, List<Int>>, more: Set<FavouriteKind> = emptySet()) =
@@ -52,12 +54,16 @@ internal class FavouritesTest(
     }
 }
 
-internal fun runFavouritesTest(test: suspend FavouritesTest.() -> Unit): TestResult = runTest {
+internal fun runFavouritesTest(
+    connectivity: FakeConnectivity = FakeConnectivity(),
+    test: suspend FavouritesTest.() -> Unit,
+): TestResult = runTest {
     val clock = testClock()
     val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
     val database = inMemoryAppDatabase(dispatchers)
     val remote = ScriptedProfileRemoteDataSource(clock)
-    val fetch = FavouritesFetch(remote, database, clock)
+    val tapped = TappedHearts()
+    val fetch = FavouritesFetch(remote, tapped, database, clock)
     try {
         database.viewerWriteDao().replace(testViewer)
         FavouritesTest(
@@ -66,6 +72,7 @@ internal fun runFavouritesTest(test: suspend FavouritesTest.() -> Unit): TestRes
             remote = remote,
             step = FavouritesSyncStep(fetch, database, clock),
             repository = FavouritesRepositoryImpl(fetch, database, clock, dispatchers),
+            favourites = FavouritesImpl(remote, fetch, tapped, database, connectivity, dispatchers),
         ).test()
     } finally {
         database.close()

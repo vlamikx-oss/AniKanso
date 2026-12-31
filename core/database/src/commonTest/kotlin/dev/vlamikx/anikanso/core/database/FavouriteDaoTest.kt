@@ -53,6 +53,15 @@ class FavouriteDaoTest {
     }
 
     @Test
+    fun somethingIsAFavouriteOfItsOwnKindAlone() = runFavouriteTest { database ->
+        database.favouriteWriteDao().replace(FavouriteKind.STAFF, listOf(2, 1), fetchedAt = null)
+
+        assertEquals(true, database.favouriteDao().isFavourite(FavouriteKind.STAFF, 1).first())
+        assertEquals(false, database.favouriteDao().isFavourite(FavouriteKind.STUDIO, 1).first())
+        assertEquals(listOf(2, 1), database.favouriteDao().ids(FavouriteKind.STAFF))
+    }
+
+    @Test
     fun aKindIsReplacedWholeAndTheOthersStay() = runFavouriteTest { database ->
         database.catalogueDao().upsert(media = listOf(1, 2, 3).map { fullMedia.copy(id = it, type = MediaType.ANIME) })
         database.favouriteWriteDao().replace(FavouriteKind.ANIME, listOf(1, 2), fetchedAt = null)

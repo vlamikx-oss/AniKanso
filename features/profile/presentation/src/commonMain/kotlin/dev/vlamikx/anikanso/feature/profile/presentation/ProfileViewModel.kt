@@ -43,6 +43,9 @@ internal class ProfileViewModel(
     /** Whether a request for the Stats is running. Another one would only ask the same again. */
     private var fetching = false
 
+    /** Fetches the Favourites again, after a refresh. */
+    private var favouritesJob: Job? = null
+
     /** Whom the Stats were last loaded for. */
     private var knownSession = session.state.value
 
@@ -55,7 +58,7 @@ internal class ProfileViewModel(
                 updateState { after(sessionState) }
                 if (sessionState != knownSession) {
                     knownSession = sessionState
-                    stopStats()
+                    stopRequests()
                     if (shown) loadStats(refresh = false)
                 }
                 if (sessionState == SessionState.Guest) return@collectLatest
@@ -111,6 +114,15 @@ internal class ProfileViewModel(
             }
         } else {
             loadStats(refresh = true)
+            refreshFavourites()
+        }
+    }
+
+    /** In the background: the indicator waits for the Stats alone, and what is stored stays when this fails. */
+    private fun refreshFavourites() {
+        if (favouritesJob?.isActive == true) return
+        favouritesJob = viewModelScope.launch {
+            favourites.refreshAll().onFailure { logger.w(it) { "Refreshing the Favourites failed." } }
         }
     }
 
@@ -143,7 +155,8 @@ internal class ProfileViewModel(
         }
     }
 
-    private fun stopStats() {
+    private fun stopRequests() {
+        favouritesJob?.cancel()
         statsJob?.cancel()
         fetching = false
     }

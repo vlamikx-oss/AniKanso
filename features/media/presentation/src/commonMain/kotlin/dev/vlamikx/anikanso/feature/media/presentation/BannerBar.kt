@@ -38,11 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.vlamikx.anikanso.core.designsystem.component.BannerButton
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
+import dev.vlamikx.anikanso.core.designsystem.motion.Appearing
 import dev.vlamikx.anikanso.core.designsystem.preview.AniKansoPreview
 import dev.vlamikx.anikanso.core.designsystem.preview.FormFactorPreviews
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.ui.BackButton
 import dev.vlamikx.anikanso.core.ui.BarTitle
+import dev.vlamikx.anikanso.core.ui.HeartButton
+import dev.vlamikx.anikanso.core.ui.HeartState
 import dev.vlamikx.anikanso.core.ui.ShareButton
 import dev.vlamikx.anikanso.core.ui.onBottom
 import kotlinx.coroutines.launch
@@ -62,9 +65,10 @@ internal class UnderBar(val scroll: ScrollState) {
 }
 
 /**
- * The way back and the button that shares the link, over a page that begins with a banner. Below the banner it is a bar like any other, with
- * the [title] once that has scrolled away, and a tap on it goes back to the top. Put it before the page: it comes first
- * for the keyboard and for a screen reader then, as a top bar does, although it lies on top.
+ * The way back, the [heart] of a Viewer and the button that shares the link, over a page that begins with a banner. Below
+ * the banner it is a bar like any other, with the [title] once that has scrolled away, and a tap on it goes back to the
+ * top. Put it before the page: it comes first for the keyboard and for a screen reader then, as a top bar does, although
+ * it lies on top.
  */
 @Composable
 internal fun BannerBar(
@@ -72,6 +76,7 @@ internal fun BannerBar(
     page: UnderBar,
     onEvent: (MediaEvent) -> Unit,
     canShare: Boolean,
+    heart: HeartState?,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -108,6 +113,11 @@ internal fun BannerBar(
         ) {
             BannerButton(isOnBanner = page.isOnBanner) { BackButton(onClick = { onEvent(MediaEvent.BackClicked) }) }
             Box(Modifier.weight(1f)) { BarTitle(title, isVisible = page.showsTitle) }
+            Appearing(heart) {
+                BannerButton(isOnBanner = page.isOnBanner) {
+                    HeartButton(it, onClick = { onEvent(MediaEvent.HeartClicked) })
+                }
+            }
             BannerButton(isOnBanner = page.isOnBanner) {
                 ShareButton(onClick = { onEvent(MediaEvent.ShareClicked) }, canShare)
             }
@@ -132,7 +142,7 @@ internal fun BannerBarPreview() {
                         titleBottom = -1f
                     }
                 }
-                BannerBar("The Lantern Post Office at the End of the Pier", page, onEvent = {}, canShare = true)
+                BannerBar("The Lantern Post Office at the End of the Pier", page, {}, canShare = true, HeartState(true))
             }
         }
     }

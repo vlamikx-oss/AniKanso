@@ -17,6 +17,7 @@ import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.EveryMinuteOnScreen
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.job
+import dev.vlamikx.anikanso.core.ui.logInToSaveMessage
 import dev.vlamikx.anikanso.core.ui.media.completedMessage
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.openIfPossible
@@ -77,6 +78,8 @@ internal fun MediaRoute(
             )
 
             MediaSideEffect.GoBack -> onBack()
+
+            MediaSideEffect.LogInToSave -> messages.post(logInToSaveMessage(viewModel.job) { onOpen(LoginKey) })
 
             is MediaSideEffect.OpenPage -> uriHandler.openIfPossible(sideEffect.url)
 

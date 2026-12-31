@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.profile.data
 
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.annotations.ApolloExperimental
+import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.testing.QueueTestNetworkTransport
 import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
@@ -17,9 +18,11 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaListStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
 import dev.vlamikx.anikanso.core.network.graphql.type.ScoreFormat
+import dev.vlamikx.anikanso.feature.profile.data.graphql.ToggleFavouriteMutation
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerFavouritesQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerStatsQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouriteMediaFields
+import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouritePages
 import dev.vlamikx.anikanso.feature.profile.domain.Favourite
 import dev.vlamikx.anikanso.feature.profile.domain.StatsGroup
 import dev.vlamikx.anikanso.feature.profile.domain.StatsTag
@@ -107,7 +110,7 @@ class ApolloProfileRemoteDataSourceTest {
             ViewerFavouritesQuery(1, anime = true, manga = false, characters = true, staff = true, studios = true)
         client.enqueueTestResponse(
             query,
-            ViewerFavouritesQuery.Data(ViewerFavouritesQuery.Viewer(id = 7, favourites)),
+            ViewerFavouritesQuery.Data(viewer(favourites)),
         )
 
         val asked = setOf(FavouriteKind.ANIME, FavouriteKind.CHARACTER, FavouriteKind.STAFF, FavouriteKind.STUDIO)
@@ -148,7 +151,7 @@ class ApolloProfileRemoteDataSourceTest {
             staff = favourites.staff?.copy(pageInfo = null),
             studios = null,
         )
-        client.enqueueTestResponse(query, ViewerFavouritesQuery.Data(ViewerFavouritesQuery.Viewer(id = 7, partial)))
+        client.enqueueTestResponse(query, ViewerFavouritesQuery.Data(viewer(partial)))
 
         val kinds = setOf(FavouriteKind.CHARACTER, FavouriteKind.STAFF)
 
@@ -166,6 +169,60 @@ class ApolloProfileRemoteDataSourceTest {
 
         assertIs<AppError.NotFound>(remote.favourites(setOf(FavouriteKind.MANGA), page = 2).exceptionOrNull())
     }
+
+    @Test
+    fun aToggleNamesTheOneOfItsKindAndGivesTheFirstPage() = runTest {
+        val mutations = mapOf(
+            FavouriteKind.CHARACTER to toggle(characterId = Optional.present(2), characters = true),
+            FavouriteKind.STUDIO to toggle(studioId = Optional.present(2), studios = true),
+        )
+        val answers = mapOf(
+            FavouriteKind.CHARACTER to
+                FetchedFavourites(
+                    listOf(FetchedFavourite(favourite(FavouriteKind.CHARACTER, 2), order = 3)),
+                    hasNextPage = false,
+                ),
+            FavouriteKind.STUDIO to FetchedFavourites(emptyList(), hasNextPage = false),
+        )
+        for ((kind, mutation) in mutations) {
+            client.enqueueTestResponse(
+                mutation,
+                ToggleFavouriteMutation.Data(ToggleFavouriteMutation.ToggleFavourite("", favourites)),
+            )
+
+            assertEquals(answers[kind], remote.toggleFavourite(kind, 2).getOrThrow())
+        }
+    }
+
+    @Test
+    fun aToggleWithoutAnAnswerIsAFailure() = runTest {
+        val mutation = toggle(animeId = Optional.present(2), anime = true)
+        client.enqueueTestResponse(mutation, ToggleFavouriteMutation.Data(ToggleFavourite = null))
+
+        assertIs<AppError.NotFound>(remote.toggleFavourite(FavouriteKind.ANIME, 2).exceptionOrNull())
+    }
+
+    private fun toggle(
+        animeId: Optional<Int?> = Optional.absent(),
+        characterId: Optional<Int?> = Optional.absent(),
+        studioId: Optional<Int?> = Optional.absent(),
+        anime: Boolean = false,
+        characters: Boolean = false,
+        studios: Boolean = false,
+    ) = ToggleFavouriteMutation(
+        animeId = animeId,
+        characterId = characterId,
+        studioId = studioId,
+        page = 1,
+        anime = anime,
+        manga = false,
+        characters = characters,
+        staff = false,
+        studios = studios,
+    )
+
+    private fun viewer(pages: FavouritePages) =
+        ViewerFavouritesQuery.Viewer(id = 7, ViewerFavouritesQuery.Favourites("", pages))
 
     private fun answer(statistics: ViewerStatsQuery.Statistics?, format: ScoreFormat? = ScoreFormat.POINT_100) =
         client.enqueueTestResponse(
@@ -228,8 +285,8 @@ class ApolloProfileRemoteDataSourceTest {
         staff = emptyList(),
     )
 
-    private val favourites = ViewerFavouritesQuery.Favourites(
-        anime = ViewerFavouritesQuery.Anime(
+    private val favourites = FavouritePages(
+        anime = FavouritePages.Anime(
             __typename = "",
             favouriteMediaFields = FavouriteMediaFields(
                 pageInfo = FavouriteMediaFields.PageInfo(hasNextPage = true),
@@ -242,12 +299,12 @@ class ApolloProfileRemoteDataSourceTest {
             ),
         ),
         manga = null,
-        characters = ViewerFavouritesQuery.Characters(
-            pageInfo = ViewerFavouritesQuery.PageInfo(hasNextPage = false),
+        characters = FavouritePages.Characters(
+            pageInfo = FavouritePages.PageInfo(hasNextPage = false),
             edges = listOf(
-                ViewerFavouritesQuery.Edge(
+                FavouritePages.Edge(
                     favouriteOrder = 3,
-                    node = ViewerFavouritesQuery.Node(
+                    node = FavouritePages.Node(
                         __typename = "",
                         characterCardFields = CharacterCardFields(
                             id = 2,
@@ -258,12 +315,12 @@ class ApolloProfileRemoteDataSourceTest {
                 ),
             ),
         ),
-        staff = ViewerFavouritesQuery.Staff(
-            pageInfo = ViewerFavouritesQuery.PageInfo1(hasNextPage = true),
+        staff = FavouritePages.Staff(
+            pageInfo = FavouritePages.PageInfo1(hasNextPage = true),
             edges = listOf(
-                ViewerFavouritesQuery.Edge1(
+                FavouritePages.Edge1(
                     favouriteOrder = null,
-                    node = ViewerFavouritesQuery.Node1(
+                    node = FavouritePages.Node1(
                         __typename = "",
                         staffCardFields = StaffCardFields(
                             id = 3,
@@ -274,8 +331,8 @@ class ApolloProfileRemoteDataSourceTest {
                 ),
             ),
         ),
-        studios = ViewerFavouritesQuery.Studios(
-            pageInfo = ViewerFavouritesQuery.PageInfo2(hasNextPage = true),
+        studios = FavouritePages.Studios(
+            pageInfo = FavouritePages.PageInfo2(hasNextPage = true),
             edges = emptyList(),
         ),
     )
