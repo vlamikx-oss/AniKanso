@@ -8,7 +8,6 @@ import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
 import dev.vlamikx.anikanso.core.model.MediaListStatus
-import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.library.api.LibraryEpisode

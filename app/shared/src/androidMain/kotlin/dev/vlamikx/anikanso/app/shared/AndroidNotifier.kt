@@ -6,7 +6,6 @@ package dev.vlamikx.anikanso.app.shared
 import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -33,6 +32,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.modules.SerializersModule
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -48,6 +48,9 @@ class AndroidNotifier(
 
     private val context = app.context
     private val manager = NotificationManagerCompat.from(context)
+
+    /** How often notifications were taken back. One that was waiting for its cover meanwhile isn't shown any more. */
+    private val cancels = AtomicInteger()
     private val links by lazy { DeepLinkCodec(navKeySerializers) }
 
     /** Makes the channels, which the user finds in Android's settings from then on, or names them in a new language. */
@@ -60,7 +63,8 @@ class AndroidNotifier(
     )
 
     override suspend fun post(notification: SystemNotification) {
-        if (!isAllowed()) return
+        if (!manager.areNotificationsEnabled()) return
+        val cancelsBefore = cancels.get()
         createChannels()
         val kind = notification.kind
         val id = notification.key.hashCode()
@@ -79,17 +83,23 @@ class AndroidNotifier(
             .setContentTitle(label)
             .setStyle(NotificationCompat.InboxStyle().setSummaryText(label))
             .setGroupSummary(true)
+            .setContentIntent(openingApp())
             .build()
+        if (cancels.get() != cancelsBefore) return
         show(kind.channel, id, posted)
         show(kind.summaryTag, SUMMARY_ID, summary)
     }
 
     override suspend fun cancel(kind: NotificationKind) {
+        cancels.incrementAndGet()
         manager.activeNotifications.filter { it.tag == kind.channel }.forEach { manager.cancel(it.tag, it.id) }
         manager.cancel(kind.summaryTag, SUMMARY_ID)
     }
 
-    override suspend fun cancelAll() = manager.cancelAll()
+    override suspend fun cancelAll() {
+        cancels.incrementAndGet()
+        manager.cancelAll()
+    }
 
     private fun builder(kind: NotificationKind) = NotificationCompat.Builder(context, kind.channel)
         .setSmallIcon(app.notificationIcon)
@@ -99,14 +109,10 @@ class AndroidNotifier(
 
     private fun show(tag: String, id: Int, notification: Notification) {
         // Asked again, because the cover took its time. Before Android 13 there is no such permission.
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            manager.notify(tag, id, notification)
-        }
+        val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+        if (permission != PackageManager.PERMISSION_GRANTED) return
+        manager.notify(tag, id, notification)
     }
-
-    private fun isAllowed(): Boolean = manager.areNotificationsEnabled()
 
     /** The cover, or null when there is none, when it may not show, or when it can't be loaded soon. */
     private suspend fun largeIcon(notification: SystemNotification): Bitmap? {
@@ -125,6 +131,12 @@ class AndroidNotifier(
             .build()
         return withTimeoutOrNull(CoverWait) { images().execute(request).image?.toBitmap() }
     }
+
+    /** Opens the app where it was: a collapsed group stands for several screens, and without this a tap does nothing. */
+    private fun openingApp(): PendingIntent? =
+        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+            PendingIntent.getActivity(context, SUMMARY_ID, launch, PendingIntent.FLAG_IMMUTABLE)
+        }
 
     /** Opens the app on the notification's screen, as its deep link does (ADR-0033). Nobody else can change the intent. */
     private fun opening(notification: SystemNotification, id: Int): PendingIntent {

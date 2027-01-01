@@ -18,7 +18,9 @@ import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.feature.auth.api.Session
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.combine
@@ -30,6 +32,7 @@ import kotlinx.coroutines.withContext
  * Says when to ask for the permission to post notifications: once, after the first Sync that ends with a Viewer logged
  * in, whoever logs in later (ADR-0075).
  */
+@SingleIn(AppScope::class)
 @Inject
 class NotificationPermission(
     private val session: Session,
@@ -38,9 +41,13 @@ class NotificationPermission(
     private val buildInfo: BuildInfo,
     private val dispatchers: DispatcherProvider,
 ) {
+    /** Whether the app asked since it started. It counts even when the Setting can't be saved, such as on a full disk. */
+    @Volatile
+    private var askedNow = false
+
     /** Returns once it is time to ask, which is never in the Offline sample: it posts nothing. */
     internal suspend fun awaitDue() {
-        if (buildInfo.offlineSample) awaitCancellation()
+        if (buildInfo.offlineSample || askedNow) awaitCancellation()
         // The first to ask for it makes the whole Sync, which takes too long for the main thread.
         withContext(dispatchers.default) {
             combine(session.state, sync().status, settings.notificationPermissionAsked) { state, status, asked ->
@@ -51,6 +58,7 @@ class NotificationPermission(
 
     /** Keeps the app from asking again. */
     internal suspend fun setAsked() {
+        askedNow = true
         settings.setNotificationPermissionAsked(true)
     }
 }
@@ -73,9 +81,10 @@ internal fun askForNotifications(activity: ComponentActivity, permission: Notifi
                 PackageManager.PERMISSION_GRANTED
             ) {
                 request.launch(Manifest.permission.POST_NOTIFICATIONS)
-                // The question pauses the activity, which cancels this.
-                withContext(NonCancellable) { permission.setAsked() }
             }
+            // Also when it was granted before: whoever turns it off later mustn't be asked. The question pauses the
+            // activity, which cancels this.
+            withContext(NonCancellable) { permission.setAsked() }
         }
     }
 }

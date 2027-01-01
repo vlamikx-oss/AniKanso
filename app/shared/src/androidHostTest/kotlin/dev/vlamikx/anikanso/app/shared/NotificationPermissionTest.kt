@@ -8,17 +8,17 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.BuildInfo
-import dev.vlamikx.anikanso.core.common.Sync
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncStatus
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.testing.FakeSync
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -87,12 +87,24 @@ class NotificationPermissionTest {
     }
 
     @Test
-    fun `it doesn't ask for what it has`() {
+    fun `it doesn't ask for what it has, nor once that is turned off later`() {
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         session.state.value = SessionState.LoggedIn(7)
         sync.status.value = Finished
 
         assertFalse(open().asks())
+        assertTrue(settings.notificationPermissionAsked.value)
+    }
+
+    @Test
+    fun `it asks once even when that can't be saved`() {
+        settings.failure = AppError.Unknown()
+        session.state.value = SessionState.LoggedIn(7)
+        sync.status.value = Finished
+        assertTrue(open().asks())
+
+        val next = Robolectric.buildActivity(AskingActivity::class.java).setup()
+        assertFalse(next.asks())
     }
 
     @Test
@@ -135,12 +147,6 @@ class NotificationPermissionTest {
         val asked = shadowOf(get()).lastRequestedPermission ?: return false
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked.requestedPermissions.toList())
         return true
-    }
-
-    private class FakeSync : Sync {
-        override val status = MutableStateFlow(SyncStatus())
-
-        override suspend fun syncNow(): SyncOutcome? = null
     }
 }
 

@@ -1,7 +1,7 @@
 # 0069. The session: the token in the Android Keystore or the desktop keyring, and no session scope
 
-Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20, 2026-12-22, 2026-12-23 (twice) and 2026-12-24
-(below)
+Status: accepted (2026-12-13), amends ADR-0057; amended 2026-12-20, 2026-12-22, 2026-12-23 (twice), 2026-12-24 and
+2027-01-02 (below)
 
 ## Context
 AniKanso logs in to AniList with the implicit grant. It uses two API clients: Android's redirects to `anikanso://auth`,
@@ -175,3 +175,8 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
 - **In the Offline sample** a logout leaves a Guest, and a login needs no page: it returns at once.
 - **"Sync and log out" waits for the Outbox alone.** Edits that lost a Conflict in that last flush no longer wait
   (ADR-0066), so the logout goes on. The offer to bring them back goes with the Viewer, like every message about them.
+
+## Amendment (2027-01-02): a logout takes the notifications back
+- **`ViewerWork` has a third call, `clearShown`,** once the Viewer's data is wiped. The Composition root answers it by
+  cancelling every notification the app posted (ADR-0075). It comes last, so that nothing is left to post another one.
+- **A login of another Viewer than the lapsed one** does the same, because it wipes the data as well.

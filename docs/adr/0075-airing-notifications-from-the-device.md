@@ -1,6 +1,6 @@
 # 0075. Airing notifications come from the device; the Inbox drops social types and AniList's unread count
 
-Status: accepted (2026-12-17), amends ADR-0072; amended 2026-12-20 (below)
+Status: accepted (2026-12-17), amends ADR-0072; amended 2026-12-20 and 2027-01-02 (below)
 
 ## Context
 The app keeps airing notifications and AniList's notifications minus the social ones. AniList's live schema
@@ -95,3 +95,13 @@ Every AniList request goes through one throttle (ADR-0073).
 - **Adult titles get no large icon** while "Blur adult covers" is on (ADR-0077's blur doesn't apply to a notification).
 - **Episodes never notified:** a Planning entry whose premiere had passed before the app learned of it. "· Final
   episode" appears only when the episode count is known.
+
+## Amendment (2027-01-02): when Android asks, and when the channels appear
+- **Android 13 and later ask for the permission to post once,** after the first Sync that ends with a Viewer logged in, and
+  while the app is in front. By then the Library shows what the notifications would be about. ADR-0057 keeps that it was
+  asked, so neither a logout nor a new login asks again. Who allowed it before isn't asked at all, also not after turning
+  it off. The Offline sample never asks.
+- **The channels are made when a Viewer is logged in,** not with the first notification, so that Android's settings list
+  them from the start. A logout leaves them, because they hold the user's own choices for this device.
+- **A notification that waits for its cover is dropped** when its Viewer logs out meanwhile. After 10 seconds it is posted
+  without the cover.

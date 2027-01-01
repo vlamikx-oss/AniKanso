@@ -6,8 +6,10 @@ package dev.vlamikx.anikanso.app.shared
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.os.Build
 import android.service.notification.StatusBarNotification
@@ -23,6 +25,7 @@ import dev.vlamikx.anikanso.feature.notifications.api.NotificationKind
 import dev.vlamikx.anikanso.feature.notifications.api.SystemNotification
 import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -38,7 +41,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** What Android gets for a notification (ADR-0075), on the oldest Android and on one that asks for the permission. */
 @RunWith(RobolectricTestRunner::class)
@@ -179,6 +184,22 @@ class AndroidNotifierTest {
     }
 
     @Test
+    fun `a tap on a collapsed group opens the app, which nobody can change`() = allowedTest {
+        val launcher = ComponentName(context, LinkActivity::class.java)
+        shadowOf(context.packageManager).run {
+            addActivityIfNotPresent(launcher)
+            val filter = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
+            addIntentFilterForActivity(launcher, filter)
+        }
+
+        notifier.post(episode)
+
+        val tap = summaries().single().notification.contentIntent
+        assertTrue(tap.isImmutable)
+        assertEquals(launcher, shadowOf(tap).savedIntent.component)
+    }
+
+    @Test
     fun `a kind is taken back without the other, and all at once`() = allowedTest {
         notifier.post(episode)
         notifier.post(episode.copy(key = "21-6"))
@@ -189,6 +210,19 @@ class AndroidNotifierTest {
 
         notifier.post(episode)
         notifier.cancelAll()
+        assertEquals(emptyList(), manager.activeNotifications.toList())
+    }
+
+    @Test
+    fun `a logout also stops the one that waits for its cover`() = runTest {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        loadsFor = 5.seconds
+        val posting = launch { notifier.post(episode) }
+        while (loaded.isEmpty()) delay(1.milliseconds)
+
+        notifier.cancelAll()
+        posting.join()
+
         assertEquals(emptyList(), manager.activeNotifications.toList())
     }
 

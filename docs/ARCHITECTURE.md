@@ -115,7 +115,7 @@ lists keep `PagingData` out of the State (ADR-0054).
   ahead. `storedAiring` in `core/database` tells every `data` Layer how many have aired by now, so a title has a new
   episode the moment it airs, without a request (ADR-0072, ADR-0075). `AiringEpisodes` in `library`'s `api` gives
   those episodes with what their Library entry says.
-- **Notifications:** a Feature posts through `SystemNotifier` in `notifications`' `api`. On Android `AndroidNotifier`, in
+- **Notifications:** `notifications` posts through `SystemNotifier`, in its `api`, and no other Feature posts. On Android `AndroidNotifier`, in
   the Composition root, posts them on a channel and in a group for each kind, and a tap is a deep link. The desktop and
   the Offline sample post nothing. After the first Sync that follows a login, Android 13 and later ask for the
   permission, once. A logout takes every notification back (ADR-0075).
