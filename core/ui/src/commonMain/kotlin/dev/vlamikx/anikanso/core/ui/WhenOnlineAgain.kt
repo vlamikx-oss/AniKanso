@@ -23,10 +23,10 @@ val LocalOnline = staticCompositionLocalOf<Flow<Boolean>> { flowOf(true) }
 /**
  * Runs [action] once when the network returns. That it was gone is saved, so if it returns while the caller is scrolled
  * away or under another screen, [action] runs when the caller is back. Nothing runs while the network was there all along:
- * what fails then would fail again and again.
+ * what fails then would fail again and again. [LoadFailureMessage] has it already. It is for a failure shown in other words.
  */
 @Composable
-internal fun WhenOnlineAgain(action: () -> Unit) {
+fun WhenOnlineAgain(action: () -> Unit) {
     val online = LocalOnline.current
     val currentAction by rememberUpdatedState(action)
     var wasOffline by rememberSaveable { mutableStateOf(false) }

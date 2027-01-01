@@ -109,4 +109,5 @@ A second launch today starts a second process on the same Room file and session,
 ## Amendment (2027-01-01): the network's return loads a page again
 - **A page that says "You're offline" loads again by itself** once the network returns, on Android and on the desktop. It
   does what Retry does, once, and only for what is read from AniList. Logging in still waits for the user.
+- **It goes in the Now lane** (ADR-0073), as the load that failed did: someone looks at the page that waits for it.
 - **On the desktop that takes up to 30 s,** the time between two tries to connect.
