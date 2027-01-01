@@ -17,16 +17,14 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.TestTimeZoneProvider
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.library.data.ScriptedLibraryRemoteDataSource.Call
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -109,13 +107,13 @@ class AiringSyncStepTest {
         step.run(background)
 
         // A day later the first one is exactly a day old. The second was postponed, and the third is off.
-        advance(1.days)
+        delay(1.days)
         val postponed = moved.copy(airingAt = TestStart + 4.days)
         answer(postponed)
         step.run(background)
         assertEquals(setOf(first, postponed), stored())
 
-        advance(1.seconds)
+        delay(1.seconds)
         answer(postponed)
         step.run(background)
         assertEquals(setOf(postponed), stored())
@@ -127,7 +125,7 @@ class AiringSyncStepTest {
         val episode = episode(1, 5, TestStart + 1.hours)
         answer(episode)
         step.run(background)
-        advance(3.days)
+        delay(3.days)
 
         answer(episode(1, 6, TestStart + 4.days), hasNext = true)
         remote.enqueueAiring(Result.failure(AppError.Network()))
@@ -176,7 +174,7 @@ class AiringSyncStepTest {
 
         var outcome: SyncOutcome? = null
         val running = scope.launch { outcome = step.run(background) }
-        scope.runCurrent()
+        delay(1.seconds)
         database.sessionDataDao().wipe()
         running.join()
 
@@ -199,8 +197,6 @@ class AiringSyncStepTest {
             remote.enqueueAiring(Result.success(AiringPage(episodes.toList(), hasNext)))
 
         suspend fun stored(): Set<AiringScheduleEntity> = database.airingScheduleDao().episodes().first().toSet()
-
-        fun advance(by: Duration) = scope.advanceTimeBy(by)
     }
 
     private fun episode(mediaId: Int, episode: Int, airingAt: Instant) =
