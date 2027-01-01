@@ -76,7 +76,7 @@ class AiringSyncStepTest {
     @Test
     fun itAsksForNothingWhenNothingAirs() = runAiringTest {
         store(libraryEntry(mediaId = 1))
-        answer(episode(1, 5, TestStart))
+        answer(episode(1, 5, TestStart + 1.hours))
         step.run(background)
         store(libraryEntry(mediaId = 1).edited { copy(status = MediaListStatus.DROPPED) })
 
@@ -140,25 +140,46 @@ class AiringSyncStepTest {
     }
 
     @Test
-    fun nothingIsStoredOfAnEntryThatIsGoneOrForAViewerWhoIs() = runAiringTest {
+    fun aTitleNoLongerFollowedKeepsWhatItAiredToday() = runAiringTest {
         store(libraryEntry(mediaId = 1))
         store(libraryEntry(mediaId = 2))
-        val answer = arrayOf(episode(1, 5, TestStart), episode(2, 5, TestStart))
+        val aired = episode(1, 5, TestStart - 1.hours)
+        answer(aired, episode(1, 6, TestStart + 6.days), episode(2, 3, TestStart - 1.hours))
+        step.run(background)
+
+        // The first is paused. The episode of the second didn't air after all.
+        store(libraryEntry(mediaId = 1).edited { copy(status = MediaListStatus.PAUSED) })
+        answer()
+        step.run(background)
+
+        assertEquals(setOf(aired), stored())
+    }
+
+    @Test
+    fun anUndoneRemovalStillHasItsEpisodes() = runAiringTest {
+        store(libraryEntry(mediaId = 1))
+        val aired = episode(1, 5, TestStart - 1.hours)
+        answer(aired)
+        step.run(background)
+
+        actions.remove(1, undoable = true)
+        actions.undoRemove(1)
+
+        assertEquals(setOf(aired), stored())
+    }
+
+    @Test
+    fun nothingIsStoredForAViewerWhoLoggedOut() = runAiringTest {
+        store(libraryEntry(mediaId = 1))
         remote.answersAfter = 1.minutes
+        answer(episode(1, 5, TestStart))
 
-        answer(*answer)
-        val removing = scope.launch { step.run(background) }
-        scope.runCurrent()
-        database.libraryWriteDao().delete(listOf(1))
-        removing.join()
-        assertEquals(setOf(answer[1]), stored())
-
-        answer(*answer)
         var outcome: SyncOutcome? = null
-        val loggingOut = scope.launch { outcome = step.run(background) }
+        val running = scope.launch { outcome = step.run(background) }
         scope.runCurrent()
         database.sessionDataDao().wipe()
-        loggingOut.join()
+        running.join()
+
         assertIs<SyncOutcome.Rejected>(outcome)
         assertEquals(emptySet(), stored())
     }
@@ -168,6 +189,7 @@ class AiringSyncStepTest {
         val step: AiringSyncStep,
         val remote: ScriptedLibraryRemoteDataSource,
         val database: AppDatabase,
+        val actions: LibraryEntryActionsImpl,
         private val library: LibraryStore,
     ) {
         suspend fun store(entry: RemoteLibraryEntry) =
@@ -187,6 +209,6 @@ class AiringSyncStepTest {
     private fun runAiringTest(test: suspend AiringTest.() -> Unit): TestResult = runStepTest {
         val clock = scope.testClock()
         val step = AiringSyncStep(remote, database, clock, TestTimeZoneProvider)
-        AiringTest(scope, step, remote, database, LibraryStore(database, UndoableRemovals())).test()
+        AiringTest(scope, step, remote, database, actions, LibraryStore(database, UndoableRemovals())).test()
     }
 }

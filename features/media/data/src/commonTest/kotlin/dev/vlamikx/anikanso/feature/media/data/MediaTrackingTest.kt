@@ -49,7 +49,7 @@ class MediaTrackingTest {
             assertEquals(MediaTracking(entry, isFetched = true), awaitItem())
 
             val aired = listOf(AiringScheduleEntity(card.id, episode = 7, TestStart))
-            database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, aired)
+            database.airingScheduleWriteDao().upsert(aired)
             val withNew = entry.copy(airedEpisodes = 7)
             assertEquals(MediaTracking(withNew, isFetched = true), awaitItem())
 

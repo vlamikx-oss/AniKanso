@@ -266,9 +266,7 @@ class LibraryRepositoryImplTest {
         assertEquals(7, page().rows.single().airedEpisodes)
 
         val next = AiringEpisode(9, TestStart + 7.days)
-        database.airingScheduleWriteDao().replace(
-            from = TestStart,
-            keptSince = TestStart,
+        database.airingScheduleWriteDao().upsert(
             listOf(AiringScheduleEntity(1, 8, TestStart), AiringScheduleEntity(1, next.episode, next.airingAt)),
         )
         val row = page().rows.single()

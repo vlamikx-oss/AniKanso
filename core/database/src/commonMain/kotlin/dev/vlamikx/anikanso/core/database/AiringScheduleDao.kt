@@ -40,20 +40,30 @@ abstract class AiringScheduleWriteDao {
     ): List<Int>
 
     /**
-     * Stores the [episodes] in place of all that air at [from] or later, and deletes the ones that aired before
-     * [keptSince]. Each is of an anime in the Library.
+     * Stores the [episodes] in place of all that the anime [asked] about have at [from] or later, and of all that come
+     * after [now]. What another title aired by now stays, and what aired before [keptSince] goes.
      */
     @Transaction
-    open suspend fun replace(from: Instant, keptSince: Instant, episodes: List<AiringScheduleEntity>) {
-        deleteOutside(keptSince, from)
+    open suspend fun replace(
+        asked: List<Int>,
+        from: Instant,
+        now: Instant,
+        keptSince: Instant,
+        episodes: List<AiringScheduleEntity>,
+    ) {
+        deleteOutside(keptSince, now)
+        deleteFrom(from, asked)
         upsert(episodes)
     }
 
-    @Query("DELETE FROM airing_schedule WHERE airingAt < :start OR airingAt >= :end")
-    protected abstract suspend fun deleteOutside(start: Instant, end: Instant)
+    @Query("DELETE FROM airing_schedule WHERE airingAt < :first OR airingAt > :last")
+    protected abstract suspend fun deleteOutside(first: Instant, last: Instant)
+
+    @Query("DELETE FROM airing_schedule WHERE airingAt >= :from AND mediaId IN (:mediaIds)")
+    protected abstract suspend fun deleteFrom(from: Instant, mediaIds: List<Int>)
 
     @Upsert
-    protected abstract suspend fun upsert(episodes: List<AiringScheduleEntity>)
+    abstract suspend fun upsert(episodes: List<AiringScheduleEntity>)
 }
 
 /** The DAOs of the airing schedule, which [AppDatabase] has. */

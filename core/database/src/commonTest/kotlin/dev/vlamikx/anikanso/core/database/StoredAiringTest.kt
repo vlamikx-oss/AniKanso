@@ -40,7 +40,7 @@ class StoredAiringTest {
                 AiringScheduleEntity(card.id, episode = 5, TestStart),
                 AiringScheduleEntity(card.id, episode = 6, TestStart + 90.seconds),
             )
-            database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, episodes)
+            database.airingScheduleWriteDao().upsert(episodes)
             val before = awaitItem()
             assertEquals(5, before.airedEpisodes(card))
             assertEquals(6, before.withNextEpisode(card).nextAiringEpisode?.episode)

@@ -116,7 +116,7 @@ class HomeRepositoryImplTest {
             AiringScheduleEntity(mediaId = 1, episode = 4, TestStart + 1.hours),
             AiringScheduleEntity(mediaId = 1, following.episode, following.airingAt),
         )
-        database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, episodes)
+        database.airingScheduleWriteDao().upsert(episodes)
         assertEquals(setOf(HomeSection.Airing), library().sections().keys)
 
         delay(1.hours)
@@ -132,7 +132,7 @@ class HomeRepositoryImplTest {
         fetchedOnce()
         store(anime(id = 1))
         val next = AiringScheduleEntity(mediaId = 1, episode = 4, TestStart + 1.hours)
-        database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, listOf(next))
+        database.airingScheduleWriteDao().upsert(listOf(next))
 
         repository.library().test {
             assertEquals(3, assertNotNull(awaitItem()).entries.single().airedEpisodes)

@@ -48,21 +48,18 @@ internal class AiringSyncStep(
         val now = clock.now()
         val zone = timeZone()
         val today = now.toLocalDateTime(zone).date.atStartOfDayIn(zone)
-        val episodes = episodesOf(airingMediaIds(), today, until = now + AHEAD, context.lane)
+        val asked = schedule.mediaIds(MediaType.ANIME, Followed, AiringOrSoon)
+        val episodes = episodesOf(asked, today, until = now + AHEAD, context.lane)
             .getOrElse { return it.toSyncOutcome() }
         return database.withWriteTransaction {
             // They logged out while AniList was answering.
             if (database.viewerDao().id() != context.viewerId) {
                 return@withWriteTransaction SyncOutcome.Rejected(AppError.Unknown())
             }
-            // An entry can have gone meanwhile.
-            val airing = airingMediaIds().toSet()
-            schedule.replace(from = today, keptSince = now - KEPT, episodes.filter { it.mediaId in airing })
+            schedule.replace(asked, from = today, now, keptSince = now - KEPT, episodes)
             SyncOutcome.Done
         }
     }
-
-    private suspend fun airingMediaIds(): List<Int> = schedule.mediaIds(MediaType.ANIME, Followed, AiringOrSoon)
 
     private suspend fun episodesOf(
         mediaIds: List<Int>,

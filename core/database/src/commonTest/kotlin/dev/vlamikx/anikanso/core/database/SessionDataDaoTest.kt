@@ -85,9 +85,7 @@ class SessionDataDaoTest {
         libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
         libraryEditWriteDao().upsertPending(listOf(testPendingEdit))
-        airingScheduleWriteDao().replace(
-            from = TestStart,
-            keptSince = TestStart,
+        airingScheduleWriteDao().upsert(
             listOf(AiringScheduleEntity(fullMedia.id, episode = 1150, airingAt = TestStart)),
         )
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)

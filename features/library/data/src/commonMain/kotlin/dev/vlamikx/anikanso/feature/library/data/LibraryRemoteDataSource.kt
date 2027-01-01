@@ -12,7 +12,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import kotlin.time.Instant
 
 /**
- * What the library Feature asks AniList for, always as the Viewer: a Guest gets no private entry.
+ * What the library Feature asks AniList for, as the Viewer where it's about entries: a Guest gets no private one.
  * [ApolloLibraryRemoteDataSource] asks it, [SampleLibraryRemoteDataSource] answers in the Offline sample, and
  * [BoundLibraryRemoteDataSource] picks one of them. A failure is an `AppError`.
  */

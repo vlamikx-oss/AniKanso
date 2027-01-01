@@ -83,7 +83,7 @@ class LibraryEntryActionsImplTest {
         }
         fetchAll(caughtUp)
         val next = AiringScheduleEntity(mediaId = 1, episode = 4, TestStart + 1.hours)
-        database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, listOf(next))
+        database.airingScheduleWriteDao().upsert(listOf(next))
         assertEquals(IncrementResult.Unchanged, actions.incrementProgress(1))
 
         delay(1.hours)

@@ -89,13 +89,17 @@ internal class ApolloLibraryRemoteDataSource(private val client: ApolloClient) :
         // AniList leaves out both ends.
         AiringEpisodesQuery(mediaIds, after = from.toSeconds() - 1, before = until.toSeconds(), page),
     ).inLane(lane).executeForData().mapPresent { data ->
-        data.Page?.airingSchedules?.let { episodes ->
+        val hasNext = data.Page?.pageInfo?.hasNextPage
+        // What the answer lacks is deleted here, so one that AniList couldn't give must not pass for one that is off.
+        val episodes = data.Page?.airingSchedules?.takeIf { null !in it }
+        if (hasNext == null || episodes == null) {
+            null
+        } else {
             AiringPage(
-                // One that AniList couldn't give is no reason to go without the others.
-                episodes = episodes.filterNotNull().map {
+                episodes.filterNotNull().map {
                     AiringScheduleEntity(it.mediaId, it.episode, Instant.fromEpochSeconds(it.airingAt.toLong()))
                 },
-                hasNext = data.Page.pageInfo?.hasNextPage ?: false,
+                hasNext,
             )
         }
     }

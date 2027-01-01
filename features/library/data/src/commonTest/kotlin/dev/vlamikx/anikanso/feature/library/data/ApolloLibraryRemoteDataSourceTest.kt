@@ -200,17 +200,18 @@ class ApolloLibraryRemoteDataSourceTest {
                 AiringEpisodesQuery.Data(AiringEpisodesQuery.Page(AiringEpisodesQuery.PageInfo(hasNext), episodes)),
             )
         val airingAt = TestStart.epochSeconds.toInt()
-        answer(listOf(AiringEpisodesQuery.AiringSchedule(mediaId = 1, episode = 5, airingAt), null), hasNext = true)
+        val episode = AiringEpisodesQuery.AiringSchedule(mediaId = 1, episode = 5, airingAt)
+        answer(listOf(episode), hasNext = true)
 
         val page = ask().getOrThrow()
 
         assertEquals(AiringPage(listOf(AiringScheduleEntity(1, 5, TestStart)), hasNext = true), page)
 
-        answer(emptyList(), hasNext = null)
-        assertEquals(AiringPage(emptyList(), hasNext = false), ask().getOrThrow())
-
-        answer(episodes = null, hasNext = false)
-        assertIs<AppError.Unknown>(ask().exceptionOrNull())
+        // Each lacks something, and would pass for a shorter schedule.
+        for ((episodes, hasNext) in listOf(null to false, listOf(episode, null) to false, listOf(episode) to null)) {
+            answer(episodes, hasNext)
+            assertIs<AppError.Unknown>(ask().exceptionOrNull())
+        }
 
         client.enqueueTestNetworkError()
         assertIs<AppError.Network>(ask().exceptionOrNull())
