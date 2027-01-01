@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "48a045c97570761308252af0c58acf3b",
+    "identityHash": "714fb3971587b51abd4355a85452df71",
     "entities": [
       {
         "tableName": "media",
@@ -940,6 +940,50 @@
         }
       },
       {
+        "tableName": "airing_schedule",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaId` INTEGER NOT NULL, `episode` INTEGER NOT NULL, `airingAt` INTEGER NOT NULL, PRIMARY KEY(`mediaId`, `episode`), FOREIGN KEY(`mediaId`) REFERENCES `library_entry`(`mediaId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "mediaId",
+            "columnName": "mediaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "episode",
+            "columnName": "episode",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "airingAt",
+            "columnName": "airingAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mediaId",
+            "episode"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "library_entry",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "mediaId"
+            ],
+            "referencedColumns": [
+              "mediaId"
+            ]
+          }
+        ]
+      },
+      {
         "tableName": "favourite",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kind` TEXT NOT NULL, `id` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`kind`, `id`))",
         "fields": [
@@ -997,7 +1041,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '48a045c97570761308252af0c58acf3b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '714fb3971587b51abd4355a85452df71')"
     ]
   }
 }

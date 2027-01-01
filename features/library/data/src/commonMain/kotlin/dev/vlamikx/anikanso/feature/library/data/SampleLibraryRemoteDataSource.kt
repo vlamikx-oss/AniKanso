@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.library.data
 
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaCard
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.datetime.number
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Answers with the sample Viewer's Library, at once and always: in one chunk for each type, or in pages. It accepts every
@@ -28,7 +30,7 @@ import kotlin.time.Clock
  */
 @SingleIn(AppScope::class)
 @Inject
-internal class SampleLibraryRemoteDataSource(sample: SampleData, private val clock: Clock) :
+internal class SampleLibraryRemoteDataSource(private val sample: SampleData, private val clock: Clock) :
     LibraryRemoteDataSource {
 
     private val cards = sample.media.associate { it.card.id to it.card }
@@ -51,6 +53,20 @@ internal class SampleLibraryRemoteDataSource(sample: SampleData, private val clo
 
     override suspend fun media(mediaId: Int, lane: Lane): Result<MediaCard> =
         cards[mediaId]?.let { Result.success(it) } ?: Result.failure(AppError.NotFound())
+
+    override suspend fun airing(
+        mediaIds: List<Int>,
+        from: Instant,
+        until: Instant,
+        page: Int,
+        lane: Lane,
+    ): Result<AiringPage> {
+        val rest = sample.airingSchedule
+            .filter { it.mediaId in mediaIds && it.episode.airingAt >= from && it.episode.airingAt < until }
+            .map { AiringScheduleEntity(it.mediaId, it.episode.episode, it.episode.airingAt) }
+            .drop((page - 1) * PER_PAGE)
+        return Result.success(AiringPage(rest.take(PER_PAGE), hasNext = rest.size > PER_PAGE))
+    }
 
     override suspend fun save(edit: EntrySave, lane: Lane): Result<RemoteLibraryEntry> {
         val mediaId = edit.entry.entry.mediaId

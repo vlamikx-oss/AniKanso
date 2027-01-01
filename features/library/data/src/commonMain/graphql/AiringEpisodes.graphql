@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# One page of the episodes of these anime that air after one second and before another. In this order no page repeats or
+# misses one.
+query AiringEpisodes($mediaIds: [Int!]!, $after: Int!, $before: Int!, $page: Int!) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    airingSchedules(mediaId_in: $mediaIds, airingAt_greater: $after, airingAt_lesser: $before, sort: [TIME, ID]) {
+      mediaId
+      episode
+      airingAt
+    }
+  }
+}

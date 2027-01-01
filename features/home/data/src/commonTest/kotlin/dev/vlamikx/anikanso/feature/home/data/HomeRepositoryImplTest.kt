@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.home.data
 
 import app.cash.turbine.test
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.LibraryEntryRows
@@ -25,8 +26,12 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.home.domain.HomeEntry
 import dev.vlamikx.anikanso.feature.home.domain.HomeLibrary
+import dev.vlamikx.anikanso.feature.home.domain.HomeSection
+import dev.vlamikx.anikanso.feature.home.domain.sections
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
@@ -35,6 +40,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 class HomeRepositoryImplTest {
@@ -101,6 +108,39 @@ class HomeRepositoryImplTest {
     }
 
     @Test
+    fun aCaughtUpTitleHasANewEpisodeOnTheNextVisitAfterItAired() = runRepositoryTest {
+        fetchedOnce()
+        store(anime(id = 1).copy(nextAiringEpisode = AiringEpisode(4, TestStart + 1.hours)))
+        val following = AiringEpisode(5, TestStart + 7.days)
+        val episodes = listOf(
+            AiringScheduleEntity(mediaId = 1, episode = 4, TestStart + 1.hours),
+            AiringScheduleEntity(mediaId = 1, following.episode, following.airingAt),
+        )
+        database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, episodes)
+        assertEquals(setOf(HomeSection.Airing), library().sections().keys)
+
+        delay(1.hours)
+
+        val sections = library().sections()
+        assertEquals(setOf(HomeSection.NewEpisodes), sections.keys)
+        val entry = sections.values.single().single()
+        assertEquals(4 to following, entry.airedEpisodes to entry.media.nextAiringEpisode)
+    }
+
+    @Test
+    fun anEpisodeThatAirsIsNewWhileHomeIsOnScreen() = runRepositoryTest {
+        fetchedOnce()
+        store(anime(id = 1))
+        val next = AiringScheduleEntity(mediaId = 1, episode = 4, TestStart + 1.hours)
+        database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, listOf(next))
+
+        repository.library().test {
+            assertEquals(3, assertNotNull(awaitItem()).entries.single().airedEpisodes)
+            assertEquals(4, assertNotNull(awaitItem()).entries.single().airedEpisodes)
+        }
+    }
+
+    @Test
     fun aLibraryWithNothingInProgressIsNotEmpty() = runRepositoryTest {
         fetchedOnce()
         assertEquals(true, library().isEmpty)
@@ -153,7 +193,7 @@ class HomeRepositoryImplTest {
         val database = inMemoryAppDatabase(dispatchers)
         try {
             database.viewerWriteDao().replace(TestViewer)
-            RepositoryTest(database, HomeRepositoryImpl(database, dispatchers)).test()
+            RepositoryTest(database, HomeRepositoryImpl(database, dispatchers, testClock())).test()
         } finally {
             database.close()
         }

@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.media.data
 
 import app.cash.turbine.test
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.LibraryEntryRows
@@ -47,8 +48,13 @@ class MediaTrackingTest {
             val entry = MediaEntry(MediaListStatus.CURRENT, 5, 70, ScoreFormat.POINT_5, airedEpisodes = 6)
             assertEquals(MediaTracking(entry, isFetched = true), awaitItem())
 
+            val aired = listOf(AiringScheduleEntity(card.id, episode = 7, TestStart))
+            database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, aired)
+            val withNew = entry.copy(airedEpisodes = 7)
+            assertEquals(MediaTracking(withNew, isFetched = true), awaitItem())
+
             database.viewerWriteDao().setScoreFormat(testViewer.id, ScoreFormat.POINT_3)
-            assertEquals(MediaTracking(entry.copy(scoreFormat = ScoreFormat.POINT_3), isFetched = true), awaitItem())
+            assertEquals(MediaTracking(withNew.copy(scoreFormat = ScoreFormat.POINT_3), isFetched = true), awaitItem())
 
             database.libraryWriteDao().delete(listOf(card.id))
             assertEquals(MediaTracking(entry = null, isFetched = true), awaitItem())

@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.feature.library.data
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.LibrarySyncEntity
@@ -30,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
 class LibraryRepositoryImplTest {
@@ -262,6 +264,15 @@ class LibraryRepositoryImplTest {
         store(airing.copy(media = airing.media.copy(nextAiringEpisode = AiringEpisode(8, TestStart + 1.minutes))))
 
         assertEquals(7, page().rows.single().airedEpisodes)
+
+        val next = AiringEpisode(9, TestStart + 7.days)
+        database.airingScheduleWriteDao().replace(
+            from = TestStart,
+            keptSince = TestStart,
+            listOf(AiringScheduleEntity(1, 8, TestStart), AiringScheduleEntity(1, next.episode, next.airingAt)),
+        )
+        val row = page().rows.single()
+        assertEquals(8 to next, row.airedEpisodes to row.media.nextAiringEpisode)
     }
 
     private class RepositoryTest(
@@ -307,7 +318,7 @@ class LibraryRepositoryImplTest {
             database.viewerWriteDao().replace(viewer(7))
             RepositoryTest(
                 database,
-                LibraryRepositoryImpl(database, dispatchers),
+                LibraryRepositoryImpl(database, dispatchers, testClock()),
                 PendingEditStore(database, testClock()),
                 testScheduler,
             ).test()

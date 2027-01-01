@@ -111,6 +111,9 @@ lists keep `PagingData` out of the State (ADR-0054).
 - **The Library:** the next step fetches the entries that changed, usually with one request. After a login, when a
   person syncs and once a day it fetches the whole Library instead, and only that removes the entries AniList no longer
   has. It stores the titles and the synonyms folded as well, without case and accents, for the search (ADR-0072).
+- **The airing schedule:** the step after it stores when the Library's airing anime have episodes, from today to a week
+  ahead. `storedAiring` in `core/database` tells every `data` Layer how many have aired by now, so a title has a new
+  episode the moment it airs, without a request (ADR-0072, ADR-0075).
 - **The Outbox:** an edit of the Library is on the device at once and waits in `library`'s Outbox, whose flush sends it
   (ADR-0066). `SyncTriggers` starts one 3 seconds after the last edit, when the app goes to the background and when the
   network returns; every Sync starts with one. On Android `OutboxJob` sends what the app couldn't, and the desktop app

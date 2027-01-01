@@ -4,6 +4,7 @@
 package dev.vlamikx.anikanso.feature.library.data
 
 import app.cash.turbine.test
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.AiringEpisode
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -73,6 +74,22 @@ class LibraryEntryActionsImplTest {
         assertEquals(IncrementResult.Unchanged, actions.incrementProgress(1))
 
         assertEquals(emptyList(), database.libraryEditWriteDao().pending())
+    }
+
+    @Test
+    fun theNextEpisodeCountsFromTheMomentItAirs() = runStepTest {
+        val caughtUp = libraryEntry(mediaId = 1).let {
+            it.copy(media = it.media.copy(nextAiringEpisode = AiringEpisode(4, TestStart + 1.hours)))
+        }
+        fetchAll(caughtUp)
+        val next = AiringScheduleEntity(mediaId = 1, episode = 4, TestStart + 1.hours)
+        database.airingScheduleWriteDao().replace(from = TestStart, keptSince = TestStart, listOf(next))
+        assertEquals(IncrementResult.Unchanged, actions.incrementProgress(1))
+
+        delay(1.hours)
+
+        assertEquals(IncrementResult.Progressed, actions.incrementProgress(1))
+        assertEquals(IncrementResult.Unchanged, actions.incrementProgress(1))
     }
 
     @Test

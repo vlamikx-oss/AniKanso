@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
 import kotlin.time.Duration
@@ -46,6 +47,7 @@ internal class Editing(
 
 /** The Library step on a real database that has the Viewer 7, with AniList's answers scripted. */
 internal class StepTest(
+    val scope: TestScope,
     val step: LibrarySyncStep,
     val remote: ScriptedLibraryRemoteDataSource,
     val database: AppDatabase,
@@ -124,14 +126,14 @@ internal fun runStepTest(test: suspend StepTest.() -> Unit): TestResult = runTes
         val pendingEdits = PendingEditStore(database, clock)
         val edits = RuledEdits(database, pendingEdits, clock, TestTimeZoneProvider)
         val actions =
-            LibraryEntryActionsImpl(database, pendingEdits, edits, removals)
+            LibraryEntryActionsImpl(database, pendingEdits, edits, removals, clock)
         val entries = EntryRepositoryImpl(database, remote, edits, dispatchers)
         val sent = SentEditStore(database, store, pendingEdits, removals, clock)
         val sender = OutboxSender(remote, sent, remote.serverClock)
         val setAside = SetAsideEdits(database, pendingEdits, clock)
         val outbox =
             LibraryOutboxImpl(database, sender, setAside, removals, pendingEdits, dispatchers)
-        StepTest(step, remote, database, Editing(pendingEdits, actions, entries), outbox).test()
+        StepTest(this, step, remote, database, Editing(pendingEdits, actions, entries), outbox).test()
     } finally {
         database.close()
     }
