@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.profile.data
 
+import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.common.SyncContext
 import dev.vlamikx.anikanso.core.database.AppDatabase
@@ -27,17 +28,25 @@ import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 
 /** The Favourites on a real database that has the Viewer 7, with AniList's answers scripted. */
 internal class FavouritesTest(
     val scope: TestScope,
     val database: AppDatabase,
     val remote: ScriptedProfileRemoteDataSource,
-    val step: FavouritesSyncStep,
-    val repository: FavouritesRepositoryImpl,
-    val favourites: FavouritesImpl,
-    val changes: FavouriteChanges,
+    connectivity: FakeConnectivity,
+    dispatchers: DispatcherProvider,
+    clock: Clock,
 ) {
+    private val tapped = TappedHearts()
+    private val fetch = FavouritesFetch(remote, tapped, database, clock)
+    val changes = FavouriteChanges(tapped, dispatchers)
+    private val order = FavouritesOrder(remote, changes, database, clock)
+    val step = FavouritesSyncStep(fetch, database, clock)
+    val repository = FavouritesRepositoryImpl(fetch, changes, order, database, clock, dispatchers)
+    val favourites = FavouritesImpl(remote, fetch, changes, database, connectivity, dispatchers)
+
     /** AniList answers the next request with these ids of each kind, in this order. */
     fun answer(vararg ids: Pair<FavouriteKind, List<Int>>, more: Set<FavouriteKind> = emptySet()) =
         remote.enqueueFavourites(Result.success(favouritesOf(*ids, more = more)))
@@ -63,21 +72,9 @@ internal fun runFavouritesTest(
     val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
     val database = inMemoryAppDatabase(dispatchers)
     val remote = ScriptedProfileRemoteDataSource(clock)
-    val tapped = TappedHearts()
-    val fetch = FavouritesFetch(remote, tapped, database, clock)
-    val changes = FavouriteChanges(tapped, dispatchers)
-    val order = FavouritesOrder(remote, changes, tapped, database, clock)
     try {
         database.viewerWriteDao().replace(testViewer)
-        FavouritesTest(
-            scope = this,
-            database = database,
-            remote = remote,
-            step = FavouritesSyncStep(fetch, database, clock),
-            repository = FavouritesRepositoryImpl(fetch, changes, order, database, clock, dispatchers),
-            favourites = FavouritesImpl(remote, fetch, tapped, changes, database, connectivity, dispatchers),
-            changes = changes,
-        ).test()
+        FavouritesTest(this, database, remote, connectivity, dispatchers, clock).test()
     } finally {
         database.close()
     }

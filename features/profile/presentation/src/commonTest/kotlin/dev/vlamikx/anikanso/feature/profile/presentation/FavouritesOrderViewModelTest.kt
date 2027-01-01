@@ -75,7 +75,10 @@ class FavouritesOrderViewModelTest {
 
         assertEquals(listOf(ANIME to listOf(2, 1, 0)), repository.orders)
         assertNull(viewModel.order())
-        assertEquals<List<Favourite>>(titles.reversed(), assertIs<FavouritesContent.Loaded>(viewModel.viewer().content).items)
+        assertEquals<List<Favourite>>(
+            titles.reversed(),
+            assertIs<FavouritesContent.Loaded>(viewModel.viewer().content).items,
+        )
         assertEquals(emptyList(), posted)
     }
 
@@ -120,6 +123,52 @@ class FavouritesOrderViewModelTest {
         runCurrent()
 
         assertEquals(List(2) { ANIME to listOf(2, 1, 0) }, repository.orders)
+    }
+
+    /** The repository tells only what changed, and nothing did when an order fails at once. */
+    @Test
+    fun aFailureShowsTheOldOrderAgain() = runViewModelTest {
+        val viewModel = editingViewModel()
+        repository.orderResult = Result.failure(AppError.NotAnswering())
+
+        viewModel.onEvent(FavouritesEvent.OrderChanged(titles.reversed().toImmutableList()))
+        viewModel.onEvent(FavouritesEvent.OrderDone)
+        runCurrent()
+
+        val content = assertIs<FavouritesContent.Loaded>(viewModel.viewer().content)
+        assertEquals<List<Favourite>>(titles, content.items)
+    }
+
+    @Test
+    fun theOfferToRetryEndsWhenTheOrderIsEditedAgain() = runViewModelTest {
+        val viewModel = editingViewModel()
+        repository.orderResult = Result.failure(AppError.NotAnswering())
+        viewModel.onEvent(FavouritesEvent.OrderChanged(titles.reversed().toImmutableList()))
+        viewModel.onEvent(FavouritesEvent.OrderDone)
+        runCurrent()
+        assertEquals(true, posted.single().owner?.isActive)
+
+        viewModel.onEvent(FavouritesEvent.EditOrderClicked)
+        runCurrent()
+
+        assertEquals(false, posted.single().owner?.isActive)
+    }
+
+    /** The Session lapses before the answer is here. */
+    @Test
+    fun aTokenThatIsRefusedByTheFetchAsksToLogIn() = runViewModelTest {
+        val viewModel = shownViewModel()
+        repository.fetch = CompletableDeferred()
+        viewModel.onEvent(FavouritesEvent.EditOrderClicked)
+        runCurrent()
+
+        session.state.value = SessionState.Lapsed(viewerId = 7)
+        runCurrent()
+        repository.fetch.complete(Result.failure(AppError.TokenRefused()))
+        runCurrent()
+
+        assertNull(viewModel.order())
+        assertEquals(FavouritesSideEffect.LogInToSave, viewModel.sideEffects.first())
     }
 
     @Test

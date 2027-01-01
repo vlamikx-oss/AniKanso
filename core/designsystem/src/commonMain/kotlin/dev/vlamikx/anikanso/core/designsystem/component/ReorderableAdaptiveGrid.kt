@@ -71,7 +71,7 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
  * is dropped. Pass that order back as [items]; other [items] replace what the grid shows.
  *
  * [key] tells the items apart. On Android it has to fit in a `Bundle`, such as a number or a string. [tile] draws an
- * item, with room for the handle over its top end corner, and nothing in it is clickable.
+ * item, with room for the handle of [ReorderHandleSize] over its top end corner, and nothing in it is clickable.
  */
 @Composable
 fun <T> ReorderableAdaptiveGrid(
@@ -235,7 +235,7 @@ private fun ReorderableTile(
 @Composable
 private fun DragHandle(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.keepPressFromTile().pointerHoverIcon(PointerIcon.Hand).size(HandleTouchSize),
+        modifier = modifier.keepPressFromTile().pointerHoverIcon(PointerIcon.Hand).size(ReorderHandleSize),
         contentAlignment = Alignment.Center,
     ) {
         Tooltip(stringResource(Res.string.drag_to_reorder), Modifier.clearAndSetSemantics {}) {
@@ -262,9 +262,11 @@ private fun Modifier.keepPressFromTile(): Modifier = pointerInput(Unit) {
     awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() }
 }
 
+/** What the handle takes of the top end corner of a tile. */
+val ReorderHandleSize = 48.dp
+
 private val LiftedElevation = 8.dp
 private const val LIFTED_SCALE = 1.05f
-private val HandleTouchSize = 48.dp
 private val HandleSize = 32.dp
 
 @FormFactorPreviews

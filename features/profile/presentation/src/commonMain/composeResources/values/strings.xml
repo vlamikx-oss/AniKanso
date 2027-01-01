@@ -40,7 +40,6 @@
     <string name="favourites_no_studios">No favourite studios yet</string>
     <!-- “A page” is that of an anime, a manga, a character, a staff member or a studio. -->
     <string name="favourites_empty_line">Tap the heart on a page to add one.</string>
-    <!-- The titles of the screen that a card opens. -->
     <!-- The button on Favourites that lets the user put the open tab in order, and the title while they do. -->
     <string name="edit_order">Edit order</string>
     <!-- “Move earlier” and “Move later” are the choices in the menu of each tile. -->
@@ -49,6 +48,7 @@
     <string name="edit_order_cancel">Cancel</string>
     <string name="edit_order_done">Done</string>
     <string name="edit_order_failed">Couldn’t save the order</string>
+    <!-- The titles of the screen that a card opens. -->
     <string name="stats_anime_title">Anime stats</string>
     <string name="stats_manga_title">Manga stats</string>
     <!-- The first tab of that screen: the totals and the charts. -->

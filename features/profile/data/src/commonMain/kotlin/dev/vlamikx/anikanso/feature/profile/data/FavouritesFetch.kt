@@ -106,7 +106,7 @@ internal class FavouritesFetch(
                     people = items.mapNotNull { (it as? Favourite.Person)?.card },
                 )
                 database.favouriteWriteDao().replace(kind, ids, started.at.takeIf { isAll })
-                tapped.learn(kind, onAniList)
+                tapped.learn(kind) { onAniList }
             }
             isTheirs
         }

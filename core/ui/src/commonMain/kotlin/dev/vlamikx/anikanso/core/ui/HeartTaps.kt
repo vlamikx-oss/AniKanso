@@ -18,8 +18,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * Does what a tap on a heart asks for, or a new order of the Favourites, and says so if it fails. The Composition root makes the only one, which lives as
- * long as the app: the page may have closed by the time AniList refuses. Call it from the main thread.
+ * Does what a tap on a heart asks for, or a new order of the Favourites, and says so if it fails. The Composition root
+ * makes the only one, which lives as long as the app: the page may have closed by the time AniList refuses. Call it from
+ * the main thread.
  *
  * [isLapsed] tells whether AniList no longer accepts the Viewer's login, so that nothing can be saved.
  */
@@ -45,7 +46,7 @@ class HeartTaps(
         failed: StringResource = Res.string.favourite_failed,
         onLapsed: () -> Unit,
     ) {
-        offers.remove(target)?.cancel()
+        endOffer(target)
         if (isLapsed()) return onLapsed()
         val offer = Job()
         offers[target] = offer
@@ -59,6 +60,11 @@ class HeartTaps(
                 }
             }
         }
+    }
+
+    /** No longer offers to try the last change of the [target] again, because another one begins. */
+    fun endOffer(target: Any) {
+        offers.remove(target)?.cancel()
     }
 
     private fun failedMessage(failed: StringResource, offer: Job, onRetry: () -> Unit) = AppMessage(

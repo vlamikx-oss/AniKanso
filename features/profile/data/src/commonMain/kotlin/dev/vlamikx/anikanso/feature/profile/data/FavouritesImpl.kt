@@ -33,12 +33,13 @@ import kotlinx.coroutines.flow.flowOn
 internal class FavouritesImpl(
     private val remote: ProfileRemoteDataSource,
     private val fetch: FavouritesFetch,
-    private val tapped: TappedHearts,
     private val changes: FavouriteChanges,
     private val database: AppDatabase,
     private val connectivity: Connectivity,
     private val dispatchers: DispatcherProvider,
 ) : Favourites {
+
+    private val tapped = changes.tapped
 
     override fun heart(kind: FavouriteKind, id: Int): Flow<Heart?> = combine(
         database.viewerDao().viewer(),

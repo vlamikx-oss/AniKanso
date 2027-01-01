@@ -71,11 +71,16 @@ internal class FavouritesViewModel(
         viewModelScope.launch {
             session.state.collect { sessionState ->
                 if (sessionState == knownSession) return@collect
+                val page = currentState as? FavouritesState.Viewer
                 val isSameViewer = sessionState.viewerIdOrNull == knownSession.viewerIdOrNull
                 knownSession = sessionState
                 stopTab()
                 stopLoadingOrder()
                 updateState { after(sessionState, connectivity.online.value, isSameViewer) }
+                // AniList refused the token when it was asked for what is to be put in order.
+                if (page?.order == EditOrder.Loading && sessionState is SessionState.Lapsed) {
+                    emitSideEffect(FavouritesSideEffect.LogInToSave)
+                }
                 if (shown) loadTab(refresh = false)
             }
         }
@@ -180,6 +185,8 @@ internal class FavouritesViewModel(
         if (page.order != null || page.content !is FavouritesContent.Loaded) return
         if (page.lapsed) return emitSideEffect(FavouritesSideEffect.LogInToSave)
         if (!page.isOnline) return
+        // To save the last order after this one began would undo what the Viewer does now.
+        saves.endOffer(page.tab)
         updatePage { copy(order = EditOrder.Loading) }
         orderJob = viewModelScope.launch {
             val failure = repository.fetchAll(page.tab).exceptionOrNull()
@@ -213,13 +220,25 @@ internal class FavouritesViewModel(
         if (page.lapsed) return emitSideEffect(FavouritesSideEffect.LogInToSave)
         if (!page.isOnline) return
         // The stored ones follow in a moment. The tab mustn't show the old order until then.
-        updatePage { copy(order = null, content = (content as? FavouritesContent.Loaded)?.copy(items = items) ?: content) }
+        updatePage {
+            copy(order = null, content = (content as? FavouritesContent.Loaded)?.copy(items = items) ?: content)
+        }
         saves.tap(
             target = page.tab,
-            toggle = { repository.reorder(page.tab, ids) },
+            toggle = { repository.reorder(page.tab, ids).onFailure { showStored(page.tab) } },
             failed = Res.string.edit_order_failed,
             onLapsed = { emitSideEffect(FavouritesSideEffect.LogInToSave) },
         )
+    }
+
+    /**
+     * Reads the [tab] again. An order that fails soon is back to the old one before anyone read the new one, so the
+     * repository has nothing new to tell, and the tab would go on showing the new one.
+     */
+    private fun showStored(tab: FavouriteKind) {
+        if ((currentState as? FavouritesState.Viewer)?.tab != tab) return
+        stopTab()
+        loadTab(refresh = false)
     }
 
     private fun stopTab() {

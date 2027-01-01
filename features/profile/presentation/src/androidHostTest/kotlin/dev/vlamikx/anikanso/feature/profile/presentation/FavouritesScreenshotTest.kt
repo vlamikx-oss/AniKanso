@@ -25,6 +25,9 @@ class FavouritesScreenshotTest : ScreenshotTest() {
     fun editOrder() = capture("FavouritesScreen_EditOrder") { FavouritesEditOrderPreview() }
 
     @Test
+    fun editOrderLoading() = capture("FavouritesScreen_EditOrderLoading") { FavouritesEditOrderLoadingPreview() }
+
+    @Test
     fun editOrderOffline() = capture("FavouritesScreen_EditOrderOffline") { FavouritesEditOrderOfflinePreview() }
 
     @Test

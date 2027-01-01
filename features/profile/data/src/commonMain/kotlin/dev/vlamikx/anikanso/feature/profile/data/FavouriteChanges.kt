@@ -26,7 +26,7 @@ import kotlinx.coroutines.sync.withLock
 @ContributesIntoSet(AppScope::class, binding = binding<ViewerWork>())
 @ExposeImplBinding // For the classes here that make the changes.
 @Inject
-internal class FavouriteChanges(private val tapped: TappedHearts, dispatchers: DispatcherProvider) : ViewerWork {
+internal class FavouriteChanges(val tapped: TappedHearts, dispatchers: DispatcherProvider) : ViewerWork {
 
     /** A change runs here, not in whoever asked for it: their page may close before AniList answers. */
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)

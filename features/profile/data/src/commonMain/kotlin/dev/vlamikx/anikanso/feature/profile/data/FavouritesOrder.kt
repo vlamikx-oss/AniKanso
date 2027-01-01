@@ -17,7 +17,6 @@ import kotlin.time.Instant
 internal class FavouritesOrder(
     private val remote: ProfileRemoteDataSource,
     private val changes: FavouriteChanges,
-    private val tapped: TappedHearts,
     private val database: AppDatabase,
     private val clock: Clock,
 ) {
@@ -53,7 +52,9 @@ internal class FavouritesOrder(
             when {
                 // Nothing of a Viewer who has logged out is stored any more.
                 database.viewerDao().id() != viewerId -> Unit
+
                 result.isSuccess -> keep(kind, order)
+
                 // Another order came from AniList during the request, and it is newer than the one before.
                 isStoredAs(kind, order) -> arrange(kind, before)
             }
@@ -71,7 +72,7 @@ internal class FavouritesOrder(
     private suspend fun arrange(kind: FavouriteKind, order: List<Int>, fetchedAt: Instant? = null): List<Int> {
         val before = database.favouriteDao().ids(kind)
         database.favouriteWriteDao().replace(kind, before.arrangedAs(order), fetchedAt)
-        tapped.arrange(kind, order)
+        changes.tapped.learn(kind) { it.arrangedAs(order) }
         return before
     }
 
@@ -81,12 +82,7 @@ internal class FavouritesOrder(
     }
 
     /** Whose [order] of a [kind] is being saved, and the one [before] it. */
-    private data class Saving(
-        val viewerId: Int,
-        val kind: FavouriteKind,
-        val order: List<Int>,
-        val before: List<Int>,
-    )
+    private data class Saving(val viewerId: Int, val kind: FavouriteKind, val order: List<Int>, val before: List<Int>)
 }
 
 /** These ids with the ones that the [order] has as it has them, each in the place of another. The others stay in theirs. */
