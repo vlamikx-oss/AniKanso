@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.BannerFade
+import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
 import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.component.PictureViewer
@@ -73,25 +74,24 @@ internal fun MediaHero(
     val spacing = AniKansoTheme.spacing
     Box(modifier.fillMaxWidth()) {
         Banner(page, blurred, onClick = { onPicture(Picture.Banner) }, Modifier.onBottom { bar.bannerBottom = it })
-        Column(
-            modifier = Modifier.padding(start = spacing.medium, top = BannerHeight - Overlap, end = spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.medium),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
-                Cover(page, bar, blurred, onClick = { onPicture(Picture.Cover) })
-                if (!titleBelow) {
-                    TitleAndFacts(
-                        page,
-                        bar,
-                        onEvent,
-                        Modifier.padding(top = Overlap).heightIn(
-                            min =
-                            CoverHeight - Overlap,
-                        ),
-                    )
+        CenteredPane(Modifier.padding(top = BannerHeight - Overlap)) {
+            Column(
+                modifier = Modifier.padding(horizontal = spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.medium)) {
+                    Cover(page, bar, blurred, onClick = { onPicture(Picture.Cover) })
+                    if (!titleBelow) {
+                        TitleAndFacts(
+                            page,
+                            bar,
+                            onEvent,
+                            Modifier.padding(top = Overlap).heightIn(min = CoverHeight - Overlap),
+                        )
+                    }
                 }
+                if (titleBelow) TitleAndFacts(page, bar, onEvent)
             }
-            if (titleBelow) TitleAndFacts(page, bar, onEvent)
         }
     }
 }

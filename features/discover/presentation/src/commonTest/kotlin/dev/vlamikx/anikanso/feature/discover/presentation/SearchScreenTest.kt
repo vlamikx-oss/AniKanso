@@ -15,6 +15,7 @@ import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -40,6 +41,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -581,6 +583,17 @@ class SearchScreenTest {
         press { withKeyDown(Key.AltLeft) { pressKey(Key.DirectionLeft) } }
 
         assertEquals(listOf(SearchEvent.Refresh, SearchEvent.BackClicked), events)
+    }
+
+    @Test
+    fun ctrlFReturnsToTheField() = runPagedUiTest {
+        show(state(SearchType.ANIME, "title"), text = "title")
+        onNodeWithText("Manga").requestFocus()
+        onNodeWithTag("discover-search-field").assertIsNotFocused()
+
+        press { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+
+        onNodeWithTag("discover-search-field").assertIsFocused()
     }
 
     @Test

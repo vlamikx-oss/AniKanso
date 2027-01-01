@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.WindowInsetsRulers
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -50,7 +52,9 @@ import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.resources.generated.resources.type_anime
 import dev.vlamikx.anikanso.core.resources.generated.resources.type_manga
+import dev.vlamikx.anikanso.core.ui.AppShortcuts
 import dev.vlamikx.anikanso.core.ui.BackButton
+import dev.vlamikx.anikanso.core.ui.KeyboardShortcutAction
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
 import dev.vlamikx.anikanso.feature.discover.domain.SearchFilters
 import dev.vlamikx.anikanso.feature.discover.domain.SearchResult
@@ -73,7 +77,7 @@ import dev.vlamikx.anikanso.core.resources.generated.resources.Res as SharedRes
 /**
  * One field that finds anime, manga, characters, staff and studios as someone types, the chips that pick which of them,
  * and what filters and sorts anime and manga. Pulling down or Ctrl+R searches again. With [focusField] it opens in the
- * field, and without it at the genre or the tag it is opened with.
+ * field, and without it at the genre or the tag it is opened with. Ctrl+F returns to the field.
  */
 @Composable
 internal fun SearchScreen(
@@ -84,6 +88,8 @@ internal fun SearchScreen(
     text: TextFieldState = rememberTextFieldState(),
     focusField: Boolean = true,
 ) {
+    val field = remember { FocusRequester() }
+    KeyboardShortcutAction(AppShortcuts.Search) { field.requestFocus() }
     ReportText(text, onChange = { onEvent(SearchEvent.TextChanged(it)) })
     ScreenScaffold(
         // Above the on-screen keyboard, which is there from the start.
@@ -94,7 +100,7 @@ internal fun SearchScreen(
                 placeholder = stringResource(Res.string.search_placeholder),
                 onSearch = { onEvent(SearchEvent.Submitted(text.text.toString())) },
                 backButton = { BackButton(onClick = { onEvent(SearchEvent.BackClicked) }) },
-                fieldModifier = Modifier.testTag(TestTags.SEARCH_FIELD),
+                fieldModifier = Modifier.focusRequester(field).testTag(TestTags.SEARCH_FIELD),
                 focusOnOpen = focusField,
             )
         },

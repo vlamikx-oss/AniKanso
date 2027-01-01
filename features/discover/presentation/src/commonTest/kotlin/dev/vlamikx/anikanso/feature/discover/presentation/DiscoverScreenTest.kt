@@ -140,6 +140,17 @@ class DiscoverScreenTest {
     }
 
     @Test
+    fun ctrlFOpensTheSearch() = runComposeUiTest {
+        show(posters)
+        waitForIdle()
+        events.clear()
+
+        onRoot().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+
+        assertEquals(listOf<DiscoverEvent>(DiscoverEvent.SearchClicked), events)
+    }
+
+    @Test
     fun theKeyboardAloneReachesThePostersOutsideTheWindow() = runComposeUiTest {
         show(posters)
 
