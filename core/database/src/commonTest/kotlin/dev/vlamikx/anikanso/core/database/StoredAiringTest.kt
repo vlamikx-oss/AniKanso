@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
@@ -32,7 +31,7 @@ class StoredAiringTest {
         database.airingScheduleDao().storedAiring(clock).test {
             // Nothing is stored, so the card's own next episode tells.
             val none = awaitItem()
-            assertSame(card, none.withNextEpisode(card))
+            assertEquals(card, none.withNextEpisode(card))
             assertEquals(4, none.airedEpisodes(card))
 
             val episodes = listOf(
@@ -50,11 +49,11 @@ class StoredAiringTest {
             assertEquals(6, after.airedEpisodes(card))
             assertEquals(AiringEpisode(7, TestStart + 2.hours), after.withNextEpisode(card).nextAiringEpisode)
 
-            // Once all have aired, the card keeps the one it had.
+            // Once all have aired, nobody knows the next one. The card's own aired long ago.
             val last = awaitItem()
             assertEquals(TestStart + 2.hours, clock.now())
             assertEquals(7, last.airedEpisodes(card))
-            assertEquals(card, last.withNextEpisode(card))
+            assertEquals(null, last.withNextEpisode(card).nextAiringEpisode)
             assertEquals(null, last.airedEpisodes(card.copy(status = MediaStatus.HIATUS)))
         }
         database.close()

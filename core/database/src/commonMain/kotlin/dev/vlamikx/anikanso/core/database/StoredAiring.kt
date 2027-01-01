@@ -21,8 +21,14 @@ import kotlin.time.Instant
  */
 data class StoredAiring(private val newestAired: Map<Int, Int>, private val next: Map<Int, AiringEpisode>) {
 
-    /** The [card] with the next episode that is stored, if one is: a card still has the one that was next when it came. */
-    fun withNextEpisode(card: MediaCard): MediaCard = next[card.id]?.let { card.copy(nextAiringEpisode = it) } ?: card
+    /**
+     * The [card] with the next episode that is stored, if one is. A card has the one that was next when it came, and
+     * keeps that only until it has aired.
+     */
+    fun withNextEpisode(card: MediaCard): MediaCard {
+        val ofCard = card.nextAiringEpisode?.takeIf { it.episode > (newestAired[card.id] ?: 0) }
+        return card.copy(nextAiringEpisode = next[card.id] ?: ofCard)
+    }
 
     /** How many episodes of this airing anime have aired so far, or null when that's unknown or it isn't airing. */
     fun airedEpisodes(card: MediaCard): Int? = withNextEpisode(card).airedEpisodes(newestAired[card.id])
