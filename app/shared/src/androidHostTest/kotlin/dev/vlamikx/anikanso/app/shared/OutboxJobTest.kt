@@ -195,7 +195,7 @@ class OutboxJobTest {
     @Test
     fun `the app's graph has the job and makes its worker`() {
         val graph = createAppGraph(
-            context,
+            testApp(context),
             offlineSample = true,
             aniListClientId = "1",
             versionName = "0.1.0",

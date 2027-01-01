@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.vlamikx.anikanso.app.shared.AndroidDeepLinks
 import dev.vlamikx.anikanso.app.shared.App
 import dev.vlamikx.anikanso.app.shared.NamedShortcut
+import dev.vlamikx.anikanso.app.shared.askForNotifications
 import dev.vlamikx.anikanso.app.shared.keyboardShortcutGroup
 import dev.vlamikx.anikanso.app.shared.namedKeyboardShortcuts
 import kotlinx.coroutines.launch
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
         val graph = (application as AniKansoApplication).graph
         deepLinks =
             AndroidDeepLinks(this, graph, scheme = BuildConfig.DEEP_LINK_SCHEME, host = BuildConfig.DEEP_LINK_HOST)
+        askForNotifications(this, graph)
         // The names are string resources, and reading one suspends, so they are read ahead of the helper asking.
         lifecycleScope.launch { shortcuts = namedKeyboardShortcuts() }
         setContent {

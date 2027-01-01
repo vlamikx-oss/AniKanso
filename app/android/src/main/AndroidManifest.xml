@@ -4,6 +4,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Android 13 and later ask the user for it, once, after the first Sync that follows a login (ADR-0075). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- A Googlebook or a Chromebook without a touchscreen can install the app: it works with a keyboard and a
          mouse. -->
     <uses-feature

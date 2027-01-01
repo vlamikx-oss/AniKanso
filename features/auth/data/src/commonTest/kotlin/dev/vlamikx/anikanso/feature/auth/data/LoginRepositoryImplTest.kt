@@ -147,7 +147,7 @@ class LoginRepositoryImplTest {
         assertEquals(SessionState.LoggedIn(7), store.state.value)
         assertEquals(7, database.viewerDao().id())
         assertNull(database.catalogueDao().media(adultMedia.id, showAdult = true).first())
-        assertEquals(listOf("cancelRunning", "stopScheduled"), work.calls.map { it.name })
+        assertEquals(listOf("cancelRunning", "stopScheduled", "clearShown"), work.calls.map { it.name })
     }
 
     @Test
@@ -225,7 +225,7 @@ class LoginRepositoryImplTest {
     }
 
     @Test
-    fun aLogoutEndsTheWorkOfAGuestBeforeItDeletesTheData() = loginTest {
+    fun aLogoutEndsTheWorkBeforeItDeletesTheDataAndClearsWhatShowsAfterThat() = loginTest {
         logInWithData()
 
         repository.logOut()
@@ -234,6 +234,7 @@ class LoginRepositoryImplTest {
             listOf(
                 RecordedWork.Call("cancelRunning", SessionState.Guest, storedViewerId = 7),
                 RecordedWork.Call("stopScheduled", SessionState.Guest, storedViewerId = 7),
+                RecordedWork.Call("clearShown", SessionState.Guest, storedViewerId = null),
             ),
             work.calls,
         )
@@ -246,7 +247,7 @@ class LoginRepositoryImplTest {
 
         repository.logOut()
 
-        assertEquals(listOf("cancelRunning", "stopScheduled"), work.calls.map { it.name })
+        assertEquals(listOf("cancelRunning", "stopScheduled", "clearShown"), work.calls.map { it.name })
         assertEquals(SessionState.Guest, sessionAfterRestart())
         assertNull(database.viewerDao().id())
     }

@@ -6,4 +6,6 @@
     <string name="destination_profile">Profil</string>
     <string name="settings">Einstellungen</string>
     <string name="menu_actions">Aktionen</string>
+    <string name="notifications_airing">Neue Folgen</string>
+    <string name="notifications_inbox">Posteingang</string>
 </resources>
