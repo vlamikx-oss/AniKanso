@@ -375,7 +375,16 @@ internal enum class AgentRule(
             "faster; when only this run is slow, run it again",
         "`ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `ciRelease`; in `verify` it only " +
             "writes the time to the job summary",
-        "0077-performance-budget.md",
+        PERFORMANCE_ADR,
+    ),
+    RELEASE_11(
+        "AF-RELEASE-11",
+        "Every class under `dev/vlamikx/anikanso/` that a committed baseline or startup profile names is in the " +
+            "release build, before R8.",
+        "generate the profiles again with ./gradlew :app:android:generateBaselineProfile " +
+            "-Panikanso.sample.offline=true, as docs/RELEASING.md describes, and commit them",
+        "`checkBaselineProfiles` in `:app:android`, which `ciRelease` runs and `ciCheck` doesn't",
+        PERFORMANCE_ADR,
     ),
     CI_01(
         "AF-CI-01",
@@ -437,6 +446,7 @@ private const val VERSIONING_ADR = "0022-versioning.md"
 private const val WORKFLOW_CHECK = "`scripts/ci/lint-workflows.sh`, in `verify`"
 private const val CI_ADR = "0019-github-actions-only.md"
 private const val AGENT_CHECK = "`scripts/ci/check-agent-context.sh`, in `verify`"
+private const val PERFORMANCE_ADR = "0077-performance-budget.md"
 private const val AGENT_ADR = "0035-agent-rule-ids.md"
 
 /** `docs/RULES.md`, the index of [AgentRule]. */

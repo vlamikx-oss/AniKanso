@@ -357,6 +357,14 @@ The packaged desktop app of a release draws Home within 1.5 s of its start, as t
 - Checked by: `ciDesktopSmoke` in `:app:desktop` (`scripts/ci/desktop-smoke.sh`), in `ciRelease`; in `verify` it only writes the time to the job summary.
 - Why: [adr/0077-performance-budget.md](adr/0077-performance-budget.md)
 
+## AF-RELEASE-11
+
+Every class under `dev/vlamikx/anikanso/` that a committed baseline or startup profile names is in the release build, before R8.
+
+- Fix: generate the profiles again with ./gradlew :app:android:generateBaselineProfile -Panikanso.sample.offline=true, as docs/RELEASING.md describes, and commit them.
+- Checked by: `checkBaselineProfiles` in `:app:android`, which `ciRelease` runs and `ciCheck` doesn't.
+- Why: [adr/0077-performance-budget.md](adr/0077-performance-budget.md)
+
 ## AF-CI-01
 
 A workflow's `run:` step, and the emulator runner's `script:`, is one line that calls `./gradlew ci…` or `scripts/ci/<name>.sh`, with no shell syntax and no `${{ }}` expression.

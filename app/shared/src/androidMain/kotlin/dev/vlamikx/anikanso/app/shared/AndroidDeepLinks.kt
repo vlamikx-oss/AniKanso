@@ -102,6 +102,7 @@ fun App(graph: AppGraphBase, deepLinks: AndroidDeepLinks, modifier: Modifier = M
         App(
             graph = graph,
             modifier = modifier.semantics { testTagsAsResourceId = true },
+            sheetModifier = Modifier.semantics { testTagsAsResourceId = true },
             openedLink = deepLinks.openedLink,
             newLinks = deepLinks.newLinks,
             onStart = { firstDraw.release() },
