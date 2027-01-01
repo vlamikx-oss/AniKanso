@@ -28,7 +28,25 @@ internal sealed interface FavouritesState {
         val content: FavouritesContent? = null,
         /** While someone waits for newer Favourites. */
         val refreshing: Boolean = false,
+        /** Whether AniList can be reached, which a new order needs. */
+        val isOnline: Boolean = true,
+        /** While [tab] is being put in order. */
+        val order: EditOrder? = null,
     ) : FavouritesState
+}
+
+/** How far the Viewer is with putting a tab in order. */
+@Immutable
+internal sealed interface EditOrder {
+    /** All of its kind are being fetched first. The tab is as it was until they are here. */
+    data object Loading : EditOrder
+
+    /** The Viewer moves the [items], whose order is saved only once they are done. */
+    data class Editing(
+        val items: ImmutableList<Favourite>,
+        val titleLanguage: TitleLanguage,
+        val nameLanguage: StaffNameLanguage,
+    ) : EditOrder
 }
 
 /** What is in a tab. */
@@ -73,6 +91,18 @@ internal sealed interface FavouritesEvent {
 
     data class PersonClicked(val kind: PersonKind, val id: Int) : FavouritesEvent
 
+    /** Put the open tab in order. */
+    data object EditOrderClicked : FavouritesEvent
+
+    /** One was moved, and the tab is to be in this order. */
+    data class OrderChanged(val items: ImmutableList<Favourite>) : FavouritesEvent
+
+    /** Save the new order. */
+    data object OrderDone : FavouritesEvent
+
+    /** Forget the new order. */
+    data object OrderCancelled : FavouritesEvent
+
     data object LogInClicked : FavouritesEvent
 
     data object BackClicked : FavouritesEvent
@@ -85,6 +115,12 @@ internal sealed interface FavouritesSideEffect {
 
     /** A refresh needs the Viewer to log in again first. */
     data object LogInToRefresh : FavouritesSideEffect
+
+    /** Nothing can be put in order, because the tab couldn't be fetched. */
+    data class EditOrderFailed(val failure: LoadFailure) : FavouritesSideEffect
+
+    /** The order can't be saved before the Viewer has logged in again. */
+    data object LogInToSave : FavouritesSideEffect
 
     data class OpenMedia(val id: Int) : FavouritesSideEffect
 

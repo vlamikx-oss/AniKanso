@@ -12,6 +12,7 @@ import dev.vlamikx.anikanso.core.network.asViewer
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.inLane
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ToggleFavouriteMutation
+import dev.vlamikx.anikanso.feature.profile.data.graphql.UpdateFavouriteOrderMutation
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerFavouritesQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerStatsQuery
 import dev.zacsweers.metro.Inject
@@ -71,6 +72,30 @@ internal class ApolloProfileRemoteDataSource(private val client: ApolloClient) :
             onSuccess = { data ->
                 data.ToggleFavourite?.favouritePages?.toPages()?.get(kind)?.let { Result.success(it) }
                     ?: Result.failure(AppError.NotFound())
+            },
+            onFailure = { Result.failure(it) },
+        )
+    }
+
+    override suspend fun reorderFavourites(kind: FavouriteKind, ids: List<Int>, lane: Lane): Result<Unit> {
+        fun idsOf(asked: FavouriteKind) = if (kind == asked) Optional.present(ids) else Optional.absent()
+        fun placesOf(asked: FavouriteKind) =
+            if (kind == asked) Optional.present(ids.indices.toList()) else Optional.absent()
+        val mutation = UpdateFavouriteOrderMutation(
+            animeIds = idsOf(FavouriteKind.ANIME),
+            animeOrder = placesOf(FavouriteKind.ANIME),
+            mangaIds = idsOf(FavouriteKind.MANGA),
+            mangaOrder = placesOf(FavouriteKind.MANGA),
+            characterIds = idsOf(FavouriteKind.CHARACTER),
+            characterOrder = placesOf(FavouriteKind.CHARACTER),
+            staffIds = idsOf(FavouriteKind.STAFF),
+            staffOrder = placesOf(FavouriteKind.STAFF),
+            studioIds = idsOf(FavouriteKind.STUDIO),
+            studioOrder = placesOf(FavouriteKind.STUDIO),
+        )
+        return client.mutation(mutation).inLane(lane).asViewer().executeForData().fold(
+            onSuccess = { data ->
+                if (data.UpdateFavouriteOrder == null) Result.failure(AppError.NotFound()) else Result.success(Unit)
             },
             onFailure = { Result.failure(it) },
         )

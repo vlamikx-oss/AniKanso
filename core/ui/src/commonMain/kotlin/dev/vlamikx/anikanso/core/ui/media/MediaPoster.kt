@@ -109,13 +109,26 @@ fun MediaPoster(
     }
 }
 
+/**
+ * What a [MediaPoster] shows, its width filled, for a tile that does something else than open the title, such as one that
+ * is put in order. Neither the keyboard nor a screen reader has it apart from that tile, which gets the title as its name.
+ */
+@Composable
+fun MediaPosterFace(media: MediaCard, titleLanguage: TitleLanguage?, modifier: Modifier = Modifier) {
+    // As on the poster: the title may be outside where the window cuts the tile off.
+    val name = media.title.shownIn(titleLanguage)
+    Box(modifier.fillMaxWidth().semantics { contentDescription = name }) {
+        Poster(media = media, titleLanguage = titleLanguage, label = null, status = null, flight = null)
+    }
+}
+
 @Composable
 private fun Poster(
     media: MediaCard,
     titleLanguage: TitleLanguage?,
     label: (@Composable () -> Unit)?,
     status: MediaListStatus?,
-    flight: CoverFlight,
+    flight: CoverFlight?,
 ) {
     PosterLayout(
         cover = {

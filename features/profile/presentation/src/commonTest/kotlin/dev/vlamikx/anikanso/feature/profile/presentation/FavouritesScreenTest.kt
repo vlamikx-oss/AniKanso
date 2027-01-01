@@ -3,13 +3,17 @@
 
 package dev.vlamikx.anikanso.feature.profile.presentation
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -20,12 +24,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.test.withKeyDown
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.FavouriteKind
@@ -46,6 +54,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class FavouritesScreenTest {
 
+    private val back = DirectNavigationEventInput()
     private val events = mutableListOf<FavouritesEvent>()
     private var state by mutableStateOf<FavouritesState>(FavouritesState.Guest)
 
@@ -129,7 +138,9 @@ class FavouritesScreenTest {
     fun theKeyboardAloneReachesEverything() = runComposeUiTest {
         show(FavouritesState.Viewer(lapsed = true, content = titles(2)))
 
-        // Back, "Log in", the tabs and the first title.
+        // Back, "Edit order", "Log in", the tabs and the first title.
+        press(Key.Tab)
+        press(Key.Enter)
         press(Key.Tab)
         press(Key.Enter)
         press(Key.Tab)
@@ -142,10 +153,11 @@ class FavouritesScreenTest {
         onAllNodes(isRoot()).onLast().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
 
         assertEquals(FavouritesEvent.BackClicked, events[0])
-        assertEquals(FavouritesEvent.LogInClicked, events[1])
-        assertEquals(FavouritesEvent.TabPicked(FavouriteKind.MANGA), events[2])
-        assertTrue(events[3] is FavouritesEvent.MediaClicked, "$events")
-        assertEquals(FavouritesEvent.Refresh, events[4])
+        assertEquals(FavouritesEvent.EditOrderClicked, events[1])
+        assertEquals(FavouritesEvent.LogInClicked, events[2])
+        assertEquals(FavouritesEvent.TabPicked(FavouriteKind.MANGA), events[3])
+        assertTrue(events[4] is FavouritesEvent.MediaClicked, "$events")
+        assertEquals(FavouritesEvent.Refresh, events[5])
     }
 
     @Test
@@ -157,6 +169,99 @@ class FavouritesScreenTest {
         waitForIdle()
 
         assertTrue(FavouritesEvent.Refresh in events)
+    }
+
+    @Test
+    fun editOrderIsOfferedOnlyWhereThereIsSomethingToMove() = runComposeUiTest {
+        show(FavouritesState.Viewer(content = titles(2)))
+        onNodeWithText("Edit order").performClick()
+        assertEquals(listOf<FavouritesEvent>(FavouritesEvent.EditOrderClicked), events)
+
+        for (content in listOf(titles(1), FavouritesContent.Empty, FavouritesContent.Loading)) {
+            state = FavouritesState.Viewer(content = content)
+            waitForIdle()
+            onNodeWithText("Edit order").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun offlineTheOrderCannotBeEditedAndAHoverSaysWhy() = runComposeUiTest {
+        show(FavouritesState.Viewer(content = titles(2), isOnline = false))
+
+        onNodeWithText("Edit order").assertIsNotEnabled().performMouseInput { moveTo(center) }
+
+        waitUntilExactlyOneExists(hasText("You’re offline"))
+    }
+
+    @Test
+    fun whileTheOrderIsEditedTheOtherTabsAreDisabledAndTapsOpenNothing() = runComposeUiTest {
+        show(editing(3))
+
+        onNodeWithText("Favourites").assertDoesNotExist()
+        onNodeWithText("Manga").assertIsNotEnabled()
+        onNodeWithText("Anime").assertIsSelected()
+        onNodeWithText(PreviewFavouriteAnime[0].title.romaji!!).performClick()
+        waitUntilExactlyOneExists(hasText("Move later"))
+
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun cancelAndBackLeaveWithoutSavingAndDoneSaves() = runComposeUiTest {
+        show(editing(3))
+
+        onNodeWithText("Cancel").performClick()
+        onNodeWithText("Done").performClick()
+        runOnIdle { back.backCompleted() }
+
+        assertEquals(
+            listOf<FavouritesEvent>(
+                FavouritesEvent.OrderCancelled,
+                FavouritesEvent.OrderDone,
+                FavouritesEvent.OrderCancelled,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun theKeyboardAloneMovesATitleByItsMenuAndSavesIt() = runComposeUiTest {
+        show(editing(3))
+
+        // "Cancel" has the focus. Then "Done", the open tab and the first title.
+        onNodeWithText("Cancel").assertIsFocused()
+        repeat(3) { press(Key.Tab) }
+        onNodeWithText(PreviewFavouriteAnime[0].title.romaji!!).assertIsFocused()
+        onAllNodes(isRoot()).onLast().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.F10) } }
+        waitUntilExactlyOneExists(hasText("Move later"))
+        press(Key.DirectionDown)
+        press(Key.Enter)
+
+        val moved = (events.single() as FavouritesEvent.OrderChanged).items.map { it.id }
+        assertEquals(listOf(1, 0, 2), moved)
+    }
+
+    @Test
+    fun aScreenReaderMovesEachKindByItsActions() = runComposeUiTest {
+        for (kind in PersonKind.entries) {
+            val people = listOf(previewPerson(kind, 1, "First"), previewPerson(kind, 2, "Second"))
+            val tab = FavouriteKind.valueOf(kind.name)
+            val next = FavouritesState.Viewer(tab = tab, content = loaded(people), order = editing(people))
+            if (kind == PersonKind.entries.first()) show(next) else state = next
+            waitForIdle()
+
+            val actions = onNodeWithText("First").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            runOnIdle { actions.single { it.label == "Move later" }.action() }
+            waitForIdle()
+
+            val moved = (events.last() as FavouritesEvent.OrderChanged).items
+            assertEquals<List<Favourite>>(people.reversed(), moved, "$kind")
+        }
+    }
+
+    private fun editing(count: Int): FavouritesState {
+        val content = titles(count)
+        return FavouritesState.Viewer(content = content, order = editing(content.items))
     }
 
     private fun titles(count: Int) = loaded(
@@ -187,6 +292,11 @@ class FavouritesScreenTest {
     private fun ComposeUiTest.show(first: FavouritesState) {
         state = first
         setContent {
+            val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+            DisposableEffect(dispatcher) {
+                dispatcher?.addInput(back)
+                onDispose { dispatcher?.removeInput(back) }
+            }
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 // The app's root, which runs the shortcuts and moves the focus with the arrow keys.
                 KeyboardShortcutRoot(actions = emptyMap()) {

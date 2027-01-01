@@ -49,6 +49,14 @@ class HeartTapsTest {
         assertEquals(1, posted.size)
     }
 
+    @Test
+    fun anOrderThatIsNotSavedSaysSoInItsOwnWords() = runTest {
+        taps().tap("kind", { Result.failure(AppError.NotAnswering()) }, failed = Res.string.retry) { logins++ }
+        runCurrent()
+
+        assertEquals(MessageText.Plain(Res.string.retry), posted.single().text)
+    }
+
     /** "Retry" would undo that tap. */
     @Test
     fun theNextTapOfTheSameHeartEndsTheOffer() = runTest {

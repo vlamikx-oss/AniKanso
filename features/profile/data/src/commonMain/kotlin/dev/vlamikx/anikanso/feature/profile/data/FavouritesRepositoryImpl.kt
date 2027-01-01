@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.profile.data
 
+import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.Lane
@@ -40,6 +41,8 @@ import kotlin.time.Instant
 @Inject
 internal class FavouritesRepositoryImpl(
     private val fetch: FavouritesFetch,
+    private val changes: FavouriteChanges,
+    private val order: FavouritesOrder,
     private val database: AppDatabase,
     private val clock: Clock,
     private val dispatchers: DispatcherProvider,
@@ -57,6 +60,14 @@ internal class FavouritesRepositoryImpl(
         val viewerId = database.viewerDao().id() ?: return Result.success(Unit)
         return fetch.run(viewerId, FavouriteKind.entries.toSet(), Lane.Later)
     }
+
+    override suspend fun fetchAll(kind: FavouriteKind): Result<Unit> {
+        val viewerId = database.viewerDao().id() ?: return Result.failure(AppError.Unauthorized())
+        // After a change that AniList hasn't answered yet, which this has to include.
+        return changes.oneAtATime { fetch.run(viewerId, setOf(kind), Lane.Now) }
+    }
+
+    override suspend fun reorder(kind: FavouriteKind, ids: List<Int>): Result<Unit> = order.save(kind, ids)
 
     override fun firstAnime(count: Int): Flow<List<MediaCard>> = database.viewerDao().optionValues()
         .flatMapLatest { database.favouriteDao().media(MediaType.ANIME, it.displayAdultContent, limit = count) }

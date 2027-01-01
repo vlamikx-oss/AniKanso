@@ -36,6 +36,7 @@ internal class FavouritesTest(
     val step: FavouritesSyncStep,
     val repository: FavouritesRepositoryImpl,
     val favourites: FavouritesImpl,
+    val changes: FavouriteChanges,
 ) {
     /** AniList answers the next request with these ids of each kind, in this order. */
     fun answer(vararg ids: Pair<FavouriteKind, List<Int>>, more: Set<FavouriteKind> = emptySet()) =
@@ -64,6 +65,8 @@ internal fun runFavouritesTest(
     val remote = ScriptedProfileRemoteDataSource(clock)
     val tapped = TappedHearts()
     val fetch = FavouritesFetch(remote, tapped, database, clock)
+    val changes = FavouriteChanges(tapped, dispatchers)
+    val order = FavouritesOrder(remote, changes, tapped, database, clock)
     try {
         database.viewerWriteDao().replace(testViewer)
         FavouritesTest(
@@ -71,8 +74,9 @@ internal fun runFavouritesTest(
             database = database,
             remote = remote,
             step = FavouritesSyncStep(fetch, database, clock),
-            repository = FavouritesRepositoryImpl(fetch, database, clock, dispatchers),
-            favourites = FavouritesImpl(remote, fetch, tapped, database, connectivity, dispatchers),
+            repository = FavouritesRepositoryImpl(fetch, changes, order, database, clock, dispatchers),
+            favourites = FavouritesImpl(remote, fetch, tapped, changes, database, connectivity, dispatchers),
+            changes = changes,
         ).test()
     } finally {
         database.close()

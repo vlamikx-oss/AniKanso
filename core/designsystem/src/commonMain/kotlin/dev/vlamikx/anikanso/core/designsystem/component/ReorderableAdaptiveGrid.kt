@@ -82,6 +82,7 @@ fun <T> ReorderableAdaptiveGrid(
     minColumnWidth: Dp = AniKansoTheme.sizes.minColumnWidth,
     state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(AniKansoTheme.spacing.medium),
+    lineGap: Dp = AniKansoTheme.spacing.medium,
     tile: @Composable (T) -> Unit,
 ) {
     val report by rememberUpdatedState(onReorder)
@@ -120,7 +121,7 @@ fun <T> ReorderableAdaptiveGrid(
         }
     }
 
-    AdaptiveGrid(modifier, minColumnWidth, state, contentPadding) {
+    AdaptiveGrid(modifier, minColumnWidth, state, contentPadding, lineGap) {
         itemsIndexed(order.tiles, key = { _, item -> key(item) }) { index, item ->
             ReorderableItem(dragState, key(item)) { dragging ->
                 ReorderableTile(

@@ -84,6 +84,21 @@ class SampleSyncTest {
     }
 
     @Test
+    fun `the sample keeps the order the Viewer puts the Favourites in`() = runSampleTest { graph ->
+        graph.syncRunner.syncNow()
+        val repository = graph.favouritesRepository
+
+        for (kind in FavouriteKind.entries) {
+            repository.fetchAll(kind).getOrThrow()
+            val order = assertNotNull(repository.stored(kind).first()).items.map { it.id }.reversed()
+            repository.reorder(kind, order).getOrThrow()
+            repository.refreshAll().getOrThrow()
+
+            assertEquals(order, assertNotNull(repository.stored(kind).first()).items.map { it.id }, "$kind")
+        }
+    }
+
+    @Test
     fun `the sample Viewer has Favourites of every kind after a Sync`() = runSampleTest { graph ->
         graph.syncRunner.syncNow()
 

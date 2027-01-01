@@ -15,9 +15,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /**
- * Does what a tap on a heart asks for, and says so if it fails. The Composition root makes the only one, which lives as
+ * Does what a tap on a heart asks for, or a new order of the Favourites, and says so if it fails. The Composition root makes the only one, which lives as
  * long as the app: the page may have closed by the time AniList refuses. Call it from the main thread.
  *
  * [isLapsed] tells whether AniList no longer accepts the Viewer's login, so that nothing can be saved.
@@ -35,26 +36,33 @@ class HeartTaps(
     /**
      * Runs [toggle] for the heart of [target]. If it fails, a message offers to try again, until that heart is tapped once
      * more: "Retry" would then undo that. [onLapsed] is called instead when the Viewer has to log in again.
+     *
+     * A whole kind of Favourites can be the target too, whose order is saved. [failed] says then that it wasn't.
      */
-    fun tap(target: Any, toggle: suspend () -> Result<Unit>, onLapsed: () -> Unit) {
+    fun tap(
+        target: Any,
+        toggle: suspend () -> Result<Unit>,
+        failed: StringResource = Res.string.favourite_failed,
+        onLapsed: () -> Unit,
+    ) {
         offers.remove(target)?.cancel()
         if (isLapsed()) return onLapsed()
         val offer = Job()
         offers[target] = offer
         scope.launch {
             toggle().onFailure { failure ->
-                log.w(failure) { "Toggling a Favourite failed." }
+                log.w(failure) { "Changing the Favourites failed." }
                 if (failure is AppError.TokenRefused) {
                     onLapsed()
                 } else {
-                    messages.post(failedMessage(offer) { tap(target, toggle, onLapsed) })
+                    messages.post(failedMessage(failed, offer) { tap(target, toggle, failed, onLapsed) })
                 }
             }
         }
     }
 
-    private fun failedMessage(offer: Job, onRetry: () -> Unit) = AppMessage(
-        text = MessageText.Plain(Res.string.favourite_failed),
+    private fun failedMessage(failed: StringResource, offer: Job, onRetry: () -> Unit) = AppMessage(
+        text = MessageText.Plain(failed),
         action = MessageAction(Res.string.retry, onRetry),
         owner = offer,
         replacesSameText = true,

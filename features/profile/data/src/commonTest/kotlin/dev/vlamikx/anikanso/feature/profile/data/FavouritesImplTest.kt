@@ -299,7 +299,7 @@ class FavouritesImplTest {
         scope.launch { favourites.toggle(CHARACTER, 3) }
         scope.runCurrent()
 
-        favourites.cancelRunning()
+        changes.cancelRunning()
         database.sessionDataDao().wipe()
         answer.complete(page(CHARACTER, 3))
         scope.runCurrent()

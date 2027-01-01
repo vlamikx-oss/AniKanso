@@ -58,6 +58,10 @@ internal class TappedHearts {
         }
     }
 
+    /** The Viewer put the [kind] in this [order], and AniList is to have it so as well. */
+    fun arrange(kind: FavouriteKind, order: List<Int>) =
+        change(kind) { it.copy(onAniList = it.onAniList.arrangedAs(order)) }
+
     /**
      * The Viewer gets what AniList has of [target], for this [failure], which every tap that waits then ends with. Gives
      * what is to be stored of its kind, or null when nobody waits for it any more.

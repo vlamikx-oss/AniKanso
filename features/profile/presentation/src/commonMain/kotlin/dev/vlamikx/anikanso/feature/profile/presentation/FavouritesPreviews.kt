@@ -34,6 +34,28 @@ internal fun FavouritesStudiosPreview() {
 
 @FormFactorPreviews
 @Composable
+internal fun FavouritesEditOrderPreview() {
+    val titles = PreviewFavouriteAnime.map { Favourite.Media(it) }
+    FavouritesPreview(FavouritesState.Viewer(content = loaded(titles), order = editing(titles)))
+}
+
+/** Offline by now, so that it can't be saved. */
+@FormFactorPreviews
+@Composable
+internal fun FavouritesEditOrderOfflinePreview() {
+    val studios = PreviewStudios.mapIndexed { index, name -> previewPerson(PersonKind.STUDIO, index, name) }
+    FavouritesPreview(
+        FavouritesState.Viewer(
+            tab = FavouriteKind.STUDIO,
+            content = loaded(studios),
+            isOnline = false,
+            order = editing(studios),
+        ),
+    )
+}
+
+@FormFactorPreviews
+@Composable
 internal fun FavouritesLoadingPreview() {
     FavouritesPreview(FavouritesState.Viewer(content = FavouritesContent.Loading))
 }

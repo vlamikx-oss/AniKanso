@@ -18,11 +18,13 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
 import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
@@ -82,7 +84,20 @@ internal fun FavouritesScreen(
         modifier = modifier.testTag(TestTags.FAVOURITES_SCREEN),
         topBar = {
             Column {
-                FavouritesTopBar(onBack = { onEvent(FavouritesEvent.BackClicked) })
+                Swapping(
+                    state = state.barState,
+                    contentKey = { if (it.isEditing) "order" else "favourites" },
+                ) { bar ->
+                    if (bar.isEditing) {
+                        EditOrderTopBar(
+                            isOnline = bar.isOnline,
+                            onCancel = { onEvent(FavouritesEvent.OrderCancelled) },
+                            onDone = { onEvent(FavouritesEvent.OrderDone) },
+                        )
+                    } else {
+                        FavouritesTopBar(bar, onEvent)
+                    }
+                }
                 if (state is FavouritesState.Viewer) {
                     Appearing(state.lapsed) {
                         CenteredPane {
@@ -92,7 +107,9 @@ internal fun FavouritesScreen(
                             )
                         }
                     }
-                    FavouritesTabs(state.tab, onPick = { onEvent(FavouritesEvent.TabPicked(it)) })
+                    val isEditing = state.order is EditOrder.Editing
+                    FavouritesTabs(state.tab, isEditing, onPick = { onEvent(FavouritesEvent.TabPicked(it)) })
+                    Appearing(isEditing) { EditOrderHint() }
                 }
             }
         },
@@ -112,24 +129,57 @@ internal fun FavouritesScreen(
 
 @OptIn(ExperimentalMaterial3Api::class) // `TopAppBar`. Every opt-in is allowed where an API needs it (ADR-0014).
 @Composable
-private fun FavouritesTopBar(onBack: () -> Unit) {
+private fun FavouritesTopBar(bar: BarState, onEvent: (FavouritesEvent) -> Unit) {
     TopAppBar(
-        title = { Text(stringResource(Res.string.favourites_title)) },
-        navigationIcon = { BackButton(onBack) },
+        title = { Text(stringResource(Res.string.favourites_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = { BackButton(onClick = { onEvent(FavouritesEvent.BackClicked) }) },
+        actions = {
+            Appearing(bar.canEdit) {
+                EditOrderButton(bar.isLoading, bar.isOnline, onClick = { onEvent(FavouritesEvent.EditOrderClicked) })
+            }
+        },
     )
 }
 
+/** What the top bar shows of the open tab's order. */
+@Immutable
+private data class BarState(
+    val isEditing: Boolean,
+    val isLoading: Boolean,
+    val isOnline: Boolean,
+    /** Whether the tab has something to put in order. It counts as if it had while it is read from the device. */
+    val canEdit: Boolean,
+)
+
+private val FavouritesState.barState: BarState
+    get() {
+        val viewer = this as? FavouritesState.Viewer
+        return BarState(
+            isEditing = viewer?.order is EditOrder.Editing,
+            isLoading = viewer?.order is EditOrder.Loading,
+            isOnline = viewer?.isOnline != false,
+            canEdit = viewer != null && when (val content = viewer.content) {
+                null -> true
+                is FavouritesContent.Loaded -> content.items.size > 1
+                else -> false
+            },
+        )
+    }
+
 @OptIn(ExperimentalMaterial3Api::class) // The scrolling tab row.
 @Composable
-private fun FavouritesTabs(selected: FavouriteKind, onPick: (FavouriteKind) -> Unit) {
+private fun FavouritesTabs(selected: FavouriteKind, othersDisabled: Boolean, onPick: (FavouriteKind) -> Unit) {
     PrimaryScrollableTabRow(selectedTabIndex = selected.ordinal, edgePadding = AniKansoTheme.spacing.medium) {
         FavouriteKind.entries.forEach { kind ->
+            val enabled = kind == selected || !othersDisabled
+            val color = MaterialTheme.colorScheme.onSurfaceVariant
             Tab(
                 selected = kind == selected,
                 onClick = { onPick(kind) },
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                modifier = if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
+                enabled = enabled,
                 text = { Text(stringResource(kind.label), maxLines = 1) },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedContentColor = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
             )
         }
     }
@@ -138,9 +188,15 @@ private fun FavouritesTabs(selected: FavouriteKind, onPick: (FavouriteKind) -> U
 /** The open tab. Pulling down or Ctrl+R fetches it again. Each tab keeps where it was scrolled to. */
 @Composable
 private fun OpenTab(state: FavouritesState.Viewer, onEvent: (FavouritesEvent) -> Unit, contentPadding: PaddingValues) {
+    val gridStates = FavouriteKind.entries.associateWith { rememberLazyGridState() }
+    val order = state.order
+    if (order is EditOrder.Editing) {
+        // Without a refresh, which would bring back the old order.
+        EditOrderGrid(state.tab, order, gridStates.getValue(state.tab), onEvent, contentPadding)
+        return
+    }
     val refresh = { onEvent(FavouritesEvent.Refresh) }
     KeyboardShortcutAction(AppShortcuts.Refresh, refresh)
-    val gridStates = FavouriteKind.entries.associateWith { rememberLazyGridState() }
     RefreshBox(state.refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
         Swapping(
             state = TabContent(state.tab, state.content),
@@ -174,6 +230,9 @@ private fun OpenTab(state: FavouritesState.Viewer, onEvent: (FavouritesEvent) ->
         }
     }
 }
+
+/** How much of a colour is left of it on what is disabled, as Material has it. */
+private const val DISABLED_ALPHA = 0.38f
 
 private data class TabContent(val kind: FavouriteKind, val content: FavouritesContent?)
 
@@ -235,7 +294,7 @@ private fun LoadingFavourites(kind: FavouriteKind, contentPadding: PaddingValues
     }
 }
 
-private val FavouriteKind.columnWidth: Dp
+internal val FavouriteKind.columnWidth: Dp
     @Composable
     @ReadOnlyComposable
     get() = when (this) {
@@ -245,7 +304,7 @@ private val FavouriteKind.columnWidth: Dp
     }
 
 /** The studios are lines of text, which have enough room of their own. */
-private val FavouriteKind.lineGap: Dp
+internal val FavouriteKind.lineGap: Dp
     @Composable
     @ReadOnlyComposable
     get() =

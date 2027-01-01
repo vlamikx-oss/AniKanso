@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaListStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType
 import dev.vlamikx.anikanso.core.network.graphql.type.ScoreFormat
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ToggleFavouriteMutation
+import dev.vlamikx.anikanso.feature.profile.data.graphql.UpdateFavouriteOrderMutation
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerFavouritesQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.ViewerStatsQuery
 import dev.vlamikx.anikanso.feature.profile.data.graphql.fragment.FavouriteMediaFields
@@ -200,6 +201,31 @@ class ApolloProfileRemoteDataSourceTest {
         client.enqueueTestResponse(mutation, ToggleFavouriteMutation.Data(ToggleFavourite = null))
 
         assertIs<AppError.NotFound>(remote.toggleFavourite(FavouriteKind.ANIME, 2).exceptionOrNull())
+    }
+
+    @Test
+    fun anOrderNamesEveryOneOfItsKindWithItsPlace() = runTest {
+        val ids = Optional.present(listOf(5, 2, 9))
+        val order = Optional.present(listOf(0, 1, 2))
+        val mutations = mapOf(
+            FavouriteKind.ANIME to UpdateFavouriteOrderMutation(animeIds = ids, animeOrder = order),
+            FavouriteKind.MANGA to UpdateFavouriteOrderMutation(mangaIds = ids, mangaOrder = order),
+            FavouriteKind.CHARACTER to UpdateFavouriteOrderMutation(characterIds = ids, characterOrder = order),
+            FavouriteKind.STAFF to UpdateFavouriteOrderMutation(staffIds = ids, staffOrder = order),
+            FavouriteKind.STUDIO to UpdateFavouriteOrderMutation(studioIds = ids, studioOrder = order),
+        )
+        for ((kind, mutation) in mutations) {
+            client.enqueueTestResponse(
+                mutation,
+                UpdateFavouriteOrderMutation.Data(UpdateFavouriteOrderMutation.UpdateFavouriteOrder("Favourites")),
+            )
+
+            assertEquals(Result.success(Unit), remote.reorderFavourites(kind, listOf(5, 2, 9)))
+        }
+
+        val anime = mutations.getValue(FavouriteKind.ANIME)
+        client.enqueueTestResponse(anime, UpdateFavouriteOrderMutation.Data(UpdateFavouriteOrder = null))
+        assertIs<AppError.NotFound>(remote.reorderFavourites(FavouriteKind.ANIME, listOf(5, 2, 9)).exceptionOrNull())
     }
 
     private fun toggle(
