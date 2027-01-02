@@ -15,8 +15,9 @@ internal const val PROFILED_APP_PATH = ":app:android"
 
 /**
  * `:baselineprofile`: a test module that runs the app on a device, records the classes and methods a typical session
- * uses, and writes them as the app's baseline and startup profiles (ADR-0034). `./gradlew :app:android:generateBaselineProfile`
- * runs it on the connected device or emulator, which must run Android 13 (API 33) or later unless it is rooted.
+ * uses, and writes them as the app's baseline and startup profiles (ADR-0034).
+ * `./gradlew :app:android:generateBaselineProfile -Panikanso.sample.offline=true` runs it on the connected device or
+ * emulator, which must run Android 13 (API 33) or later unless it is rooted.
  */
 class BaselineProfileConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {

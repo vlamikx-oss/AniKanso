@@ -55,6 +55,7 @@ import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.navigation.BottomSheetSceneStrategy
 import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.core.navigation.SheetFrame
 import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
 import dev.vlamikx.anikanso.core.navigation.rememberListDetailSceneStrategy
@@ -94,6 +95,7 @@ import org.jetbrains.compose.resources.stringResource
  * Nothing outside the desktop app links into it (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the
  * desktop menu bar.
  * [onStart] runs whenever there is something to draw, the first time when the app stops being empty.
+ * [sheetFrame] draws the sheets. Each is a window of its own, which [modifier] doesn't reach.
  */
 @Composable
 fun App(
@@ -103,6 +105,7 @@ fun App(
     newLinks: Flow<NavKey> = emptyFlow(),
     shortcuts: KeyboardShortcutState = remember { KeyboardShortcutState() },
     onStart: () -> Unit = {},
+    sheetFrame: SheetFrame = remember { AppSheet() },
 ) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
@@ -158,7 +161,7 @@ fun App(
                                     // First, because a dialog lies over what the next one shows.
                                     remember { DialogSceneStrategy() },
                                     // A sheet goes over whatever the other strategies make of the rest.
-                                    BottomSheetSceneStrategy(AppSheet),
+                                    BottomSheetSceneStrategy(sheetFrame),
                                     // Shows a list entry and a detail entry side by side when there is room for both,
                                     // else one at a time. Their metadata says which is which.
                                     rememberListDetailSceneStrategy(

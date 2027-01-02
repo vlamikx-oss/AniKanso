@@ -173,15 +173,30 @@ private fun ColumnScope.RecommendationsCard(sections: MediaSections?, cards: Low
         start = sections?.recommendations,
         cards = cards,
         placeholder = { MediaPosterPlaceholder() },
-    ) { TitlePoster(it, sections?.titleLanguage, relation = null, cards) }
+    ) {
+        TitlePoster(
+            media = it,
+            titleLanguage = sections?.titleLanguage,
+            relation = null,
+            cards = cards,
+            modifier = Modifier.testTag(TestTags.RECOMMENDATION),
+        )
+    }
 }
 
 @Composable
-private fun TitlePoster(media: MediaCard, titleLanguage: TitleLanguage?, relation: MediaRelation?, cards: LowerCards) {
+private fun TitlePoster(
+    media: MediaCard,
+    titleLanguage: TitleLanguage?,
+    relation: MediaRelation?,
+    cards: LowerCards,
+    modifier: Modifier = Modifier,
+) {
     val edit = editEntry(cards.canEdit) { cards.edit(media.id) }
     MediaPoster(
         media = media,
         titleLanguage = titleLanguage,
+        modifier = modifier,
         label = relation?.let { stringResource(it.label) },
         contextMenu = listOfNotNull(edit).toImmutableList(),
         longPress = edit,
