@@ -41,6 +41,7 @@ class SyncTriggers(
     private val syncRunner: () -> SyncRunner,
     private val connectivity: () -> Connectivity,
     private val outbox: () -> LibraryOutbox,
+    private val airingRuns: () -> AiringRuns,
     private val clock: Clock,
     dispatchers: DispatcherProvider,
 ) {
@@ -60,7 +61,8 @@ class SyncTriggers(
 
     /**
      * Syncs at launch, every [DesktopInterval] while the app stays open, and when the network returns. Sends the edits
-     * after each one, and when the network returns.
+     * after each one, and when the network returns. Every [DesktopCheckInterval] it posts the Airing notifications that
+     * are due.
      */
     fun startOnDesktop(scope: CoroutineScope = appScope) {
         scope.launch { catchUpWhenTheNetworkReturns() }
@@ -95,6 +97,8 @@ class SyncTriggers(
         while (true) {
             // Stands still while the computer is suspended, and the clock doesn't. So the time is read at each check.
             delay(DesktopCheckInterval)
+            // So does the timer of the Airing notifications, and a Sync without a network wouldn't get to them.
+            airingRuns().run()
             if (sinceLastSync().let { it == null || it >= DesktopInterval }) sync()
         }
     }

@@ -14,7 +14,10 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -28,7 +31,8 @@ internal class NotificationsRepositoryImpl(private val database: AppDatabase, pr
 
     private val writeDao = database.notificationStateWriteDao()
 
-    override suspend fun postedThrough(): Instant? = database.notificationStateDao().state()?.postedThrough
+    override fun postedThrough(): Flow<Instant?> =
+        database.notificationStateDao().states().map { it?.postedThrough }.distinctUntilChanged()
 
     override suspend fun setPostedThrough(time: Instant) = database.withWriteTransaction {
         // They may have logged out meanwhile, and a Guest has no row.

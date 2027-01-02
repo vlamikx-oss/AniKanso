@@ -4,14 +4,10 @@
 package dev.vlamikx.anikanso.feature.notifications.domain
 
 import dev.vlamikx.anikanso.core.model.LibraryEpisode
-import dev.vlamikx.anikanso.core.model.MediaCover
 import dev.vlamikx.anikanso.core.model.MediaListStatus
-import dev.vlamikx.anikanso.core.model.MediaTitle
-import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
@@ -62,7 +58,7 @@ class PostAiringNotificationsUseCaseTest {
         run()
 
         assertEquals(listOf("6"), posted)
-        assertEquals(TestStart, mark)
+        assertEquals(TestStart, mark.value)
     }
 
     @Test
@@ -72,7 +68,7 @@ class PostAiringNotificationsUseCaseTest {
         run()
 
         assertEquals(emptyList(), posted)
-        assertEquals(TestStart, mark)
+        assertEquals(TestStart, mark.value)
     }
 
     @Test
@@ -88,75 +84,23 @@ class PostAiringNotificationsUseCaseTest {
         }
     }
 
+    /** A Sync and a timer may run it at the same moment. */
     @Test
-    fun turningThemOnMovesTheMarkAndTurningThemOffDoesNot() = runTest {
-        val rule = Rule(TestStart)
-        val job = launch { StartAnewWhenSwitchedOnUseCase(rule, rule, testClock())() }
-        delay(1.hours)
-        assertEquals(TestStart, rule.mark, "they are on from the start")
+    fun twoRunsAtOncePostAnEpisodeOnce() = ruleTest(postedThrough = TestStart - 2.hours, aired()) { run ->
+        postTakes = 10.seconds
 
-        rule.switch.value = false
-        delay(1.hours)
-        assertEquals(TestStart, rule.mark)
+        coroutineScope { repeat(2) { launch { run() } } }
 
-        rule.switch.value = true
-        delay(1.hours)
-        assertEquals(TestStart + 2.hours, rule.mark)
-        job.cancel()
-    }
-
-    /** Everything around the rule, in memory. */
-    private class Rule(var mark: Instant?) :
-        AiringSwitch,
-        NotificationsRepository,
-        AiringNotifier {
-        val switch = MutableStateFlow(true)
-        val posted = mutableListOf<String>()
-
-        override fun isOn() = switch
-
-        override suspend fun postedThrough(): Instant? = mark
-
-        override suspend fun setPostedThrough(time: Instant) {
-            mark = time
-        }
-
-        override suspend fun titleLanguage(): TitleLanguage? = null
-
-        override suspend fun postEpisode(episode: LibraryEpisode, isFinal: Boolean, language: TitleLanguage?) {
-            posted += if (isFinal) "${episode.episode} final" else "${episode.episode}"
-        }
-
-        override suspend fun postCombined(episodes: List<LibraryEpisode>, language: TitleLanguage?) {
-            posted += "combined ${episodes.joinToString { "${it.episode}" }}"
-        }
+        assertEquals(listOf("5"), posted)
     }
 
     private fun ruleTest(
         postedThrough: Instant,
         vararg episodes: LibraryEpisode,
-        test: suspend Rule.(run: suspend () -> Unit) -> Unit,
+        test: suspend FakeAiringSurroundings.(run: suspend () -> Unit) -> Unit,
     ): TestResult = runTest {
-        val rule = Rule(postedThrough)
-        val post = PostAiringNotificationsUseCase({ episodes.toList() }, rule, rule, rule, testClock())
+        val rule = FakeAiringSurroundings(postedThrough, *episodes)
+        val post = PostAiringNotificationsUseCase(rule, rule, rule, rule, testClock())
         rule.test { post() }
     }
-
-    private fun aired(
-        episode: Int = 5,
-        ago: Duration = 1.hours,
-        status: MediaListStatus = MediaListStatus.CURRENT,
-        progress: Int = 4,
-        episodes: Int? = null,
-    ) = LibraryEpisode(
-        mediaId = 1,
-        episode = episode,
-        airingAt = TestStart - ago,
-        status = status,
-        progress = progress,
-        title = MediaTitle(romaji = "Title", english = null, native = null),
-        episodes = episodes,
-        cover = MediaCover(medium = null, large = null, extraLarge = null, color = null),
-        isAdult = false,
-    )
 }
