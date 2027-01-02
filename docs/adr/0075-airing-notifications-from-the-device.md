@@ -127,3 +127,8 @@ Every AniList request goes through one throttle (ADR-0073).
 - **A failed run is tried again on Android** after 5 minutes, doubling. The desktop's next check does that there.
 - **The timer stands still while the computer is suspended,** and the 15-minute check posts what it is late for.
 - **The Offline sample has neither,** and cancels a job that a live build left on the device.
+- **How late the job can be.** While the app's process runs, the notification comes to the second. Once Android has ended
+  it, Android 16 holds a job that needs no network back until three such jobs of any apps are ready, for up to 31 minutes,
+  also on a phone in use. WorkManager has no say in that: its expedited work can't wait for a time. That is still better
+  than the next Sync, and it adds to the wait for a maintenance window above. An alarm beside the job would be earlier; it
+  stays out until this turns out to bother anyone.
