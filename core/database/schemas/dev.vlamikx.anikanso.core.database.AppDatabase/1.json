@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "4e9c892cbc2458662aa62969be139793",
+    "identityHash": "7c1a05de170053fdeb7faae4ab63be20",
     "entities": [
       {
         "tableName": "media",
@@ -1024,11 +1024,46 @@
             "kind"
           ]
         }
+      },
+      {
+        "tableName": "notification_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`postedThrough` INTEGER NOT NULL, `seenAt` INTEGER NOT NULL, `inboxFetchedAt` INTEGER, `id` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "postedThrough",
+            "columnName": "postedThrough",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seenAt",
+            "columnName": "seenAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inboxFetchedAt",
+            "columnName": "inboxFetchedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4e9c892cbc2458662aa62969be139793')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7c1a05de170053fdeb7faae4ab63be20')"
     ]
   }
 }

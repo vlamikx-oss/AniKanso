@@ -28,6 +28,7 @@ abstract class SessionDataDao : LibraryDeletes() {
         deleteAiringSchedule()
         deleteFavourites()
         deleteFavouriteSyncs()
+        deleteNotificationState()
         deleteAdultMedia()
         deletePagedLists()
     }
@@ -48,6 +49,9 @@ abstract class SessionDataDao : LibraryDeletes() {
 
     @Query("DELETE FROM snapshot WHERE `key` = '$VIEWER_STATS_KEY'")
     protected abstract suspend fun deleteViewerStats()
+
+    @Query("DELETE FROM notification_state")
+    protected abstract suspend fun deleteNotificationState()
 
     @Query("DELETE FROM media WHERE isAdult = 1")
     protected abstract suspend fun deleteAdultMedia()

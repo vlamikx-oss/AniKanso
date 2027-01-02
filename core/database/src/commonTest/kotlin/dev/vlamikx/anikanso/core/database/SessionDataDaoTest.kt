@@ -19,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 /** What a logout and a login delete. A new table joins [Wiped] or [Kept], and gets a row in [seed]. */
 class SessionDataDaoTest {
@@ -90,6 +91,7 @@ class SessionDataDaoTest {
         )
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
         favouriteWriteDao().replace(FavouriteKind.ANIME, listOf(fullMedia.id, adultMedia.id), fetchedAt = TestStart)
+        notificationStateWriteDao().set(testNotificationState)
         snapshotDao().upsert(
             SnapshotEntity("genres-tags", json = "{}", fetchedAt = TestStart, lastOpenedAt = TestStart),
         )
@@ -107,6 +109,13 @@ internal val testPendingEdit = PendingEditEntity(
     editedAt = TestStart,
 )
 
+/** Each of its times is another one. */
+internal val testNotificationState = NotificationStateEntity(
+    postedThrough = TestStart,
+    seenAt = TestStart - 1.hours,
+    inboxFetchedAt = TestStart - 2.hours,
+)
+
 /** The lists that were fetched with or without adult content. */
 private val PagedLists = setOf("paged_list_item", "remote_keys")
 
@@ -122,6 +131,7 @@ private val Wiped = PagedLists + setOf(
     "airing_schedule",
     "favourite",
     "favourite_sync",
+    "notification_state",
 )
 
 /** The Catalogue's tables. Logout deletes only the adult media in them, and the Viewer's Stats. */

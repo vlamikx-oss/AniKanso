@@ -5,3 +5,13 @@
 plugins {
     id("anikanso.feature.presentation")
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // What a tap on an Airing notification opens.
+            implementation(project(":features:home:api"))
+            implementation(project(":features:media:api"))
+        }
+    }
+}

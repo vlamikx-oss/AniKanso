@@ -135,6 +135,11 @@ class LoginRepositoryImplTest {
         assertEquals(SessionState.LoggedIn(7), store.state.value)
         assertEquals("Renamed", database.viewerDao().viewer().first()?.name)
         assertNotNull(database.catalogueDao().media(adultMedia.id, showAdult = true).first(), "nothing was wiped")
+        assertEquals(
+            listOf(RecordedWork.Call("prepareLogin", SessionState.Lapsed(7), storedViewerId = 7)),
+            work.calls,
+            "before anything can run for them",
+        )
     }
 
     @Test
@@ -147,7 +152,10 @@ class LoginRepositoryImplTest {
         assertEquals(SessionState.LoggedIn(7), store.state.value)
         assertEquals(7, database.viewerDao().id())
         assertNull(database.catalogueDao().media(adultMedia.id, showAdult = true).first())
-        assertEquals(listOf("cancelRunning", "stopScheduled", "clearShown"), work.calls.map { it.name })
+        assertEquals(
+            listOf("cancelRunning", "stopScheduled", "clearShown", "prepareLogin"),
+            work.calls.map { it.name },
+        )
     }
 
     @Test
@@ -309,6 +317,8 @@ class LoginRepositoryImplTest {
         database.catalogueDao().upsert(media = listOf(adultMedia))
         database.libraryEditWriteDao().upsertPending(listOf(pendingEdit(mediaId = 1)))
         database.remoteKeyDao().upsert(pagedList)
+        // The tests are about the logout.
+        work.calls.clear()
     }
 
     private fun pendingEdit(mediaId: Int) =

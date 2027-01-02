@@ -105,3 +105,12 @@ Every AniList request goes through one throttle (ADR-0073).
   them from the start. A logout leaves them, because they hold the user's own choices for this device.
 - **A notification that waits for its cover is dropped** when its Viewer logs out meanwhile. After 10 seconds it is posted
   without the cover.
+
+## Amendment (2027-01-02): runs without a mark, runs while switched off, and the combined notification
+- **A run that finds no "posted through" posts nothing** and sets it to now, as a login would have. So no backlog arrives,
+  however the mark got lost.
+- **A run while Airing notifications are off** still moves the mark. Turning them on moves it once more, so what aired
+  between that run and the switch stays silent too.
+- **`notification_state` also holds when the Inbox was last fetched,** which opening the Inbox goes by.
+- **The combined notification names each anime once,** the first to air first. It has no cover. A later one doesn't replace
+  it, because that one is about other episodes.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="episode_aired">Folge %1$d ist erschienen</string>
+    <string name="final_episode_aired">Folge %1$d ist erschienen · Letzte Folge</string>
+    <plurals name="episodes_aired">
+        <item quantity="one">%1$d Folge ist erschienen</item>
+        <item quantity="other">%1$d Folgen sind erschienen</item>
+    </plurals>
+</resources>

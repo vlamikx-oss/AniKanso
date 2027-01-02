@@ -37,6 +37,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
         AiringScheduleEntity::class,
         FavouriteEntity::class,
         FavouriteSyncEntity::class,
+        NotificationStateEntity::class,
     ],
     version = SCHEMA_VERSION,
 )
@@ -47,7 +48,8 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 abstract class AppDatabase :
     RoomDatabase(),
     AiringScheduleDaos,
-    FavouriteDaos {
+    FavouriteDaos,
+    NotificationDaos {
     abstract fun catalogueDao(): CatalogueDao
 
     abstract fun pagedListDao(): PagedListDao
