@@ -263,6 +263,17 @@ class AiringJobTest {
     }
 
     @Test
+    fun `a run that ends after the logout sets no job`() = runTest {
+        device.stored.value = listOf(episode(5, after = 2.hours))
+        job.start()
+        job.stop()
+
+        job.reset()
+
+        assertEquals(WorkInfo.State.CANCELLED, work()?.state)
+    }
+
+    @Test
     fun `a run that fails is tried again`() = runTest {
         device.stored.value = listOf(episode(5, after = 2.hours))
         device.time += 2.hours
@@ -332,7 +343,6 @@ class AiringJobTest {
         ),
         NextAiringNotificationUseCase(device, device, device, device),
         runs,
-        session,
         device,
         dispatchers,
     )

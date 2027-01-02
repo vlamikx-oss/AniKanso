@@ -52,7 +52,6 @@ class AiringJob(
     private val buildInfo: BuildInfo,
     private val nextAiringNotification: NextAiringNotificationUseCase,
     private val runs: AiringRuns,
-    private val session: Session,
     private val clock: Clock,
     dispatchers: DispatcherProvider,
 ) : BackgroundJob {
@@ -62,11 +61,16 @@ class AiringJob(
     /** Follows what comes next. */
     private var following: Job? = null
 
+    /** Keeps a run that a logout overtakes from setting the job again. */
+    @Volatile
+    private var stopped = false
+
     /** Lets the last one to set the job be the one that read last. */
     private val mutex = Mutex()
 
     override fun start() {
         if (buildInfo.offlineSample) return stop()
+        stopped = false
         following?.cancel()
         following = scope.launch {
             nextAiringNotification().collect { airingAt ->
@@ -78,6 +82,7 @@ class AiringJob(
     }
 
     override fun stop() {
+        stopped = true
         following?.cancel()
         WorkManager.getInstance(context).cancelUniqueWork(AIRING_WORK)
     }
@@ -86,8 +91,7 @@ class AiringJob(
     internal suspend fun reset() = mutex.withLock {
         val airingAt = nextAiringNotification().first()
         val works = WorkManager.getInstance(context)
-        // A logout that came meanwhile has cancelled it already.
-        if (airingAt == null || session.state.value == SessionState.Guest) {
+        if (airingAt == null || stopped) {
             works.cancelUniqueWork(AIRING_WORK).await()
             return@withLock
         }
