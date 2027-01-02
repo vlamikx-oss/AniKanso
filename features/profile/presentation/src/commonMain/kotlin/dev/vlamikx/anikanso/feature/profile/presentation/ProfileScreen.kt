@@ -6,7 +6,6 @@ package dev.vlamikx.anikanso.feature.profile.presentation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -83,9 +82,10 @@ private fun ViewerProfile(state: ProfileState.Viewer, onEvent: (ProfileEvent) ->
             onRefresh = { onEvent(ProfileEvent.Refresh) },
             modifier = Modifier.fillMaxSize(),
         ) {
-            Page(contentPadding) {
-                Column {
-                    ProfileHeader(state.viewer, onEvent)
+            // The wheel scrolls the page from beside the cards, too.
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding)) {
+                ProfileHeader(state.viewer, onEvent)
+                CenteredPane {
                     Column(
                         modifier = Modifier.padding(AniKansoTheme.spacing.medium),
                         verticalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
@@ -126,15 +126,6 @@ private fun ColumnScope.StatsCards(state: ProfileState.Viewer, onEvent: (Profile
             }
         }
     }
-}
-
-/** One scrolling column of at most the maximum content width. The mouse wheel scrolls it from beside it, too. */
-@Composable
-private fun Page(contentPadding: PaddingValues, content: @Composable () -> Unit) {
-    CenteredPane(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
-        content = content,
-    )
 }
 
 /** The gear. */

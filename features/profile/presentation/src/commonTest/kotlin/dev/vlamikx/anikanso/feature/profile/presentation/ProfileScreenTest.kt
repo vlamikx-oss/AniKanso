@@ -3,6 +3,8 @@
 
 package dev.vlamikx.anikanso.feature.profile.presentation
 
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
@@ -27,8 +29,10 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -62,6 +66,34 @@ class ProfileScreenTest {
         )) {
             onNodeWithContentDescription(hint).assertExists()
         }
+    }
+
+    @Test
+    fun theBannerFillsAWideWindowAndTheRestStaysInTheMiddle() = runComposeUiTest {
+        show(page, windowWidth = 1700.dp)
+
+        val banner = onNodeWithTag(TestTags.BANNER).getUnclippedBoundsInRoot()
+        val avatar = onNodeWithTag(TestTags.AVATAR).getUnclippedBoundsInRoot()
+        val favourites = onNodeWithTag(TestTags.OPEN_FAVOURITES).getUnclippedBoundsInRoot()
+        assertEquals(1700.dp, banner.width)
+        // The pane of 840 dp, and the margin in it.
+        assertEquals((1700.dp - 840.dp) / 2 + 16.dp, avatar.left - banner.left)
+        assertEquals(avatar.left, favourites.left)
+        assertEquals(840.dp - 16.dp * 2, favourites.width)
+        // The buttons are in the window's corner, as in a top bar.
+        val overflow = onNodeWithContentDescription("More options").getUnclippedBoundsInRoot()
+        assertTrue(banner.right - overflow.right < 16.dp, "$overflow is not in the corner of $banner")
+    }
+
+    @Test
+    fun aButtonBesideThePaneCanBeClicked() = runComposeUiTest {
+        show(page)
+
+        val overflow = onNodeWithContentDescription("More options")
+        val pane = onNodeWithTag(TestTags.OPEN_FAVOURITES).getUnclippedBoundsInRoot()
+        assertTrue(overflow.getUnclippedBoundsInRoot().left > pane.right)
+        overflow.performClick()
+        onNodeWithText("Open on AniList").assertIsDisplayed()
     }
 
     @Test
@@ -207,11 +239,11 @@ class ProfileScreenTest {
         waitForIdle()
     }
 
-    private fun ComposeUiTest.show(state: ProfileState) = setContent {
+    private fun ComposeUiTest.show(state: ProfileState, windowWidth: Dp = Dp.Unspecified) = setContent {
         AniKansoTheme(colorSource = ColorSource.Vermilion) {
             // The app's root, which runs the shortcuts and moves the focus with the arrow keys.
             KeyboardShortcutRoot(actions = emptyMap()) {
-                ProfileScreen(state = state, onEvent = { events += it })
+                ProfileScreen(state, onEvent = { events += it }, Modifier.requiredWidth(windowWidth))
             }
         }
     }
