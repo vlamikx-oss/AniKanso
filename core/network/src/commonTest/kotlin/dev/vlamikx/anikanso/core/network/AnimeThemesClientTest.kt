@@ -181,16 +181,19 @@ class AnimeThemesClientTest {
     }
 
     @Test
-    fun anyOtherFailureGoesToTheCallerAtOnceAndHoldsNobody() = networkTest {
+    fun anyOtherFailureGoesToTheCallerAndHoldsNobody() = networkTest {
         animeThemesEngine.enqueue(ScriptedAnswer(status = 503, retryAfter = 20.seconds))
         animeThemesEngine.enqueue(ScriptedAnswer(status = 500))
-        animeThemesEngine.enqueue(ScriptedAnswer(failure = Exception("offline")))
+        animeThemesEngine.enqueue(ScriptedAnswer(failure = Exception("dropped")))
         animeThemesEngine.enqueue(ScriptedAnswer())
 
         assertIs<AppError.NotAnswering>(sendToAnimeThemes("down").await().exceptionOrNull())
         assertIs<AppError.Http>(sendToAnimeThemes("broken").await().exceptionOrNull())
-        assertIs<AppError.Network>(sendToAnimeThemes("offline").await().exceptionOrNull())
+        // Its caller hears of it a moment later, should another network be about to take over.
+        val dropped = sendToAnimeThemes("dropped")
+        scope.runCurrent()
         assertEquals(true, sendToAnimeThemes("back").await().isSuccess)
+        assertIs<AppError.Network>(dropped.await().exceptionOrNull())
         assertEquals(List(4) { 0.seconds }, animeThemesEngine.sentAfter)
     }
 

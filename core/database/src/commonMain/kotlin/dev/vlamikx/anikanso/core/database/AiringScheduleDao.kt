@@ -4,7 +4,9 @@
 package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.Dao
+import androidx.room3.Embedded
 import androidx.room3.Query
+import androidx.room3.Relation
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import dev.vlamikx.anikanso.core.model.MediaListStatus
@@ -20,7 +22,30 @@ interface AiringScheduleDao {
     /** Every stored episode, in no order. The ones of adult media are there too, because it gives out no card. */
     @Query("SELECT * FROM airing_schedule")
     fun episodes(): Flow<List<AiringScheduleEntity>>
+
+    /**
+     * The stored episodes of the media that are in the Library now, in the order they air. Without [showAdult] the ones
+     * of adult media are left out.
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT airing_schedule.* FROM airing_schedule
+            JOIN library_entry ON library_entry.mediaId = airing_schedule.mediaId
+            JOIN media ON media.id = airing_schedule.mediaId
+        WHERE media.isAdult = 0 OR :showAdult
+        ORDER BY airing_schedule.airingAt, airing_schedule.mediaId, airing_schedule.episode
+        """,
+    )
+    fun libraryEpisodes(showAdult: Boolean): Flow<List<LibraryEpisodeRow>>
 }
+
+/** An episode, and the Library entry and the media it is of. */
+data class LibraryEpisodeRow(
+    @Embedded val airing: AiringScheduleEntity,
+    @Relation(parentColumns = ["mediaId"], entityColumns = ["mediaId"]) val entry: LibraryEntryEntity,
+    @Relation(parentColumns = ["mediaId"], entityColumns = ["id"]) val media: MediaEntity,
+)
 
 /** Writes the airing schedule, which only `library` does (`[AF-ARCH-16]`). */
 @Dao

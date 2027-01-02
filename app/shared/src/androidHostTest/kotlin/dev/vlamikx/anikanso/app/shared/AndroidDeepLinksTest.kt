@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,13 +26,17 @@ import dev.vlamikx.anikanso.feature.discover.api.DiscoverKey
 import dev.vlamikx.anikanso.feature.home.api.HomeKey
 import dev.vlamikx.anikanso.feature.library.api.LibraryKey
 import dev.vlamikx.anikanso.feature.media.api.MediaKey
+import dev.vlamikx.anikanso.feature.notifications.api.NotificationKind
+import dev.vlamikx.anikanso.feature.notifications.api.SystemNotification
 import dev.vlamikx.anikanso.feature.profile.api.ProfileKey
 import dev.vlamikx.anikanso.feature.settings.api.SettingsKey
 import dev.vlamikx.anikanso.feature.settings.domain.ColorSetting
 import dev.vlamikx.anikanso.feature.settings.domain.SettingsRepository
 import dev.vlamikx.anikanso.feature.settings.domain.ThemeSetting
+import dev.vlamikx.anikanso.feature.settings.testing.FakeDeviceSettings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -171,6 +176,16 @@ class AndroidDeepLinksTest {
         assertEquals(listOf<NavKey>(LibraryKey, HomeKey), activity.wayBack())
     }
 
+    @Test
+    fun `a tap on a notification opens its screen, above where the user was`() {
+        app.start()
+        val activity = open(link("/library"))
+
+        activity.newIntent(tapOnNotification(target = MediaKey(21)))
+
+        assertEquals(listOf<NavKey>(MediaKey(21), LibraryKey, HomeKey), activity.wayBack())
+    }
+
     /** "Open on AniList" would only come back to this app otherwise, once it opens the site's links. */
     @Test
     fun `a page of AniList opens in the browser, and other links wherever Android says`() {
@@ -222,6 +237,27 @@ class AndroidDeepLinksTest {
         assertEquals(listOf<NavKey>(HomeKey), app.shown)
     }
 
+    /** Posts a notification, and gives the intent that Android starts the app with once it is tapped. */
+    private fun tapOnNotification(target: NavKey): Intent {
+        val context = RuntimeEnvironment.getApplication()
+        val notifier = AndroidNotifier(testApp(context), app.graph.navKeySerializers, FakeDeviceSettings()) {
+            error("It has no cover")
+        }
+        val notification = SystemNotification(
+            NotificationKind.Airing,
+            key = "21-5",
+            title = "One Piece",
+            text = "Episode 5 aired",
+            cover = null,
+            isAdult = false,
+            target = target,
+        )
+        runBlocking { notifier.post(notification) }
+        val posted = context.getSystemService(NotificationManager::class.java).activeNotifications
+        val tap = posted.firstNotNullOf { it.notification.contentIntent }
+        return shadowOf(tap).savedIntent
+    }
+
     private fun link(path: String) = view("$SCHEME://$HOST$path")
 
     private fun view(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -271,7 +307,7 @@ private class LinkApp(context: Context) {
         private set
 
     private val sample = createAppGraph(
-        context,
+        testApp(context),
         offlineSample = true,
         aniListClientId = "1",
         versionName = "0.1.0",
@@ -348,5 +384,3 @@ private fun idle() = repeat(FRAMES) { shadowOf(Looper.getMainLooper()).idleFor(D
 
 private const val FRAMES = 125
 private const val FRAME_MILLIS = 16L
-private const val SCHEME = "anikanso-test"
-private const val HOST = "app"

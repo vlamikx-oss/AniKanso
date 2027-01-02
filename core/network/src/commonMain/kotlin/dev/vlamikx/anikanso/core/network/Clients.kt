@@ -5,7 +5,6 @@ package dev.vlamikx.anikanso.core.network
 
 import co.touchlab.kermit.Logger
 import com.apollographql.apollo.ApolloClient
-import com.apollographql.apollo.network.http.DefaultHttpEngine
 import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.apollo.network.http.LoggingInterceptor
 import io.ktor.client.HttpClient
@@ -25,8 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.io.IOException
 import io.ktor.client.plugins.logging.Logger as KtorLogger
 
-// Neither function names an engine. Ktor finds OkHttp on the classpath and Apollo uses its default engine, which is
-// OkHttp too, so there is no platform-specific network code (ADR-0031).
+// Ktor finds OkHttp on the classpath and Apollo uses its default engine, which is OkHttp too (ADR-0031).
 
 /** The Ktor client, set up from [config]. */
 internal fun createHttpClient(config: NetworkConfig): HttpClient = HttpClient { configureFrom(config) }
@@ -71,16 +69,17 @@ internal fun HttpClientConfig<*>.configureFrom(config: NetworkConfig) {
 
 /**
  * The AniList client, set up from the same [config]. Every request passes [throttle], and the ones to AniList carry the
- * token of [tokens]. How each one went is told to [reports]. The client runs on [dispatcher], and a test gives it and the
- * throttle virtual time and scripts the server with [engine].
+ * token of [tokens]. How each one went is told to the reports of [network], and after one of its changes the connections
+ * are new. The client runs on [dispatcher], and a test gives it and the throttle virtual time and scripts the server with
+ * [engine].
  */
 internal fun createApolloClient(
     config: NetworkConfig,
     throttle: AniListThrottle,
     tokens: TokenSource,
-    reports: ConnectionReports,
+    network: NetworkSignals,
     dispatcher: CoroutineDispatcher,
-    engine: HttpEngine = DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds),
+    engine: HttpEngine = PerNetworkEngine(network.changes) { httpEngineWithOwnConnections(config.timeout) },
 ): ApolloClient = apolloClientBuilder(config.graphQlUrl, server = "AniList", config, dispatcher, engine)
     // `FailureInterceptor` reads and closes the bodies.
     .httpExposeErrorBody(true)
@@ -89,24 +88,24 @@ internal fun createApolloClient(
     .addInterceptor(InFlightQueries(CoroutineScope(SupervisorJob() + dispatcher)))
     .addInterceptor(throttle)
     .addInterceptor(TokenInterceptor(tokens))
-    .addInterceptor(ConnectionReporter(reports))
+    .addInterceptor(ConnectionReporter(network.reports))
     .addInterceptor(FailureInterceptor)
     .build()
 
 /**
- * The AnimeThemes.moe client, set up from the same [config] (ADR-0079). Every request passes [limiter], and how it went is
- * told to [reports]. AniList's throttle and the token have no part in it. A test gives it virtual time and scripts the
- * server as for the other one.
+ * The AnimeThemes.moe client, set up from the same [config] (ADR-0079). Every request passes [limiter], and [network] has
+ * the same part in it as for AniList. AniList's throttle and the token have none. A test gives it virtual time and scripts
+ * the server as for the other one.
  */
 internal fun createAnimeThemesClient(
     config: NetworkConfig,
     limiter: AnimeThemesLimiter,
-    reports: ConnectionReports,
+    network: NetworkSignals,
     dispatcher: CoroutineDispatcher,
-    engine: HttpEngine = DefaultHttpEngine(timeoutMillis = config.timeout.inWholeMilliseconds),
+    engine: HttpEngine = PerNetworkEngine(network.changes) { httpEngineWithOwnConnections(config.timeout) },
 ): ApolloClient = apolloClientBuilder(config.animeThemesUrl, server = "AnimeThemes", config, dispatcher, engine)
     .addInterceptor(limiter)
-    .addInterceptor(ConnectionReporter(reports))
+    .addInterceptor(ConnectionReporter(network.reports))
     .build()
 
 /** What both clients have in common. [server] is the name of what answers at [url]. */

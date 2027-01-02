@@ -9,4 +9,7 @@
     <string name="settings">Settings</string>
     <!-- The desktop menu bar's menu, which lists everything the app's keyboard shortcuts do. -->
     <string name="menu_actions">Actions</string>
+    <!-- The kinds of notifications, as the system lists them: of an episode that aired, and of what is new in the Inbox. -->
+    <string name="notifications_airing">Airing</string>
+    <string name="notifications_inbox">Inbox</string>
 </resources>

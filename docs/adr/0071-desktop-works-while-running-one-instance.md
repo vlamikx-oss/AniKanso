@@ -1,6 +1,6 @@
 # 0071. The desktop app works only while it runs, as one instance, and notifies over D-Bus
 
-Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20, 2026-12-23 (twice) and 2027-01-01 (below)
+Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20, 2026-12-23 (twice), 2027-01-01 and 2027-01-02 (below)
 
 ## Context
 On Android, the Library sync runs every 6 hours and posts airing and inbox notifications with the app closed. The
@@ -111,3 +111,11 @@ A second launch today starts a second process on the same Room file and session,
   does what Retry does, once, and only for what is read from AniList. Logging in still waits for the user.
 - **It goes in the Now lane** (ADR-0073), as the load that failed did: someone looks at the page that waits for it.
 - **On the desktop that takes up to 30 s,** the time between two tries to connect.
+
+## Amendment (2027-01-02): noticing another network
+- **The desktop doesn't say when the network changes,** so the app compares the address it would send from, which the
+  system's routes tell without sending anything. Another address is another network.
+- **It only looks when a request is sent,** and every second while a query waits for its answer. ADR-0073 says what the
+  change does to that query.
+- **Not noticed:** whatever leaves the address as it was, such as a router that loses its own connection, or a Wi-Fi that
+  went and came back while nothing was sent.

@@ -5,9 +5,11 @@ package dev.vlamikx.anikanso.app.shared
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import androidx.annotation.DrawableRes
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import dev.vlamikx.anikanso.core.common.BuildInfo
+import dev.vlamikx.anikanso.feature.notifications.api.SystemNotifier
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -20,13 +22,32 @@ interface AppGraph : AppGraphBase {
     /** The work that [BackgroundWork] starts and stops, which the host tests check. */
     val backgroundJobs: Set<BackgroundJob>
 
+    /** Posts the app's notifications, which the host tests check. */
+    val systemNotifier: SystemNotifier
+
+    /** When to ask for the permission to post them. */
+    val notificationPermission: NotificationPermission
+
     /** How WorkManager starts. */
     val workConfiguration: Configuration
 
     @DependencyGraph.Factory
     fun interface Factory {
-        fun create(@Provides context: Context, @Provides buildInfo: BuildInfo): AppGraph
+        fun create(@Provides app: AndroidApp, @Provides buildInfo: BuildInfo): AppGraph
     }
+}
+
+/**
+ * What the app's entry point gives to the code that runs without a screen: the application's [context], the
+ * [notificationIcon], and the scheme and the host of our deep links, which the manifest's intent filter declares.
+ */
+class AndroidApp(
+    context: Context,
+    @param:DrawableRes val notificationIcon: Int,
+    val deepLinkScheme: String,
+    val deepLinkHost: String,
+) {
+    val context: Context = context.applicationContext
 }
 
 /**
@@ -35,7 +56,7 @@ interface AppGraph : AppGraphBase {
  * `ANILIST_CLIENT_ID`, `VERSION_NAME` and `VERSION_CODE`.
  */
 fun createAppGraph(
-    context: Context,
+    app: AndroidApp,
     offlineSample: Boolean,
     aniListClientId: String,
     versionName: String,
@@ -43,14 +64,14 @@ fun createAppGraph(
 ): AppGraph {
     // The debug build type is the debuggable one, so the entry point doesn't have to pass its `BuildConfig` in.
     val buildInfo = BuildInfo(
-        debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+        debug = app.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
         offlineSample = offlineSample,
         aniListClientId = aniListClientId,
         versionName = versionName,
         versionCode = versionCode,
     )
     configureLogging(buildInfo)
-    return createGraphFactory<AppGraph.Factory>().create(context.applicationContext, buildInfo)
+    return createGraphFactory<AppGraph.Factory>().create(app, buildInfo)
 }
 
 /**

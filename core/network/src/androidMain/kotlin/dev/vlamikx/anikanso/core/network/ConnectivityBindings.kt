@@ -19,8 +19,15 @@ object ConnectivityBindings {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun provideConnectivity(context: Context, buildInfo: BuildInfo): Connectivity =
-        if (buildInfo.offlineSample) AlwaysOnline else AndroidConnectivity(context)
+    fun provideAndroidConnectivity(context: Context): AndroidConnectivity = AndroidConnectivity(context)
+
+    @Provides
+    fun provideConnectivity(buildInfo: BuildInfo, live: () -> AndroidConnectivity): Connectivity =
+        if (buildInfo.offlineSample) AlwaysOnline else live()
+
+    @Provides
+    fun provideNetworkChanges(buildInfo: BuildInfo, live: () -> AndroidConnectivity): NetworkChanges =
+        if (buildInfo.offlineSample) SteadyNetwork else live()
 
     @Provides
     fun provideConnectionReports(): ConnectionReports = IgnoredReports

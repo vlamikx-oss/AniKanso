@@ -89,6 +89,7 @@ internal class LoginRepositoryImpl(
             attempt { session.deleteLogin().getOrThrow() }
             viewerWork().forEach { attempt { it.stopScheduled() } }
             attempt { database.sessionDataDao().wipe() }
+            viewerWork().forEach { attempt { it.clearShown() } }
         }
     }
 
@@ -113,6 +114,7 @@ internal class LoginRepositoryImpl(
             viewerWork().forEach { it.cancelRunning() }
             viewerWork().forEach { it.stopScheduled() }
             database.sessionDataDao().wipe()
+            viewerWork().forEach { it.clearShown() }
         }
         database.sessionDataDao().resetLists()
     }

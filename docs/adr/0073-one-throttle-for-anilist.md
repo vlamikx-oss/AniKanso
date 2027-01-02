@@ -1,7 +1,7 @@
 # 0073. One throttle for AniList's rate limit
 
 Status: accepted (2026-12-13), amended 2026-12-13 by the Media details data ticket and the Verify AniList mutation
-behaviour with a token ticket, and on 2026-12-20, 2026-12-22, 2026-12-23 and 2026-12-30 (below)
+behaviour with a token ticket, and on 2026-12-20, 2026-12-22, 2026-12-23, 2026-12-30 and 2027-01-02 (below)
 
 ## Context
 AniList allows 30 requests a minute today. Its docs say 90, lowered "temporarily". The limit counts each top-level
@@ -134,3 +134,18 @@ identical query in flight: the answer says whose token it was.
 Pulling down on Profile asks for the stats in Now, which is what the person waits for. It also fetches the favourites
 again, for one that was added on AniList's site, and those go Later: that screen shows only the first few of them, and
 nothing waits for them. Pulling down on a tab of Favourites itself still goes Now. So does a tap on a heart.
+
+## Amendment (2027-01-02): a read that a change of the network cut off
+What was sent over a network that is gone gets no answer, and nothing says so until the 30 s timeout. Then the page said
+"You're offline" although the next network had long been there.
+- **A query is sent again** when it has no answer 2 s after the network changed, or when it failed across the change. The
+  old network often still delivers an answer in those 2 s. Changes less than 2 s apart count as one.
+- **A failure waits up to 1 s for a change** while the system still believes there is a network. Android closes the
+  connections of a Wi-Fi about 30 ms before it tells that mobile data took over. Without a network, and after a timeout,
+  the caller hears of the failure at once.
+- **Once for each change,** not once in all: after airplane mode, mobile data is there a few seconds before the Wi-Fi.
+- **It costs its budget again** and goes before the others in its lane, as after a 429.
+- **A mutation is never sent again that way.** AniList may have done what it asks. The Outbox has its own rules
+  (ADR-0066).
+- **The AnimeThemes client does the same** (ADR-0079), but it has no lanes, so there the query goes to the end of the line.
+- **A shorter timeout** was weighed: it would fail slow answers on a bad connection, and still show a failure.

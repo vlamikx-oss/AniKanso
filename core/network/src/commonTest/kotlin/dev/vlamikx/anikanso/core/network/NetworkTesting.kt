@@ -14,6 +14,9 @@ import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
@@ -33,7 +36,8 @@ internal class NetworkTest(
     private val dispatcher = StandardTestDispatcher(scope.testScheduler)
 
     val engine = ScriptedHttpEngine(clock)
-    val throttle = AniListThrottle(clock, TestDispatcherProvider(dispatcher))
+    val network = FakeNetworkChanges()
+    val throttle = AniListThrottle(clock, TestDispatcherProvider(dispatcher), network)
     val tokens = FakeTokenSource()
     private val config = NetworkConfig(
         graphQlUrl = url,
@@ -45,12 +49,19 @@ internal class NetworkTest(
         logRequests = false,
         offlineSample = offlineSample,
     )
-    private val client = createApolloClient(config, throttle, tokens, reports, dispatcher, engine)
+    private val signals = NetworkSignals(reports, network)
+    private val client = createApolloClient(config, throttle, tokens, signals, dispatcher, engine)
 
     /** The real AnimeThemes.moe client, over a scripted server of its own. */
     val animeThemesEngine = ScriptedHttpEngine(clock)
     private val animeThemes =
-        createAnimeThemesClient(config, AnimeThemesLimiter(clock), reports, dispatcher, animeThemesEngine)
+        createAnimeThemesClient(
+            config,
+            AnimeThemesLimiter(clock, network),
+            signals,
+            dispatcher,
+            animeThemesEngine,
+        )
 
     /** Which requests reached the server, in order, by the label they were sent with. */
     val sentLabels: List<String> get() = engine.labels
@@ -87,6 +98,22 @@ internal fun networkTest(
     offlineSample: Boolean = false,
     test: suspend NetworkTest.() -> Unit,
 ): TestResult = runTest { NetworkTest(this, testClock(), url, offlineSample).test() }
+
+/** A network that a test replaces with another one. */
+internal class FakeNetworkChanges : NetworkChanges {
+    private val changes = MutableStateFlow(0)
+    var isOnline = true
+
+    fun change() = changes.update { it + 1 }
+
+    override fun count(): Int = changes.value
+
+    override suspend fun awaitOtherThan(seen: Int) {
+        changes.first { it != seen }
+    }
+
+    override fun isThere(): Boolean = isOnline
+}
 
 /** A [TokenSource] whose token a test sets. As the interface asks, it gives out no token reported refused. */
 internal class FakeTokenSource : TokenSource {
