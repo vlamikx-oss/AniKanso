@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A notification of the system, below the title of the anime. The second one is for its last episode. -->
+    <string name="episode_aired">Episode %1$d aired</string>
+    <string name="final_episode_aired">Episode %1$d aired · Final episode</string>
+    <!-- The heading of one notification for several anime, whose titles are below it. -->
+    <plurals name="episodes_aired">
+        <item quantity="one">%1$d episode aired</item>
+        <item quantity="other">%1$d episodes aired</item>
+    </plurals>
+</resources>

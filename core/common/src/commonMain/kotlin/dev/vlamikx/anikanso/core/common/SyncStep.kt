@@ -11,7 +11,7 @@ interface SyncStep {
 
     /**
      * When it runs: the lowest first. The Outbox is 10, the Viewer 20, the Library 30, the airing schedule 40, the
-     * Inbox 50 and the Favourites 60.
+     * notifications 50 and the Favourites 60.
      */
     val order: Int
 

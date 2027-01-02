@@ -77,7 +77,12 @@ internal class LoginRepositoryImpl(
         runSuspendCatching { clearFor(viewer) }
             .mapFailure { AppError.Unknown(it) }
             .fold(
-                onSuccess = { session.logIn(candidate) { database.viewerWriteDao().replace(viewer) } },
+                onSuccess = {
+                    session.logIn(candidate) {
+                        database.viewerWriteDao().replace(viewer)
+                        viewerWork().forEach { it.prepareLogin() }
+                    }
+                },
                 onFailure = { Result.failure(it) },
             )
 

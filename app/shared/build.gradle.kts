@@ -51,6 +51,7 @@ kotlin {
             implementation(project(":features:credits:presentation"))
             implementation(project(":features:notifications:api"))
             implementation(project(":features:notifications:data"))
+            implementation(project(":features:notifications:domain"))
             implementation(project(":features:notifications:presentation"))
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)

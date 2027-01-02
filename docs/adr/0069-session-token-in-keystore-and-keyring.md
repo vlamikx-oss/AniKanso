@@ -176,7 +176,10 @@ This replaces "the 0600 file holds the token too until the keyring arrives" and 
 - **"Sync and log out" waits for the Outbox alone.** Edits that lost a Conflict in that last flush no longer wait
   (ADR-0066), so the logout goes on. The offer to bring them back goes with the Viewer, like every message about them.
 
-## Amendment (2027-01-02): a logout takes the notifications back
+## Amendment (2027-01-02): a logout takes the notifications back, and a login starts them anew
 - **`ViewerWork` has a third call, `clearShown`,** once the Viewer's data is wiped. The Composition root answers it by
   cancelling every notification the app posted (ADR-0075). It comes last, so that nothing is left to post another one.
 - **A login of another Viewer than the lapsed one** does the same, because it wipes the data as well.
+- **A login has a call of its own, `prepareLogin`,** after the Viewer is stored and before the Session says that they are
+  logged in. What counts from the login starts there, such as the Airing notifications (ADR-0075). It is called for the
+  same Viewer after a lapse too. If it fails, so does the login.

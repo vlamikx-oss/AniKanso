@@ -81,6 +81,25 @@ class MigrationTest {
         database.close()
     }
 
+    /** Without it, what aired around the update would never be posted, and the Inbox would count what was seen. */
+    @Test
+    fun `what the notifications have told survives the update`() = runTest {
+        val database = openInApp { helper ->
+            helper.createDatabase(version = 1).use { connection ->
+                val (postedThrough, seenAt, inboxFetchedAt) = with(testNotificationState) {
+                    listOf(postedThrough, seenAt, inboxFetchedAt).map { it?.toEpochMilliseconds() }
+                }
+                connection.execSQL(
+                    "INSERT INTO notification_state (id, postedThrough, seenAt, inboxFetchedAt) VALUES " +
+                        "(0, $postedThrough, $seenAt, $inboxFetchedAt)",
+                )
+            }
+        }
+
+        assertEquals(testNotificationState, database.notificationStateDao().state())
+        database.close()
+    }
+
     /** The app's own database, on the file that [create] makes as an older version of the app would. */
     private suspend fun TestScope.openInApp(create: suspend (MigrationTestHelper) -> Unit): AppDatabase {
         val appDirs = AppDirs.resolve(

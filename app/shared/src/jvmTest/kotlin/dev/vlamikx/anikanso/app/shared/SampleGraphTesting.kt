@@ -25,6 +25,7 @@ import dev.vlamikx.anikanso.feature.media.domain.MediaPage
 import dev.vlamikx.anikanso.feature.media.domain.MediaRepository
 import dev.vlamikx.anikanso.feature.media.domain.MediaSections
 import dev.vlamikx.anikanso.feature.media.domain.MediaStudio
+import dev.vlamikx.anikanso.feature.notifications.api.SystemNotifier
 import dev.vlamikx.anikanso.feature.profile.api.Favourites
 import dev.vlamikx.anikanso.feature.profile.domain.FavouritesRepository
 import dev.vlamikx.anikanso.feature.profile.domain.ProfileRepository
@@ -249,6 +250,8 @@ internal interface SampleGraph : AppGraphBase {
     val loginRepository: LoginRepository
 
     val recordedJob: RecordedJob
+
+    val systemNotifier: SystemNotifier
 
     @Provides
     fun dispatcherProvider(dispatchers: RecordingDispatchers): DispatcherProvider = dispatchers

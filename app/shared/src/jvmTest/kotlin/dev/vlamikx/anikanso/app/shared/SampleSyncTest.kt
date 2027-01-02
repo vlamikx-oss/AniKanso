@@ -28,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -96,6 +97,17 @@ class SampleSyncTest {
         assertTrue(episodes.any { it.airingAt <= now })
         assertTrue(episodes.any { it.airingAt > now })
         assertTrue(episodes.all { it.airingAt > now - 1.days - 1.minutes && it.airingAt < now + 7.days })
+    }
+
+    @Test
+    fun `a Sync runs the Airing notifications, which the sample posts nowhere`() = runSampleTest { graph ->
+        val before = Clock.System.now().toEpochMilliseconds()
+
+        graph.syncRunner.syncNow()
+
+        val postedThrough = assertNotNull(graph.database.notificationStateDao().state()).postedThrough
+        assertTrue(postedThrough.toEpochMilliseconds() >= before)
+        assertSame(SilentNotifier, graph.systemNotifier)
     }
 
     @Test
