@@ -4,13 +4,14 @@
 package dev.vlamikx.anikanso.feature.notifications.domain
 
 import dev.vlamikx.anikanso.core.model.TitleLanguage
+import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
 /** What the device keeps of the Viewer for their notifications. */
 interface NotificationsRepository {
 
-    /** Every episode that aired up to then was posted, or never will be. Null for a Guest. */
-    suspend fun postedThrough(): Instant?
+    /** Every episode that aired up to then was posted, or never will be. Now and each time it moves. Null for a Guest. */
+    fun postedThrough(): Flow<Instant?>
 
     /** Moves [postedThrough] to [time]. It does nothing for a Guest. */
     suspend fun setPostedThrough(time: Instant)

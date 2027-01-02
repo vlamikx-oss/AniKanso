@@ -1,6 +1,6 @@
 # 0075. Airing notifications come from the device; the Inbox drops social types and AniList's unread count
 
-Status: accepted (2026-12-17), amends ADR-0072; amended 2026-12-20 and 2027-01-02 (below)
+Status: accepted (2026-12-17), amends ADR-0072; amended 2026-12-20 and 2027-01-02 (three times, below)
 
 ## Context
 The app keeps airing notifications and AniList's notifications minus the social ones. AniList's live schema
@@ -114,3 +114,15 @@ Every AniList request goes through one throttle (ADR-0073).
 - **`notification_state` also holds when the Inbox was last fetched,** which opening the Inbox goes by.
 - **The combined notification names each anime once,** the first to air first. It has no cover. A later one doesn't replace
   it, because that one is about other episodes.
+
+## Amendment (2027-01-02): what the job and the timer wait for
+- **They wait only for an episode that would post:** one the Viewer follows and hasn't watched yet, at the time it airs.
+  Any other would wake the phone for nothing. An edit of the entry sets them again, and so does each run, a Sync's too.
+- **One that is out and not posted yet is due at once,** at a start of the app say, when a job was lost. It needs no
+  network for that, while a Sync stops before it posts if there is none.
+- **One run at a time.** The Sync, the job and the timer share one lock, so they never post the same episode twice.
+  A job that is replaced while it runs doesn't end its run. Only a logout does.
+- **A lapsed Session posts nothing.** The job ends, and the next login sets it and starts anew.
+- **A failed run is tried again on Android** after 5 minutes, doubling. The desktop's next check does that there.
+- **The timer stands still while the computer is suspended,** and the 15-minute check posts what it is late for.
+- **The Offline sample has neither,** and cancels a job that a live build left on the device.

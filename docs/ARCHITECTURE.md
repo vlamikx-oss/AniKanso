@@ -115,10 +115,13 @@ lists keep `PagingData` out of the State (ADR-0054).
   ahead. `storedAiring` in `core/database` tells every `data` Layer how many have aired by now, so a title has a new
   episode the moment it airs, without a request (ADR-0072, ADR-0075). `AiringEpisodes` in `library`'s `api` gives
   those episodes with what their Library entry says.
-- **Notifications:** the step after the airing schedule's posts an Airing notification for each episode that aired since
-  the last run, from what the device has stored. `PostAiringNotificationsUseCase`, in `notifications`' `domain`, decides
-  who gets one. It reads the episodes and the switch through ports that the Composition root binds to `library`'s and
-  `settings`' `api`. A login, and turning the switch on, start anew from that moment (ADR-0075).
+- **Notifications:** an Airing notification comes as the episode airs, from what the device has stored.
+  `PostAiringNotificationsUseCase`, in `notifications`' `domain`, decides who gets one and posts all that aired since its
+  last run. `NextAiringNotificationUseCase` tells when the next run is due. `AiringJob` waits for that on Android, in
+  WorkManager and so with the app closed too, and `AiringTimer` on the desktop while it runs. The step after the airing
+  schedule's runs it as well, and so does the desktop's check every 15 minutes. Both read the episodes and the switch
+  through ports that the Composition root binds to `library`'s and `settings`' `api`. A login, and turning the switch on,
+  start anew from that moment (ADR-0075).
   `notifications` posts through `SystemNotifier`, in its `api`, and no other Feature posts. On Android
   `AndroidNotifier`, in the Composition root, posts them on a channel and in a group for each kind, and a tap is a deep
   link. The desktop and the Offline sample post nothing. After the first Sync that follows a login, Android 13 and later

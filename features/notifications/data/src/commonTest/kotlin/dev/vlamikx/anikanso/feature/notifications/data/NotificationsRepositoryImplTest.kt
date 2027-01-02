@@ -14,6 +14,7 @@ import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
@@ -49,7 +50,7 @@ class NotificationsRepositoryImplTest {
 
         repository.setPostedThrough(TestStart + 1.hours)
 
-        assertEquals(TestStart + 1.hours, repository.postedThrough())
+        assertEquals(TestStart + 1.hours, repository.postedThrough().first())
         assertEquals(state.copy(postedThrough = TestStart + 1.hours), database.notificationStateDao().state())
     }
 
@@ -57,7 +58,7 @@ class NotificationsRepositoryImplTest {
     fun aGuestHasNoMarkAndNoLanguage() = repositoryTest { repository, database ->
         repository.setPostedThrough(TestStart)
 
-        assertNull(repository.postedThrough())
+        assertNull(repository.postedThrough().first())
         assertNull(repository.titleLanguage())
         assertNull(database.notificationStateDao().state())
     }

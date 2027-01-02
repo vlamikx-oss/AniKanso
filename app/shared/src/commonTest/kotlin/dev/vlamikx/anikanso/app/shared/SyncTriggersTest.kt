@@ -12,23 +12,28 @@ import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure
 import dev.vlamikx.anikanso.core.common.SyncOutcome.TemporaryFailure.Reason
 import dev.vlamikx.anikanso.core.common.SyncStep
+import dev.vlamikx.anikanso.core.model.LibraryEpisode
 import dev.vlamikx.anikanso.core.model.SessionState
+import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.FakeConnectivity
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
+import dev.vlamikx.anikanso.core.testing.TestStart
 import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.auth.testing.FakeSession
 import dev.vlamikx.anikanso.feature.library.api.FlushOutcome
 import dev.vlamikx.anikanso.feature.library.api.PendingEdits
 import dev.vlamikx.anikanso.feature.library.testing.FakeLibraryOutbox
+import dev.vlamikx.anikanso.feature.notifications.domain.AiringNotifier
+import dev.vlamikx.anikanso.feature.notifications.domain.NotificationsRepository
+import dev.vlamikx.anikanso.feature.notifications.domain.PostAiringNotificationsUseCase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -178,6 +183,41 @@ class SyncTriggersTest {
 
         delay(2.minutes)
         assertEquals(2, syncs)
+    }
+
+    @Test
+    fun theDesktopPostsWhatAiredAtEachCheckThoughNoSyncIsDue() = triggersTest {
+        startOnDesktop()
+        delay(40.minutes)
+        assertEquals(listOf(15, 30).map { TestStart + it.minutes + 1.seconds }, airingRunsAt)
+
+        clock.suspended += 2.hours
+        delay(10.minutes)
+
+        assertEquals(TestStart + 2.hours + 45.minutes + 1.seconds, airingRunsAt.last())
+        assertEquals(1, syncs)
+    }
+
+    @Test
+    fun androidLeavesThatToItsJob() = triggersTest {
+        startOnAndroid()
+        toForeground()
+
+        delay(24.hours)
+
+        assertEquals(emptyList(), airingRunsAt)
+    }
+
+    @Test
+    fun withoutAViewerLoggedInNoCheckPosts() = runTest {
+        for (state in listOf(SessionState.Guest, SessionState.Lapsed(7))) {
+            with(Setup(this, FakeSession(state))) {
+                startOnDesktop()
+                delay(1.hours)
+
+                assertEquals(emptyList(), airingRunsAt, "$state")
+            }
+        }
     }
 
     // The network
@@ -350,7 +390,17 @@ class SyncTriggersTest {
         val connectivity = FakeConnectivity()
         val outbox = FakeLibraryOutbox()
         val runner = SyncRunner(setOf(step), session, {}, clock, dispatchers)
-        private val triggers = SyncTriggers({ runner }, { connectivity }, { outbox }, clock, dispatchers)
+        private val mark = RecordedMark()
+        private val airingRuns = AiringRuns(
+            PostAiringNotificationsUseCase({ flowOf(emptyList()) }, { flowOf(true) }, mark, NothingToPost, clock),
+            session,
+            dispatchers,
+        )
+        private val triggers =
+            SyncTriggers({ runner }, { connectivity }, { outbox }, { airingRuns }, clock, dispatchers)
+
+        /** When the Airing notifications that are due were posted outside of a Sync. */
+        val airingRunsAt: List<Instant> get() = mark.runs
 
         /** How many Syncs have started. */
         val syncs: Int get() = step.contexts.size
@@ -398,10 +448,23 @@ class SyncTriggersTest {
         }
     }
 
-    /** Runs with [running], and was ahead of it by [suspended] all along once that is set. */
-    private class SuspendableClock(private val running: Clock) : Clock {
-        var suspended = Duration.ZERO
-        override fun now(): Instant = running.now() + suspended
+    /** The mark of the Airing notifications, which every run moves. */
+    private class RecordedMark : NotificationsRepository {
+        val runs = mutableListOf<Instant>()
+
+        override fun postedThrough() = flowOf<Instant?>(null)
+
+        override suspend fun setPostedThrough(time: Instant) {
+            runs += time
+        }
+
+        override suspend fun titleLanguage(): TitleLanguage? = null
+    }
+
+    private object NothingToPost : AiringNotifier {
+        override suspend fun postEpisode(episode: LibraryEpisode, isFinal: Boolean, language: TitleLanguage?) = Unit
+
+        override suspend fun postCombined(episodes: List<LibraryEpisode>, language: TitleLanguage?) = Unit
     }
 
     private companion object {
