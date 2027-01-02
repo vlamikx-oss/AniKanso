@@ -3,13 +3,16 @@
 
 package dev.vlamikx.anikanso.app.shared
 
+import androidx.paging.PagingSource
 import androidx.room3.executeSQL
 import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.SyncOutcome
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.NotificationEntity
 import dev.vlamikx.anikanso.core.model.FavouriteKind
+import dev.vlamikx.anikanso.core.model.InboxItemType
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -123,6 +127,25 @@ class SampleSyncTest {
         val postedThrough = assertNotNull(graph.database.notificationStateDao().state()).postedThrough
         assertTrue(postedThrough.toEpochMilliseconds() >= before)
         assertSame(SilentNotifier, graph.systemNotifier)
+    }
+
+    @Test
+    fun `a Sync fills the Inbox with an item of each type`() = runSampleTest { graph ->
+        // The second one finds them stored.
+        repeat(2) { assertEquals(SyncOutcome.Done, graph.syncRunner.syncNow()) }
+
+        val all = PagingSource.LoadParams.Refresh<Int>(key = null, loadSize = 100, placeholdersEnabled = false)
+        val items = assertIs<PagingSource.LoadResult.Page<Int, NotificationEntity>>(
+            graph.database.notificationDao().newestFirst().load(all),
+        ).data
+        assertEquals(InboxItemType.entries.toSet(), items.map { it.type }.toSet())
+        assertEquals(InboxItemType.entries.size, items.size)
+        assertEquals(items.sortedByDescending { it.createdAt }, items)
+        assertTrue(items.all { it.createdAt <= Clock.System.now() })
+        for (item in items) {
+            item.mediaId?.let { assertNotNull(graph.database.catalogueDao().media(it, showAdult = false).first()) }
+        }
+        assertNotNull(graph.database.notificationStateDao().state()?.inboxFetchedAt)
     }
 
     @Test

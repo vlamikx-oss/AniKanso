@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.core.database
 
 import androidx.room3.useReaderConnection
 import dev.vlamikx.anikanso.core.model.FavouriteKind
+import dev.vlamikx.anikanso.core.model.InboxItemType
 import dev.vlamikx.anikanso.core.model.PersonCard
 import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
@@ -91,6 +92,9 @@ class SessionDataDaoTest {
         )
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
         favouriteWriteDao().replace(FavouriteKind.ANIME, listOf(fullMedia.id, adultMedia.id), fetchedAt = TestStart)
+        notificationWriteDao().upsert(
+            listOf(NotificationEntity(id = 1, InboxItemType.AIRING, TestStart, mediaId = fullMedia.id, episode = 5)),
+        )
         notificationStateWriteDao().set(testNotificationState)
         snapshotDao().upsert(
             SnapshotEntity("genres-tags", json = "{}", fetchedAt = TestStart, lastOpenedAt = TestStart),
@@ -131,6 +135,7 @@ private val Wiped = PagedLists + setOf(
     "airing_schedule",
     "favourite",
     "favourite_sync",
+    "notification",
     "notification_state",
 )
 
