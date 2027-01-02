@@ -57,7 +57,7 @@ fun PersonPoster(
     // On the poster itself: where the window cuts it off, its texts may be outside, and it would have no name.
     val spoken = listOfNotNull(name, role).joinToString()
     Column(modifier.posterWidth(fillsWidth, PersonPosterWidth)) {
-        OpenableArea(onClick, Modifier.semantics { contentDescription = spoken }) {
+        OpenableArea(onClick, Modifier.semantics { contentDescription = spoken }, shape = PortraitShape) {
             PersonPosterLayout(
                 portrait = {
                     CoverImage(person.portrait(), contentDescription = null, Modifier.fillMaxSize(), PortraitShape)

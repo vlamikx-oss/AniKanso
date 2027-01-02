@@ -23,6 +23,9 @@ import org.jetbrains.compose.resources.stringResource
  * Tells the user why nothing could be loaded, from [failure], and lets them try again. It is a [StateMessage], centred
  * where the content would be. What is already shown stays when a later load fails, so this never replaces it.
  *
+ * While the user has seen that they're offline, the network's return tries again by itself, once. [retriesWhenOnline]
+ * turns that off where trying again does more than read.
+ *
  * [otherTitle] says what went wrong when it is neither the network nor AniList, and [retryLabel] is the button's.
  */
 @Composable
@@ -32,7 +35,9 @@ fun LoadFailureMessage(
     modifier: Modifier = Modifier,
     otherTitle: String = stringResource(Res.string.load_failure_other),
     retryLabel: String = stringResource(Res.string.retry),
+    retriesWhenOnline: Boolean = true,
 ) {
+    if (failure == LoadFailure.Offline && retriesWhenOnline) WhenOnlineAgain(onRetry)
     val retry = LabeledAction(retryLabel, onRetry)
     when (failure) {
         LoadFailure.Offline ->

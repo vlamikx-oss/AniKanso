@@ -6,8 +6,11 @@
 package dev.vlamikx.anikanso.core.designsystem.component
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Style
@@ -31,8 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -68,6 +74,8 @@ import kotlinx.collections.immutable.persistentListOf
  * With [longPress], a long press does that at once instead of opening the menu. Have it in [contextMenu] too, for the
  * mouse and the keyboard.
  *
+ * The tint and the ripple have the [shape], which cuts off nothing of the content.
+ *
  * An area that does nothing of its own has a null [onClick]: a click then opens the menu too, and
  * without a menu the area is disabled.
  */
@@ -78,11 +86,12 @@ fun ClickableSurface(
     enabled: Boolean = true,
     contextMenu: ImmutableList<ContextMenuItem> = persistentListOf(),
     longPress: ContextMenuItem? = null,
+    shape: Shape = RectangleShape,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val styleState = rememberUpdatedStyleState(interactionSource) { it.isEnabled = enabled }
-    val style = stateLayerStyle(MaterialTheme.colorScheme.onSurface)
+    val style = stateLayerStyle(MaterialTheme.colorScheme.onSurface, shape)
     // Where the menu opens, counted from the top start corner of the area, so from the right in a right-to-left
     // layout. Null while it is closed.
     var menuPosition by remember { mutableStateOf<Offset?>(null) }
@@ -118,7 +127,8 @@ fun ClickableSurface(
             )
             .combinedClickable(
                 interactionSource = interactionSource,
-                indication = ripple(),
+                // `RippleOver` shows it, in the shape.
+                indication = null,
                 enabled = enabled && (onClick != null || hasMenu),
                 onLongClickLabel = longPress?.label,
                 onLongClick = onLongPress.takeIf { hasMenu },
@@ -131,6 +141,7 @@ fun ClickableSurface(
             LocalLongPressClaim provides if (hasMenu) longPressClaim else LocalLongPressClaim.current,
             content = content,
         )
+        RippleOver(interactionSource, shape)
         if (hasMenu) {
             ContextMenu(
                 items = contextMenu,
@@ -140,6 +151,15 @@ fun ClickableSurface(
             )
         }
     }
+}
+
+/**
+ * Material's ripple for what happens to [interactionSource], over what else is in the box and in the [shape]. As the
+ * indication of a modifier it could only have a shape that cuts off the content, too.
+ */
+@Composable
+fun BoxScope.RippleOver(interactionSource: InteractionSource, shape: Shape, modifier: Modifier = Modifier) {
+    Box(modifier.matchParentSize().clip(shape).indication(interactionSource, ripple()))
 }
 
 /** One choice in the menu of a [ClickableSurface]: [label] says what [onClick] does. */
@@ -219,8 +239,9 @@ private fun Modifier.offerAsActions(items: ImmutableList<ContextMenuItem>): Modi
     }
 }
 
-/** The [StateLayer] tints of [content] colour, as a style. */
-private fun stateLayerStyle(content: Color): Style = Style {
+/** The [StateLayer] tints of [content] colour in the [shape], as a style. */
+private fun stateLayerStyle(content: Color, shape: Shape): Style = Style {
+    shape(shape)
     background(Color.Transparent)
     hovered { animate { background(content.copy(alpha = StateLayer.HOVERED_ALPHA)) } }
     focused { animate { background(content.copy(alpha = StateLayer.FOCUSED_ALPHA)) } }

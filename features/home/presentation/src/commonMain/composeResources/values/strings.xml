@@ -3,7 +3,7 @@
     <string name="home_title">Home</string>
     <!-- Shown to someone who isn’t logged in. -->
     <string name="guest_title">Pick up where you left off</string>
-    <string name="guest_line">Log in to see what airs today and continue your anime and manga.</string>
+    <string name="guest_line">Log in to continue your anime and manga.</string>
     <!-- Opens Discover, one of the app’s destinations. -->
     <string name="browse_discover">Browse Discover</string>
     <!-- The sections of Home: anime and manga that the user has started, below the headings "Anime" and "Manga". -->

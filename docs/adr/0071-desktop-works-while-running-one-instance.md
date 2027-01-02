@@ -1,6 +1,6 @@
 # 0071. The desktop app works only while it runs, as one instance, and notifies over D-Bus
 
-Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20 and 2026-12-23 (twice, below)
+Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20, 2026-12-23 (twice) and 2027-01-01 (below)
 
 ## Context
 On Android, the Library sync runs every 6 hours and posts airing and inbox notifications with the app closed. The
@@ -105,3 +105,9 @@ A second launch today starts a second process on the same Room file and session,
 - **The transport is `dbus-java-transport-native-unixsocket`,** which uses Java's own Unix sockets.
 - **The smoke test already has its bus.** `ciDesktopSmoke` runs in a `dbus-run-session`. Nothing in the app takes the bus
   name there yet.
+
+## Amendment (2027-01-01): the network's return loads a page again
+- **A page that says "You're offline" loads again by itself** once the network returns, on Android and on the desktop. It
+  does what Retry does, once, and only for what is read from AniList. Logging in still waits for the user.
+- **It goes in the Now lane** (ADR-0073), as the load that failed did: someone looks at the page that waits for it.
+- **On the desktop that takes up to 30 s,** the time between two tries to connect.
