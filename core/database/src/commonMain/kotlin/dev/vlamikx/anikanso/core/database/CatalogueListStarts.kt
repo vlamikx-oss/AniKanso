@@ -7,9 +7,10 @@ import androidx.room3.withWriteTransaction
 import co.touchlab.kermit.Logger
 import dev.vlamikx.anikanso.core.common.Cached
 import dev.vlamikx.anikanso.core.common.mapValue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlin.time.Clock
@@ -38,6 +39,7 @@ class CatalogueListStarts<S : Any>(
      * list that isn't stored is left out, and one with nothing in it is empty. While anything is left out, the reason why
      * it couldn't be fetched stays. [fetch] gives page 1 of every list and the section, or fails with an `AppError`.
      */
+    @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
     fun items(
         count: Int,
         showAdult: Boolean,
@@ -45,9 +47,12 @@ class CatalogueListStarts<S : Any>(
         fetch: suspend () -> Result<FetchedStarts<S>>,
     ): Flow<Cached<CatalogueStarts<S>>> = cached(
         // One more, to know whether there is one.
-        row = combine(lists.starts(labels, count + 1, showAdult), section.value) { rows, section ->
-            // A login clears the lists and not the section. Nothing left makes `cached` fetch all of it again.
-            StoredStarts(rows.toStarts(count), section).takeUnless { it.lists.isEmpty() }
+        row = lists.starts(labels, count + 1, showAdult).flatMapLatest { rows ->
+            // Asked after each reading of the lists: readings at once may show the lists before their section.
+            section.value.map { section ->
+                // A login clears the lists and not the section. Nothing left makes `cached` fetch all of it again.
+                StoredStarts(rows.toStarts(count), section).takeUnless { it.lists.isEmpty() }
+            }
         }.distinctUntilChanged(),
         // Anything that is missing makes all of it due.
         fetchedAt = { stored ->

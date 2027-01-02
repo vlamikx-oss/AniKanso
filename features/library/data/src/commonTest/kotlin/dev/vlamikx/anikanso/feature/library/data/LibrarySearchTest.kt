@@ -198,7 +198,7 @@ class LibrarySearchTest {
         val database = inMemoryAppDatabase(dispatchers)
         try {
             database.viewerWriteDao().replace(viewer(7))
-            SearchTest(database, LibraryRepositoryImpl(database, dispatchers), testClock()).test()
+            SearchTest(database, LibraryRepositoryImpl(database, dispatchers, testClock()), testClock()).test()
         } finally {
             database.close()
         }

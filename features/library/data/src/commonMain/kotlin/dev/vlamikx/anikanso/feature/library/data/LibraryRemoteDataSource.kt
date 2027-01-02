@@ -4,13 +4,15 @@
 package dev.vlamikx.anikanso.feature.library.data
 
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
+import kotlin.time.Instant
 
 /**
- * What the library Feature asks AniList for, always as the Viewer: a Guest gets no private entry.
+ * What the library Feature asks AniList for, as the Viewer where it's about entries: a Guest gets no private one.
  * [ApolloLibraryRemoteDataSource] asks it, [SampleLibraryRemoteDataSource] answers in the Offline sample, and
  * [BoundLibraryRemoteDataSource] picks one of them. A failure is an `AppError`.
  */
@@ -33,6 +35,18 @@ internal interface LibraryRemoteDataSource {
 
     /** The card of the media [mediaId], which needn't be in the Library. */
     suspend fun media(mediaId: Int, lane: Lane = Lane.Now): Result<MediaCard>
+
+    /**
+     * The [page] of the episodes of these anime that air [from] then and before [until], the first to air first. The
+     * first page is 1, with at most [PER_PAGE] episodes, and AniList gives none after [MAX_PAGES].
+     */
+    suspend fun airing(
+        mediaIds: List<Int>,
+        from: Instant,
+        until: Instant,
+        page: Int,
+        lane: Lane = Lane.Now,
+    ): Result<AiringPage>
 
     /** Sends the edit, and gives the entry as AniList has it after that. */
     suspend fun save(edit: EntrySave, lane: Lane = Lane.Now): Result<RemoteLibraryEntry>
@@ -62,6 +76,9 @@ internal data class LibraryChunk(val entries: List<RemoteLibraryEntry>, val hasN
 
 /** The [entries] of one page that the app can read, the last changed first. */
 internal data class LibraryPage(val entries: List<RemoteLibraryEntry>, val hasNext: Boolean)
+
+/** The [episodes] of one page, the first to air first. */
+internal data class AiringPage(val episodes: List<AiringScheduleEntity>, val hasNext: Boolean)
 
 /**
  * The [entries] that AniList has. [mediaIds] are the media of all of them, those the app can't read too, such as one

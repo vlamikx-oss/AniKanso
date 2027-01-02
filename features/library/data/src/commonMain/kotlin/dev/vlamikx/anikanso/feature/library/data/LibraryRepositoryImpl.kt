@@ -6,13 +6,14 @@ package dev.vlamikx.anikanso.feature.library.data
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEntryWithMedia
+import dev.vlamikx.anikanso.core.database.StoredAiring
 import dev.vlamikx.anikanso.core.database.optionValues
+import dev.vlamikx.anikanso.core.database.storedAiring
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.StatusOrder
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.ViewerOptionValues
-import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.feature.library.domain.LibraryPage
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRepository
 import dev.vlamikx.anikanso.feature.library.domain.LibraryRow
@@ -32,14 +33,20 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlin.time.Clock
 
 /** Reads the Library from the tables that its Sync fills. */
 @ContributesBinding(AppScope::class)
 @Inject
-internal class LibraryRepositoryImpl(private val database: AppDatabase, private val dispatchers: DispatcherProvider) :
-    LibraryRepository {
+internal class LibraryRepositoryImpl(
+    private val database: AppDatabase,
+    private val dispatchers: DispatcherProvider,
+    clock: Clock,
+) : LibraryRepository {
 
     private val library = database.libraryDao()
+
+    private val airing = database.airingScheduleDao().storedAiring(clock)
 
     override val titleLanguage: Flow<TitleLanguage> =
         database.viewerDao().optionValues().map { it.titleLanguage }.distinctUntilChanged()
@@ -59,7 +66,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
         } else {
             found(type, search, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
         }
-        entries.map { it.toPage(tabs = emptyList(), selected = null, options) }
+        entries.combine(airing) { rows, airing -> rows.toPage(tabs = emptyList(), selected = null, options, airing) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class) // `flatMapLatest`.
@@ -102,7 +109,7 @@ internal class LibraryRepositoryImpl(private val database: AppDatabase, private 
             } else {
                 entries(type, selected, showAdult).map { it.sortedFor(sort, options.titleLanguage) }
             }
-            entries.map { it.toPage(tabs, selected, options) }
+            entries.combine(airing) { rows, airing -> rows.toPage(tabs, selected, options, airing) }
         }
     }
 
@@ -158,15 +165,14 @@ private fun List<LibraryEntryWithMedia>.inOrderOf(mediaIds: List<Int>): List<Lib
     return mediaIds.mapNotNull { byMedia[it] }
 }
 
-private fun LibraryEntryWithMedia.toRow(): LibraryRow {
-    val card = media.toCard()
+private fun LibraryEntryWithMedia.toRow(airing: StoredAiring): LibraryRow {
+    val card = airing.withNextEpisode(media.toCard())
     return LibraryRow(
         media = card,
         status = entry.status,
         progress = entry.progress,
         scoreRaw = entry.scoreRaw,
-        // The device stores no aired episodes yet, so the card's next one tells.
-        airedEpisodes = card.airedEpisodes(newestAired = null),
+        airedEpisodes = airing.airedEpisodes(card),
     )
 }
 
@@ -174,10 +180,11 @@ private fun List<LibraryEntryWithMedia>.toPage(
     tabs: List<TabCount>,
     selected: LibraryTab?,
     options: ViewerOptionValues,
+    airing: StoredAiring,
 ) = LibraryPage(
     tabs = tabs,
     selected = selected,
-    rows = map { it.toRow() },
+    rows = map { it.toRow(airing) },
     titleLanguage = options.titleLanguage,
     scoreFormat = options.scoreFormat,
 )

@@ -51,9 +51,13 @@ tasks.test {
     val gradleProperties = layout.settingsDirectory.file("../gradle.properties").asFile
     inputs.file(gradleProperties).withPropertyName("gradleProperties").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("anikanso.gradleProperties", gradleProperties.absolutePath)
-    // The scripts that ProbeAniListTest runs, and the flow that android-smoke.sh reads the app's ID from.
+    // The scripts that the tests run, and the flow that android-smoke.sh reads the app's ID from.
     val repository = layout.settingsDirectory.dir("..")
-    inputs.files(repository.dir("scripts/ci").asFileTree, repository.file(".maestro/smoke.yaml"))
+    inputs.files(
+        repository.dir("scripts/ci").asFileTree,
+        repository.file("scripts/measure-startup.sh"),
+        repository.file(".maestro/smoke.yaml"),
+    )
         .withPropertyName("ciScripts").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("anikanso.ciScripts", repository.dir("scripts/ci").asFile.absolutePath)
 }

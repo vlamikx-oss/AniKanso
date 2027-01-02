@@ -13,6 +13,7 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.testClock
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySort
 import dev.vlamikx.anikanso.feature.library.domain.LibrarySortKey
 import dev.vlamikx.anikanso.feature.library.domain.LibraryTab
@@ -171,7 +172,7 @@ class LibrarySortTest {
         val database = inMemoryAppDatabase(dispatchers)
         try {
             database.viewerWriteDao().replace(viewer(7))
-            SortTest(database, LibraryRepositoryImpl(database, dispatchers)).test()
+            SortTest(database, LibraryRepositoryImpl(database, dispatchers, testClock())).test()
         } finally {
             database.close()
         }

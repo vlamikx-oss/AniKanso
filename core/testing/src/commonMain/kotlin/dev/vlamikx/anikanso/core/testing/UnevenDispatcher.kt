@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: The AniKanso contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.vlamikx.anikanso.feature.credits.data
+package dev.vlamikx.anikanso.core.testing
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.seconds
  * Runs what it is given in [scope], some of it a virtual second late. So two queries that start together end in
  * either order, as on real threads, and in the same one each time for the same [seed].
  */
-internal class UnevenDispatcher(private val scope: CoroutineScope, seed: Int) : CoroutineDispatcher() {
+class UnevenDispatcher(private val scope: CoroutineScope, seed: Int) : CoroutineDispatcher() {
     private val random = Random(seed)
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {

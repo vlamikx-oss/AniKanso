@@ -35,6 +35,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -262,7 +263,7 @@ private fun Entry(item: LibraryItem, state: HomeState.Viewer, onEvent: (HomeEven
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
             onEvent(HomeEvent.PlusOneClicked(item.media.id))
         },
-        modifier = Modifier.onBlock(),
+        modifier = Modifier.testTag(TestTags.ENTRY).onBlock(),
         contextMenu = persistentListOf(edit),
         longPress = edit,
     )

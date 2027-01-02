@@ -11,7 +11,7 @@ One folder per Feature, with four Layer modules. `features/settings/` is the sma
   A remote data source's method passes its `lane: Lane = Lane.Now` on with `inLane`, and sends `asViewer` what a Guest
   gets less of (ADR-0073). A `SyncStep` keeps the Viewer's data (ADR-0067). Viewer options come from `ViewerDao`.
 - `presentation`: per screen `XxxContract.kt` (State, Event, SideEffect), `XxxViewModel.kt`, `XxxRoute.kt`,
-  `XxxScreen.kt`, an `EntryInstaller` for the navigation, and `TestTags` for the smoke test (`docs/RELEASING.md`). A
+  `XxxScreen.kt`, an `EntryInstaller` for the navigation, and `TestTags` for the smoke test and the profile journeys. A
   top-level destination is also wired in `app/shared`. Open another Feature by its `api`'s NavKey (`[AF-ARCH-05]`).
 - `testing`: fakes of the `api`, made once another module's test needs one (`[AF-ARCH-09]`).
 

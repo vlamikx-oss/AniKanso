@@ -19,6 +19,7 @@ import dev.vlamikx.anikanso.core.database.NESTED_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.PagedMedia
 import dev.vlamikx.anikanso.core.database.PagedPerson
 import dev.vlamikx.anikanso.core.database.STATS_SECTION
+import dev.vlamikx.anikanso.core.database.StoredAiring
 import dev.vlamikx.anikanso.core.database.StoredMediaSection
 import dev.vlamikx.anikanso.core.database.THEME_SONGS_SECTION
 import dev.vlamikx.anikanso.core.database.cached
@@ -26,6 +27,7 @@ import dev.vlamikx.anikanso.core.database.keepFailureWhile
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.pages
 import dev.vlamikx.anikanso.core.database.pagesByAdult
+import dev.vlamikx.anikanso.core.database.storedAiring
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.core.model.MediaType
@@ -34,7 +36,6 @@ import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.Season
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.VoiceActorLanguage
-import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.feature.media.domain.MediaEntry
 import dev.vlamikx.anikanso.feature.media.domain.MediaLink
 import dev.vlamikx.anikanso.feature.media.domain.MediaListContext
@@ -105,8 +106,11 @@ internal class MediaRepositoryImpl(
         // The entry is read after that is known, so it is never missed when the first fetch stores it.
         val isFetched = library.sync().map { it != null }.distinctUntilChanged()
         return combine(isFetched, database.viewerDao().optionValues(), ::Pair).flatMapLatest { (isFetched, options) ->
-            library.entriesWithStatusOrOf(emptySet(), setOf(mediaId), options.displayAdultContent).map { entries ->
-                MediaTracking(entries.firstOrNull()?.toTracked(options.scoreFormat), isFetched)
+            combine(
+                library.entriesWithStatusOrOf(emptySet(), setOf(mediaId), options.displayAdultContent),
+                database.airingScheduleDao().storedAiring(clock),
+            ) { entries, airing ->
+                MediaTracking(entries.firstOrNull()?.toTracked(options.scoreFormat, airing), isFetched)
             }
         }.distinctUntilChanged()
     }
@@ -243,13 +247,12 @@ internal class MediaRepositoryImpl(
     }
 }
 
-private fun LibraryEntryWithMedia.toTracked(scoreFormat: ScoreFormat) = MediaEntry(
+private fun LibraryEntryWithMedia.toTracked(scoreFormat: ScoreFormat, airing: StoredAiring) = MediaEntry(
     status = entry.status,
     progress = entry.progress,
     scoreRaw = entry.scoreRaw,
     scoreFormat = scoreFormat,
-    // The device stores no aired episodes yet, so the card's next one tells.
-    airedEpisodes = media.toCard().airedEpisodes(newestAired = null),
+    airedEpisodes = airing.airedEpisodes(media.toCard()),
 )
 
 private fun PagingData<PagedPerson>.toPeople(kind: MediaListKind): PagingData<MediaListItem> = map {

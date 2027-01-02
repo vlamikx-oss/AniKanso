@@ -34,6 +34,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
         CustomListMembershipEntity::class,
         LibrarySyncEntity::class,
         PendingEditEntity::class,
+        AiringScheduleEntity::class,
         FavouriteEntity::class,
         FavouriteSyncEntity::class,
     ],
@@ -45,6 +46,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase :
     RoomDatabase(),
+    AiringScheduleDaos,
     FavouriteDaos {
     abstract fun catalogueDao(): CatalogueDao
 
