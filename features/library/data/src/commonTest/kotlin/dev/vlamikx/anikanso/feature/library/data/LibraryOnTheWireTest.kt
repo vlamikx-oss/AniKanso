@@ -10,8 +10,9 @@ import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.AniListThrottle
-import dev.vlamikx.anikanso.core.network.IgnoredReports
+import dev.vlamikx.anikanso.core.network.NetworkSignals
 import dev.vlamikx.anikanso.core.network.NetworkBindings
+import dev.vlamikx.anikanso.core.network.SteadyNetwork
 import dev.vlamikx.anikanso.core.network.TokenSource
 import dev.vlamikx.anikanso.core.testing.ScriptedAnswer
 import dev.vlamikx.anikanso.core.testing.ScriptedHttpEngine
@@ -187,9 +188,9 @@ class LibraryOnTheWireTest {
         private val client: ApolloClient = NetworkBindings
             .provideApolloClient(
                 config,
-                AniListThrottle(clock, dispatchers),
+                AniListThrottle(clock, dispatchers, SteadyNetwork),
                 tokens = this,
-                IgnoredReports,
+                NetworkSignals.None,
                 dispatchers,
             )
             .newBuilder()

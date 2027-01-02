@@ -43,7 +43,8 @@ import kotlin.time.Instant
 /**
  * The one gate every AniList request passes, which keeps the app inside AniList's rate limit (ADR-0073). A request
  * that would go over it waits here for its turn, so its caller sees a slow answer instead of an error. So does one that
- * AniList answers with a 429: it is sent again once the wait AniList asks for is over.
+ * AniList answers with a 429: it is sent again once the wait AniList asks for is over. A query whose answer a change of
+ * the network cut off is sent again too, and costs its budget again.
  *
  * [Lane.Now] always goes first. [Lane.Later] goes only while more than a third of the limit is left. Within a lane,
  * the first request in is the first one out. While AniList isn't answering, Later pauses, and Now goes on: whoever
@@ -53,7 +54,11 @@ import kotlin.time.Instant
  */
 @SingleIn(AppScope::class)
 @Inject
-class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider) :
+class AniListThrottle(
+    private val clock: Clock,
+    dispatchers: DispatcherProvider,
+    private val network: NetworkChanges,
+) :
     ApolloInterceptor,
     ServerClock,
     AniListLockout {
@@ -90,6 +95,7 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
         val turn = Turn(request.requestLane.lane)
         val answers = chain.proceedUntilLetIn(
             request = request,
+            network = network,
             awaitTurn = { isResend ->
                 turn.isResend = isResend
                 awaitTurn(turn)
@@ -232,7 +238,7 @@ class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider)
         var lane = requestedLane.value
         var ticket = 0L
 
-        /** Whether AniList has answered it with a 429 already. Then it goes before the others in its lane. */
+        /** Whether it was sent before, without an answer for its caller. Then it goes before the others in its lane. */
         var isResend = false
     }
 

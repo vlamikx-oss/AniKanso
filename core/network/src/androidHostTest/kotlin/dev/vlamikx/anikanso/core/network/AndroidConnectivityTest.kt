@@ -15,6 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,7 +82,6 @@ class AndroidConnectivityTest {
         shadowOf(manager).setNetworkCapabilities(network, capabilities())
 
         val sample = ConnectivityBindings.provideConnectivity(
-            context,
             BuildInfo(
                 debug = true,
                 offlineSample = true,
@@ -89,9 +89,44 @@ class AndroidConnectivityTest {
                 versionName = "0.1.0",
                 versionCode = 1000,
             ),
-        )
+        ) { AndroidConnectivity(context) }
 
         assertTrue(sample.online.value)
+    }
+
+    @Test
+    fun `another default network is a change, and the one that was there isn't`() {
+        val connectivity = AndroidConnectivity(context)
+        val android = shadowOf(manager).networkCallbacks.single()
+        val working = capabilities(NET_CAPABILITY_INTERNET, NET_CAPABILITY_VALIDATED)
+        val atStart = connectivity.count()
+        android.onAvailable(network)
+        assertEquals(atStart, connectivity.count())
+        android.onCapabilitiesChanged(network, working)
+
+        // Wi-Fi takes over from mobile data that still works, so it is never offline.
+        val before = connectivity.count()
+        val wifi = ShadowNetwork.newInstance(7)
+        android.onAvailable(wifi)
+        assertTrue(connectivity.count() > before)
+        val after = connectivity.count()
+        android.onCapabilitiesChanged(wifi, working)
+        assertEquals(after, connectivity.count())
+    }
+
+    @Test
+    fun `the internet coming back on the same network is a change`() {
+        val connectivity = AndroidConnectivity(context)
+        val android = shadowOf(manager).networkCallbacks.single()
+        val working = capabilities(NET_CAPABILITY_INTERNET, NET_CAPABILITY_VALIDATED)
+        android.onCapabilitiesChanged(network, working)
+        val before = connectivity.count()
+
+        android.onCapabilitiesChanged(network, capabilities(NET_CAPABILITY_INTERNET))
+        assertEquals(before, connectivity.count(), "nothing to send over yet")
+        android.onCapabilitiesChanged(network, working)
+
+        assertEquals(before + 1, connectivity.count())
     }
 
     private fun capabilities(vararg names: Int): NetworkCapabilities =

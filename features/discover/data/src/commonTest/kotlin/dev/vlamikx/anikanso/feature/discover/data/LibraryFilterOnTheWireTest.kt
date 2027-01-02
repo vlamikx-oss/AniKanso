@@ -8,8 +8,9 @@ import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.AniListThrottle
-import dev.vlamikx.anikanso.core.network.IgnoredReports
+import dev.vlamikx.anikanso.core.network.NetworkSignals
 import dev.vlamikx.anikanso.core.network.NetworkBindings
+import dev.vlamikx.anikanso.core.network.SteadyNetwork
 import dev.vlamikx.anikanso.core.network.TokenSource
 import dev.vlamikx.anikanso.core.testing.ScriptedAnswer
 import dev.vlamikx.anikanso.core.testing.ScriptedHttpEngine
@@ -75,9 +76,9 @@ class LibraryFilterOnTheWireTest {
         val client = NetworkBindings
             .provideApolloClient(
                 NetworkBindings.provideNetworkConfig(build),
-                AniListThrottle(testClock(), dispatchers),
+                AniListThrottle(testClock(), dispatchers, SteadyNetwork),
                 FixedToken(token),
-                IgnoredReports,
+                NetworkSignals.None,
                 dispatchers,
             )
             .newBuilder()

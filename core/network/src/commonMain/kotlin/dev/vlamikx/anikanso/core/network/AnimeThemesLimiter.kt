@@ -27,12 +27,12 @@ import kotlin.time.Instant
 /**
  * Keeps the app inside AnimeThemes.moe's rate limit (ADR-0079). It counts as [AniListThrottle] does, with a budget of
  * its own and without lanes: requests go in the order they came. One that is answered with a 429 waits as long as the
- * answer asks and goes to the end of the line, so its caller sees a slow answer instead of an error. Any other failure is
- * the caller's.
+ * answer asks and goes to the end of the line, so its caller sees a slow answer instead of an error. So does one that a
+ * change of the network cut off. Any other failure is the caller's.
  */
 @SingleIn(AppScope::class)
 @Inject
-class AnimeThemesLimiter(private val clock: Clock) : ApolloInterceptor {
+class AnimeThemesLimiter(private val clock: Clock, private val network: NetworkChanges) : ApolloInterceptor {
 
     /** Held by the request whose turn is next, while it waits. The others queue for it in the order they came. */
     private val line = Mutex()
@@ -50,7 +50,7 @@ class AnimeThemesLimiter(private val clock: Clock) : ApolloInterceptor {
     override fun <D : Operation.Data> intercept(
         request: ApolloRequest<D>,
         chain: ApolloInterceptorChain,
-    ): Flow<ApolloResponse<D>> = chain.proceedUntilLetIn(request, { awaitTurn() }, ::learnFrom)
+    ): Flow<ApolloResponse<D>> = chain.proceedUntilLetIn(request, network, { awaitTurn() }, ::learnFrom)
 
     /** Returns once a request may go, with its cost spent. A cancellation while it waits spends nothing. */
     private suspend fun awaitTurn() = line.withLock {

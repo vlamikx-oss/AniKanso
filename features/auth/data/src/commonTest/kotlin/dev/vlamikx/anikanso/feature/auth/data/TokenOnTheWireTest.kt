@@ -9,8 +9,9 @@ import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.network.AniListThrottle
-import dev.vlamikx.anikanso.core.network.IgnoredReports
+import dev.vlamikx.anikanso.core.network.NetworkSignals
 import dev.vlamikx.anikanso.core.network.NetworkBindings
+import dev.vlamikx.anikanso.core.network.SteadyNetwork
 import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.testing.InMemorySessionFile
 import dev.vlamikx.anikanso.core.testing.ScriptedAnswer
@@ -56,7 +57,13 @@ class TokenOnTheWireTest {
 
         val engine = ScriptedHttpEngine(clock)
         private val client: ApolloClient = NetworkBindings
-            .provideApolloClient(config, AniListThrottle(clock, dispatchers), store, IgnoredReports, dispatchers)
+            .provideApolloClient(
+                config,
+                AniListThrottle(clock, dispatchers, SteadyNetwork),
+                store,
+                NetworkSignals.None,
+                dispatchers,
+            )
             .newBuilder()
             .httpEngine(engine)
             .build()
