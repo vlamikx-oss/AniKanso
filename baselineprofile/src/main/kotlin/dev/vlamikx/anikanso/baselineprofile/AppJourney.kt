@@ -12,4 +12,7 @@ internal const val APP_PACKAGE = "dev.vlamikx.anikanso"
 internal fun MacrobenchmarkScope.startApp() {
     pressHome()
     startActivityAndWait()
+    // Some launchers open the quick settings when Home is pressed on the home screen, a moment later. They would cover
+    // the app, so they are closed only now.
+    device.executeShellCommand("cmd statusbar collapse")
 }
