@@ -10,6 +10,10 @@ package dev.vlamikx.anikanso.feature.profile.presentation
 internal object TestTags {
     const val SCREEN = "profile-screen"
 
+    const val BANNER = "profile-banner"
+
+    const val AVATAR = "profile-avatar"
+
     /** The gear. */
     const val OPEN_SETTINGS = "profile-open-settings"
 

@@ -35,12 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.BannerButton
 import dev.vlamikx.anikanso.core.designsystem.component.BannerFade
+import dev.vlamikx.anikanso.core.designsystem.component.CenteredPane
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.component.CoverImage
 import dev.vlamikx.anikanso.core.designsystem.component.Placeholder
@@ -54,7 +56,10 @@ import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.mor
 import dev.vlamikx.anikanso.feature.profile.presentation.generated.resources.open_on_anilist
 import org.jetbrains.compose.resources.stringResource
 
-/** The [viewer]'s banner with the buttons on it, their avatar over its edge, and their name. */
+/**
+ * The [viewer]'s banner with the buttons on it, their avatar over its edge, and their name. In a wide window the banner
+ * fills the width, and the rest stays in the middle, in line with the cards.
+ */
 @Composable
 internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Unit, modifier: Modifier = Modifier) {
     // How much of the avatar is on the banner.
@@ -62,29 +67,26 @@ internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Un
     Box(modifier.fillMaxWidth()) {
         Banner(viewer?.bannerImage)
         // Before the name in the reading order, as in a top bar.
-        HeaderButtons(
-            hasPage = viewer?.siteUrl != null,
-            onEvent = onEvent,
-            modifier = Modifier.align(Alignment.TopEnd),
-        )
-        Row(
-            modifier = Modifier.padding(start = AniKansoTheme.spacing.medium, end = AniKansoTheme.spacing.medium)
-                .padding(top = BannerHeight - overlap),
-            horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
-        ) {
-            Avatar(viewer)
-            Box(
-                modifier = Modifier.padding(top = overlap).heightIn(min = AvatarSize - overlap),
-                contentAlignment = Alignment.CenterStart,
+        CenteredPane { HeaderButtons(hasPage = viewer?.siteUrl != null, onEvent = onEvent) }
+        CenteredPane(Modifier.padding(top = BannerHeight - overlap)) {
+            Row(
+                modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.medium),
             ) {
-                if (viewer == null) {
-                    Placeholder(Modifier.size(width = 160.dp, height = 20.dp))
-                } else {
-                    Text(
-                        text = viewer.name,
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
+                Avatar(viewer)
+                Box(
+                    modifier = Modifier.padding(top = overlap).heightIn(min = AvatarSize - overlap),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (viewer == null) {
+                        Placeholder(Modifier.size(width = 160.dp, height = 20.dp))
+                    } else {
+                        Text(
+                            text = viewer.name,
+                            modifier = Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                    }
                 }
             }
         }
@@ -94,7 +96,7 @@ internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Un
 /** The banner, which fades into the page, or a tonal surface without one. */
 @Composable
 private fun Banner(url: String?, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(BannerHeight)) {
+    Box(modifier.testTag(TestTags.BANNER).fillMaxWidth().height(BannerHeight)) {
         CoverImage(
             image = StoredImage.banner(url, color = null, isAdult = false),
             contentDescription = null,
@@ -112,7 +114,10 @@ private fun Banner(url: String?, modifier: Modifier = Modifier) {
 @Composable
 private fun Avatar(viewer: ProfileViewer?) {
     val colors = MaterialTheme.colorScheme
-    val ring = Modifier.size(AvatarSize).border(AvatarRing, colors.background, CircleShape).padding(AvatarRing)
+    val ring = Modifier.testTag(TestTags.AVATAR)
+        .size(AvatarSize)
+        .border(AvatarRing, colors.background, CircleShape)
+        .padding(AvatarRing)
     if (viewer != null && viewer.avatarMedium == null && viewer.avatarLarge == null) {
         Surface(ring.clearAndSetSemantics {}, shape = CircleShape, color = colors.tertiaryContainer) {
             Box(contentAlignment = Alignment.Center) {
@@ -133,8 +138,11 @@ private fun Avatar(viewer: ProfileViewer?) {
 @Composable
 private fun HeaderButtons(hasPage: Boolean, onEvent: (ProfileEvent) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.windowInsetsPadding(WindowInsets.statusBars).padding(AniKansoTheme.spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(AniKansoTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small, Alignment.End),
     ) {
         BannerButton { SettingsButton(onClick = { onEvent(ProfileEvent.SettingsClicked) }) }
         if (hasPage) BannerButton { Overflow(onOpenPage = { onEvent(ProfileEvent.OpenOnAniListClicked) }) }
