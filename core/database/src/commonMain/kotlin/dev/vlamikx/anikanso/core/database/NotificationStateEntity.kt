@@ -14,7 +14,7 @@ data class NotificationStateEntity(
     val postedThrough: Instant,
     /** When the Viewer last opened the Inbox, or logged in. What came before it isn't new. */
     val seenAt: Instant,
-    /** When the Inbox was last fetched, or null until it was. */
+    /** When the newest items of the Inbox were last fetched, or null until they were. */
     val inboxFetchedAt: Instant?,
     @PrimaryKey val id: Int = ONLY_ID,
 ) {

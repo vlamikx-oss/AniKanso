@@ -5,10 +5,7 @@ package dev.vlamikx.anikanso.feature.notifications.data
 
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.NotificationStateEntity
-import dev.vlamikx.anikanso.core.database.ViewerEntity
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
-import dev.vlamikx.anikanso.core.model.ScoreFormat
-import dev.vlamikx.anikanso.core.model.StaffNameLanguage
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
@@ -78,20 +75,3 @@ class NotificationsRepositoryImplTest {
         }
     }
 }
-
-private val viewer = ViewerEntity(
-    id = 7,
-    name = "Viewer",
-    avatarMedium = null,
-    avatarLarge = null,
-    bannerImage = null,
-    siteUrl = null,
-    titleLanguage = TitleLanguage.NATIVE,
-    staffNameLanguage = StaffNameLanguage.ROMAJI,
-    displayAdultContent = false,
-    scoreFormat = ScoreFormat.POINT_10,
-    animeCustomLists = emptyList(),
-    mangaCustomLists = emptyList(),
-    advancedScoringEnabled = false,
-    advancedScoringSections = emptyList(),
-)

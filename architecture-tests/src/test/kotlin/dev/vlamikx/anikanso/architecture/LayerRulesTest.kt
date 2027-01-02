@@ -200,6 +200,7 @@ private val WriteDaoOwners = mapOf(
     "AiringScheduleWriteDao" to "features/library/data",
     "StatsWriteDao" to "features/profile/data",
     "FavouriteWriteDao" to "features/profile/data",
+    "NotificationWriteDao" to "features/notifications/data",
     "NotificationStateWriteDao" to "features/notifications/data",
 )
 

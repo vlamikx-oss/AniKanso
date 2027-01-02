@@ -37,6 +37,7 @@ import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
         AiringScheduleEntity::class,
         FavouriteEntity::class,
         FavouriteSyncEntity::class,
+        NotificationEntity::class,
         NotificationStateEntity::class,
     ],
     version = SCHEMA_VERSION,

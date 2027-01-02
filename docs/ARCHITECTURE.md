@@ -119,6 +119,8 @@ lists keep `PagingData` out of the State (ADR-0054).
   the last run, from what the device has stored. `PostAiringNotificationsUseCase`, in `notifications`' `domain`, decides
   who gets one. It reads the episodes and the switch through ports that the Composition root binds to `library`'s and
   `settings`' `api`. A login, and turning the switch on, start anew from that moment (ADR-0075).
+  The same step then fetches what is new in the Inbox into the `notification` table and keeps the newest 100 items;
+  `InboxFetch` does that. `InboxPages` loads the older ones a page at a time. Nothing shows them yet (ADR-0075).
   `notifications` posts through `SystemNotifier`, in its `api`, and no other Feature posts. On Android
   `AndroidNotifier`, in the Composition root, posts them on a channel and in a group for each kind, and a tap is a deep
   link. The desktop and the Offline sample post nothing. After the first Sync that follows a login, Android 13 and later

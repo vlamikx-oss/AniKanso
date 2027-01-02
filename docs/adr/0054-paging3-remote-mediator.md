@@ -1,6 +1,6 @@
 # 0054. Paging 3 with a RemoteMediator for paged lists
 
-Status: accepted (2026-11-21), amended 2026-12-22, 2026-12-23, 2026-12-26, 2026-12-27 and 2026-12-28 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
+Status: accepted (2026-11-21), amended 2026-12-22, 2026-12-23, 2026-12-26, 2026-12-27, 2026-12-28 and 2027-01-02 (below), amends the blueprint's Layer dependencies (§3), its screen shape (§7) and the spec's ViewModel seam. The owner chose Paging 3 with a `RemoteMediator` and confirmed the change to the ViewModel seam and the screen's signature for paged lists on 2026-11-21, over paging by hand in the ViewModel.
 
 ## Context
 Ticket 05 pages the characters list. The owner asked for a standard, idiomatic paging library instead of a cursor written by hand in the ViewModel. AndroidX Paging 3 is multiplatform: `paging-common`, `paging-compose` and `paging-testing` ship desktop and Android variants. Room 3 has `room3-paging`, which lets a DAO return a `PagingSource`. Store5 and a network-only `PagingSource` were the alternatives. Store5 brings a second caching model next to Room. A network-only source would page past the Room cache, so the list would no longer work offline (ADR-0007).
@@ -55,3 +55,6 @@ Ticket 05 pages the characters list. The owner asked for a standard, idiomatic p
 ## Amendment (2026-12-28): the starts of a title's lists come with its stats
 - **`CatalogueListStarts` stores one more part with the lists.** The request for the starts also brings a title's stats, which aren't a list. They go into `media_section` (ADR-0065) in the same transaction, and all of it is due again when a list or the stats are missing or past the TTL.
 - **No lists counts as nothing stored,** even with the stats there. A login clears the lists while a page may be open, and only a page with nothing stored is fetched again by itself.
+
+## Amendment (2027-01-02): the Inbox goes on by its count
+- **The Inbox has no row in `remote_keys`.** Every Sync adds to its start and drops its end, so a stored next page would be wrong after each. Its mediator works the next page out from how many items are stored (ADR-0075).

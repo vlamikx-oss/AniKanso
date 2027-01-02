@@ -1,0 +1,97 @@
+# SPDX-FileCopyrightText: The AniKanso contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# One page of the Viewer's Inbox, the newest first: AniList has no sort for it. It asks for no social type, and never
+# resets AniList's own unread count (ADR-0075). 50 is core:database's CATALOGUE_PAGE_SIZE, which the app counts the pages
+# by.
+query InboxPage($page: Int!) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    notifications(
+      type_in: [
+        AIRING
+        RELATED_MEDIA_ADDITION
+        MEDIA_DATA_CHANGE
+        MEDIA_MERGE
+        MEDIA_DELETION
+        MEDIA_SUBMISSION_UPDATE
+        STAFF_SUBMISSION_UPDATE
+        CHARACTER_SUBMISSION_UPDATE
+      ]
+      resetNotificationCount: false
+    ) {
+      ... on AiringNotification {
+        id
+        createdAt
+        animeId
+        episode
+        media {
+          ...MediaCardFields
+        }
+      }
+      ... on RelatedMediaAdditionNotification {
+        id
+        createdAt
+        mediaId
+        media {
+          ...MediaCardFields
+        }
+      }
+      ... on MediaDataChangeNotification {
+        id
+        createdAt
+        mediaId
+        reason
+        media {
+          ...MediaCardFields
+        }
+      }
+      ... on MediaMergeNotification {
+        id
+        createdAt
+        mediaId
+        reason
+        deletedMediaTitles
+        media {
+          ...MediaCardFields
+        }
+      }
+      ... on MediaDeletionNotification {
+        id
+        createdAt
+        reason
+        deletedMediaTitle
+      }
+      ... on MediaSubmissionUpdateNotification {
+        id
+        createdAt
+        status
+        notes
+        submittedTitle
+        media {
+          ...MediaCardFields
+        }
+      }
+      ... on StaffSubmissionUpdateNotification {
+        id
+        createdAt
+        status
+        notes
+        staff {
+          ...StaffCardFields
+        }
+      }
+      ... on CharacterSubmissionUpdateNotification {
+        id
+        createdAt
+        status
+        notes
+        character {
+          ...CharacterCardFields
+        }
+      }
+    }
+  }
+}

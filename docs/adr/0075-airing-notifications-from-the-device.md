@@ -114,3 +114,15 @@ Every AniList request goes through one throttle (ADR-0073).
 - **`notification_state` also holds when the Inbox was last fetched,** which opening the Inbox goes by.
 - **The combined notification names each anime once,** the first to air first. It has no cover. A later one doesn't replace
   it, because that one is about other episodes.
+
+## Amendment (2027-01-02): how the Inbox is stored
+- **A walk that doesn't reach a stored item starts the table over,** from the pages it read: nothing tells how many items
+  lie between. After each walk the newest 100 stay.
+- **Older items load as the list is scrolled to its end,** 50 at a time. The page is the number of stored items divided by
+  50, plus one. New items on AniList move the older ones to later pages, so a page that brings nothing older is followed
+  by the next one, and new items on it are left to the next walk. This list has no row in `remote_keys` (ADR-0054),
+  because a walk drops its end. Paging then starts anew, or it would take the old end for the new one's.
+- **Only a fetch of the newest items counts as the last one.** Loading older ones doesn't put off the next fetch of the
+  Inbox when it opens.
+- **The walk is always in the Later lane,** also in a Sync that a person started: opening the Inbox fetches it when it
+  is over 15 minutes old.
