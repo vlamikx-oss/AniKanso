@@ -103,11 +103,12 @@ class MeasureStartupTest {
                 "shell am force-stop"*) echo start >>starts; rm -f drawn ;;
                 "shell date"*) printf '%s.123456789\r\n' $((1700000000 + $(wc -l <starts))) ;;
                 "shell am start"*) printf 'Status: ok\r\nLaunchState: COLD\r\n' ;;
-                logcat*)
+                # Android logs it in the main buffer, one of those that logcat reads without -b.
+                "logcat -d -s ActivityTaskManager:I -T "*)
                     if [ -n "${'$'}LATE" ] && [ "$(wc -l <starts)" -eq 1 ] && [ ! -f drawn ]; then touch drawn; exit; fi
                     time=$(sed -n "$(wc -l <starts)p" times)
                     [ -n "${'$'}time" ] || time=$(tail -n 1 times)
-                    printf -- '--------- beginning of system\r\n'
+                    printf -- '--------- beginning of main\r\n'
                     printf '01-02 10:00:00.000  1500  1600 I ActivityTaskManager: '
                     printf 'Fully drawn dev.vlamikx.anikanso/.MainActivity: +%sms\r\n' "${'$'}time"
                     ;;

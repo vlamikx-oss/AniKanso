@@ -6,14 +6,17 @@ A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.de
 
 ## Cutting a release
 
+Start with the first step of [Before each tag](#before-each-tag), the baseline profiles, so that the changelog and the
+tag have their commit.
+
 1. Bump the literals in `version.properties` (ADR-0022). `versionCode` is `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`:
    `1.4.2` is `1004002`. Gradle computes nothing, so both lines change by hand.
 2. Write the changelogs: `scripts/ci/changelog.sh` (needs git-cliff: `scripts/ci/install-tool.sh git-cliff`). It
    writes `CHANGELOG.md` and `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` from the Conventional
    Commits since the last tag. Read the store file: the stores show at most 500 characters, so the script keeps the
    first lines that fit. Shorten or reword it by hand if you like; it's a plain file.
-3. Commit with `chore(release): <versionName>` (git-cliff leaves this commit out). Do what
-   [Before each tag](#before-each-tag) lists, then tag the commit `v<versionName>`.
+3. Commit with `chore(release): <versionName>` (git-cliff leaves this commit out). Do the other steps of
+   [Before each tag](#before-each-tag) with this commit, then tag it `v<versionName>`.
 4. Try it locally with the signing variables set: `./gradlew ciRelease`. It needs a display (see
    [Desktop packages](#desktop-packages)).
 5. Push the commit and the tag. The tag starts `.github/workflows/release.yml`, which first runs the smoke test on an
@@ -62,12 +65,13 @@ CI can't do these: they need a phone, an account or someone who looks. Do them i
 part of the release candidate. Where several devices are connected, set `ANDROID_SERIAL` to the phone's.
 
 **1. Generate the baseline profiles again,** on a phone with Android 13 (API 33) or later. Uninstall the app first: the
-build with the sample is signed with another key. It takes about ten minutes. Keep the phone unlocked and its screen on.
+build with the sample is signed with another key. It takes twenty minutes or so. Keep the phone unlocked and its screen on.
 
 ```sh
-adb uninstall dev.vlamikx.anikanso
+adb uninstall dev.vlamikx.anikanso    # it may say that there is none
 ./gradlew :app:android:generateBaselineProfile -Panikanso.sample.offline=true
-git diff --stat app/android/src/release/generated/baselineProfiles/
+git add app/android/src/release/generated/baselineProfiles/
+git diff --cached app/android/src/release/generated/baselineProfiles/
 ```
 
 Read the diff. It should have classes under `dev/vlamikx/anikanso/` for Home, Library, Media details and Discover, and a
@@ -76,18 +80,22 @@ part that is gone should be one that the app no longer has. Commit both files, a
 
 **2. Measure the start.** Build the release candidate with the [signing](#signing) variables set, install it, log in and
 wait until your Library is there. Leave the network on. Android compiles what the profile names some time after the
-install, when the phone is idle and charging. The third command has it do that now:
+install, when the phone is idle and charging. `compile` has it do that now, once the app has run for some seconds: it
+copies its profile to where Android reads it. The next command then says `status=speed-profile`. `status=verify` means
+that no profile was there, so the times would be those of a first day:
 
 ```sh
 ./gradlew :app:android:assembleRelease
+adb uninstall dev.vlamikx.anikanso    # the sample, if it is still there
 adb install app/android/build/outputs/apk/release/android-release.apk
-adb shell cmd package compile -f -m speed-profile dev.vlamikx.anikanso    # after the login
+adb shell cmd package compile -f -m speed-profile dev.vlamikx.anikanso
+adb shell dumpsys package dexopt | grep -A 3 "\[dev.vlamikx.anikanso\]"
 scripts/measure-startup.sh
 ```
 
 The script starts the app ten times from nothing, and prints how long each start took to draw Home and the median. Over
-500 ms on a Galaxy S25+, it fails, and the release doesn't ship (ADR-0077). It needs only `adb`, and runs in Git Bash on
-Windows too.
+500 ms it fails, and the release doesn't ship. The budget is for a Galaxy S25+ (ADR-0077): a mid-range phone takes
+about twice as long. The script needs only `adb`, and runs in Git Bash on Windows too.
 
 **3. Check the app logged in,** on the phone with the release candidate, and on a GNOME desktop with its package. CI has
 no account, so nothing else tries this.

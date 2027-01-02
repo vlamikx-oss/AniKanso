@@ -5,17 +5,14 @@ package dev.vlamikx.anikanso.baselineprofile
 
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.Condition
 import androidx.test.uiautomator.Direction
-import androidx.test.uiautomator.StaleObjectException
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 
 // The journeys of the baseline profile, on the Offline sample (ADR-0077). Each step waits for what it leads to, found by
-// its test tag, which is a resource ID on Android. A tag here is the one in the `TestTags` of the Feature it names.
+// its test tag, which is a resource ID on Android. A tag here is the one in the `TestTags` of the Feature it names, and
+// `app-…` is an item of the navigation bar, in `app/shared`.
 
 /** A cold start, until Home shows the titles of the sample's Viewer. */
 internal fun MacrobenchmarkScope.startToHome() {
@@ -99,67 +96,10 @@ private fun MacrobenchmarkScope.openLibrary() {
 private fun MacrobenchmarkScope.typeSwitch(): List<UiObject2> =
     await("library-type-switch").findObjects(By.checkable(true))
 
-/** Clicks the last button of the field with the [tag], its +, and waits until its number is another. */
-private fun MacrobenchmarkScope.raise(tag: String) {
-    fun number() = await(tag).findObject(NumberField).text.orEmpty()
-
-    val before = number()
-    await(tag).findObjects(By.clickable(true)).last().click()
-    awaitThat("the number of $tag changes from '$before'") { number() != before }
-}
-
-/** Scrolls what has the [tag] by most of its size. UiAutomator returns once it has stopped. */
-private fun MacrobenchmarkScope.scroll(tag: String, direction: Direction) {
-    val element = await(tag)
-    // Away from the edges, where a swipe is the system's.
-    element.setGestureMarginPercentage(EDGE)
-    element.scroll(direction, SCREEN)
-}
-
-/** Scrolls [within] down until the element with the [tag] is there. What is loading meanwhile gets a moment to come. */
-private fun MacrobenchmarkScope.scrollTo(tag: String, within: String) {
-    repeat(MAX_SCROLLS) {
-        if (device.wait(Until.hasObject(By.res(tag)), BETWEEN_SCROLLS_MILLIS)) return
-        scroll(within, Direction.DOWN)
-    }
-    await(tag)
-}
-
-private fun MacrobenchmarkScope.await(tag: String): UiObject2 = await(By.res(tag))
-
-private fun MacrobenchmarkScope.await(selector: BySelector): UiObject2 =
-    checkNotNull(device.wait(Until.findObject(selector), TIMEOUT_MILLIS)) {
-        "$selector wasn't on screen within $TIMEOUT_MILLIS ms."
-    }
-
-private fun MacrobenchmarkScope.awaitGone(tag: String) = check(device.wait(Until.gone(By.res(tag)), TIMEOUT_MILLIS)) {
-    "$tag was still on screen after $TIMEOUT_MILLIS ms."
-}
-
-private fun MacrobenchmarkScope.awaitThat(what: String, isDone: () -> Boolean) {
-    val done = Condition<UiDevice, Boolean> {
-        try {
-            isDone()
-        } catch (_: StaleObjectException) {
-            // It was drawn anew while it was read.
-            false
-        }
-    }
-    check(device.wait(done, TIMEOUT_MILLIS)) { "Waited $TIMEOUT_MILLIS ms until $what." }
-}
-
-private val NumberField: BySelector = By.clazz("android.widget.EditText")
-
 private val ANY_TEXT: Pattern = Pattern.compile(".+")
 
 private const val LIBRARY_SCREENS = 3
 private const val OTHER_TABS = 2
-private const val MAX_SCROLLS = 30
 
 /** In many of the sample's titles. */
 private const val SEARCH = "the"
-
-private const val EDGE = 0.2f
-private const val SCREEN = 1f
-private const val TIMEOUT_MILLIS = 20_000L
-private const val BETWEEN_SCROLLS_MILLIS = 500L

@@ -99,7 +99,7 @@ internal fun baselineProfileViolation(name: String, profile: String, classes: Se
     )
 }
 
-private const val APP_CLASSES = "dev/vlamikx/anikanso/"
+private val APP_CLASSES = BASE_PACKAGE.replace('.', '/') + "/"
 private const val CLASS_FILE = ".class"
 private const val D8_CLASS = "$\$ExternalSynthetic"
 private const val MAX_SHOWN = 10

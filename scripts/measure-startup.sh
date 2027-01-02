@@ -32,7 +32,7 @@ adb get-state >/dev/null ||
 
 # drawn_since <time>: what Android logged since then for the app, such as "1s23ms", or nothing.
 drawn_since() {
-    adb logcat -d -b system -s ActivityTaskManager:I -T "$1" | tr -d '\r' |
+    adb logcat -d -s ActivityTaskManager:I -T "$1" | tr -d '\r' |
         sed -n "s|.*Fully drawn $activity: +\([0-9a-z]*\).*|\1|p" | tail -n 1
 }
 
