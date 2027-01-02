@@ -68,7 +68,7 @@ class AiringSwitchWatch(
     override fun start() {
         // It may be running already.
         stop()
-        scope.launch { startAnewWhenSwitchedOn() }
+        scope.launch { startAnewWhenSwitchedOn.invoke() }
     }
 
     override fun stop() = scope.coroutineContext.cancelChildren()
