@@ -4,14 +4,13 @@
 package dev.vlamikx.anikanso.app.shared
 
 import co.touchlab.kermit.Logger
+import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import org.freedesktop.dbus.annotations.DBusInterfaceName
 import org.freedesktop.dbus.annotations.DBusMemberName
 import org.freedesktop.dbus.connections.impl.DBusConnection
 import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.errors.ServiceUnknown
 import org.freedesktop.dbus.errors.UnknownObject
-import org.freedesktop.dbus.exceptions.DBusException
-import org.freedesktop.dbus.exceptions.DBusExecutionException
 import org.freedesktop.dbus.interfaces.DBus
 import org.freedesktop.dbus.interfaces.DBusInterface
 import org.freedesktop.dbus.messages.DBusSignal
@@ -76,7 +75,7 @@ internal class DBusSessionBus(private val connection: DBusConnection) : SessionB
             if (signal.action == DEFAULT_ACTION) onClick(signal.id.toLong())
         }
         connection.addSigHandler(FreedesktopNotifications.NotificationClosed::class.java) { signal ->
-            onClosed(signal.id.toLong())
+            if (signal.reason.toInt() != EXPIRED) onClosed(signal.id.toLong())
         }
     }
 
@@ -84,8 +83,11 @@ internal class DBusSessionBus(private val connection: DBusConnection) : SessionB
         connection.getRemoteObject(NOTIFICATIONS, NOTIFICATIONS_PATH, FreedesktopNotifications::class.java)
 }
 
-/** Connects to the session bus, or gives null where there is none, as on a computer without a desktop session. */
-internal fun openSessionBus(): SessionBus? = try {
+/**
+ * Connects to the session bus, or gives null where there is none, as on a computer without a desktop session. dbus-java
+ * throws many kinds of exceptions for an address it can't use.
+ */
+internal fun openSessionBus(): SessionBus? = runSuspendCatching {
     DBusSessionBus(
         DBusConnectionBuilder.forSessionBus()
             // Nothing else uses it.
@@ -94,16 +96,9 @@ internal fun openSessionBus(): SessionBus? = try {
             .transportConfig().withTimeout(0).back()
             .build(),
     )
-} catch (e: DBusException) {
-    withoutBus(e)
-} catch (e: DBusExecutionException) {
-    withoutBus(e)
 }
-
-private fun withoutBus(cause: Exception): SessionBus? {
-    log.i(cause) { "No session bus: no notifications, and no check for another instance." }
-    return null
-}
+    .onFailure { log.i(it) { "No session bus: no notifications, and no check for another instance." } }
+    .getOrNull()
 
 /** What a launcher, or a second instance, calls to show an app that runs. */
 @DBusInterfaceName("org.freedesktop.Application")
@@ -163,6 +158,9 @@ private const val APP_NAME = "AniKanso"
 
 private const val DEFAULT_ACTION = "default"
 private const val BODY_MARKUP = "body-markup"
+
+/** The reason for a popup that went by itself. The notification may still be in the desktop's list. */
+private const val EXPIRED = 1
 
 /** Leaves it to the desktop how long it shows a notification. */
 private const val SHOWN_AS_LONG_AS_OTHERS = -1

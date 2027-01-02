@@ -29,7 +29,7 @@ internal interface SessionBus {
 
     /**
      * Runs [onClick] for each notification that is clicked and [onClosed] for each that is gone, one after another and
-     * from a thread of the bus. They get the ids of other apps' notifications too, because some desktops tell everyone.
+     * from a thread of the bus. One whose popup went by itself isn't gone: the desktop may keep it in its list. They get the ids of other apps' notifications too, because some desktops tell everyone.
      */
     fun onNotifications(onClick: (id: Long) -> Unit, onClosed: (id: Long) -> Unit)
 }

@@ -123,12 +123,15 @@ A second launch today starts a second process on the same Room file and session,
 ## Amendment (2027-01-02): one instance and the notifications, as built
 - **A launch while the app is closing waits.** Once its window is closed, the app may send edits for 5 s more, with the
   database open. It keeps its name until the process ends, but no longer answers `Activate`. A launch in that time tries
-  again every 200 ms, for up to 10 s, and then opens its own window.
+  again every 200 ms and opens its own window once the name is free. After 10 s it ends.
 - **A launch beside an app that hangs ends.** dbus-java waits 20 s for the answer. Two processes on one database would be
   worse than no window.
 - **The training start has a bus name of its own,** `dev.vlamikx.anikanso.training`. Packaging on a computer where the
   app is open would otherwise raise that window and train nothing (ADR-0077).
-- **Only a missing bus is silent.** It is tried once, because dbus-java would wait 10 s for it before a window shows.
+- **The bus is tried once.** dbus-java would wait 10 s for a missing one before a window shows. An address that it can't
+  use, such as an empty one, counts as no bus.
+- **A popup that expires isn't gone.** The desktop may keep it in its list, so the app keeps its id, also when the desktop
+  reports it as expired. Plasma reports nothing then, and a logout takes it out of Plasma's list.
 - **The launcher entry is `anikanso-AniKanso`.** jpackage makes the name from the package's and the app's.
   `desktop-packages.sh` checks that the `.deb` and the `.rpm` have it. Without the entry, a desktop shows the app's name
   and no icon.

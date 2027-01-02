@@ -5,11 +5,11 @@ package dev.vlamikx.anikanso.app.shared
 
 import androidx.navigation3.runtime.NavKey
 import co.touchlab.kermit.Logger
+import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
-import org.freedesktop.dbus.exceptions.DBusException
 import org.freedesktop.dbus.exceptions.DBusExecutionException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -64,13 +64,10 @@ internal sealed interface Launch {
  */
 internal suspend fun launchAs(name: String, offlineSample: Boolean, openBus: () -> SessionBus?): Launch {
     val bus = (if (offlineSample) null else openBus()) ?: return Launch.Runs(null)
-    return try {
-        bus.takeNameOrRaise(name)
-    } catch (e: DBusException) {
-        alone(e)
-    } catch (e: DBusExecutionException) {
-        alone(e)
-    }
+    // With a bus that fails, the app runs as with none.
+    return runSuspendCatching { bus.takeNameOrRaise(name) }
+        .onFailure { log.w(it) { "The session bus doesn't answer." } }
+        .getOrDefault(Launch.Runs(null))
 }
 
 private suspend fun SessionBus.takeNameOrRaise(name: String): Launch {
@@ -83,7 +80,7 @@ private suspend fun SessionBus.takeNameOrRaise(name: String): Launch {
             if (activate(name)) return Launch.Ends
             true
         } catch (e: DBusExecutionException) {
-            log.i(e) { "The app that has $name didn't answer." }
+            log.w(e) { "The app that has $name didn't answer." }
             false
         }
         // Its window is closed, and it sends the last edits. Or it ended just now, before it could answer.
@@ -93,12 +90,6 @@ private suspend fun SessionBus.takeNameOrRaise(name: String): Launch {
     }
     log.w { "The app that has $name doesn't end, so this one can't start." }
     return Launch.Ends
-}
-
-/** With a bus that fails, the app runs as with none. */
-private fun alone(cause: Exception): Launch {
-    log.w(cause) { "The session bus doesn't answer." }
-    return Launch.Runs(null)
 }
 
 /** More than a process may take for its last edits once its window is closed. */

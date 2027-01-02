@@ -31,9 +31,10 @@ private const val WINDOW_TITLE = "AniKanso"
 private val log = Logger.withTag("DesktopShell")
 
 /**
- * Runs [app] on the desktop. If it runs already, has that one show its window and exits (ADR-0071). Otherwise sets up
- * logging, creates the dependency graph, starts the automatic Syncs and the background work, and opens the window, with the app's menu bar, where the user left it the last time (ADR-0050). Once the window
- * is closed, keeps where it was, sends the Viewer's edits and exits the process. A smoke test does neither.
+ * Runs [app] on the desktop. If it runs already, has that one show its window and exits (ADR-0071). Otherwise creates
+ * the dependency graph, starts the automatic Syncs and the background work, and opens the window, with the app's menu
+ * bar, where the user left it the last time (ADR-0050). Once the window is closed, keeps where it was, sends the Viewer's
+ * edits and exits the process. A smoke test does neither.
  *
  * [icon] is the window's, the same as the launcher's. With a [smokeTest], the app prints [nameTakenLine], and
  * [homeDrawnLine] once Home is drawn, does what the test asks for and exits:

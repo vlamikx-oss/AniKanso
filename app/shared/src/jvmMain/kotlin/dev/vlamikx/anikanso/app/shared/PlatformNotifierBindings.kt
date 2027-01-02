@@ -11,7 +11,9 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 
-/** On the desktop the app posts over the session bus. With none, and in the Offline sample, it posts nothing (ADR-0071). */
+/**
+ * On the desktop the app posts over the session bus. With none, and in the Offline sample, it posts nothing (ADR-0071).
+ */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object PlatformNotifierBindings {

@@ -119,12 +119,13 @@ entry, and which libraries a minimal system needs.
 
 ### Known limits on the Linux desktop
 
-These come from Compose Multiplatform on Linux and are accepted for now (ADR-0048):
+Most of these come from Compose Multiplatform on Linux, and all are accepted for now (ADR-0048):
 
 - **No screen reader.** Compose Desktop exposes accessibility on Windows and macOS only, so Orca can't read the app.
 - **The system dark theme is unreliable.** The app often can't read it, so "System" falls back to light. Choose Light
   or Dark in the app's settings instead.
 - **No deep links.** The packages can't register the app's link scheme, so links open the app on Android only.
+- **Nothing happens with the window closed.** The app syncs and notifies only while it runs, minimised or not (ADR-0071).
 - **XWayland.** On a Wayland desktop the window runs through XWayland, as an X11 window, not as a native Wayland one.
 
 ## Build

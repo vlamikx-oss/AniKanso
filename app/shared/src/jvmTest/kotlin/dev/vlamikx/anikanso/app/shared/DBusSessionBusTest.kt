@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What [DBusSessionBus] really sends and receives, on a bus that this process runs, and a desktop that records. */
@@ -108,12 +109,30 @@ class DBusSessionBusTest {
         val path = desktop.objectPath
         connection.sendMessage(FreedesktopNotifications.ActionInvoked(path, UInt32(41), "other"))
         connection.sendMessage(FreedesktopNotifications.ActionInvoked(path, UInt32(41), "default"))
+        // Its popup has expired, and it is still in the desktop's list.
+        connection.sendMessage(FreedesktopNotifications.NotificationClosed(path, UInt32(40), UInt32(1)))
         connection.sendMessage(FreedesktopNotifications.NotificationClosed(path, UInt32(41), UInt32(2)))
         bus.closeNotification(41)
 
         assertEquals("click 41", events.poll(WAIT_MILLIS, TimeUnit.MILLISECONDS))
         assertEquals("closed 41", events.poll(WAIT_MILLIS, TimeUnit.MILLISECONDS))
         assertEquals(listOf(41L), desktop.closed)
+    }
+
+    /** The variable of the environment has a system property of the same name, which goes first. */
+    @Test
+    fun `an address without a bus gives none, whatever is wrong with it`() {
+        val before = System.getProperty(ADDRESS)
+        try {
+            listOf("unix:path=${folder.resolve("none")}", "", "disabled:", "nonsense").forEach { wrong ->
+                System.setProperty(ADDRESS, wrong)
+                assertNull(openSessionBus(), "with the address \"$wrong\"")
+            }
+            System.setProperty(ADDRESS, address)
+            assertNotNull(openSessionBus())
+        } finally {
+            if (before == null) System.clearProperty(ADDRESS) else System.setProperty(ADDRESS, before)
+        }
     }
 
     private fun connect(): DBusConnection =
@@ -156,4 +175,5 @@ private class RecordingNotifications(private val capabilities: List<String>) : F
 }
 
 private const val NAME = "dev.vlamikx.anikanso.test"
+private const val ADDRESS = "DBUS_SESSION_BUS_ADDRESS"
 private const val WAIT_MILLIS = 10_000L

@@ -9,7 +9,7 @@ import dev.vlamikx.anikanso.core.common.AppDirs
 private const val APPLICATION_ID = "dev.vlamikx.anikanso"
 
 /**
- * The apps that this code runs as. Each has its own files and its own [busName], so none of them touches another's data
+ * The apps that this code runs as. Each has its own files and its own [busName], so none of them touches another's files
  * or takes a launch for its own (ADR-0071).
  */
 enum class DesktopApp(internal val busName: String) {

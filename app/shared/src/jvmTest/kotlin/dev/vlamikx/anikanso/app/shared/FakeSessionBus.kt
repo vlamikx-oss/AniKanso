@@ -51,7 +51,7 @@ internal class FakeSessionBus(private val desktop: FakeDesktop) : SessionBus {
 
     /** The user closes it. */
     fun dismiss(id: Long) {
-        desktop.shown.remove(id)
+        desktop.shown -= id
         closed(id)
     }
 
@@ -60,7 +60,7 @@ internal class FakeSessionBus(private val desktop: FakeDesktop) : SessionBus {
     override fun answerActivate(name: String, onActivate: () -> Unit) = answer { answering[name] = onActivate }
 
     override fun stopAnswering(name: String) {
-        answering.remove(name)
+        answering -= name
     }
 
     override fun activate(name: String): Boolean = answer {
