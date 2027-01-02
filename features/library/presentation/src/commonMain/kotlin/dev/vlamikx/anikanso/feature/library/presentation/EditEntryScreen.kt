@@ -65,8 +65,10 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.StatusOrder
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.core.resources.generated.resources.retry
+import dev.vlamikx.anikanso.core.ui.LoadFailure
 import dev.vlamikx.anikanso.core.ui.LoadingMessage
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.WhenOnlineAgain
 import dev.vlamikx.anikanso.core.ui.media.MediaCover
 import dev.vlamikx.anikanso.core.ui.media.formatAndLength
 import dev.vlamikx.anikanso.core.ui.media.icon
@@ -106,15 +108,7 @@ internal fun EditEntryScreen(state: EditEntryState, onEvent: (EditEntryEvent) ->
                 modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium),
             )
 
-            is EditEntryState.Failed -> StateMessage(
-                // A sheet is only as tall as its words, and shows no icon with them.
-                icon = null,
-                title = stringResource(Res.string.entry_load_failed),
-                line = state.failure.reason(),
-                action = LabeledAction(stringResource(SharedRes.string.retry)) {
-                    onEvent(EditEntryEvent.RetryClicked)
-                },
-            )
+            is EditEntryState.Failed -> FailedMessage(state.failure, onRetry = { onEvent(EditEntryEvent.RetryClicked) })
 
             EditEntryState.AdultHidden -> StateMessage(
                 // A sheet is only as tall as its words, and shows no icon with them.
@@ -136,6 +130,19 @@ internal fun EditEntryScreen(state: EditEntryState, onEvent: (EditEntryEvent) ->
             }
         }
     }
+}
+
+/** Why there is nothing to edit. It tries again by itself once the network returns. */
+@Composable
+private fun FailedMessage(failure: LoadFailure, onRetry: () -> Unit) {
+    if (failure == LoadFailure.Offline) WhenOnlineAgain(onRetry)
+    StateMessage(
+        // A sheet is only as tall as its words, and shows no icon with them.
+        icon = null,
+        title = stringResource(Res.string.entry_load_failed),
+        line = failure.reason(),
+        action = LabeledAction(stringResource(SharedRes.string.retry), onRetry),
+    )
 }
 
 /** The [entry] of the title, one row a field. */

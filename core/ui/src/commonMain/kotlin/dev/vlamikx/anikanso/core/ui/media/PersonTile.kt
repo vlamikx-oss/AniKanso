@@ -54,7 +54,7 @@ fun PersonTile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    OpenableArea(onClick, modifier) {
+    OpenableArea(onClick, modifier, shape = PortraitShape) {
         PersonTileLayout(
             portrait = {
                 CoverImage(person.portrait(), contentDescription = null, Modifier.fillMaxSize(), PortraitShape)

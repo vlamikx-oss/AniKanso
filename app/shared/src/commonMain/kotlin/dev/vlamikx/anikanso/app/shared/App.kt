@@ -64,6 +64,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.LocalOnline
 import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.description.LocalInAppLinks
 import dev.vlamikx.anikanso.core.ui.withShortcut
@@ -80,7 +81,9 @@ import dev.vlamikx.anikanso.feature.settings.presentation.toColorSource
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -249,17 +252,19 @@ private fun lookOnceStarted(graph: AppGraphBase): Look? {
 
 /**
  * Gives [content] what the screens read from the app around them: their ViewModels, whether to blur adult covers, how
- * long AniList wants the app to wait, and what opens a link within the app.
+ * long AniList wants the app to wait, whether there is a network, and what opens a link within the app.
  */
 @Composable
 private fun ProvideToScreens(graph: AppGraphBase, navigator: Navigator, content: @Composable () -> Unit) {
     val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
         .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
     val aniListCountdown = remember(graph) { graph.aniListLockout.countdown(graph.clock) }
+    val online = remember(graph) { flow { emitAll(graph.connectivity().online) } }
     CompositionLocalProvider(
         LocalMetroViewModelFactory provides graph.metroViewModelFactory,
         LocalBlurAdultCovers provides blurAdultCovers,
         LocalAniListCountdown provides aniListCountdown,
+        LocalOnline provides online,
         LocalInAppLinks provides rememberInAppLinks(graph, navigator),
         content = content,
     )
