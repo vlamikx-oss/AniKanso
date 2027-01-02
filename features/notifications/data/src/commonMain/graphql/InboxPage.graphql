@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # One page of the Viewer's Inbox, the newest first: AniList has no sort for it. It asks for no social type, and never
-# resets AniList's own unread count (ADR-0075).
+# resets AniList's own unread count (ADR-0075). 50 is core:database's CATALOGUE_PAGE_SIZE, which the app counts the pages
+# by.
 query InboxPage($page: Int!) {
   Page(page: $page, perPage: 50) {
     pageInfo {

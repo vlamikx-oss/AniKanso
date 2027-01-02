@@ -39,7 +39,7 @@ class InboxOnTheWireTest {
         engine.enqueue(answer(hasNextPage = true, """{"__typename":"FollowingNotification"}"""), times = 2)
 
         for (page in listOf(1, 4)) {
-            remote.inbox(page).getOrThrow()
+            assertEquals(true, remote.inbox(page).getOrThrow().hasNext)
 
             val sent = engine.requests.last().body
             assertContains(sent, """"variables":{"page":$page}""")

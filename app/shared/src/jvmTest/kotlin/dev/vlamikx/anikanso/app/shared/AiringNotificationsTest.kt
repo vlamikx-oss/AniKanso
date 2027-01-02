@@ -51,6 +51,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -268,7 +269,7 @@ class AiringNotificationsTest {
     fun `nothing is kept of a Viewer who logged out`() = airingTest {
         graph.database.sessionDataDao().wipe()
 
-        sync()
+        assertIs<SyncOutcome.Rejected>(runStep())
 
         assertNull(graph.database.notificationStateDao().state())
         assertEquals(emptyList(), notifier.posted)
@@ -279,10 +280,10 @@ class AiringNotificationsTest {
         suspend fun logIn() = graph.viewerWork.forEach { it.prepareLogin() }
 
         /** The step of `notifications` alone, because the others would fetch the Offline sample's Library. */
-        suspend fun sync() {
-            val context = SyncContext(VIEWER_ID, startedByPerson = false, firstAfterLogin = false, full = false)
-            assertEquals(SyncOutcome.Done, graph.syncSteps.single { it.order == 50 }.run(context))
-        }
+        suspend fun sync() = assertEquals(SyncOutcome.Done, runStep())
+
+        suspend fun runStep(): SyncOutcome = graph.syncSteps.single { it.order == 50 }
+            .run(SyncContext(VIEWER_ID, startedByPerson = false, firstAfterLogin = false, full = false))
 
         suspend fun airs(mediaId: Int, episode: Int, after: Duration) = graph.database.airingScheduleWriteDao()
             .upsert(listOf(AiringScheduleEntity(mediaId, episode, TestStart + after)))

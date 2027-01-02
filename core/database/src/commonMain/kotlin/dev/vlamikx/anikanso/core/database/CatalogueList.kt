@@ -47,7 +47,7 @@ val CataloguePaging = PagingConfig(
 )
 
 /** AniList gives out no more of a list than this, however many pages it says there are. */
-private const val ANILIST_LIST_CAP = 5_000
+const val ANILIST_LIST_CAP = 5_000
 
 /**
  * One page of a list, as a `data` Layer fetched it. The [owner] is the title whose list it is, if AniList gave its card

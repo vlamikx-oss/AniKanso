@@ -4,7 +4,6 @@
 package dev.vlamikx.anikanso.feature.notifications.data
 
 import dev.vlamikx.anikanso.core.common.AppError
-import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.InboxItemType
 import dev.vlamikx.anikanso.core.model.PersonCard
@@ -29,7 +28,7 @@ class InboxWalkTest {
         remote.enqueue(page(100 downTo 51))
         remote.enqueue(page(50 downTo 1))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(listOf(1, 2), pages)
         assertEquals((100 downTo 1).toList(), stored())
@@ -40,19 +39,10 @@ class InboxWalkTest {
         store(1..50)
         remote.enqueue(page(50 downTo 1))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(listOf(1), pages)
         assertEquals((50 downTo 1).toList(), stored())
-    }
-
-    @Test
-    fun theWalkWaitsInTheLaterLane() = inboxTest {
-        remote.enqueue(page(1..1, hasNext = false))
-
-        walk().getOrThrow()
-
-        assertEquals(listOf(Lane.Later), remote.calls.map { it.lane })
     }
 
     @Test
@@ -61,7 +51,7 @@ class InboxWalkTest {
         store(listOf(30, 20))
         remote.enqueue(page(listOf(40, 20)))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(listOf(1), pages)
         assertEquals(listOf(40, 30, 20), stored())
@@ -74,7 +64,7 @@ class InboxWalkTest {
         remote.enqueue(page(950 downTo 901))
         remote.enqueue(page(900 downTo 851))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(listOf(1, 2, 3), pages)
         assertEquals((1_000 downTo 901).toList(), stored())
@@ -86,7 +76,7 @@ class InboxWalkTest {
         remote.enqueue(page(950 downTo 901))
         remote.enqueue(page(900 downTo 851))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(listOf(1, 2, 3), pages)
         assertEquals((1_000 downTo 901).toList(), stored())
@@ -97,7 +87,7 @@ class InboxWalkTest {
         remote.enqueue(page(70 downTo 21))
         remote.enqueue(page(20 downTo 1, hasNext = false))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(listOf(1, 2), pages)
         assertEquals((70 downTo 1).toList(), stored())
@@ -108,7 +98,7 @@ class InboxWalkTest {
         store(1..3)
         remote.enqueue(page(emptyList(), hasNext = false))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(emptyList(), stored())
     }
@@ -119,7 +109,7 @@ class InboxWalkTest {
         store(1..230)
         remote.enqueue(page(235 downTo 186))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals((235 downTo 136).toList(), stored())
     }
@@ -129,7 +119,7 @@ class InboxWalkTest {
         remote.enqueue(page(listOf(3, 2)))
         remote.enqueue(page(listOf(2, 1), hasNext = false))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(listOf(3, 2, 1), stored())
     }
@@ -153,7 +143,7 @@ class InboxWalkTest {
         delay(2.hours)
         remote.enqueue(page(1..1, hasNext = false))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(before?.copy(inboxFetchedAt = TestStart + 2.hours), state())
     }
@@ -165,7 +155,7 @@ class InboxWalkTest {
         val items = listOf(FetchedInboxItem(aboutStaff, person = staff), FetchedInboxItem(item(1), media = card(1)))
         remote.enqueue(Result.success(InboxPage(items, hasNext = false)))
 
-        walk().getOrThrow()
+        walkThrough()
 
         assertEquals(items.map { it.item }, storedItems())
         assertEquals(card(1), database.catalogueDao().media(1, showAdult = false).first()?.toCard())

@@ -15,7 +15,7 @@ import dev.zacsweers.metro.Inject
 
 /**
  * Posts the Airing notifications that are due, once the step before it has stored what aired, and then fetches what is
- * new in the Inbox (ADR-0075). That can always wait, whoever started the Sync: opening the Inbox fetches it at once.
+ * new in the Inbox (ADR-0075). That can always wait, whoever started the Sync: opening the Inbox fetches it if it is old.
  */
 @ContributesIntoSet(AppScope::class)
 @Inject

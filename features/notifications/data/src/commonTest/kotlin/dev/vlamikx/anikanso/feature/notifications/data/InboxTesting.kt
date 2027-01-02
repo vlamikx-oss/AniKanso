@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 
 internal val viewer = ViewerEntity(
@@ -48,13 +49,19 @@ internal val viewer = ViewerEntity(
 /** The Inbox of a logged-in Viewer, which AniList answers for as scripted. */
 internal class InboxTest(val scope: TestScope, val database: AppDatabase) {
     val clock = scope.testClock()
-    val remote = ScriptedNotificationsRemoteDataSource(clock)
+    val remote = ScriptedNotificationsRemoteDataSource()
     val inbox = InboxFetch(remote, database, clock)
 
     /** The pages that were asked for. */
     val pages: List<Int> get() = remote.calls.map { it.page }
 
-    suspend fun walk() = inbox.walk(viewer.id, Lane.Later)
+    suspend fun walk(): Result<Boolean> = inbox.walk(viewer.id, Lane.Later)
+
+    /** A [walk] that succeeds. */
+    suspend fun walkThrough() = assertNull(walk().exceptionOrNull())
+
+    /** Loads an older page, and says whether the Inbox ends with it. */
+    suspend fun fetchOlder(): Boolean = inbox.fetchOlder(Lane.Now).getOrThrow()
 
     suspend fun store(ids: Iterable<Int>) = database.notificationWriteDao().upsert(ids.map { item(it) })
 

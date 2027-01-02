@@ -7,6 +7,7 @@ import androidx.room3.withWriteTransaction
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.common.runSuspendCatching
+import dev.vlamikx.anikanso.core.database.ANILIST_LIST_CAP
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.CATALOGUE_PAGE_SIZE
 import dev.vlamikx.anikanso.core.database.InboxExtent
@@ -114,8 +115,7 @@ internal class InboxFetch(
         /** How many items stay after a walk. */
         const val KEPT = 100
 
-        /** AniList gives no more than 5,000 items of a list. */
-        const val LAST_PAGE = 5_000 / CATALOGUE_PAGE_SIZE
+        const val LAST_PAGE = ANILIST_LIST_CAP / CATALOGUE_PAGE_SIZE
     }
 }
 

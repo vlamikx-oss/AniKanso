@@ -1,7 +1,7 @@
 # 0067. The Feature map: nine Features, one writer per Viewer table
 
 Status: accepted (2026-12-12), amends ADR-0055 and ADR-0057; amended 2026-12-20, 2026-12-22,
-2026-12-24, 2026-12-28 and 2026-12-30 (below)
+2026-12-24, 2026-12-28, 2026-12-30 and 2027-01-02 (below)
 
 ## Context
 AniKanso v1 needs its Features named before any screen is built. Every Room entity lives in `core:database`, so any
@@ -116,3 +116,7 @@ carry a slug and a sub-page that `DeepLinkCodec` (ADR-0033) can't read.
   offers to try again. The Composition root makes the only one, because it knows the Session.
 - **While AniList is asked, what else is stored of that kind keeps the heart as it was tapped.** A Sync's answer may be
   from before the tap.
+
+## Amendment (2027-01-02): `InboxItemType`
+- `core:model` also holds `InboxItemType`, what an item of the Inbox tells. `core:database` stores it in `notification`,
+  which `notifications` fills.

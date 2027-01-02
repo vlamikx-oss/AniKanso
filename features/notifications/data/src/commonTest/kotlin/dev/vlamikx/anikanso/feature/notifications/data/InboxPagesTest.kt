@@ -3,10 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.notifications.data
 
-import androidx.paging.ExperimentalPagingApi
 import androidx.paging.LoadState
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.database.NotificationEntity
@@ -19,7 +16,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /** How the Inbox goes on past the items that a Sync keeps, in a real list on a real database (ADR-0054). */
-class InboxMediatorTest {
+class InboxPagesTest {
 
     @Test
     fun openingTheInboxFetchesNothing() = inboxTest {
@@ -53,7 +50,7 @@ class InboxMediatorTest {
         store(41..160)
         remote.enqueue(page(60 downTo 11, hasNext = false))
 
-        inbox.fetchOlder(Lane.Now).getOrThrow()
+        assertEquals(true, fetchOlder())
 
         assertEquals(listOf(3), pages)
         assertEquals((160 downTo 11).toList(), stored())
@@ -66,7 +63,7 @@ class InboxMediatorTest {
         remote.enqueue(page(1_050 downTo 1_001))
         remote.enqueue(page(1_000 downTo 951))
 
-        assertEquals(false, inbox.fetchOlder(Lane.Now).getOrThrow())
+        assertEquals(false, fetchOlder())
 
         assertEquals(listOf(3, 4), pages)
         assertEquals((1_100 downTo 951).toList(), stored())
@@ -78,7 +75,7 @@ class InboxMediatorTest {
         remote.enqueue(page((220 downTo 211) + (200 downTo 161)))
         remote.enqueue(page(160 downTo 100))
 
-        inbox.fetchOlder(Lane.Now).getOrThrow()
+        assertEquals(false, fetchOlder())
 
         assertEquals((200 downTo 100).toList(), stored())
     }
@@ -92,7 +89,7 @@ class InboxMediatorTest {
         }
         remote.enqueue(page(200 downTo 151))
 
-        inbox.fetchOlder(Lane.Now).getOrThrow()
+        assertEquals(false, fetchOlder())
 
         assertEquals(listOf(5, 3), pages)
         assertEquals((300 downTo 151).toList(), stored())
@@ -103,7 +100,7 @@ class InboxMediatorTest {
         store(101..200)
         remote.enqueue(page(100 downTo 51))
 
-        inbox.fetchOlder(Lane.Now).getOrThrow()
+        assertEquals(false, fetchOlder())
 
         assertNull(state()?.inboxFetchedAt)
     }
@@ -116,6 +113,28 @@ class InboxMediatorTest {
 
         assertEquals(listOf(1), pages)
         assertEquals(TestStart, state()?.inboxFetchedAt)
+    }
+
+    @Test
+    fun theOlderItemsComeAgainAfterASyncDroppedThem() = inboxTest {
+        store(1..130)
+        // The list is read to its end, which Paging remembers.
+        remote.enqueue(page(30 downTo 1, hasNext = false))
+        show {
+            scrollThroughAll()
+            assertEquals(listOf(3), pages)
+
+            remote.enqueue(page(130 downTo 81))
+            walkThrough()
+            runUntilIdle()
+            assertEquals((130 downTo 31).toList(), stored())
+
+            remote.enqueue(page(30 downTo 1, hasNext = false))
+            scrollThroughAll()
+        }
+
+        assertEquals(listOf(3, 1, 3), pages)
+        assertEquals((130 downTo 1).toList(), stored())
     }
 
     @Test
@@ -164,16 +183,11 @@ class InboxMediatorTest {
     }
 
     /** Shows the Inbox as a screen does, and runs [test] once it is there. */
-    @OptIn(ExperimentalPagingApi::class) // `RemoteMediator`. Every opt-in is allowed where an API needs it (ADR-0014).
-    private suspend fun InboxTest.show(test: suspend PagedList<NotificationEntity>.() -> Unit) {
-        val config =
-            PagingConfig(pageSize = 20, prefetchDistance = 10, initialLoadSize = 40, enablePlaceholders = false)
-        val pager = Pager(config, remoteMediator = InboxMediator(inbox)) { database.notificationDao().newestFirst() }
-        scope.showPaged(pager.flow) {
+    private suspend fun InboxTest.show(test: suspend PagedList<NotificationEntity>.() -> Unit) =
+        scope.showPaged(InboxPages(database, inbox).newestFirst()) {
             runUntilIdle()
             test()
         }
-    }
 
     /** Scrolls to the end often enough to pass everything. After a change Paging has only some of the items again. */
     private fun PagedList<NotificationEntity>.scrollThroughAll() = repeat(SCROLLS) {
