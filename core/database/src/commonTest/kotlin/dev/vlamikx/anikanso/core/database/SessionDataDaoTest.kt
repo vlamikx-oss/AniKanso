@@ -85,6 +85,9 @@ class SessionDataDaoTest {
         libraryWriteDao().upsert(listOf(libraryRows(fullMedia.id), libraryRows(adultMedia.id)))
         libraryWriteDao().setSync(LibrarySyncEntity(newestUpdatedAt = null, lastFullFetchAt = TestStart))
         libraryEditWriteDao().upsertPending(listOf(testPendingEdit))
+        airingScheduleWriteDao().upsert(
+            listOf(AiringScheduleEntity(fullMedia.id, episode = 1150, airingAt = TestStart)),
+        )
         statsWriteDao().replace(testViewer.id, json = "{}", fetchedAt = TestStart)
         favouriteWriteDao().replace(FavouriteKind.ANIME, listOf(fullMedia.id, adultMedia.id), fetchedAt = TestStart)
         snapshotDao().upsert(
@@ -116,6 +119,7 @@ private val Wiped = PagedLists + setOf(
     "custom_list_membership",
     "library_sync",
     "pending_edit",
+    "airing_schedule",
     "favourite",
     "favourite_sync",
 )

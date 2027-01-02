@@ -7,6 +7,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Lane
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.LibraryEntryEntity
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaCard
@@ -17,6 +18,7 @@ import dev.vlamikx.anikanso.core.network.executeForData
 import dev.vlamikx.anikanso.core.network.graphql.type.FuzzyDateInput
 import dev.vlamikx.anikanso.core.network.inLane
 import dev.vlamikx.anikanso.core.network.toMediaCard
+import dev.vlamikx.anikanso.feature.library.data.graphql.AiringEpisodesQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.DeleteLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
@@ -75,6 +77,32 @@ internal class ApolloLibraryRemoteDataSource(private val client: ApolloClient) :
     override suspend fun media(mediaId: Int, lane: Lane): Result<MediaCard> =
         client.query(LibraryMediaQuery(mediaId)).inLane(lane).executeForData()
             .mapPresent { it.Media?.mediaCardFields?.toMediaCard() }
+
+    /** Not as the Viewer: a Guest gets the same, adult anime too. */
+    override suspend fun airing(
+        mediaIds: List<Int>,
+        from: Instant,
+        until: Instant,
+        page: Int,
+        lane: Lane,
+    ): Result<AiringPage> = client.query(
+        // AniList leaves out both ends.
+        AiringEpisodesQuery(mediaIds, after = from.toSeconds() - 1, before = until.toSeconds(), page),
+    ).inLane(lane).executeForData().mapPresent { data ->
+        val hasNext = data.Page?.pageInfo?.hasNextPage
+        // What the answer lacks is deleted here, so one that AniList couldn't give must not pass for one that is off.
+        val episodes = data.Page?.airingSchedules?.takeIf { null !in it }
+        if (hasNext == null || episodes == null) {
+            null
+        } else {
+            AiringPage(
+                episodes.filterNotNull().map {
+                    AiringScheduleEntity(it.mediaId, it.episode, Instant.fromEpochSeconds(it.airingAt.toLong()))
+                },
+                hasNext,
+            )
+        }
+    }
 
     override suspend fun save(edit: EntrySave, lane: Lane): Result<RemoteLibraryEntry> =
         client.mutation(edit.toMutation()).inLane(lane).asViewer().executeForData()
@@ -172,3 +200,6 @@ private inline fun <reified V> Any?.jsonEntries(): Map<String, V> = buildMap {
 
 /** AniList counts seconds, and 0 is a time it doesn't know. */
 private fun Int?.toInstant(): Instant? = this?.takeIf { it > 0 }?.let { Instant.fromEpochSeconds(it.toLong()) }
+
+/** AniList counts in whole seconds, which fit until 2038. */
+private fun Instant.toSeconds(): Int = epochSeconds.toInt()

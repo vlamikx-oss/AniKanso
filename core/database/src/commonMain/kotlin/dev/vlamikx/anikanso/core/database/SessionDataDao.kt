@@ -12,7 +12,7 @@ import androidx.room3.Transaction
  * it. `SessionDataDaoTest` fails on a table that is neither wiped nor listed there as the Catalogue's.
  */
 @Dao
-abstract class SessionDataDao : FavouriteDeletes() {
+abstract class SessionDataDao : LibraryDeletes() {
 
     /**
      * The logout wipe: deletes the Viewer's data, the paged lists that were fetched for them, and the adult media only
@@ -25,6 +25,7 @@ abstract class SessionDataDao : FavouriteDeletes() {
         deleteLibraryEntries()
         deleteLibrarySync()
         deletePendingEdits()
+        deleteAiringSchedule()
         deleteFavourites()
         deleteFavouriteSyncs()
         deleteAdultMedia()
@@ -56,14 +57,4 @@ abstract class SessionDataDao : FavouriteDeletes() {
 
     @Query("DELETE FROM remote_keys")
     protected abstract suspend fun deleteRemoteKeys()
-
-    /** The rows about each entry go with it. */
-    @Query("DELETE FROM library_entry")
-    protected abstract suspend fun deleteLibraryEntries()
-
-    @Query("DELETE FROM library_sync")
-    protected abstract suspend fun deleteLibrarySync()
-
-    @Query("DELETE FROM pending_edit")
-    protected abstract suspend fun deletePendingEdits()
 }
