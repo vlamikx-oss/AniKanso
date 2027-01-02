@@ -46,9 +46,9 @@ object NetworkBindings {
         config: NetworkConfig,
         throttle: AniListThrottle,
         tokens: TokenSource,
-        reports: ConnectionReports,
+        network: NetworkSignals,
         dispatchers: DispatcherProvider,
-    ): ApolloClient = createApolloClient(config, throttle, tokens, reports, dispatchers.io)
+    ): ApolloClient = createApolloClient(config, throttle, tokens, network, dispatchers.io)
 
     @Provides
     @SingleIn(AppScope::class)
@@ -56,9 +56,9 @@ object NetworkBindings {
     fun provideAnimeThemesClient(
         config: NetworkConfig,
         limiter: AnimeThemesLimiter,
-        reports: ConnectionReports,
+        network: NetworkSignals,
         dispatchers: DispatcherProvider,
-    ): ApolloClient = createAnimeThemesClient(config, limiter, reports, dispatchers.io)
+    ): ApolloClient = createAnimeThemesClient(config, limiter, network, dispatchers.io)
 
     @Provides
     fun provideServerClock(throttle: AniListThrottle): ServerClock = throttle
