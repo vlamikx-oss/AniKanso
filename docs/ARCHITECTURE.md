@@ -121,7 +121,8 @@ lists keep `PagingData` out of the State (ADR-0054).
   `settings`' `api`. A login, and turning the switch on, start anew from that moment (ADR-0075).
   `notifications` posts through `SystemNotifier`, in its `api`, and no other Feature posts. On Android
   `AndroidNotifier`, in the Composition root, posts them on a channel and in a group for each kind, and a tap is a deep
-  link. The desktop and the Offline sample post nothing. After the first Sync that follows a login, Android 13 and later
+  link. On the desktop `DesktopNotifier` posts them over D-Bus, and a click opens the same screen in the window. The
+  Offline sample posts nothing. After the first Sync that follows a login, Android 13 and later
   ask for the permission, once. A logout takes every notification back.
 - **The Outbox:** an edit of the Library is on the device at once and waits in `library`'s Outbox, whose flush sends it
   (ADR-0066). `SyncTriggers` starts one 3 seconds after the last edit, when the app goes to the background and when the
@@ -144,7 +145,12 @@ APIs so that Features rarely need them (ADR-0014, ADR-0056). `core/ui` holds the
 such as the Library rows `StandardItem` and `CompactItem`, and the scores in it follow the one score rule in
 `core/model`. Layouts adapt by window size, posture and input: a navigation bar, rail or drawer, and hover, tooltips,
 context menus and keyboard shortcuts for mouse and keyboard. The desktop shell remembers the window's size and
-position and has a menu bar with the same shortcuts. The desktop's known limits are in the README (ADR-0048).
+position and has a menu bar with the same shortcuts.
+
+The desktop app runs as one instance: before it opens the database, it takes its name on the session bus. Another launch
+finds the name taken, has the open window come to the front and ends. `SessionBus` in `app/shared` is the one connection
+for that and for the notifications. Without a bus, and in the Offline sample, the app has neither. `DesktopApp` gives the
+packaged app and a debug run their own name and folders (ADR-0071). The desktop's known limits are in the README (ADR-0048).
 
 ## Quality
 

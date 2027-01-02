@@ -253,6 +253,10 @@ internal interface SampleGraph : AppGraphBase {
 
     val systemNotifier: SystemNotifier
 
+    /** The Offline sample takes no name on the session bus. */
+    @Provides
+    fun instance(): RunningInstance? = null
+
     @Provides
     fun dispatcherProvider(dispatchers: RecordingDispatchers): DispatcherProvider = dispatchers
 

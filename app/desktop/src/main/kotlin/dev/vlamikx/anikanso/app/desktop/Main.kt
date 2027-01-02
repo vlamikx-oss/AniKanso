@@ -5,15 +5,11 @@ package dev.vlamikx.anikanso.app.desktop
 
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Density
+import dev.vlamikx.anikanso.app.shared.DesktopApp
 import dev.vlamikx.anikanso.app.shared.SmokeTest
 import dev.vlamikx.anikanso.app.shared.runDesktopApp
-import dev.vlamikx.anikanso.app.shared.throwawayAppDirs
-import dev.vlamikx.anikanso.core.common.AppDirs
 import dev.vlamikx.anikanso.core.common.BuildInfo
 import org.jetbrains.compose.resources.decodeToSvgPainter
-
-/** The app's folder name inside the per-user data, config and cache folders. */
-private const val APP_FOLDER = "anikanso"
 
 /** `./gradlew :app:desktop:run` sets this system property to `true`. A packaged app doesn't have it. */
 private const val DEBUG_PROPERTY = "anikanso.debug"
@@ -42,10 +38,15 @@ private const val ICON_RESOURCE = "anikanso.svg"
 
 fun main(args: Array<String>) {
     val training = System.getProperty(AOT_TRAINING_PROPERTY).toBoolean()
+    val debug = System.getProperty(DEBUG_PROPERTY).toBoolean()
     runDesktopApp(
-        appDirs = if (training) throwawayAppDirs() else AppDirs.resolve(folderName = APP_FOLDER),
+        app = when {
+            training -> DesktopApp.AotTraining
+            debug -> DesktopApp.DebugRun
+            else -> DesktopApp.Installed
+        },
         buildInfo = BuildInfo(
-            debug = System.getProperty(DEBUG_PROPERTY).toBoolean(),
+            debug = debug,
             offlineSample = System.getProperty(OFFLINE_SAMPLE_PROPERTY).toBoolean(),
             aniListClientId = System.getProperty(CLIENT_ID_PROPERTY).orEmpty(),
             versionName = System.getProperty(VERSION_NAME_PROPERTY).orEmpty(),

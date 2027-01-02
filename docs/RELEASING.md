@@ -153,13 +153,17 @@ unpacked into, this adds one for the current user:
 
 ```sh
 printf '[Desktop Entry]\nType=Application\nName=AniKanso\nExec=%s/AniKanso/bin/AniKanso\nIcon=%s/AniKanso/lib/AniKanso.png\nCategories=Utility;\n' \
-    "$PWD" "$PWD" >~/.local/share/applications/anikanso.desktop
+    "$PWD" "$PWD" >~/.local/share/applications/anikanso-AniKanso.desktop
 ```
+
+Keep the file's name. The packages' entry has it too, and by it the desktop finds the icon for the app's notifications
+(ADR-0071).
 
 **Smoke test.** `./gradlew ciDesktopSmoke` builds the app folder and starts it six times under `xvfb-run`
 (`scripts/ci/desktop-smoke.sh`), each time with empty data, config and cache folders under `app/desktop/build/smoke/`,
 and with `-XX:AOTMode=on`, so an AOT cache that the JVM refuses fails the start:
 
+- Every start takes the app's name on the session bus, and gives it back when it exits (ADR-0071).
 - Five times with `--smoke-test`: the app prints how long it took to draw Home and exits. It sends no request. The
   median goes to the job summary. In `ciRelease`, a median over 1.5 s fails with `[AF-RELEASE-10]`; elsewhere it fails
   nothing, because shared runners vary by about a third.

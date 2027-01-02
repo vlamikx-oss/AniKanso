@@ -4,7 +4,8 @@
 #
 # Starts the desktop app once from each release package, unpacked: the .deb, the .rpm and the .tar.gz. The JVM must
 # accept the AOT cache there, which it refuses when a package changed a JAR or its timestamp (ADR-0077). Otherwise
-# scripts/ci/desktop-smoke.sh fails with [AF-RELEASE-06]. `./gradlew ciRelease` runs this on the files it built.
+# scripts/ci/desktop-smoke.sh fails with [AF-RELEASE-06]. The .deb and the .rpm must also have the launcher entry that
+# the app names in its notifications, or those lose their icon (ADR-0071). `./gradlew ciRelease` runs this on the files it built.
 #
 #   scripts/ci/desktop-packages.sh <folder with one .deb, .rpm and .tar.gz> <work folder>
 #
@@ -51,6 +52,12 @@ for kind in deb rpm tar.gz; do
             tar -xzf "$package" -C "$root"
             ;;
     esac
+    # The name is LAUNCHER_ENTRY in DBusSessionBus.kt. The .tar.gz has no entry.
+    if [ "$kind" != tar.gz ] && [ ! -f "$app/lib/anikanso-AniKanso.desktop" ]; then
+        echo "desktop-packages: $package has no launcher entry anikanso-AniKanso.desktop. Fix: give LAUNCHER_ENTRY in" \
+            "DBusSessionBus.kt the name of the one in lib/, and docs/RELEASING.md too." >&2
+        exit 1
+    fi
     "$scripts/desktop-smoke.sh" --once "$app" "$work/smoke-$kind"
     # An unpacked app takes a few hundred MB.
     rm -rf "$root"
