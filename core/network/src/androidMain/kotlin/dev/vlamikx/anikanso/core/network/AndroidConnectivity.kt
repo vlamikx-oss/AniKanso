@@ -73,6 +73,8 @@ class AndroidConnectivity internal constructor(context: Context) :
         changes.first { it != seen }
     }
 
+    override fun isThere(): Boolean = online.value
+
     private fun update() {
         val isOnline = reachesTheInternet && !blocked
         // What was sent before then may have got lost.

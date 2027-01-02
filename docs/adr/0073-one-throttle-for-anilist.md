@@ -139,11 +139,13 @@ nothing waits for them. Pulling down on a tab of Favourites itself still goes No
 What was sent over a network that is gone gets no answer, and nothing says so until the 30 s timeout. Then the page said
 "You're offline" although the next network had long been there.
 - **A query is sent again** when it has no answer 2 s after the network changed, or when it failed across the change. The
-  old network often still delivers an answer in those 2 s. A query whose open connection drops waits up to 1 s for the
-  change, because Android closes the connections of a Wi-Fi just before it tells that mobile data took over.
+  old network often still delivers an answer in those 2 s. Changes less than 2 s apart count as one.
+- **A failure waits up to 1 s for a change** while the system still believes there is a network. Android closes the
+  connections of a Wi-Fi about 30 ms before it tells that mobile data took over. Without a network, and after a timeout,
+  the caller hears of the failure at once.
 - **Once for each change,** not once in all: after airplane mode, mobile data is there a few seconds before the Wi-Fi.
 - **It costs its budget again** and goes before the others in its lane, as after a 429.
 - **A mutation is never sent again that way.** AniList may have done what it asks. The Outbox has its own rules
   (ADR-0066).
-- **The AnimeThemes client does the same** (ADR-0079).
+- **The AnimeThemes client does the same** (ADR-0079), but it has no lanes, so there the query goes to the end of the line.
 - **A shorter timeout** was weighed: it would fail slow answers on a bad connection, and still show a failure.

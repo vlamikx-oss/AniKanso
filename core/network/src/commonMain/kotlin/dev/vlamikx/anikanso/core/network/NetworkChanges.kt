@@ -17,12 +17,16 @@ interface NetworkChanges {
 
     /** Returns once [count] is no longer [seen]. */
     suspend fun awaitOtherThan(seen: Int)
+
+    /** Whether the system believes there is a network now. It is the last to hear of one that goes. */
+    fun isThere(): Boolean
 }
 
 /** For the Offline sample, which needs no network (ADR-0070), and for tests that don't ask about it. */
 object SteadyNetwork : NetworkChanges {
     override fun count(): Int = 0
     override suspend fun awaitOtherThan(seen: Int) = awaitCancellation()
+    override fun isThere(): Boolean = true
 }
 
 /** What a client tells about the network, in [reports], and what it hears of it, from [changes]. */

@@ -23,7 +23,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Sends [request]. Returns null when it is a query whose answer got lost because the [network] changed under it: it
- * failed after the change, or still has no answer [AnswerTime] later. Without this it would wait for the whole timeout.
+ * failed at the change, or still has no answer [AnswerTime] later. Without this it would wait for the whole timeout.
  *
  * Anything else is left alone. The server may have done what a mutation asks, though its answer got lost.
  */
@@ -35,14 +35,13 @@ internal suspend fun <D : Operation.Data> ApolloInterceptorChain.proceedUnlessCu
     val sentOn = network.count()
     val answers = proceed(request).toListUnless { network.awaitSettledChange(sentOn) } ?: return null
     val failure = answers.firstNotNullOfOrNull { it.exception as? ApolloNetworkException } ?: return answers
-    // The connections of a network that goes may drop just before the next one is announced.
-    if (failure.isDroppedConnection()) withTimeoutOrNull(NoticeTime) { network.awaitOtherThan(sentOn) }
+    // What goes over a network that goes may fail just before the next one is announced. Without any network, and after a
+    // timeout, the caller hears of it at once.
+    if (network.isThere() && failure.cause?.meansTimeout() != true) {
+        withTimeoutOrNull(NoticeTime) { network.awaitOtherThan(sentOn) }
+    }
     return answers.takeIf { network.count() == sentOn }
 }
-
-/** Not for a request that found no network to begin with, whose caller should hear of it at once. */
-private fun ApolloNetworkException.isDroppedConnection(): Boolean =
-    cause?.let { !it.meansNoConnection() && !it.meansTimeout() } ?: false
 
 /** Returns once the network has changed since [seen] and then stayed the same for [AnswerTime]. */
 private suspend fun NetworkChanges.awaitSettledChange(seen: Int) {

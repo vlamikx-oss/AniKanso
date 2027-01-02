@@ -8,8 +8,8 @@ import dev.vlamikx.anikanso.core.common.BuildInfo
 import dev.vlamikx.anikanso.core.common.Lane
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.AniListThrottle
-import dev.vlamikx.anikanso.core.network.NetworkSignals
 import dev.vlamikx.anikanso.core.network.NetworkBindings
+import dev.vlamikx.anikanso.core.network.NetworkSignals
 import dev.vlamikx.anikanso.core.network.SteadyNetwork
 import dev.vlamikx.anikanso.core.network.TokenSource
 import dev.vlamikx.anikanso.core.testing.ScriptedAnswer

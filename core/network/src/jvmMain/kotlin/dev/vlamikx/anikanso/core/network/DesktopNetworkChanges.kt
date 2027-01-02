@@ -12,7 +12,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Takes the address the computer would send from for its network, because the desktop doesn't say when that changes. It
- * only looks when asked, and every [LookEvery] while a request waits for its answer.
+ * only looks when asked: as a request is sent, and every [LookEvery] while a query waits for its answer. So it misses a
+ * network that went and came back with the same address in between.
  */
 internal class DesktopNetworkChanges(private val localAddress: () -> String?) : NetworkChanges {
 
@@ -36,6 +37,8 @@ internal class DesktopNetworkChanges(private val localAddress: () -> String?) : 
     override suspend fun awaitOtherThan(seen: Int) {
         while (count() == seen) delay(LookEvery)
     }
+
+    override fun isThere(): Boolean = localAddress() != null
 }
 
 /** The address of this computer that leads to the internet, or null without a network. Nothing is sent to find it out. */

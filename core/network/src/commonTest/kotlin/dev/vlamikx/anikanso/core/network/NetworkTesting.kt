@@ -49,7 +49,8 @@ internal class NetworkTest(
         logRequests = false,
         offlineSample = offlineSample,
     )
-    private val client = createApolloClient(config, throttle, tokens, NetworkSignals(reports, network), dispatcher, engine)
+    private val signals = NetworkSignals(reports, network)
+    private val client = createApolloClient(config, throttle, tokens, signals, dispatcher, engine)
 
     /** The real AnimeThemes.moe client, over a scripted server of its own. */
     val animeThemesEngine = ScriptedHttpEngine(clock)
@@ -57,7 +58,7 @@ internal class NetworkTest(
         createAnimeThemesClient(
             config,
             AnimeThemesLimiter(clock, network),
-            NetworkSignals(reports, network),
+            signals,
             dispatcher,
             animeThemesEngine,
         )
@@ -101,6 +102,7 @@ internal fun networkTest(
 /** A network that a test replaces with another one. */
 internal class FakeNetworkChanges : NetworkChanges {
     private val changes = MutableStateFlow(0)
+    var isOnline = true
 
     fun change() = changes.update { it + 1 }
 
@@ -109,6 +111,8 @@ internal class FakeNetworkChanges : NetworkChanges {
     override suspend fun awaitOtherThan(seen: Int) {
         changes.first { it != seen }
     }
+
+    override fun isThere(): Boolean = isOnline
 }
 
 /** A [TokenSource] whose token a test sets. As the interface asks, it gives out no token reported refused. */

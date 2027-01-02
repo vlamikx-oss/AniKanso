@@ -54,11 +54,7 @@ import kotlin.time.Instant
  */
 @SingleIn(AppScope::class)
 @Inject
-class AniListThrottle(
-    private val clock: Clock,
-    dispatchers: DispatcherProvider,
-    private val network: NetworkChanges,
-) :
+class AniListThrottle(private val clock: Clock, dispatchers: DispatcherProvider, private val network: NetworkChanges) :
     ApolloInterceptor,
     ServerClock,
     AniListLockout {

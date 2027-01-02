@@ -49,6 +49,6 @@ OkHttp keeps a connection open for the next request. One that was opened on a ne
 the next request went out on it and waited for the whole timeout.
 - **After a change of the network,** both Apollo clients make a new default engine, and the old one lets go of its idle
   connections. Requests in flight on it go on.
-- **A few lines for each platform** build its `OkHttpClient`. `DefaultHttpEngine(timeoutMillis)` can't be used: all the
+- **A few lines for each platform** build its `OkHttpClient`, an exception to "zero platform-specific network code". `DefaultHttpEngine(timeoutMillis)` can't be used: all the
   engines it makes share one connection pool.
 - **Pictures are left as they were.** Ktor's client, which Coil loads them through, keeps its connections.

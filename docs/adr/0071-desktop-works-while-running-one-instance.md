@@ -114,7 +114,8 @@ A second launch today starts a second process on the same Room file and session,
 
 ## Amendment (2027-01-02): noticing another network
 - **The desktop doesn't say when the network changes,** so the app compares the address it would send from, which the
-  system's routes tell without sending anything. Another address, or one that is back, is another network.
-- **It only looks when a request is sent,** and every second while one waits for its answer. ADR-0073 says what the change
-  does to that request.
-- **Not noticed:** a router that loses its own connection, since the computer's address stays the same.
+  system's routes tell without sending anything. Another address is another network.
+- **It only looks when a request is sent,** and every second while a query waits for its answer. ADR-0073 says what the
+  change does to that query.
+- **Not noticed:** whatever leaves the address as it was, such as a router that loses its own connection, or a Wi-Fi that
+  went and came back while nothing was sent.
