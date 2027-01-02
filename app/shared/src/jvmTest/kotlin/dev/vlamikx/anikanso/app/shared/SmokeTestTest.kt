@@ -33,11 +33,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
-/** What the packaged app does for `scripts/ci/desktop-smoke.sh`, which reads the two lines spelled out here. */
+/** What the packaged app does for `scripts/ci/desktop-smoke.sh`, which reads the three lines spelled out here. */
 class SmokeTestTest {
 
     @Test
     fun `the lines are the ones the script looks for`() {
+        assertEquals(
+            "anikanso: smoke test: took dev.vlamikx.anikanso on the session bus",
+            nameTakenLine(DesktopApp.Installed.busName),
+        )
         assertEquals("anikanso: smoke test: Home drawn in 812 ms", homeDrawnLine(812.milliseconds))
         assertEquals("anikanso: smoke test: the first Chart loaded with 15 titles", chartLoadedLine(15))
     }

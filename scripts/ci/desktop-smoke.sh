@@ -4,9 +4,10 @@
 #
 # The desktop smoke test: starts the packaged app, with its bundled Java runtime, on a virtual display:
 #
-# - five times with `--smoke-test`: the app must draw Home, print how long that took and exit with code 0. It asks
-#   nobody for anything. This catches what only the package shows, such as a Java module missing from the runtime. The
-#   median time goes to the job summary, and with FAIL_OVER_BUDGET=true, one over the budget is [AF-RELEASE-10].
+# - five times with `--smoke-test`: the app must take its name on the session bus, draw Home, print how long that took
+#   and exit with code 0. It asks nobody for anything. This catches what only the package shows, such as a Java module
+#   missing from the runtime. The median time goes to the job summary, and with FAIL_OVER_BUDGET=true, one over the
+#   budget is [AF-RELEASE-10].
 # - then once with `--smoke-test=live`: it must load Discover's first Chart from AniList too, through the same runtime.
 #
 # Every start requires the package's AOT cache, so one that the JVM refuses fails too, instead of only starting slower.
@@ -19,10 +20,12 @@
 #
 # The display is xvfb-run's (apt install xvfb); without it, the display DISPLAY names. The app keeps its files in the
 # work folder, never in the user's own. The starts share one D-Bus session, made for them by dbus-run-session
-# (apt install dbus-daemon). SMOKE_TIMEOUT (default 120) is how many seconds each start gets.
+# (apt install dbus-daemon), so each finds the name that the one before it gave back (ADR-0071). SMOKE_TIMEOUT
+# (default 120) is how many seconds each start gets.
 #
 # scripts/ci/probe-anilist.sh is asked before the live start: while AniList isn't answering, that one is skipped with a
-# warning, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the app never asks AniList, so nor does this.
+# warning, or fails when SKIP_ON_OUTAGE is false. OFFLINE_SAMPLE=true says the app never asks AniList, so nor does this,
+# and that it takes no name.
 set -eu
 
 # How long Home may take to draw in a release: the median of the starts, in milliseconds (ADR-0077).
@@ -65,6 +68,7 @@ case "$seconds" in
         ;;
 esac
 # The lines the app prints (SmokeTest.kt): change both.
+name_taken="anikanso: smoke test: took dev.vlamikx.anikanso on the session bus"
 home_drawn="anikanso: smoke test: Home drawn in [0-9][0-9]* ms"
 chart_loaded="anikanso: smoke test: the first Chart loaded with [0-9][0-9]* titles"
 
@@ -108,15 +112,18 @@ launch() {
     else
         timeout --kill-after=10 "$seconds" "$launcher" "$1" >"$log" 2>&1 || status=$?
     fi
-    if [ "$status" -eq 0 ] && line=$(grep -x "$2" "$log"); then
+    missing=$3
+    if [ "${OFFLINE_SAMPLE:-false}" != true ] && ! grep -qxF "$name_taken" "$log"; then
+        missing="take its name on the session bus"
+    elif [ "$status" -eq 0 ] && line=$(grep -x "$2" "$log"); then
         echo "$line"
         return
     fi
 
     tail -n 40 "$log" >&2 || true
     case "$status" in
-        0) outcome="exited with code 0, but it didn't $3" ;;
-        124 | 137) outcome="didn't $3 within $seconds seconds" ;;
+        0) outcome="exited with code 0, but it didn't $missing" ;;
+        124 | 137) outcome="didn't $missing within $seconds seconds" ;;
         *) outcome="exited with code $status" ;;
     esac
     fail "the packaged desktop app $outcome, at $launcher $1 (its output: $log). Fix: read the app's output for the \

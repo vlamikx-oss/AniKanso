@@ -137,6 +137,9 @@ You need JDK 25 and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.prop
 ./gradlew ciCheck                      # every check CI runs on a pull request
 ```
 
+`:app:desktop:run` is an app of its own, with its own files, login and window, so it never touches the data of an
+installed AniKanso. Android's debug build is one too.
+
 [docs/CI.md](docs/CI.md) explains the checks and how to run each CI job locally; [docs/RELEASING.md](docs/RELEASING.md)
 explains releases, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) the code.
 

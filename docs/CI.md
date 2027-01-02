@@ -26,9 +26,9 @@ rewriting the workflow files, nothing else.
   `scripts/ci/gradle-with-display.sh`, because packaging starts the desktop app once to train its AOT
   cache (ADR-0077). Then `./gradlew ciDesktopKeyring`, which tests the desktop's token store on a headless
   gnome-keyring (ADR-0069), and `./gradlew ciDesktopSmoke`, which starts the packaged desktop app under
-  `xvfb-run`, in a D-Bus session of its own: five times until Home is drawn, whose median
-  time goes to the job summary and never fails the job, then once more to load Discover's first Chart from AniList
-  (ADR-0049, ADR-0077). `scripts/ci/install-keyring.sh` installs what the three need. It uploads the
+  `xvfb-run`, in a D-Bus session of its own, where each start takes the app's name (ADR-0071): five times until
+  Home is drawn, whose median time goes to the job summary and never fails the job, then once more to load Discover's
+  first Chart from AniList (ADR-0049, ADR-0077). `scripts/ci/install-keyring.sh` installs what the three need. It uploads the
   reports, test results and the desktop's logs (`reports`), the unsigned release APK with its R8 mapping
   (`android-release-unsigned`) and the desktop app folder (`desktop-app-linux-x64`).
   The shared UI tests run in `ciCheck` with no display and no `xvfb-run` (spike S13).

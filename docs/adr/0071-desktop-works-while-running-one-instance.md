@@ -1,6 +1,6 @@
 # 0071. The desktop app works only while it runs, as one instance, and notifies over D-Bus
 
-Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20, 2026-12-23 (twice), 2027-01-01 and 2027-01-02 (below)
+Status: accepted (2026-12-13), amends ADR-0050; amended 2026-12-20, 2026-12-23 (twice), 2027-01-01 and 2027-01-02 (twice, below)
 
 ## Context
 On Android, the Library sync runs every 6 hours and posts airing and inbox notifications with the app closed. The
@@ -119,3 +119,22 @@ A second launch today starts a second process on the same Room file and session,
   change does to that query.
 - **Not noticed:** whatever leaves the address as it was, such as a router that loses its own connection, or a Wi-Fi that
   went and came back while nothing was sent.
+
+## Amendment (2027-01-02): one instance and the notifications, as built
+- **A launch while the app is closing waits.** Once its window is closed, the app may send edits for 5 s more, with the
+  database open. It keeps its name until the process ends, but no longer answers `Activate`. A launch in that time tries
+  again every 200 ms, for up to 10 s, and then opens its own window.
+- **A launch beside an app that hangs ends.** dbus-java waits 20 s for the answer. Two processes on one database would be
+  worse than no window.
+- **The training start has a bus name of its own,** `dev.vlamikx.anikanso.training`. Packaging on a computer where the
+  app is open would otherwise raise that window and train nothing (ADR-0077).
+- **Only a missing bus is silent.** It is tried once, because dbus-java would wait 10 s for it before a window shows.
+- **The launcher entry is `anikanso-AniKanso`.** jpackage makes the name from the package's and the app's.
+  `desktop-packages.sh` checks that the `.deb` and the `.rpm` have it. Without the entry, a desktop shows the app's name
+  and no icon.
+- **No cover.** A notification has the app's icon, a title and a text. The text is escaped where the desktop reads
+  markup.
+- **Plasma 6.8 under XWayland lets both raise the window,** a second launch and a click, also from minimised. GNOME is
+  not checked yet.
+- **Method names.** dbus-java takes a proxy's `notify` for `Object.notify` and sends nothing, so the Kotlin function for
+  `Notify` has another name. A test on dbus-java's own bus, which runs in the test's process, covers what is sent.

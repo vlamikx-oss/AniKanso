@@ -91,6 +91,9 @@ kotlin {
         jvmMain.dependencies {
             // `api`, because the desktop entry point passes `AppDirs` and `BuildInfo` in.
             api(project(":core:common"))
+            // The session bus, for the one instance and the notifications (ADR-0071).
+            implementation(appLibs.dbus.java.core)
+            runtimeOnly(appLibs.dbus.java.transport)
             // Gives the desktop app its main dispatcher.
             implementation(libs.kotlinx.coroutines.swing)
         }

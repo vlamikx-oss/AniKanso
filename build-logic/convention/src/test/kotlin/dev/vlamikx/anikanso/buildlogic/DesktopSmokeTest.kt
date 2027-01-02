@@ -131,10 +131,22 @@ class DesktopSmokeTest {
     }
 
     @Test
-    fun `the Offline sample never asks AniList`() {
+    fun `an app that takes no name on the bus fails, although it draws Home`() {
+        val result = smoke(name = "")
+
+        assertEquals(1, result.code, result.output)
+        assertContains(
+            result.output,
+            Regex("\\[AF-RELEASE-06] .* with code 0, but it didn't take its name on the session bus.*Fix:.*Why:"),
+        )
+        assertEquals(offlineStarts.take(1), starts())
+    }
+
+    @Test
+    fun `the Offline sample never asks AniList, and takes no name`() {
         aniList.answer(503, "")
 
-        val result = smoke("OFFLINE_SAMPLE" to "true")
+        val result = smoke("OFFLINE_SAMPLE" to "true", name = "")
 
         assertEquals(0, result.code, result.output)
         assertEquals(0, aniList.requests)
@@ -143,12 +155,14 @@ class DesktopSmokeTest {
 
     /**
      * Runs the script with [options] on an app that prints what the real one does, or runs [live] when it is started
-     * live. Each start says that Home took the next of [times], and the last one from then on.
+     * live. Each start runs [name], which says that the app has its name on the bus. Then it says that Home took the next
+     * of [times], and the last one from then on.
      */
     private fun smoke(
         vararg variables: Pair<String, String>,
         times: List<Int> = listOf(812),
         options: List<String> = emptyList(),
+        name: String = NAME_TAKEN,
         live: String = "echo 'anikanso: smoke test: the first Chart loaded with 15 titles'",
     ): Result {
         // Starts the app with no display, as xvfb-run would with one.
@@ -161,6 +175,7 @@ class DesktopSmokeTest {
             echo "$1: ${'$'}files files, ${'$'}JAVA_TOOL_OPTIONS" >>"${'$'}STARTS"
             echo kept >"${'$'}XDG_DATA_HOME/file"
             time=${'$'}(sed -n "$(wc -l <"${'$'}STARTS" | tr -d ' ')p" "${'$'}TIMES")
+            $name
             echo "anikanso: smoke test: Home drawn in ${'$'}{time:-${times.last()}} ms"
             if [ "$1" = --smoke-test=live ]; then $live; fi
             """.trimIndent(),
@@ -218,3 +233,5 @@ class DesktopSmokeTest {
 
     private class Result(val code: Int, val output: String)
 }
+
+private const val NAME_TAKEN = "echo 'anikanso: smoke test: took dev.vlamikx.anikanso on the session bus'"

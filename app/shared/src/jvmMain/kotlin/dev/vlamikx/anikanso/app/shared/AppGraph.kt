@@ -31,6 +31,11 @@ interface AppGraph : AppGraphBase {
 
     @DependencyGraph.Factory
     fun interface Factory {
-        fun create(@Provides appDirs: AppDirs, @Provides buildInfo: BuildInfo): AppGraph
+        fun create(
+            @Provides appDirs: AppDirs,
+            @Provides buildInfo: BuildInfo,
+            /** Null with no session bus and in the Offline sample, which then post no notifications (ADR-0071). */
+            @Provides instance: RunningInstance?,
+        ): AppGraph
     }
 }

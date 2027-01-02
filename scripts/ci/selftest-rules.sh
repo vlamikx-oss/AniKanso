@@ -351,7 +351,8 @@ chmod +x "$desktop/bin/xvfb-run" "$desktop/bin/dbus-run-session" "$desktop/AniKa
 expect AF-RELEASE-06 "the packaged desktop app exited with code 1"
 # A release's budget is planted with an app that says it drew Home a millisecond too late.
 mkdir -p "$desktop/slow/bin"
-printf '#!/bin/sh\necho "anikanso: smoke test: Home drawn in 1501 ms"\n' >"$desktop/slow/bin/AniKanso"
+printf '#!/bin/sh\necho "anikanso: smoke test: %s"\necho "anikanso: smoke test: %s"\n' \
+    "took dev.vlamikx.anikanso on the session bus" "Home drawn in 1501 ms" >"$desktop/slow/bin/AniKanso"
 chmod +x "$desktop/slow/bin/AniKanso"
 expect AF-RELEASE-10 "draws Home in a median of 1501 ms, over 1500 ms"
 
