@@ -118,8 +118,9 @@ Every AniList request goes through one throttle (ADR-0073).
 ## Amendment (2027-01-02): what the job and the timer wait for
 - **They wait only for an episode that would post:** one the Viewer follows and hasn't watched yet, at the time it airs.
   Any other would wake the phone for nothing. An edit of the entry sets them again, and so does each run, a Sync's too.
-- **One that is out and not posted yet is due at once,** at a start of the app say, when a job was lost. It needs no
-  network for that, while a Sync stops before it posts if there is none.
+- **One that is out and not posted yet is due at once on Android,** at a start of the app say, when a job was lost. It needs
+  no network for that, while a Sync stops before it posts if there is none. On the desktop it waits for the launch's Sync,
+  which knows what the Viewer watched elsewhere while the app was closed. Without a network the 15-minute check posts it.
 - **One run at a time.** The Sync, the job and the timer share one lock, so they never post the same episode twice.
   A job that is replaced while it runs doesn't end its run. Only a logout does.
 - **A lapsed Session posts nothing.** The job ends, and the next login sets it and starts anew.

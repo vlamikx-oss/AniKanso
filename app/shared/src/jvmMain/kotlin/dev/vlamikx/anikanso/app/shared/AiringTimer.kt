@@ -43,7 +43,9 @@ class AiringTimer(
         scope.launch {
             // Each run moves what comes next, which sets the timer again.
             nextAiringNotification().collectLatest { airingAt ->
-                if (airingAt == null) return@collectLatest
+                // What is out already waits for the launch's Sync, which knows what the Viewer watched elsewhere meanwhile,
+                // or for the check when there is no network.
+                if (airingAt == null || airingAt <= clock.now()) return@collectLatest
                 delay(airingAt - clock.now())
                 runs.run()
             }

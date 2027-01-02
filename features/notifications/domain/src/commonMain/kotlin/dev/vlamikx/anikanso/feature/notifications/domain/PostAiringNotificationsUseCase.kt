@@ -33,7 +33,7 @@ class PostAiringNotificationsUseCase(
         val postedThrough = repository.postedThrough().first() ?: now
         if (switch.isOn().first()) {
             val due = episodes.stored().first().filter {
-                it.airingAt > postedThrough && it.airingAt <= now && it.airingAt >= now - Recent && it.isFollowed()
+                it.postsAfter(postedThrough) && it.airingAt <= now && it.airingAt >= now - Recent
             }
             post(due)
         }

@@ -124,6 +124,25 @@ class AiringTimerTest {
         assertEquals(listOf("1-1"), posted)
     }
 
+    /** They may have watched it on their phone. */
+    @Test
+    fun `what aired while the app was closed is left to the launch's Sync`() = airingTest {
+        store(anime(1), progress = 0)
+        airs(1, episode = 1, after = 1.hours)
+        airs(1, episode = 2, after = 3.hours)
+        delay(2.hours)
+
+        withTimer {
+            delay(1.minutes)
+            assertEquals(emptyList(), posted)
+            store(anime(1), progress = 1)
+            sync()
+            delay(1.hours)
+        }
+
+        assertEquals(listOf("1-2"), posted)
+    }
+
     @Test
     fun `the app has one, which does nothing in the Offline sample`() = airingTest {
         assertEquals(1, graph.backgroundJobs.count { it is AiringTimer })
@@ -136,7 +155,9 @@ class AiringTimerTest {
     }
 
     /** Runs [test] with the background work of a live app, whose one job is the timer. */
-    private fun timerTest(test: suspend AiringTest.() -> Unit): TestResult = airingTest {
+    private fun timerTest(test: suspend AiringTest.() -> Unit): TestResult = airingTest { withTimer(test) }
+
+    private suspend fun AiringTest.withTimer(test: suspend AiringTest.() -> Unit) {
         val live = BuildInfo(
             debug = false,
             offlineSample = false,

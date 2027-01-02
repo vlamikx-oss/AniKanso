@@ -70,8 +70,9 @@ class AiringJob(
         following?.cancel()
         following = scope.launch {
             nextAiringNotification().collect { airingAt ->
-                // What is due already posts here. A new job would end the one that may be running for it.
-                if (airingAt != null && airingAt <= clock.now()) runs.run() else reset()
+                // What is due already posts here, and then the next time comes. Should it fail, the job tries again.
+                val isDue = airingAt != null && airingAt <= clock.now()
+                if (!isDue || !runs.run()) reset()
             }
         }
     }

@@ -50,6 +50,11 @@ class NextAiringNotificationUseCaseTest {
         }
 
     @Test
+    fun aMarkFromAClockThatWasAheadHidesNothing() = nextTest(TestStart + 24.hours, airs(5, after = 1.hours)) { told ->
+        assertEquals(listOf<Instant?>(TestStart + 1.hours), told)
+    }
+
+    @Test
     fun itIsSaidAgainWhenTheEpisodesChangeAndAfterEachRun() = nextTest(TestStart, airs(5, after = 2.hours)) { told ->
         stored.value = listOf(airs(5, after = 1.hours), airs(6, after = 3.hours))
         delay(1.hours)

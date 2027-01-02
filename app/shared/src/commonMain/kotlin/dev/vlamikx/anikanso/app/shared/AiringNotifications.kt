@@ -80,7 +80,7 @@ class AiringRuns(
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
-    /** Posts what is due, and returns whether that went well. Without a Viewer logged in nothing is due. */
+    /** Posts what is due, and returns false if that failed. Without a Viewer logged in nothing is due. */
     suspend fun run(): Boolean {
         var succeeded = true
         scope.launch {

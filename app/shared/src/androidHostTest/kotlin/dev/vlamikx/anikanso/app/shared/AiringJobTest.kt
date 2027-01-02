@@ -29,7 +29,9 @@ import dev.vlamikx.anikanso.feature.notifications.domain.LibraryEpisodes
 import dev.vlamikx.anikanso.feature.notifications.domain.NextAiringNotificationUseCase
 import dev.vlamikx.anikanso.feature.notifications.domain.NotificationsRepository
 import dev.vlamikx.anikanso.feature.notifications.domain.PostAiringNotificationsUseCase
+import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -222,6 +224,44 @@ class AiringJobTest {
         assertEquals(WorkInfo.State.ENQUEUED, work()?.state)
     }
 
+    /** Ended halfway, it would post the episode and then post it again. */
+    @Test
+    fun `a run goes on when its job is cancelled or the episodes change`() {
+        device.stored.value = listOf(episode(5, after = 2.hours))
+        job.start()
+        device.time += 2.hours
+        device.shows = Job()
+        val first = assertNotNull(work()).id
+        runNow(first)
+
+        device.stored.value = listOf(episode(5, after = 2.hours), episode(6, after = 9.hours))
+        assertEquals(first to WorkInfo.State.RUNNING, work()?.run { id to state })
+        WorkManager.getInstance(context).cancelWorkById(first)
+        device.shows.complete()
+
+        assertEquals(listOf(5), device.posted)
+        assertEquals(7.hours + 1.milliseconds, work()?.initialDelayMillis?.milliseconds)
+    }
+
+    @Test
+    fun `a logout ends a run before it posts`() = runTest {
+        device.stored.value = listOf(episode(5, after = 2.hours))
+        job.start()
+        device.time += 2.hours
+        device.shows = Job()
+        runNow(assertNotNull(work()).id)
+
+        // As a logout does, in this order.
+        session.state.value = SessionState.Guest
+        runs.cancelRunning()
+        job.stop()
+        device.shows.complete()
+
+        assertEquals(emptyList(), device.posted)
+        assertEquals(TestStart, device.mark.value)
+        assertEquals(WorkInfo.State.CANCELLED, work()?.state)
+    }
+
     @Test
     fun `a run that fails is tried again`() = runTest {
         device.stored.value = listOf(episode(5, after = 2.hours))
@@ -229,6 +269,18 @@ class AiringJobTest {
         device.failure = IOException("The disk is full.")
 
         assertEquals(Result.retry(), worker().doWork())
+    }
+
+    @Test
+    fun `when a start can't post what the job missed, the job tries again`() {
+        device.stored.value = listOf(episode(5, after = 2.hours))
+        device.time += 3.hours
+        device.failure = IOException("The disk is full.")
+
+        job.start()
+
+        val work = assertNotNull(work())
+        assertEquals(WorkInfo.State.ENQUEUED to 0L, work.state to work.initialDelayMillis)
     }
 
     @Test
@@ -300,6 +352,9 @@ class AiringJobTest {
         /** How long ago the test started. */
         var time = Duration.ZERO
 
+        /** Until it completes, the system shows nothing. */
+        var shows: CompletableJob = Job().apply { complete() }
+
         /** Thrown when a run moves the mark. */
         var failure: IOException? = null
 
@@ -319,6 +374,7 @@ class AiringJobTest {
         override suspend fun titleLanguage(): TitleLanguage? = null
 
         override suspend fun postEpisode(episode: LibraryEpisode, isFinal: Boolean, language: TitleLanguage?) {
+            shows.join()
             posted += episode.episode
         }
 

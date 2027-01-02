@@ -41,7 +41,9 @@ class NextAiringNotificationUseCase(
         }
 
     private fun next(): Flow<Instant?> = combine(episodes.stored(), repository.postedThrough()) { stored, mark ->
-        val postedThrough = mark ?: clock.now()
-        stored.filter { it.airingAt > postedThrough && it.isFollowed() }.minOfOrNull { it.airingAt }
+        // One that is ahead comes from a clock that was set back since. The next run moves it back too.
+        val now = clock.now()
+        val postedThrough = mark?.coerceAtMost(now) ?: now
+        stored.filter { it.postsAfter(postedThrough) }.minOfOrNull { it.airingAt }
     }
 }
