@@ -305,6 +305,12 @@ expect AF-RELEASE-04 "a second build of the release APK differs"
 sed '/`INTERNET`/d' "$repo/PRIVACY.md" >"$repro/PRIVACY.md"
 expect AF-RELEASE-09 "the release app's permission INTERNET isn't in the Permissions section"
 
+# checkBaselineProfiles reads the compiled classes, so it runs there as well, on a profile with a class that is gone.
+profiles=app/android/src/release/generated/baselineProfiles
+mkdir -p "$repro/$profiles"
+printf '%s\n' 'Ldev/vlamikx/anikanso/SelftestRenamed;' >>"$repro/$profiles/baseline-prof.txt"
+expect AF-RELEASE-11 "the profile names a class the release build doesn't have: dev/vlamikx/anikanso/SelftestRenamed"
+
 # The Offline sample's refusal happens in the running app, so its plant is a test that sends a request in the sample and
 # wants an answer, as a Feature without its sample binding would. It runs in the clean copy, where the code compiles.
 refusal_test=core/network/src/commonTest/kotlin/dev/vlamikx/anikanso/core/network/SelftestRefusalTest.kt
@@ -413,6 +419,12 @@ fi
 echo "Checking the permissions against a policy that lacks one …"
 if (cd "$repro" && ./gradlew $gradle_memory --console=plain :app:android:checkPermissions) >>"$log" 2>&1; then
     echo "FAIL  the permission check passed a policy that lacks one"
+    exit 1
+fi
+
+echo "Checking the baseline profile against a build that lacks one of its classes …"
+if (cd "$repro" && ./gradlew $gradle_memory --console=plain :app:android:checkBaselineProfiles) >>"$log" 2>&1; then
+    echo "FAIL  the profile check passed a class that is gone"
     exit 1
 fi
 

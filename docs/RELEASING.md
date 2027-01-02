@@ -6,13 +6,17 @@ A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.de
 
 ## Cutting a release
 
+Start with the first step of [Before each tag](#before-each-tag), the baseline profiles, so that the changelog and the
+tag have their commit.
+
 1. Bump the literals in `version.properties` (ADR-0022). `versionCode` is `MAJOR * 1_000_000 + MINOR * 1_000 + PATCH`:
    `1.4.2` is `1004002`. Gradle computes nothing, so both lines change by hand.
 2. Write the changelogs: `scripts/ci/changelog.sh` (needs git-cliff: `scripts/ci/install-tool.sh git-cliff`). It
    writes `CHANGELOG.md` and `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` from the Conventional
    Commits since the last tag. Read the store file: the stores show at most 500 characters, so the script keeps the
    first lines that fit. Shorten or reword it by hand if you like; it's a plain file.
-3. Commit with `chore(release): <versionName>` (git-cliff leaves this commit out), and tag it `v<versionName>`.
+3. Commit with `chore(release): <versionName>` (git-cliff leaves this commit out). Do the other steps of
+   [Before each tag](#before-each-tag) with this commit, then tag it `v<versionName>`.
 4. Try it locally with the signing variables set: `./gradlew ciRelease`. It needs a display (see
    [Desktop packages](#desktop-packages)).
 5. Push the commit and the tag. The tag starts `.github/workflows/release.yml`, which first runs the smoke test on an
@@ -20,8 +24,9 @@ A release is a signed universal APK, an AAB, a CycloneDX SBOM and the Linux `.de
    GitHub Release with git-cliff's notes for the version (`scripts/ci/publish-release.sh`). docs/CI.md lists the
    secrets it needs.
 
-`ciRelease` runs `checkRelease` and `checkLiveSchema` first, and nothing is built when one fails. They print one line
-per problem:
+`ciRelease` runs `checkRelease` and `checkLiveSchema` first, and nothing is built when one fails.
+`checkBaselineProfiles` needs the compiled classes, so it runs after those and before R8. They print one line per
+problem:
 
 - `[AF-RELEASE-01]`: `versionName` isn't `MAJOR.MINOR.PATCH`, or `versionCode` doesn't follow the formula. The line
   gives the right code.
@@ -30,6 +35,8 @@ per problem:
 - `[AF-RELEASE-07]`: `anikanso.sample.offline=true` is set, so the release would be the Offline sample.
 - `[AF-RELEASE-08]`: AniList's live schema rejects an operation, or couldn't be downloaded. While AniList isn't
   answering, the release waits: run it again later.
+- `[AF-RELEASE-11]`: a committed baseline profile names a class that the build doesn't have. Generate the profiles again
+  (below).
 
 The release tag is, first found first: `RELEASE_TAG`, the tag a GitHub Actions run was pushed for
 (`GITHUB_REF_TYPE=tag`, `GITHUB_REF_NAME`), or the `v…` tags on HEAD. Set `RELEASE_TAG=v<versionName>` to try a
@@ -51,6 +58,63 @@ The desktop outputs, for Linux x64, are in `build/release/desktop/` (ADR-0045):
 
 `./gradlew ciAssemble`, which `verify` runs on every pull request, builds the release APK, unsigned without the
 signing variables, and the desktop app folder, `app/desktop/build/compose/binaries/main-release/app/AniKanso/`.
+
+## Before each tag
+
+CI can't do these: they need a phone, an account or someone who looks. Do them in this order, because the profiles are
+part of the release candidate. Where several devices are connected, set `ANDROID_SERIAL` to the phone's.
+
+**1. Generate the baseline profiles again,** on a phone with Android 13 (API 33) or later. Uninstall the app first: the
+build with the sample is signed with another key. It takes twenty minutes or so. Keep the phone unlocked and its screen on.
+
+```sh
+adb uninstall dev.vlamikx.anikanso    # it may say that there is none
+./gradlew :app:android:generateBaselineProfile -Panikanso.sample.offline=true
+git add app/android/src/release/generated/baselineProfiles/
+git diff --cached app/android/src/release/generated/baselineProfiles/
+```
+
+Read the diff. It should have classes under `dev/vlamikx/anikanso/` for Home, Library, Media details and Discover, and a
+part that is gone should be one that the app no longer has. Commit both files, as
+`perf(android): regenerate the baseline profiles`. [Baseline profile](#baseline-profile) says what is in them.
+
+**2. Measure the start.** Build the release candidate with the [signing](#signing) variables set, install it, log in and
+wait until your Library is there. Leave the network on. Android compiles what the profile names some time after the
+install, when the phone is idle and charging. `compile` has it do that now, once the app has run for some seconds: it
+copies its profile to where Android reads it. The next command then says `status=speed-profile`. `status=verify` means
+that no profile was there, so the times would be those of a first day:
+
+```sh
+./gradlew :app:android:assembleRelease
+adb uninstall dev.vlamikx.anikanso    # the sample, if it is still there
+adb install app/android/build/outputs/apk/release/android-release.apk
+adb shell cmd package compile -f -m speed-profile dev.vlamikx.anikanso
+adb shell dumpsys package dexopt | grep -A 3 "\[dev.vlamikx.anikanso\]"
+scripts/measure-startup.sh
+```
+
+The script starts the app ten times from nothing, and prints how long each start took to draw Home and the median. Over
+500 ms it fails, and the release doesn't ship. The budget is for a Galaxy S25+ (ADR-0077): a mid-range phone takes
+about twice as long. The script needs only `adb`, and runs in Git Bash on Windows too.
+
+**3. Check the app logged in,** on the phone with the release candidate, and on a GNOME desktop with its package. CI has
+no account, so nothing else tries this.
+
+```sh
+# On the GNOME desktop:
+./gradlew :app:desktop:collectDesktopReleaseFiles
+sudo apt install ./build/release/desktop/dev.vlamikx.anikanso-<versionName>-linux-x64.deb
+```
+
+On each:
+
+- log in, and watch the Library sync;
+- press +1 on a title, and see the new number on <https://anilist.co>. Then undo it, and see the old one there;
+- log out, and see the login card on Home.
+
+**4. Take the screenshots again** when a screen looks different from the ones in
+`fastlane/metadata/android/en-US/images/phoneScreenshots/` and `docs/screenshots/`. On the phone,
+`adb exec-out screencap -p >home.png` takes one.
 
 ## Desktop packages
 
@@ -116,21 +180,29 @@ Without `xvfb-run`, the window opens on your display for a moment.
 ## Baseline profile
 
 The release APK can carry a baseline profile, which tells Android which classes and methods to compile ahead of time,
-so the app starts and scrolls faster from its first run (ADR-0034). `:baselineprofile` generates it by running the app
-through a cold start.
+so the app starts and scrolls faster from its first runs (ADR-0034). `:baselineprofile` generates it on a device, from
+the five journeys that a person makes most (ADR-0077):
 
-None is committed for now: the app is still getting its main screens, and a release build without one just starts a
-little slower. Once generated, the profile is committed in
-`app/android/src/release/generated/baselineProfiles/`, and a release build only reads it, so building never needs a
-device. Regenerate it when the app's start or main screens change a lot:
+1. a cold start until Home shows its titles;
+2. the Library: Watching scrolled by three screens, two other tabs, then the manga;
+3. Media details: opened from a row of the Library, scrolled to the last row, then back;
+4. the sheet that edits an entry: one more episode, another score, then closed;
+5. Discover: a row scrolled, its Chart opened and scrolled, back, then a search typed.
 
-```sh
-# With an emulator or device on Android 13 (API 33) or later connected:
-./gradlew :app:android:generateBaselineProfile
-```
+They run on the Offline sample, which needs no account and no network, in a release build that isn't minified. Each step
+waits for a test tag, as the smoke test's do. A journey that can't find one fails and names it.
 
-Review the diff and commit both files. `startup-prof.txt` is written too, but dex layout optimization is off, so only
-`baseline-prof.txt` changes the APK.
+The profiles are committed in `app/android/src/release/generated/baselineProfiles/`, and a release build only reads
+them, so building never needs a device. They are generated again before each release:
+[Before each tag](#before-each-tag) has the commands. None is committed for now, and a release without one only starts a
+little slower.
+
+Two files are written. `baseline-prof.txt` is from all the journeys. `startup-prof.txt` is from the cold start alone,
+and changes nothing in the APK, because dex layout optimization is off.
+
+`ciRelease` compares both with the classes of the release build, before R8 renames them (`checkBaselineProfiles`). A
+class of the app that the build doesn't have fails with `[AF-RELEASE-11]`: it was renamed or removed after the profiles
+were generated. Pull requests don't check this, so a refactor never needs a phone.
 
 To see what the profile is worth, measure a cold start with and without it on a real device (Macrobenchmark refuses an
 emulator unless you add

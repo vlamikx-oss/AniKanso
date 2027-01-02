@@ -104,7 +104,10 @@ private fun Header(title: String, onSeeAll: () -> Unit) {
             modifier = Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
-        TextButton(onClick = onSeeAll, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+        TextButton(
+            onClick = onSeeAll,
+            modifier = Modifier.testTag(TestTags.SEE_ALL).pointerHoverIcon(PointerIcon.Hand),
+        ) {
             Text(stringResource(SharedRes.string.see_all))
         }
     }
@@ -112,7 +115,11 @@ private fun Header(title: String, onSeeAll: () -> Unit) {
 
 @Composable
 private fun Posters(titles: RowContent.Loaded, library: ViewerLibrary?, actions: LandingRowActions) {
-    LazyRow(contentPadding = RowPadding, horizontalArrangement = Arrangement.spacedBy(PosterGap)) {
+    LazyRow(
+        modifier = Modifier.testTag(TestTags.ROW),
+        contentPadding = RowPadding,
+        horizontalArrangement = Arrangement.spacedBy(PosterGap),
+    ) {
         items(titles.media) { media ->
             MediaPoster(
                 media = media,

@@ -85,30 +85,32 @@ private fun DetailsPage(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // The wheel scrolls the page from beside it, too.
-                CenteredPane(Modifier.fillMaxSize().verticalScroll(scroll).padding(contentPadding)) {
-                    Column {
-                        MediaHero(page, bar, onEvent)
-                        Appearing(page.entry) { entry ->
-                            EntryCard(
-                                media = page.media,
-                                entry = entry,
-                                onEvent = onEvent,
-                                modifier = Modifier
-                                    .padding(horizontal = AniKansoTheme.spacing.medium)
-                                    .padding(top = AniKansoTheme.spacing.medium),
-                            )
-                        }
-                        StatStrip(page)
-                        Swapping(page.top) { top ->
-                            when (top) {
-                                is TopContent.Loaded -> Sections(page, top.top, scroll, onEvent)
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(contentPadding)) {
+                    MediaHero(page, bar, onEvent)
+                    CenteredPane {
+                        Column {
+                            Appearing(page.entry) { entry ->
+                                EntryCard(
+                                    media = page.media,
+                                    entry = entry,
+                                    onEvent = onEvent,
+                                    modifier = Modifier
+                                        .padding(horizontal = AniKansoTheme.spacing.medium)
+                                        .padding(top = AniKansoTheme.spacing.medium),
+                                )
+                            }
+                            StatStrip(page)
+                            Swapping(page.top) { top ->
+                                when (top) {
+                                    is TopContent.Loaded -> Sections(page, top.top, scroll, onEvent)
 
-                                TopContent.Loading -> LoadingMessage()
+                                    TopContent.Loading -> LoadingMessage()
 
-                                TopContent.NotFound -> NotFoundMessage()
+                                    TopContent.NotFound -> NotFoundMessage()
 
-                                is TopContent.Failed ->
-                                    LoadFailureMessage(top.failure, onRetry = { onEvent(MediaEvent.Retry) })
+                                    is TopContent.Failed ->
+                                        LoadFailureMessage(top.failure, onRetry = { onEvent(MediaEvent.Retry) })
+                                }
                             }
                         }
                     }

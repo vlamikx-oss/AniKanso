@@ -47,11 +47,12 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Discover's landing: the field that opens the search, the switch between anime and manga, and the rows of the one it is
- * set to. Pulling down or Ctrl+R fetches the rows on screen again.
+ * set to. Ctrl+F opens the search too. Pulling down or Ctrl+R fetches the rows on screen again.
  */
 @Composable
 internal fun DiscoverScreen(state: DiscoverState, onEvent: (DiscoverEvent) -> Unit, modifier: Modifier = Modifier) {
     KeyboardShortcutAction(AppShortcuts.Refresh) { onEvent(DiscoverEvent.Refresh) }
+    KeyboardShortcutAction(AppShortcuts.Search) { onEvent(DiscoverEvent.SearchClicked) }
     ScreenScaffold(
         modifier = modifier.testTag(TestTags.SCREEN),
         topBar = { OpenSearchField(onClick = { onEvent(DiscoverEvent.SearchClicked) }) },

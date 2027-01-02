@@ -3,7 +3,9 @@
 
 package dev.vlamikx.anikanso.feature.media.presentation
 
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
@@ -32,6 +34,9 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import dev.vlamikx.anikanso.core.designsystem.component.LocalBlurAdultCovers
 import dev.vlamikx.anikanso.core.designsystem.theme.AniKansoTheme
 import dev.vlamikx.anikanso.core.designsystem.theme.ColorSource
@@ -81,6 +86,17 @@ class MediaScreenTest {
             "3.6k" to "Favourites: 3.6k",
         )
         for (hint in tiles.values) onNodeWithContentDescription(hint).assertExists()
+    }
+
+    @Test
+    fun theBannerFillsAWideWindowAndTheRestStaysInTheMiddle() = runComposeUiTest {
+        show(withPictures, windowWidth = 1700.dp)
+
+        val banner = onNodeWithTag(TestTags.BANNER).getUnclippedBoundsInRoot()
+        val cover = onNodeWithTag(TestTags.COVER).getUnclippedBoundsInRoot()
+        assertEquals(1700.dp, banner.width)
+        // The pane of 840 dp, and the margin in it.
+        assertEquals((1700.dp - 840.dp) / 2 + 16.dp, cover.left - banner.left)
     }
 
     @Test
@@ -364,6 +380,7 @@ class MediaScreenTest {
         canShare: Boolean = true,
         blurAdultCovers: Boolean = true,
         fontScale: Float = 1f,
+        windowWidth: Dp = Dp.Unspecified,
     ) = setContent {
         CompositionLocalProvider(
             LocalBlurAdultCovers provides blurAdultCovers,
@@ -372,7 +389,7 @@ class MediaScreenTest {
             AniKansoTheme(colorSource = ColorSource.Vermilion) {
                 // The app's root, which runs the shortcuts and moves the focus with the arrow keys.
                 KeyboardShortcutRoot(actions = emptyMap()) {
-                    MediaScreen(state = state, onEvent = ::onEvent, canShare = canShare)
+                    MediaScreen(state, ::onEvent, Modifier.requiredWidth(windowWidth), canShare)
                 }
             }
         }

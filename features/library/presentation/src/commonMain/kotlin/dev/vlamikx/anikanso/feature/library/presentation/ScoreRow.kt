@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
 import dev.vlamikx.anikanso.core.designsystem.motion.Swapping
@@ -46,7 +47,7 @@ internal fun ScoreRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RowIcon(AppIcons.OwnScore, name, Modifier.width(IconColumn))
-            Box(Modifier.weight(1f)) { ScoreControl(state.format, picks, name, onPick) }
+            Box(Modifier.weight(1f).testTag(TestTags.EDIT_SCORE)) { ScoreControl(state.format, picks, name, onPick) }
             // Its place stays, so a slider keeps its length.
             Swapping(picks.shown != null, Modifier.size(ClearSize), contentKey = { it.toString() }) { scored ->
                 if (scored) {

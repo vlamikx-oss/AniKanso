@@ -96,6 +96,7 @@ fun MediaPoster(
             Modifier.semantics { contentDescription = name },
             contextMenu,
             longPress,
+            shape = MaterialTheme.shapes.medium,
         ) {
             Poster(
                 media = media,

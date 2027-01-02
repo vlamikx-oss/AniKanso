@@ -78,6 +78,8 @@ internal fun LoginScreen(state: LoginState, onEvent: (LoginEvent) -> Unit, modif
                 modifier = content,
                 otherTitle = stringResource(Res.string.login_failed),
                 retryLabel = tryAgain.label,
+                // Nobody is logged in without having asked for it just now.
+                retriesWhenOnline = false,
             )
         }
     }
