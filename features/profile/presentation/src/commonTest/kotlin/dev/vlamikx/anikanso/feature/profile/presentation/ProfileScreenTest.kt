@@ -80,20 +80,9 @@ class ProfileScreenTest {
         assertEquals((1700.dp - 840.dp) / 2 + 16.dp, avatar.left - banner.left)
         assertEquals(avatar.left, favourites.left)
         assertEquals(840.dp - 16.dp * 2, favourites.width)
-        // The buttons are in the window's corner, as in a top bar.
+        // The buttons too, as on Media details.
         val overflow = onNodeWithContentDescription("More options").getUnclippedBoundsInRoot()
-        assertTrue(banner.right - overflow.right < 16.dp, "$overflow is not in the corner of $banner")
-    }
-
-    @Test
-    fun aButtonBesideThePaneCanBeClicked() = runComposeUiTest {
-        show(page)
-
-        val overflow = onNodeWithContentDescription("More options")
-        val pane = onNodeWithTag(TestTags.OPEN_FAVOURITES).getUnclippedBoundsInRoot()
-        assertTrue(overflow.getUnclippedBoundsInRoot().left > pane.right)
-        overflow.performClick()
-        onNodeWithText("Open on AniList").assertIsDisplayed()
+        assertTrue(overflow.right in favourites.right - 16.dp..favourites.right + 16.dp)
     }
 
     @Test

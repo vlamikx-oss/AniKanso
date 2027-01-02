@@ -58,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The [viewer]'s banner with the buttons on it, their avatar over its edge, and their name. In a wide window the banner
- * fills the width, and the avatar and the name stay in the middle, over the cards.
+ * fills the width, and the rest stays in the middle, in line with the cards.
  */
 @Composable
 internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Unit, modifier: Modifier = Modifier) {
@@ -67,11 +67,7 @@ internal fun ProfileHeader(viewer: ProfileViewer?, onEvent: (ProfileEvent) -> Un
     Box(modifier.fillMaxWidth()) {
         Banner(viewer?.bannerImage)
         // Before the name in the reading order, as in a top bar.
-        HeaderButtons(
-            hasPage = viewer?.siteUrl != null,
-            onEvent = onEvent,
-            modifier = Modifier.align(Alignment.TopEnd),
-        )
+        CenteredPane { HeaderButtons(hasPage = viewer?.siteUrl != null, onEvent = onEvent) }
         CenteredPane(Modifier.padding(top = BannerHeight - overlap)) {
             Row(
                 modifier = Modifier.padding(horizontal = AniKansoTheme.spacing.medium),
@@ -142,8 +138,11 @@ private fun Avatar(viewer: ProfileViewer?) {
 @Composable
 private fun HeaderButtons(hasPage: Boolean, onEvent: (ProfileEvent) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.windowInsetsPadding(WindowInsets.statusBars).padding(AniKansoTheme.spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small),
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(AniKansoTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(AniKansoTheme.spacing.small, Alignment.End),
     ) {
         BannerButton { SettingsButton(onClick = { onEvent(ProfileEvent.SettingsClicked) }) }
         if (hasPage) BannerButton { Overflow(onOpenPage = { onEvent(ProfileEvent.OpenOnAniListClicked) }) }
