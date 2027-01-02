@@ -55,6 +55,7 @@ import dev.vlamikx.anikanso.core.model.SessionState
 import dev.vlamikx.anikanso.core.navigation.BottomSheetSceneStrategy
 import dev.vlamikx.anikanso.core.navigation.DeepLinkCodec
 import dev.vlamikx.anikanso.core.navigation.Navigator
+import dev.vlamikx.anikanso.core.navigation.SheetFrame
 import dev.vlamikx.anikanso.core.navigation.navEntries
 import dev.vlamikx.anikanso.core.navigation.navSavedStateConfiguration
 import dev.vlamikx.anikanso.core.navigation.rememberListDetailSceneStrategy
@@ -64,6 +65,7 @@ import dev.vlamikx.anikanso.core.ui.KeyboardShortcut
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutRoot
 import dev.vlamikx.anikanso.core.ui.KeyboardShortcutState
 import dev.vlamikx.anikanso.core.ui.LocalAniListCountdown
+import dev.vlamikx.anikanso.core.ui.LocalOnline
 import dev.vlamikx.anikanso.core.ui.countdown
 import dev.vlamikx.anikanso.core.ui.description.LocalInAppLinks
 import dev.vlamikx.anikanso.core.ui.withShortcut
@@ -80,7 +82,9 @@ import dev.vlamikx.anikanso.feature.settings.presentation.toColorSource
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,6 +95,7 @@ import org.jetbrains.compose.resources.stringResource
  * Nothing outside the desktop app links into it (ADR-0048). [shortcuts] tells what each keyboard shortcut runs, for the
  * desktop menu bar.
  * [onStart] runs whenever there is something to draw, the first time when the app stops being empty.
+ * [sheetFrame] draws the sheets. Each is a window of its own, which [modifier] doesn't reach.
  */
 @Composable
 fun App(
@@ -100,6 +105,7 @@ fun App(
     newLinks: Flow<NavKey> = emptyFlow(),
     shortcuts: KeyboardShortcutState = remember { KeyboardShortcutState() },
     onStart: () -> Unit = {},
+    sheetFrame: SheetFrame = remember { AppSheet() },
 ) {
     setSingletonImageLoaderFactory(graph.imageLoaderFactory::newImageLoader)
 
@@ -155,7 +161,7 @@ fun App(
                                     // First, because a dialog lies over what the next one shows.
                                     remember { DialogSceneStrategy() },
                                     // A sheet goes over whatever the other strategies make of the rest.
-                                    BottomSheetSceneStrategy(AppSheet),
+                                    BottomSheetSceneStrategy(sheetFrame),
                                     // Shows a list entry and a detail entry side by side when there is room for both,
                                     // else one at a time. Their metadata says which is which.
                                     rememberListDetailSceneStrategy(
@@ -249,17 +255,19 @@ private fun lookOnceStarted(graph: AppGraphBase): Look? {
 
 /**
  * Gives [content] what the screens read from the app around them: their ViewModels, whether to blur adult covers, how
- * long AniList wants the app to wait, and what opens a link within the app.
+ * long AniList wants the app to wait, whether there is a network, and what opens a link within the app.
  */
 @Composable
 private fun ProvideToScreens(graph: AppGraphBase, navigator: Navigator, content: @Composable () -> Unit) {
     val blurAdultCovers by remember(graph) { graph.deviceSettings.blurAdultCovers }
         .collectAsState(initial = DeviceSettings.Defaults.BLUR_ADULT_COVERS)
     val aniListCountdown = remember(graph) { graph.aniListLockout.countdown(graph.clock) }
+    val online = remember(graph) { flow { emitAll(graph.connectivity().online) } }
     CompositionLocalProvider(
         LocalMetroViewModelFactory provides graph.metroViewModelFactory,
         LocalBlurAdultCovers provides blurAdultCovers,
         LocalAniListCountdown provides aniListCountdown,
+        LocalOnline provides online,
         LocalInAppLinks provides rememberInAppLinks(graph, navigator),
         content = content,
     )

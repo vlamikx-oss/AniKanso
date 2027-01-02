@@ -29,6 +29,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 /** A Sync of the Offline sample through the app's own dependency graph, with every Feature's steps (ADR-0070). */
 class SampleSyncTest {
@@ -96,6 +99,18 @@ class SampleSyncTest {
 
             assertEquals(order, assertNotNull(repository.stored(kind).first()).items.map { it.id }, "$kind")
         }
+    }
+
+    @Test
+    fun `a Sync stores episodes that aired today and ones that come`() = runSampleTest { graph ->
+        graph.syncRunner.syncNow()
+
+        val episodes = graph.database.airingScheduleDao().episodes().first()
+
+        val now = Clock.System.now()
+        assertTrue(episodes.any { it.airingAt <= now })
+        assertTrue(episodes.any { it.airingAt > now })
+        assertTrue(episodes.all { it.airingAt > now - 1.days - 1.minutes && it.airingAt < now + 7.days })
     }
 
     @Test

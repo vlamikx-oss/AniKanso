@@ -5,6 +5,7 @@ package dev.vlamikx.anikanso.app.shared
 
 import coil3.SingletonImageLoader
 import dev.vlamikx.anikanso.core.common.AniListLockout
+import dev.vlamikx.anikanso.core.common.Connectivity
 import dev.vlamikx.anikanso.core.navigation.EntryInstaller
 import dev.vlamikx.anikanso.feature.auth.api.LoginRedirects
 import dev.vlamikx.anikanso.feature.auth.api.Session
@@ -58,6 +59,9 @@ interface AppGraphBase : ViewModelGraph {
 
     /** The wait AniList asks for after too many requests, which every spinner counts down. */
     val aniListLockout: AniListLockout
+
+    /** Whether there is a network. Made on first use, as it asks the system. */
+    val connectivity: () -> Connectivity
 
     /** The one clock of the app, which that wait ends by. */
     val clock: Clock

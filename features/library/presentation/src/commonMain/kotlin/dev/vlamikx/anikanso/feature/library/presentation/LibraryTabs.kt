@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import dev.vlamikx.anikanso.core.designsystem.component.ControlHint
 import dev.vlamikx.anikanso.core.designsystem.icon.AppIcons
@@ -62,7 +63,7 @@ private fun LibraryTabItem(tab: LibraryTab, name: String, count: Int, selected: 
         Tab(
             selected = selected,
             onClick = onClick,
-            modifier = label.pointerHoverIcon(PointerIcon.Hand),
+            modifier = label.testTag(TestTags.TAB).pointerHoverIcon(PointerIcon.Hand),
             unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
             Row(

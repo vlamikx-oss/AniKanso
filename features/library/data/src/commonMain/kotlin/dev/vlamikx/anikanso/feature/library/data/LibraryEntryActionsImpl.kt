@@ -5,9 +5,9 @@ package dev.vlamikx.anikanso.feature.library.data
 
 import androidx.room3.withWriteTransaction
 import dev.vlamikx.anikanso.core.database.AppDatabase
+import dev.vlamikx.anikanso.core.database.storedAiring
 import dev.vlamikx.anikanso.core.database.toCard
 import dev.vlamikx.anikanso.core.model.MediaListStatus
-import dev.vlamikx.anikanso.core.model.airedEpisodes
 import dev.vlamikx.anikanso.feature.library.api.IncrementResult
 import dev.vlamikx.anikanso.feature.library.api.LibraryEntryActions
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
@@ -16,6 +16,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlin.time.Clock
 
 /** The Library's rules on the stored entries. What is removed waits in [removals] while it can be undone. */
 @ContributesBinding(AppScope::class)
@@ -25,13 +26,15 @@ internal class LibraryEntryActionsImpl(
     private val pendingEdits: PendingEditStore,
     private val edits: RuledEdits,
     private val removals: UndoableRemovals,
+    private val clock: Clock,
 ) : LibraryEntryActions {
 
     override val undoable: Flow<Set<Int>> = removals.mediaIds
 
     override suspend fun incrementProgress(mediaId: Int): IncrementResult {
+        val airing = database.airingScheduleDao().storedAiring(clock).first()
         val after = edits.edit(mediaId) { entry, media ->
-            edits.rules.plusOne(entry, media, media.airedEpisodes(newestAired = null))
+            edits.rules.plusOne(entry, media, airing.airedEpisodes(media))
         }
         return when (after?.status) {
             null -> IncrementResult.Unchanged

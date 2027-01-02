@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -143,11 +144,12 @@ private fun rewatchCount(type: MediaType, entry: TrackedEntry): Count {
 private fun numberOf(number: Int, total: Int?, alone: StringResource, ofTotal: StringResource): String =
     if (total == null) stringResource(alone, number) else stringResource(ofTotal, number, total)
 
+/** The progress, which is the [first], beside the [second]. */
 @Composable
 private fun CountPair(first: Count, second: Count, onChange: (EntryChange) -> Unit) = PairedFields(
     firstWidth = first.width(),
     secondWidth = second.width(),
-    first = { CountField(first, onChange) },
+    first = { CountField(first, onChange, Modifier.testTag(TestTags.EDIT_PROGRESS)) },
     second = { CountField(second, onChange) },
 )
 

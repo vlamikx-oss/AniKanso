@@ -22,6 +22,7 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
     private val chunkAnswers = ArrayDeque<Result<LibraryChunk>>()
     private val entriesOfAnswers = ArrayDeque<Result<FoundEntries>>()
     private val pageAnswers = ArrayDeque<Result<LibraryPage>>()
+    private val airingAnswers = ArrayDeque<Result<AiringPage>>()
     private val saveAnswers = ArrayDeque<Result<RemoteLibraryEntry>>()
     private val deleteAnswers = ArrayDeque<Result<Unit>>()
     private val mediaAnswers = ArrayDeque<Result<MediaCard>>()
@@ -51,6 +52,11 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         pageAnswers += answer
     }
 
+    /** Queues [answer] for the next call of [airing] that has none yet. */
+    fun enqueueAiring(answer: Result<AiringPage>) {
+        airingAnswers += answer
+    }
+
     /** Queues [answer] for the next call of [save] that has none yet. */
     fun enqueueSave(answer: Result<RemoteLibraryEntry>) {
         saveAnswers += answer
@@ -71,6 +77,7 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         chunkAnswers.clear()
         entriesOfAnswers.clear()
         pageAnswers.clear()
+        airingAnswers.clear()
         saveAnswers.clear()
         deleteAnswers.clear()
         mediaAnswers.clear()
@@ -100,6 +107,18 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         return checkNotNull(mediaAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
     }
 
+    override suspend fun airing(
+        mediaIds: List<Int>,
+        from: Instant,
+        until: Instant,
+        page: Int,
+        lane: Lane,
+    ): Result<AiringPage> {
+        recorded += Call.Airing(mediaIds, from, until, page, lane, clock.now())
+        delay(answersAfter)
+        return checkNotNull(airingAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+    }
+
     override suspend fun save(edit: EntrySave, lane: Lane): Result<RemoteLibraryEntry> {
         val values = EntryFields.filter { it.key in edit.fields }.associate { it.key to it.read(edit.entry) }
         recorded += Call.Save(edit.entryId, edit.entry.entry.mediaId, values, lane, clock.now())
@@ -120,6 +139,15 @@ internal class ScriptedLibraryRemoteDataSource(private val clock: Clock) : Libra
         data class EntriesOf(val viewerId: Int, val mediaIds: List<Int>, val lane: Lane, val at: Instant) : Call
 
         data class Page(val viewerId: Int, val page: Int, val lane: Lane, val at: Instant) : Call
+
+        data class Airing(
+            val mediaIds: List<Int>,
+            val from: Instant,
+            val until: Instant,
+            val page: Int,
+            val lane: Lane,
+            val at: Instant,
+        ) : Call
 
         /** [fields] is what is sent of the entry, as JSON. */
         data class Save(

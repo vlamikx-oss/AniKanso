@@ -53,9 +53,10 @@ internal fun Project.registerCiAssemble() {
 }
 
 /**
- * Registers `checkRelease` and `ciRelease`, which runs it and `checkLiveSchema`, then builds the signed universal APK,
- * the AAB and the SBOM, and copies them into [ANDROID_RELEASE_FILES_DIR] (`collectReleaseFiles`). When `ciRelease` was
- * asked for, the release build waits for both checks, so a wrong version never gets as far as R8. With
+ * Registers `checkRelease` and `ciRelease`, which runs it, `checkLiveSchema` and `checkBaselineProfiles`, then builds the
+ * signed universal APK, the AAB and the SBOM, and copies them into [ANDROID_RELEASE_FILES_DIR] (`collectReleaseFiles`).
+ * When `ciRelease` was asked for, the release build waits for the first two, and R8 for the third, which needs the
+ * compiled classes. So a wrong version or a stale profile never gets as far as R8. With
  * `-Panikanso.reproducible=true`, `ciRelease` also builds the APK a second time and compares the two (ADR-0034).
  */
 internal fun Project.registerCiRelease(applicationId: String, versionName: String, versionCode: String) {
@@ -69,11 +70,12 @@ internal fun Project.registerCiRelease(applicationId: String, versionName: Strin
         signingVariable(SIGNING_STORE_FILE)?.let { storeFile.set(file(it).absolutePath) }
         offlineSample.set(this@registerCiRelease.offlineSample)
     }
+    val profiles = registerCheckBaselineProfiles()
     val releaseFiles = registerReleaseFiles(applicationId, versionName)
     val ciRelease = tasks.register(CI_RELEASE) {
         group = "build"
         description = "Checks the release, then builds the signed universal APK, the AAB and the SBOM."
-        dependsOn(check, LIVE_SCHEMA_CHECK_TASK, releaseFiles)
+        dependsOn(check, LIVE_SCHEMA_CHECK_TASK, profiles, releaseFiles)
     }
     if (reproducibleBuild) {
         val compare = registerCheckReproducibleRelease(signed = SIGNING_VARIABLES.all { signingVariable(it) != null })
@@ -81,6 +83,7 @@ internal fun Project.registerCiRelease(applicationId: String, versionName: Strin
     }
     if (runsTask(CI_RELEASE)) {
         tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(check, LIVE_SCHEMA_CHECK_TASK) }
+        tasks.named { it == "minifyReleaseWithR8" }.configureEach { dependsOn(profiles) }
     }
 }
 

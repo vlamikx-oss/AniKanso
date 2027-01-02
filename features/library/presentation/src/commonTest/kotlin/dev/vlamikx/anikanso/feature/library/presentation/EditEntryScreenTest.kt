@@ -54,12 +54,14 @@ import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.model.ScoreFormat
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.ui.LoadFailure
+import dev.vlamikx.anikanso.core.ui.LocalOnline
 import dev.vlamikx.anikanso.feature.library.domain.CustomListChoice
 import dev.vlamikx.anikanso.feature.library.domain.EntryChange
 import dev.vlamikx.anikanso.feature.library.domain.ListingChange
 import dev.vlamikx.anikanso.feature.library.domain.PartialDate
 import dev.vlamikx.anikanso.feature.library.domain.TrackedEntry
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -247,6 +249,25 @@ class EditEntryScreenTest {
         onNodeWithText("Couldn’t load this title").assertIsDisplayed()
         onNodeWithText("You’re offline").assertIsDisplayed()
         onNodeWithText("Retry").assertIsDisplayed()
+    }
+
+    @Test
+    fun theNetworksReturnTriesAgain() = runComposeUiTest {
+        val online = MutableStateFlow(false)
+        val sent = mutableListOf<EditEntryEvent>()
+        setContent {
+            CompositionLocalProvider(LocalOnline provides online) {
+                AniKansoTheme(colorSource = ColorSource.Vermilion) {
+                    EditEntryScreen(EditEntryState.Failed(LoadFailure.Offline), onEvent = { sent += it })
+                }
+            }
+        }
+        waitForIdle()
+
+        online.value = true
+        waitForIdle()
+
+        assertEquals(listOf<EditEntryEvent>(EditEntryEvent.RetryClicked), sent)
     }
 
     @Test

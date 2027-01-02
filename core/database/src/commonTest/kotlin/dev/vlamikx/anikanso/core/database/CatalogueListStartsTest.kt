@@ -17,10 +17,15 @@ import dev.vlamikx.anikanso.core.model.PersonKind
 import dev.vlamikx.anikanso.core.model.PersonName
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.core.testing.UnevenDispatcher
 import dev.vlamikx.anikanso.core.testing.testClock
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
@@ -197,6 +202,25 @@ class CatalogueListStartsTest {
         assertNull(section.value.first())
     }
 
+    /** Otherwise the stats of a title come in after its lists. They are stored at once, but read apart, in any order. */
+    @Test
+    fun theListsNeverShowBeforeTheSection() = runTest {
+        val seen = (1..SEEDS).associateWith { seed ->
+            val shown = mutableListOf<Cached<CatalogueStarts<StaffEdge>>>()
+            withStarts(UnevenDispatcher(this, seed)) {
+                val answer = Result.success(FetchedStarts(pages, SECTION))
+                val showing = scope.launch { starts().items(count = 15, showAdult = false) { answer }.toList(shown) }
+                scope.testScheduler.advanceUntilIdle()
+                showing.cancelAndJoin()
+            }
+            shown.filterIsInstance<Cached.Content<CatalogueStarts<StaffEdge>>>()
+                .map { it.value.lists.keys to it.value.section }
+                .distinct()
+        }
+
+        assertEquals(seen.mapValues { listOf(LABELS.toSet() to SECTION) }, seen)
+    }
+
     @Test
     fun openingThemStampsWhenTheyWereUsed() = runStartsTest {
         open()
@@ -219,7 +243,12 @@ class CatalogueListStartsTest {
     }
 
     private fun runStartsTest(test: suspend StartsTest.() -> Unit): TestResult = runTest {
-        val database = inMemoryAppDatabase(TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        withStarts(StandardTestDispatcher(testScheduler), test)
+    }
+
+    /** As [runStartsTest], with the database on [dispatcher]. */
+    private suspend fun TestScope.withStarts(dispatcher: CoroutineDispatcher, test: suspend StartsTest.() -> Unit) {
+        val database = inMemoryAppDatabase(TestDispatcherProvider(dispatcher))
         database.catalogueDao().upsert(media = listOf(media(MEDIA).card))
         StartsTest(this, database).test()
         database.close()
@@ -264,6 +293,9 @@ class CatalogueListStartsTest {
 
 private val LABELS = listOf("media", "people", "none")
 private val TTL = 12.hours
+
+/** How many orders of reading are tried. Only about one in 70 reads the lists well before the section. */
+private const val SEEDS = 400
 
 /** The media whose page has these lists and this section. What the section holds is up to its Feature. */
 private const val MEDIA = 100

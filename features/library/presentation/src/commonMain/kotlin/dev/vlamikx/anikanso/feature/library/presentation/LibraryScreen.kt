@@ -178,7 +178,13 @@ private fun ViewerLibrary(
 @Composable
 private fun LibraryTopBar(state: LibraryState.Viewer, onEvent: (LibraryEvent) -> Unit) {
     TopAppBar(
-        title = { TypeSwitch(state.type, onPick = { onEvent(LibraryEvent.TypePicked(it)) }) },
+        title = {
+            TypeSwitch(
+                selected = state.type,
+                onPick = { onEvent(LibraryEvent.TypePicked(it)) },
+                modifier = Modifier.testTag(TestTags.TYPE_SWITCH),
+            )
+        },
         actions = {
             Appearing(state.waitingChanges.takeIf { it > 0 }) { count ->
                 WaitingChanges(
@@ -336,7 +342,7 @@ private fun RowsGrid(
                     item = item,
                     now = state.now,
                     onClick = open,
-                    modifier = movingItem(motion),
+                    modifier = movingItem(motion).testTag(TestTags.ENTRY),
                     onPlusOne = plusOne,
                     contextMenu = menu,
                     longPress = edit,
@@ -345,7 +351,7 @@ private fun RowsGrid(
                 ListLayout.Compact -> CompactItem(
                     item = item,
                     onClick = open,
-                    modifier = movingItem(motion),
+                    modifier = movingItem(motion).testTag(TestTags.ENTRY),
                     onPlusOne = plusOne,
                     contextMenu = menu,
                     longPress = edit,

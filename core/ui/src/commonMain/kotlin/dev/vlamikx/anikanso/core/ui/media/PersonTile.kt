@@ -56,7 +56,7 @@ fun PersonTile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    OpenableArea(onClick, modifier) { PersonTileFace(person, nameLanguage) }
+    OpenableArea(onClick, modifier, shape = PortraitShape) { PersonTileFace(person, nameLanguage) }
 }
 
 /** What a [PersonTile] shows, for a tile that does something else than open the person, as [MediaPosterFace] is. */

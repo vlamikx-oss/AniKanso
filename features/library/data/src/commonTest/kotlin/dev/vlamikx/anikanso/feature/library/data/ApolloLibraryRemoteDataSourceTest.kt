@@ -9,6 +9,7 @@ import com.apollographql.apollo.testing.QueueTestNetworkTransport
 import com.apollographql.apollo.testing.enqueueTestNetworkError
 import com.apollographql.apollo.testing.enqueueTestResponse
 import dev.vlamikx.anikanso.core.common.AppError
+import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.PendingField
 import dev.vlamikx.anikanso.core.model.MediaType
 import dev.vlamikx.anikanso.core.network.graphql.fragment.MediaCardFields
@@ -16,6 +17,7 @@ import dev.vlamikx.anikanso.core.network.graphql.type.MediaFormat
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaListStatus
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaStatus
 import dev.vlamikx.anikanso.core.testing.TestStart
+import dev.vlamikx.anikanso.feature.library.data.graphql.AiringEpisodesQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.DeleteLibraryEntryMutation
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryChunkQuery
 import dev.vlamikx.anikanso.feature.library.data.graphql.LibraryEntriesOfQuery
@@ -27,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.days
 import dev.vlamikx.anikanso.core.network.graphql.type.MediaType as RemoteMediaType
 
 /** What the Feature makes of AniList's answers, which Apollo's test transport gives (ADR-0078). */
@@ -180,6 +183,38 @@ class ApolloLibraryRemoteDataSourceTest {
 
         client.enqueueTestResponse(query, LibraryMediaQuery.Data(Media = null))
         assertIs<AppError.Unknown>(remote.media(mediaId = 1).exceptionOrNull())
+    }
+
+    @Test
+    fun givesTheEpisodesAndAsksWithoutTheEnds() = runTest {
+        val query = AiringEpisodesQuery(
+            mediaIds = listOf(1, 2),
+            after = TestStart.epochSeconds.toInt() - 1,
+            before = (TestStart + 7.days).epochSeconds.toInt(),
+            page = 2,
+        )
+        suspend fun ask() = remote.airing(listOf(1, 2), from = TestStart, until = TestStart + 7.days, page = 2)
+        fun answer(episodes: List<AiringEpisodesQuery.AiringSchedule?>?, hasNext: Boolean?) =
+            client.enqueueTestResponse(
+                query,
+                AiringEpisodesQuery.Data(AiringEpisodesQuery.Page(AiringEpisodesQuery.PageInfo(hasNext), episodes)),
+            )
+        val airingAt = TestStart.epochSeconds.toInt()
+        val episode = AiringEpisodesQuery.AiringSchedule(mediaId = 1, episode = 5, airingAt)
+        answer(listOf(episode), hasNext = true)
+
+        val page = ask().getOrThrow()
+
+        assertEquals(AiringPage(listOf(AiringScheduleEntity(1, 5, TestStart)), hasNext = true), page)
+
+        // Each lacks something, and would pass for a shorter schedule.
+        for ((episodes, hasNext) in listOf(null to false, listOf(episode, null) to false, listOf(episode) to null)) {
+            answer(episodes, hasNext)
+            assertIs<AppError.Unknown>(ask().exceptionOrNull())
+        }
+
+        client.enqueueTestNetworkError()
+        assertIs<AppError.Network>(ask().exceptionOrNull())
     }
 
     @Test
