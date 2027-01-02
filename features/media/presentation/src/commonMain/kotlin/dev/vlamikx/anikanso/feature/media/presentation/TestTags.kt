@@ -4,8 +4,8 @@
 package dev.vlamikx.anikanso.feature.media.presentation
 
 /**
- * The tags that tests find this Feature's elements by, named `<feature>-<element>`. No user sees them, so they aren't
- * string resources.
+ * The tags that tests, the smoke test's flow, `.maestro/smoke.yaml`, and the journeys of `:baselineprofile` find this
+ * Feature's elements by, named `<feature>-<element>`. No user sees them, so they aren't string resources.
  */
 internal object TestTags {
     const val SCREEN = "media-screen"
@@ -23,6 +23,9 @@ internal object TestTags {
 
     /** A character in their row. */
     const val CHARACTER = "media-character"
+
+    /** A Recommendation in their row, the last one of the page. */
+    const val RECOMMENDATION = "media-recommendation"
 
     /** The whole list of a title's characters, staff, relations or Recommendations. */
     const val LIST_SCREEN = "media-list-screen"
