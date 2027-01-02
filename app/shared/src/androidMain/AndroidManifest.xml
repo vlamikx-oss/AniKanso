@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: The AniKanso contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Android 13 and later ask the user for it, once, after the first Sync that follows a login (ADR-0075). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>

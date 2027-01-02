@@ -28,6 +28,8 @@ internal class RecordedWork(private val current: suspend () -> Pair<SessionState
 
     override suspend fun stopScheduled() = record("stopScheduled")
 
+    override suspend fun clearShown() = record("clearShown")
+
     private suspend fun record(name: String) {
         val (session, viewerId) = current()
         calls += Call(name, session, viewerId)

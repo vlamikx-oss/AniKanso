@@ -49,6 +49,9 @@ kotlin {
             implementation(project(":features:credits:api"))
             implementation(project(":features:credits:data"))
             implementation(project(":features:credits:presentation"))
+            implementation(project(":features:notifications:api"))
+            implementation(project(":features:notifications:data"))
+            implementation(project(":features:notifications:presentation"))
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
             implementation(libs.kermit)
@@ -65,6 +68,7 @@ kotlin {
             implementation(project(":core:testing"))
             implementation(project(":features:auth:testing"))
             implementation(project(":features:library:testing"))
+            implementation(project(":features:notifications:testing"))
             implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
@@ -78,6 +82,7 @@ kotlin {
                 implementation(project(":core:testing"))
                 implementation(project(":features:auth:testing"))
                 implementation(project(":features:library:testing"))
+                implementation(project(":features:settings:testing"))
                 implementation(appLibs.androidx.work.testing)
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.robolectric)
