@@ -29,5 +29,10 @@ object ConnectivityBindings {
         if (buildInfo.offlineSample) AlwaysOnline else live()
 
     @Provides
+    @SingleIn(AppScope::class)
+    fun provideNetworkChanges(buildInfo: BuildInfo): NetworkChanges =
+        if (buildInfo.offlineSample) SteadyNetwork else DesktopNetworkChanges(::addressToTheInternet)
+
+    @Provides
     fun provideConnectionReports(live: DesktopConnectivity): ConnectionReports = live
 }

@@ -13,7 +13,8 @@ import com.apollographql.apollo.interceptor.ApolloInterceptorChain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
 
-/** Hears what the requests of an Apollo client tell about the network. The desktop has no other way to know. */
+/** Hears what the requests of an Apollo client tell about the network. The desktop has no other way to know whether AniList can
+ * be reached. */
 interface ConnectionReports {
 
     /** AniList answered, though perhaps with an error. */
