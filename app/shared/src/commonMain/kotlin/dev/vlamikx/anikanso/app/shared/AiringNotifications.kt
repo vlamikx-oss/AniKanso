@@ -7,11 +7,10 @@ import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.feature.library.api.AiringEpisodes
 import dev.vlamikx.anikanso.feature.notifications.domain.AiringNotifier
 import dev.vlamikx.anikanso.feature.notifications.domain.AiringSwitch
-import dev.vlamikx.anikanso.feature.notifications.domain.LibraryEpisode
 import dev.vlamikx.anikanso.feature.notifications.domain.LibraryEpisodes
 import dev.vlamikx.anikanso.feature.notifications.domain.NotificationsRepository
 import dev.vlamikx.anikanso.feature.notifications.domain.PostAiringNotificationsUseCase
-import dev.vlamikx.anikanso.feature.notifications.domain.SkipEpisodesWhileOffUseCase
+import dev.vlamikx.anikanso.feature.notifications.domain.StartAnewWhenSwitchedOnUseCase
 import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -33,21 +32,7 @@ import kotlin.time.Clock
 object AiringNotificationBindings {
 
     @Provides
-    fun libraryEpisodes(airing: AiringEpisodes): LibraryEpisodes = LibraryEpisodes {
-        airing.episodes.first().map {
-            LibraryEpisode(
-                mediaId = it.mediaId,
-                episode = it.episode,
-                airingAt = it.airingAt,
-                status = it.status,
-                progress = it.progress,
-                title = it.title,
-                episodes = it.episodes,
-                cover = it.cover,
-                isAdult = it.isAdult,
-            )
-        }
-    }
+    fun libraryEpisodes(airing: AiringEpisodes): LibraryEpisodes = LibraryEpisodes { airing.episodes.first() }
 
     @Provides
     fun airingSwitch(settings: DeviceSettings): AiringSwitch = AiringSwitch { settings.airingNotifications }
@@ -62,11 +47,11 @@ object AiringNotificationBindings {
     ): PostAiringNotificationsUseCase = PostAiringNotificationsUseCase(episodes, switch, repository, notifier, clock)
 
     @Provides
-    fun skipEpisodesWhileOff(
+    fun startAnewWhenSwitchedOn(
         switch: AiringSwitch,
         repository: NotificationsRepository,
         clock: Clock,
-    ): SkipEpisodesWhileOffUseCase = SkipEpisodesWhileOffUseCase(switch, repository, clock)
+    ): StartAnewWhenSwitchedOnUseCase = StartAnewWhenSwitchedOnUseCase(switch, repository, clock)
 }
 
 /** Watches the switch of the Airing notifications while there is a Viewer. */
@@ -74,7 +59,7 @@ object AiringNotificationBindings {
 @ContributesIntoSet(AppScope::class)
 @Inject
 class AiringSwitchWatch(
-    private val skipEpisodesWhileOff: SkipEpisodesWhileOffUseCase,
+    private val startAnewWhenSwitchedOn: StartAnewWhenSwitchedOnUseCase,
     dispatchers: DispatcherProvider,
 ) : BackgroundJob {
 
@@ -83,7 +68,7 @@ class AiringSwitchWatch(
     override fun start() {
         // It may be running already.
         stop()
-        scope.launch { skipEpisodesWhileOff() }
+        scope.launch { startAnewWhenSwitchedOn() }
     }
 
     override fun stop() = scope.coroutineContext.cancelChildren()

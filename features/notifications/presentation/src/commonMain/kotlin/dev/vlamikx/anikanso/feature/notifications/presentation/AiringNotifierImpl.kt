@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.notifications.presentation
 
+import dev.vlamikx.anikanso.core.model.LibraryEpisode
 import dev.vlamikx.anikanso.core.model.TitleLanguage
 import dev.vlamikx.anikanso.core.model.shownIn
 import dev.vlamikx.anikanso.feature.home.api.HomeKey
@@ -11,7 +12,6 @@ import dev.vlamikx.anikanso.feature.notifications.api.NotificationKind
 import dev.vlamikx.anikanso.feature.notifications.api.SystemNotification
 import dev.vlamikx.anikanso.feature.notifications.api.SystemNotifier
 import dev.vlamikx.anikanso.feature.notifications.domain.AiringNotifier
-import dev.vlamikx.anikanso.feature.notifications.domain.LibraryEpisode
 import dev.vlamikx.anikanso.feature.notifications.presentation.generated.resources.Res
 import dev.vlamikx.anikanso.feature.notifications.presentation.generated.resources.episode_aired
 import dev.vlamikx.anikanso.feature.notifications.presentation.generated.resources.episodes_aired

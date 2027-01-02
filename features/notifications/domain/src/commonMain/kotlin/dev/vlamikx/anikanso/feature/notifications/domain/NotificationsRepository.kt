@@ -9,7 +9,7 @@ import kotlin.time.Instant
 /** What the device keeps of the Viewer for their notifications. */
 interface NotificationsRepository {
 
-    /** Every episode that aired up to then was posted, or never will be. Null until the first run after a login. */
+    /** Every episode that aired up to then was posted, or never will be. Null for a Guest. */
     suspend fun postedThrough(): Instant?
 
     /** Moves [postedThrough] to [time]. It does nothing for a Guest. */

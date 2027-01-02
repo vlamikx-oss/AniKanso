@@ -8,8 +8,8 @@ import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.LibraryEpisodeRow
 import dev.vlamikx.anikanso.core.database.optionValues
 import dev.vlamikx.anikanso.core.database.toCard
+import dev.vlamikx.anikanso.core.model.LibraryEpisode
 import dev.vlamikx.anikanso.feature.library.api.AiringEpisodes
-import dev.vlamikx.anikanso.feature.library.api.LibraryEpisode
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject

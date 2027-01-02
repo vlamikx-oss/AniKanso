@@ -35,7 +35,6 @@ import dev.vlamikx.anikanso.feature.notifications.api.NotificationKind
 import dev.vlamikx.anikanso.feature.notifications.api.SystemNotification
 import dev.vlamikx.anikanso.feature.notifications.api.SystemNotifier
 import dev.vlamikx.anikanso.feature.notifications.testing.RecordingSystemNotifier
-import dev.vlamikx.anikanso.feature.settings.api.DeviceSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -330,12 +329,12 @@ class AiringNotificationsTest {
                 versionName = "0.1.0",
                 versionCode = 1000,
             ),
-            TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
-            testClock(),
-            TestTimeZoneProvider,
-            notifier,
+            TestDevice(TestDispatcherProvider(StandardTestDispatcher(testScheduler)), testClock(), notifier),
         )
 }
+
+/** What a test has in place of the device's own. */
+internal class TestDevice(val dispatchers: DispatcherProvider, val clock: Clock, val notifier: SystemNotifier)
 
 /** The desktop's graph, on a test's time and with a notifier that records. */
 @DependencyGraph(
@@ -352,15 +351,24 @@ internal interface AiringGraph : AppGraphBase {
 
     val backgroundJobs: Set<BackgroundJob>
 
+    @Provides
+    fun dispatchers(device: TestDevice): DispatcherProvider = device.dispatchers
+
+    @Provides
+    fun clock(device: TestDevice): Clock = device.clock
+
+    @Provides
+    fun timeZone(): TimeZoneProvider = TestTimeZoneProvider
+
+    @Provides
+    fun notifier(device: TestDevice): SystemNotifier = device.notifier
+
     @DependencyGraph.Factory
     fun interface Factory {
         fun create(
             @Provides appDirs: AppDirs,
             @Provides buildInfo: BuildInfo,
-            @Provides dispatchers: DispatcherProvider,
-            @Provides clock: Clock,
-            @Provides timeZone: TimeZoneProvider,
-            @Provides notifier: SystemNotifier,
+            @Provides device: TestDevice,
         ): AiringGraph
     }
 }

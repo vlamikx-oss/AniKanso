@@ -7,10 +7,10 @@ import app.cash.turbine.test
 import dev.vlamikx.anikanso.core.database.AiringScheduleEntity
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.database.inMemoryAppDatabase
+import dev.vlamikx.anikanso.core.model.LibraryEpisode
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import dev.vlamikx.anikanso.core.testing.TestDispatcherProvider
 import dev.vlamikx.anikanso.core.testing.TestStart
-import dev.vlamikx.anikanso.feature.library.api.LibraryEpisode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult

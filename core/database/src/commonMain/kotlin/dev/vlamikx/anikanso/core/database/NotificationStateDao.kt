@@ -11,7 +11,7 @@ import androidx.room3.Upsert
 @Dao
 interface NotificationStateDao {
 
-    /** The one row, or null for a Guest. */
+    /** The one row, or null while there is none, as for a Guest. */
     @Query("SELECT * FROM notification_state")
     suspend fun state(): NotificationStateEntity?
 }

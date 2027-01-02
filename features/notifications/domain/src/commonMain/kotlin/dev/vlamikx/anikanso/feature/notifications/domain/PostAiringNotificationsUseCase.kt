@@ -3,6 +3,7 @@
 
 package dev.vlamikx.anikanso.feature.notifications.domain
 
+import dev.vlamikx.anikanso.core.model.LibraryEpisode
 import dev.vlamikx.anikanso.core.model.MediaListStatus
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
@@ -22,7 +23,7 @@ class PostAiringNotificationsUseCase(
 ) {
     suspend operator fun invoke() {
         val now = clock.now()
-        // Without one nothing was posted before, and what is already out is no news.
+        // A login sets it. Should it be missing, what is already out is no news.
         val postedThrough = repository.postedThrough() ?: now
         if (switch.isOn().first()) {
             val due = episodes.stored().filter {

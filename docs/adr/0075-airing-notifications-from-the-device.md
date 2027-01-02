@@ -111,5 +111,6 @@ Every AniList request goes through one throttle (ADR-0073).
   however the mark got lost.
 - **A run while Airing notifications are off** still moves the mark. Turning them on moves it once more, so what aired
   between that run and the switch stays silent too.
+- **`notification_state` also holds when the Inbox was last fetched,** which opening the Inbox goes by.
 - **The combined notification names each anime once,** the first to air first. It has no cover. A later one doesn't replace
   it, because that one is about other episodes.
