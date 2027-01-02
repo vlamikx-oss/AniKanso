@@ -30,6 +30,12 @@ internal interface ProfileRemoteDataSource {
      * page of that kind as it is afterwards. A failure is an `AppError`.
      */
     suspend fun toggleFavourite(kind: FavouriteKind, id: Int, lane: Lane = Lane.Now): Result<FetchedFavourites>
+
+    /**
+     * Puts the Viewer's Favourites of the [kind] in the order of these [ids], which are all of them. A failure is an
+     * `AppError`.
+     */
+    suspend fun reorderFavourites(kind: FavouriteKind, ids: List<Int>, lane: Lane = Lane.Now): Result<Unit>
 }
 
 /** The [stats] of the Viewer [viewerId]. */

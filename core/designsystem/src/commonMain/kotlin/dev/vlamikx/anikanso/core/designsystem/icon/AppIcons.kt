@@ -55,6 +55,8 @@ import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_done_al
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_done_all_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_drag_indicator
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_drag_indicator_fill
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_edit
+import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_edit_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_edit_note
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_edit_note_fill
 import dev.vlamikx.anikanso.core.designsystem.generated.resources.symbol_error
@@ -248,6 +250,9 @@ enum class AppIcons(internal val outlined: DrawableResource, internal val filled
     Expand(Res.drawable.symbol_expand_more, Res.drawable.symbol_expand_more_fill),
     Previous(Res.drawable.symbol_chevron_left, Res.drawable.symbol_chevron_left_fill),
     Next(Res.drawable.symbol_chevron_right, Res.drawable.symbol_chevron_right_fill),
+
+    /** Starts putting a list in order. */
+    EditOrder(Res.drawable.symbol_edit, Res.drawable.symbol_edit_fill),
     DragHandle(Res.drawable.symbol_drag_indicator, Res.drawable.symbol_drag_indicator_fill),
 
     /** An episode that has aired, or a selected chip. */

@@ -26,6 +26,12 @@ internal fun loaded(items: List<Favourite>, end: ListEnd = ListEnd.Nothing) = Fa
     nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
 )
 
+internal fun editing(items: List<Favourite>) = EditOrder.Editing(
+    items = items.toImmutableList(),
+    titleLanguage = TitleLanguage.ROMAJI,
+    nameLanguage = StaffNameLanguage.ROMAJI_WESTERN,
+)
+
 internal fun previewPerson(kind: PersonKind, id: Int, name: String) = Favourite.Person(
     // Never loaded: a preview has no network, and the screenshot test draws a picture of its own instead.
     PersonCard(

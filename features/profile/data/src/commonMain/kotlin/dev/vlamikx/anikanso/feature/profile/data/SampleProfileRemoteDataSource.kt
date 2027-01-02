@@ -39,16 +39,16 @@ import kotlin.math.sqrt
 
 /**
  * Answers with the Stats of the sample Library and with Favourites of every kind, at once and always (ADR-0070). Its
- * scores are in the Score format that the Viewer in the [database] has now. It keeps the Favourites that were toggled for
- * as long as the app runs.
+ * scores are in the Score format that the Viewer in the [database] has now. It keeps the Favourites that were toggled
+ * or put in order for as long as the app runs.
  */
 @SingleIn(AppScope::class)
 @Inject
 internal class SampleProfileRemoteDataSource(private val sample: SampleData, private val database: AppDatabase) :
     ProfileRemoteDataSource {
 
-    /** The Favourites of each kind that was toggled. The others are as they were at the start. */
-    private val toggled = MutableStateFlow(emptyMap<FavouriteKind, List<Favourite>>())
+    /** The Favourites of each kind that was changed. The others are as they were at the start. */
+    private val changed = MutableStateFlow(emptyMap<FavouriteKind, List<Favourite>>())
 
     /** The tags by their name, which is all that the sample knows them by. */
     private val tags = sample.tags
@@ -65,13 +65,21 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData, pri
         Result.success(ViewerFavourites(sample.viewer.id, kinds.associateWith { favouritesOf(it).page(page) }))
 
     override suspend fun toggleFavourite(kind: FavouriteKind, id: Int, lane: Lane): Result<FetchedFavourites> {
-        toggled.update { all ->
+        changed.update { all ->
             val favourites = favouritesOf(kind)
             val others = favourites.filter { it.id != id }
             val added = if (others.size < favourites.size) null else find(kind, id)
             all + (kind to others + listOfNotNull(added))
         }
         return Result.success(favouritesOf(kind).page(1))
+    }
+
+    override suspend fun reorderFavourites(kind: FavouriteKind, ids: List<Int>, lane: Lane): Result<Unit> {
+        changed.update { all ->
+            val places = ids.withIndex().associate { (place, id) -> id to place }
+            all + (kind to favouritesOf(kind).sortedBy { places[it.id] ?: Int.MAX_VALUE })
+        }
+        return Result.success(Unit)
     }
 
     private fun find(kind: FavouriteKind, id: Int): Favourite? = when (kind) {
@@ -85,7 +93,7 @@ internal class SampleProfileRemoteDataSource(private val sample: SampleData, pri
         FavouriteKind.STUDIO -> sample.studios.find { it.id == id }?.let { Favourite.Person(it) }
     }
 
-    private fun favouritesOf(kind: FavouriteKind): List<Favourite> = toggled.value[kind] ?: firstFavouritesOf(kind)
+    private fun favouritesOf(kind: FavouriteKind): List<Favourite> = changed.value[kind] ?: firstFavouritesOf(kind)
 
     /** Enough anime for a second page, an adult one among them, and some of everything else. */
     private fun firstFavouritesOf(kind: FavouriteKind): List<Favourite> = when (kind) {

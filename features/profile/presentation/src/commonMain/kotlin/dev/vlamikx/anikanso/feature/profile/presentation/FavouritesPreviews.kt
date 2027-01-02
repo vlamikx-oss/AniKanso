@@ -73,6 +73,6 @@ internal fun FavouritesGuestPreview() {
 }
 
 @Composable
-private fun FavouritesPreview(state: FavouritesState) {
+internal fun FavouritesPreview(state: FavouritesState) {
     AniKansoPreview { FavouritesScreen(state = state, onEvent = {}) }
 }

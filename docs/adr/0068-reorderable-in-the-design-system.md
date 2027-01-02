@@ -1,6 +1,6 @@
 # 0068. Drag to reorder with Reorderable, inside the design system
 
-Status: accepted (2026-12-12), amended 2026-12-22 (below)
+Status: accepted (2026-12-12), amended 2026-12-22 and 2027-01-01 (below)
 
 ## Context
 The Viewer reorders their Favourites, a feature kept from AniHyou. The Favourites screen is an adaptive grid used with
@@ -48,3 +48,12 @@ The options:
   only the moves it can make, so the first tile has no "Move earlier" and the last no "Move later".
 - A click on a tile opens its menu too. The tile has no action of its own while it is being put in order, and a screen
   reader would otherwise offer a click that does nothing.
+
+## Amendment (2027-01-01): how Edit order saves
+- **Edit order fetches the whole kind again before it starts,** however new the stored one is: AniList gets a place for
+  every Favourite of the kind, so one that was added elsewhere mustn't be missing.
+- **Adult media that the Viewer doesn't see keep their places.** The others are put in order around them.
+- **Saving outlives the screen,** as a toggle of a heart does (ADR-0067). `core:ui`'s `HeartTaps` says that it failed and
+  offers to try again. Changes of the Favourites go to AniList one at a time, so a heart and an order can't undo each other.
+- **An order that can't be sent stays on the screen.** Offline, "Done" is disabled. On a lapsed Session it asks for the
+  login and the order is still there afterwards.

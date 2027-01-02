@@ -39,7 +39,7 @@ class FavouritesViewModelTest {
 
     @Test
     fun aGuestSeesTheLoginCardAndNothingIsFetched() = runViewModelTest {
-        val viewModel = FavouritesViewModel(FakeSession(), repository)
+        val viewModel = viewModel(FakeSession())
 
         viewModel.onEvent(FavouritesEvent.Shown)
         viewModel.onEvent(FavouritesEvent.Refresh)
@@ -51,7 +51,7 @@ class FavouritesViewModelTest {
 
     @Test
     fun itOpensOnTheAnime() = runViewModelTest {
-        val viewModel = FavouritesViewModel(session, repository)
+        val viewModel = viewModel()
 
         viewModel.test {
             assertEquals(FavouritesState.Viewer(tab = ANIME), awaitState())
@@ -167,7 +167,7 @@ class FavouritesViewModelTest {
     @Test
     fun aLapsedSessionShowsWhatIsStoredAndARefreshAsksToLogIn() = runViewModelTest {
         session.state.value = SessionState.Lapsed(viewerId = 7)
-        val viewModel = FavouritesViewModel(session, repository)
+        val viewModel = viewModel()
         viewModel.onEvent(FavouritesEvent.Shown)
         runCurrent()
         assertEquals(FavouritesContent.Missing, viewModel.content())
@@ -233,11 +233,14 @@ class FavouritesViewModelTest {
     /** Favourites on screen with what the repository gives, which is fresh anime unless the test sent something else. */
     private suspend fun TestScope.shownViewModel(): FavouritesViewModel {
         if (!repository.hasAnswer(ANIME)) repository.emit(ANIME, fresh)
-        return FavouritesViewModel(session, repository).also {
+        return viewModel().also {
             it.onEvent(FavouritesEvent.Shown)
             runCurrent()
         }
     }
+
+    private fun TestScope.viewModel(session: FakeSession = this@FavouritesViewModelTest.session) =
+        favouritesViewModel(session, repository)
 
     private fun FavouritesViewModel.content() = (state.value as FavouritesState.Viewer).content
 

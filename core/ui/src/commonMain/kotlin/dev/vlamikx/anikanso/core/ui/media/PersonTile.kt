@@ -22,6 +22,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.vlamikx.anikanso.core.designsystem.component.AdaptiveGrid
@@ -54,14 +56,21 @@ fun PersonTile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    OpenableArea(onClick, modifier, shape = PortraitShape) {
-        PersonTileLayout(
-            portrait = {
-                CoverImage(person.portrait(), contentDescription = null, Modifier.fillMaxSize(), PortraitShape)
-            },
-            name = { PersonTileName(person.nameIn(nameLanguage)) },
-        )
-    }
+    OpenableArea(onClick, modifier, shape = PortraitShape) { PersonTileFace(person, nameLanguage) }
+}
+
+/** What a [PersonTile] shows, for a tile that does something else than open the person, as [MediaPosterFace] is. */
+@Composable
+fun PersonTileFace(person: PersonCard, nameLanguage: StaffNameLanguage?, modifier: Modifier = Modifier) {
+    val shownName = person.nameIn(nameLanguage)
+    PersonTileLayout(
+        // Here too: the name may be outside where the window cuts the tile off.
+        modifier = modifier.semantics { contentDescription = shownName },
+        portrait = {
+            CoverImage(person.portrait(), contentDescription = null, Modifier.fillMaxSize(), PortraitShape)
+        },
+        name = { PersonTileName(shownName) },
+    )
 }
 
 /** What a [PersonTile] leaves room for while its grid is loading. */
@@ -81,11 +90,15 @@ fun PersonTilePlaceholder(modifier: Modifier = Modifier) {
 /** A studio, which has no picture: its name on a line. Without [onClick] it is as a [PersonTile] is. */
 @Composable
 fun StudioRow(studio: PersonCard, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    OpenableArea(onClick, modifier.fillMaxWidth()) {
-        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-            // A studio's name is the same in every language.
-            Text(studio.nameIn(language = null), style = MaterialTheme.typography.titleMedium)
-        }
+    OpenableArea(onClick, modifier.fillMaxWidth()) { StudioRowFace(studio) }
+}
+
+/** What a [StudioRow] shows, for a row that does something else than open the studio, as [MediaPosterFace] is. */
+@Composable
+fun StudioRowFace(studio: PersonCard, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+        // A studio's name is the same in every language.
+        Text(studio.nameIn(language = null), style = MaterialTheme.typography.titleMedium)
     }
 }
 

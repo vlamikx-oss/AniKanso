@@ -15,6 +15,7 @@ import dev.vlamikx.anikanso.core.ui.AppMessages
 import dev.vlamikx.anikanso.core.ui.MessageAction
 import dev.vlamikx.anikanso.core.ui.MessageText
 import dev.vlamikx.anikanso.core.ui.job
+import dev.vlamikx.anikanso.core.ui.logInToSaveMessage
 import dev.vlamikx.anikanso.core.ui.mvi.CollectSideEffects
 import dev.vlamikx.anikanso.core.ui.refreshFailedMessage
 import dev.vlamikx.anikanso.feature.auth.api.LoginKey
@@ -53,6 +54,15 @@ internal fun FavouritesRoute(
                     owner = viewModel.job,
                 ),
             )
+
+            is FavouritesSideEffect.EditOrderFailed ->
+                messages.post(
+                    refreshFailedMessage(sideEffect.failure, viewModel) {
+                        viewModel.onEvent(FavouritesEvent.EditOrderClicked)
+                    },
+                )
+
+            FavouritesSideEffect.LogInToSave -> messages.post(logInToSaveMessage(viewModel.job) { onOpen(LoginKey) })
 
             is FavouritesSideEffect.OpenMedia -> onOpen(MediaKey(sideEffect.id))
 

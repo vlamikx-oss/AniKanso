@@ -46,8 +46,9 @@ internal class TappedHearts {
         return asWanted(target.kind, kinds.value[target.kind]?.onAniList ?: stored)
     }
 
-    /** AniList has [ids] of the [kind]. */
-    fun learn(kind: FavouriteKind, ids: List<Int>) = change(kind) { it.copy(onAniList = ids) }
+    /** AniList has the [ids] of the [kind] now, which are made of those that it had. */
+    fun learn(kind: FavouriteKind, ids: (List<Int>) -> List<Int>) =
+        change(kind) { it.copy(onAniList = ids(it.onAniList)) }
 
     /** AniList has [target] now, as the last one, or no longer. */
     fun learn(target: FavouriteId, isThere: Boolean) = change(target.kind) {

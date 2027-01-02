@@ -28,6 +28,22 @@ interface FavouritesRepository {
      */
     suspend fun refreshAll(): Result<Unit>
 
+    /**
+     * Fetches all the Favourites of the [kind] again, however new they are, for someone who waits to put them in order.
+     * [stored] has them then. A failure is an `AppError`.
+     */
+    suspend fun fetchAll(kind: FavouriteKind): Result<Unit>
+
+    /**
+     * Puts the Favourites of the [kind] in the order of these [ids]. Any that they lack stay in their places, such as adult
+     * media that aren't shown. The stored ones change at once, and back if this fails. It works only online and is never
+     * tried again later (ADR-0066). A failure is an `AppError`, and `AppError.TokenRefused` means that the Viewer has to log
+     * in again.
+     *
+     * Once begun, it is finished even when its caller is cancelled.
+     */
+    suspend fun reorder(kind: FavouriteKind, ids: List<Int>): Result<Unit>
+
     /** The first [count] favourite anime on the device. It fetches nothing. */
     fun firstAnime(count: Int): Flow<List<MediaCard>>
 }

@@ -9,29 +9,18 @@ import dev.vlamikx.anikanso.core.common.AppError
 import dev.vlamikx.anikanso.core.common.Connectivity
 import dev.vlamikx.anikanso.core.common.DispatcherProvider
 import dev.vlamikx.anikanso.core.common.Lane
-import dev.vlamikx.anikanso.core.common.ViewerWork
-import dev.vlamikx.anikanso.core.common.cancelChildrenAndJoin
-import dev.vlamikx.anikanso.core.common.mapFailure
-import dev.vlamikx.anikanso.core.common.runSuspendCatching
 import dev.vlamikx.anikanso.core.database.AppDatabase
 import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.feature.profile.api.Favourites
 import dev.vlamikx.anikanso.feature.profile.api.Heart
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
-import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import dev.zacsweers.metro.binding
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * The hearts over the stored Favourites. AniList can only turn a Favourite over, not set it, so this compares each answer
@@ -39,24 +28,18 @@ import kotlinx.coroutines.sync.withLock
  * tapped again meanwhile.
  */
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class, binding = binding<Favourites>())
-@ContributesIntoSet(AppScope::class, binding = binding<ViewerWork>())
+@ContributesBinding(AppScope::class)
 @Inject
 internal class FavouritesImpl(
     private val remote: ProfileRemoteDataSource,
     private val fetch: FavouritesFetch,
-    private val tapped: TappedHearts,
+    private val changes: FavouriteChanges,
     private val database: AppDatabase,
     private val connectivity: Connectivity,
     private val dispatchers: DispatcherProvider,
-) : Favourites,
-    ViewerWork {
+) : Favourites {
 
-    /** A toggle runs here, not in whoever asked for it: their page may close before AniList answers. */
-    private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
-
-    /** One request at a time, so that each answer is compared with what the one before it left. */
-    private val requests = Mutex()
+    private val tapped = changes.tapped
 
     override fun heart(kind: FavouriteKind, id: Int): Flow<Heart?> = combine(
         database.viewerDao().viewer(),
@@ -66,22 +49,15 @@ internal class FavouritesImpl(
         if (viewer == null) null else Heart(isFavourite, canToggle = online)
     }.distinctUntilChanged().flowOn(dispatchers.default)
 
-    override suspend fun toggle(kind: FavouriteKind, id: Int): Result<Unit> = scope.async {
+    override suspend fun toggle(kind: FavouriteKind, id: Int): Result<Unit> = changes.finish {
         val target = FavouriteId(kind, id)
-        runSuspendCatching {
-            // At once, whatever AniList is still asked.
-            val viewerId = flip(target) ?: return@runSuspendCatching Result.failure(AppError.Unauthorized())
-            try {
-                requests.withLock { settle(target, viewerId) }
-            } finally {
-                tapped.release(target)
-            }
-        }.mapFailure { AppError.Unknown(it) }.getOrElse { Result.failure(it) }
-    }.await()
-
-    override suspend fun cancelRunning() {
-        scope.cancelChildrenAndJoin()
-        tapped.clear()
+        // At once, whatever AniList is still asked.
+        val viewerId = flip(target) ?: return@finish Result.failure(AppError.Unauthorized())
+        try {
+            changes.oneAtATime { settle(target, viewerId) }
+        } finally {
+            tapped.release(target)
+        }
     }
 
     /** Stores the opposite of what is stored of [target], and gives whose it is. Null when there is no Viewer. */

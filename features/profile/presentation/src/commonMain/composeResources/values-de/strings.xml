@@ -30,6 +30,11 @@
     <string name="favourites_no_staff">Noch keine Mitwirkenden als Favoriten</string>
     <string name="favourites_no_studios">Noch keine Lieblingsstudios</string>
     <string name="favourites_empty_line">Tippe auf einer Seite auf das Herz, um einen Favoriten hinzuzufügen.</string>
+    <string name="edit_order">Sortieren</string>
+    <string name="edit_order_hint">Ziehe eine Kachel oder nutze ihr Menü: Nach vorne verschieben, Nach hinten verschieben</string>
+    <string name="edit_order_cancel">Abbrechen</string>
+    <string name="edit_order_done">Fertig</string>
+    <string name="edit_order_failed">Die Reihenfolge konnte nicht gespeichert werden</string>
     <string name="stats_anime_title">Anime-Statistiken</string>
     <string name="stats_manga_title">Manga-Statistiken</string>
     <string name="stats_overview">Übersicht</string>

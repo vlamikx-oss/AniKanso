@@ -8,6 +8,7 @@ import dev.vlamikx.anikanso.core.model.FavouriteKind
 import dev.vlamikx.anikanso.core.model.MediaCard
 import dev.vlamikx.anikanso.feature.profile.domain.FavouritesPage
 import dev.vlamikx.anikanso.feature.profile.domain.FavouritesRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,24 @@ internal class FakeFavouritesRepository : FavouritesRepository {
     override suspend fun refreshAll(): Result<Unit> {
         refreshes++
         return refreshResult
+    }
+
+    /** One for each time all of a kind was asked for, which ends once the test completes [fetch]. */
+    val fetches = mutableListOf<FavouriteKind>()
+    var fetch = CompletableDeferred(Result.success(Unit))
+
+    override suspend fun fetchAll(kind: FavouriteKind): Result<Unit> {
+        fetches += kind
+        return fetch.await()
+    }
+
+    /** Every order that was saved, and how that ends. */
+    val orders = mutableListOf<Pair<FavouriteKind, List<Int>>>()
+    var orderResult: Result<Unit> = Result.success(Unit)
+
+    override suspend fun reorder(kind: FavouriteKind, ids: List<Int>): Result<Unit> {
+        orders += kind to ids
+        return orderResult
     }
 
     override fun firstAnime(count: Int): Flow<List<MediaCard>> = anime.map { it.take(count) }

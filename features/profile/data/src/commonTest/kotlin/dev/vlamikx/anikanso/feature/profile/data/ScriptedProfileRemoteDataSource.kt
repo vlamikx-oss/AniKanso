@@ -20,6 +20,7 @@ internal class ScriptedProfileRemoteDataSource(private val clock: Clock) : Profi
     private val statsAnswers = ArrayDeque<CompletableDeferred<Result<ViewerStats>>>()
     private val favouritesAnswers = ArrayDeque<CompletableDeferred<Result<ViewerFavourites>>>()
     private val toggleAnswers = ArrayDeque<CompletableDeferred<Result<FetchedFavourites>>>()
+    private val reorderAnswers = ArrayDeque<CompletableDeferred<Result<Unit>>>()
     private val recorded = mutableListOf<Call>()
 
     /** Every call so far, the oldest first. */
@@ -70,11 +71,27 @@ internal class ScriptedProfileRemoteDataSource(private val clock: Clock) : Profi
             .await()
     }
 
+    /** Queues [answer] for the next call of [reorderFavourites] that has none yet. */
+    fun enqueueReorder(answer: Result<Unit>) {
+        enqueueLateReorder().complete(answer)
+    }
+
+    /** Queues an answer that arrives once the test completes it. */
+    fun enqueueLateReorder(): CompletableDeferred<Result<Unit>> =
+        CompletableDeferred<Result<Unit>>().also { reorderAnswers += it }
+
+    override suspend fun reorderFavourites(kind: FavouriteKind, ids: List<Int>, lane: Lane): Result<Unit> {
+        recorded += Call.Reorder(kind, ids, lane)
+        return checkNotNull(reorderAnswers.removeFirstOrNull()) { "No answer is queued for call ${recorded.size}." }
+            .await()
+    }
+
     /** One call: which method, with what, and when by the test clock. */
     sealed interface Call {
         data class Stats(val lane: Lane, val at: Instant) : Call
         data class Favourites(val kinds: Set<FavouriteKind>, val page: Int, val lane: Lane) : Call
         data class Toggle(val kind: FavouriteKind, val id: Int, val lane: Lane) : Call
+        data class Reorder(val kind: FavouriteKind, val ids: List<Int>, val lane: Lane) : Call
     }
 
     companion object {
